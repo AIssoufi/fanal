@@ -8,16 +8,16 @@
 | Web pages accessibility | Vitest, axe-core, jsdom             | In the page test: `findAxeViolations(container)`       | `pnpm test`     |
 | UI kit stories          | Vitest, axe-core, jsdom             | `packages/ui/src/test/stories.a11y.test.tsx`           | `pnpm test`     |
 | API                     | pytest, FastAPI `TestClient`        | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py` | `pnpm api:test` |
+| User journeys           | Playwright, axe-core, Chromium      | `apps/web/e2e/`: `navigation.spec.ts`                  | `pnpm e2e`      |
 
 The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config.
 
-Every Storybook story is rendered and checked with axe: a new story is covered without any extra test. jsdom computes no colors, so contrast is checked in Storybook's accessibility panel.
+Every Storybook story is rendered and checked with axe: a new story is covered without any extra test. jsdom computes no colors, so contrast is checked in Storybook's accessibility panel and in the user journeys, which run in a real browser.
 
 ## Coming with later tickets
 
 | Scope                    | Tools                            | Ticket |
 | ------------------------ | -------------------------------- | ------ |
-| User journeys            | Playwright with axe              | T04d   |
 | API with a real database | pytest with a Postgres container | T06    |
 
 ## Writing tests
@@ -35,3 +35,13 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 - Start a change (mutation) with `startChange({ queryClient, send })`: it waits while offline, like a change made on a screen, and its promise settles once the API saves or refuses it.
 - Timers (toasts, automatic tries) run with `vi.useFakeTimers()` and `vi.advanceTimersByTime()` inside `act()`. To reach the server error page in `App.test.tsx`, add a page title to `brokenPages`: that placeholder page then throws. To have a page read the API instead, add its title to `readingPages`: it then reads the health of the API, which a handler can answer with an error.
 - jsdom has no modal dialogs: `packages/ui/src/test/setup.ts` stands in for `showModal()` and `close()`. To test Escape, fire a cancelable `cancel` event on the dialog.
+
+## Writing user journeys
+
+- Download the Chromium of Playwright once, and again after each Playwright update: `pnpm e2e:install`.
+- `pnpm e2e` builds the web app, serves the build with `vite preview` on port 4180, and runs `apps/web/e2e/*.spec.ts` in a desktop Chrome window, where the sidebar shows (`apps/web/playwright.config.ts`). It fails when the port is taken rather than test another app. Vitest leaves the `e2e` folder out.
+- The production build holds no API mocks: no page reads the API on load yet. A journey that needs data will reach the real API.
+- Journeys assert the French copy of the mockups word for word, gathered in `e2e/constants.ts`.
+- The helpers of `e2e/utils.ts` find the visible navigation (`getNavigation(page)`) and its current entries (`getCurrentEntries(page)`), and wait for a page to show (`expectPageShown({ page, destination })`).
+- Check a page with axe through `findAxeViolations(page)`: it runs on the whole document, contrast and landmarks included, and lists the violations: expect an empty list.
+- A journey gets no second try: fix one that fails now and then. A failure keeps its trace and screenshot in `apps/web/test-results/`; open the report with `pnpm --filter @fanal/web exec playwright show-report`.

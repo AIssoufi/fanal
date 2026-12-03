@@ -52,7 +52,7 @@ Statut : fait
 - [x] Une story par variante et par état, addon a11y sans violation ; tests Vitest (clavier, désactivé, compteur qui passe en erreur au delà de la limite).
 
 ### T04 Coquille de l'application
-Statut : en cours, découpé en quatre sous-étapes (une par session)
+Statut : fait, découpé en quatre sous-étapes (une par session)
 Maquettes : Sidebar, TabletRail, MobileTabBar, NotFound, ServerError, SystemFeedback.
 
 #### T04a Routes et navigation
@@ -70,8 +70,8 @@ Statut : fait
 - [x] Bannière réseau branchée sur TanStack Query : « Réessayer » relance les requêtes en pause, et le retour en ligne compte les modifications synchronisées (« De nouveau en ligne. 2 modifications synchronisées. »). Une erreur 5xx de l'API ouvre la page d'erreur serveur. (« Réessayer » interroge `GET /health` : si l'API répond, les requêtes en pause repartent. Singulier « 1 modification synchronisée. » absent de la maquette. Une erreur 5xx sur une écriture n'ouvre pas cette page : l'écran l'annoncera dans un toast, avec l'accord d'Adam.)
 
 #### T04d Parcours Playwright
-Statut : à faire
-- [ ] Test Playwright : navigation entre toutes les entrées de la barre latérale.
+Statut : fait
+- [x] Test Playwright : navigation entre toutes les entrées de la barre latérale. (Chromium en taille ordinateur, sur le build de production servi par `vite preview`, avec axe sur chaque page et un job E2E dans la CI. Le lien du profil de la carte se nomme « Camille Roux, Mon profil », dans l'ordre affiché, au lieu du « Mon profil, Camille Roux » de la maquette (WCAG 2.5.3), avec l'accord d'Adam. La marque des pages d'erreur passe dans un repère `banner`.)
 
 ### T05 Premier déploiement
 Statut : à faire

@@ -69,7 +69,7 @@ describe('Sidebar', () => {
   it('ends with the workspace card', async () => {
     await renderWithRouter({ ui: <Sidebar session={DEMO_SESSION} /> });
 
-    expect(screen.getByRole('link', { name: 'Mon profil, Camille Roux' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Camille Roux, Mon profil' })).toHaveAttribute(
       'href',
       '/profil',
     );

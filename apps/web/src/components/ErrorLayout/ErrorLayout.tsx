@@ -18,8 +18,9 @@ export interface ErrorLayoutProps {
 }
 
 /**
- * Layout of the error pages (page not found, server error): the Fanal brand on top, without the
- * navigation, and the page content centered below.
+ * Layout of the error pages (page not found, server error): the Fanal brand on top, in the
+ * banner landmark, without the navigation, and the page content centered below. Every part of
+ * the page thus sits in a landmark.
  */
 export function ErrorLayout({ children, isServiceDown = false }: ErrorLayoutProps) {
   const brandContent = (
@@ -31,13 +32,15 @@ export function ErrorLayout({ children, isServiceDown = false }: ErrorLayoutProp
 
   return (
     <div className={styles.layout}>
-      {isServiceDown ? (
-        <div className={styles.brand}>{brandContent}</div>
-      ) : (
-        <Link to="/" aria-label="Fanal, tableau de bord" className={styles.brand}>
-          {brandContent}
-        </Link>
-      )}
+      <header className={styles.header}>
+        {isServiceDown ? (
+          <div className={styles.brand}>{brandContent}</div>
+        ) : (
+          <Link to="/" aria-label="Fanal, tableau de bord" className={styles.brand}>
+            {brandContent}
+          </Link>
+        )}
+      </header>
       <main className={styles.main}>{children}</main>
     </div>
   );

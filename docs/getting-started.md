@@ -22,6 +22,8 @@ pnpm install
 
 `uv run` also installs the API dependencies on its first call, so the last line is optional.
 
+To run the user journeys (`pnpm e2e`), also download the Chromium of Playwright: `pnpm e2e:install`.
+
 ## Configuration
 
 Each app has a `.env.example` with placeholder values. Copy it, then adjust:

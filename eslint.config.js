@@ -14,8 +14,8 @@ export default defineConfig(
     '**/dist',
     '**/coverage',
     '**/storybook-static',
-    'playwright-report',
-    'test-results',
+    '**/playwright-report',
+    '**/test-results',
     'apps/api',
     'docs',
     // Generated from apps/api/openapi.json by `pnpm api:types`.

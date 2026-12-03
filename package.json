@@ -17,6 +17,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm --recursive --if-present run typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e": "pnpm --filter @fanal/web e2e",
+    "e2e:install": "pnpm --filter @fanal/web e2e:install",
     "api:dev": "cd apps/api && uv run fastapi dev src/fanal/main.py",
     "api:lint": "cd apps/api && uv run ruff check . && uv run ruff format --check .",
     "api:typecheck": "cd apps/api && uv run mypy",
