@@ -1,0 +1,37 @@
+# Commands
+
+Run them from the repository root.
+
+## Web and packages
+
+| Command           | Purpose                                                         |
+| ----------------- | --------------------------------------------------------------- |
+| `pnpm install`    | Install the dependencies of every workspace                     |
+| `pnpm dev`        | Start the `dev` script of every workspace in parallel           |
+| `pnpm build`      | Build every workspace that has a `build` script                 |
+| `pnpm lint`       | ESLint with no warning allowed, then Prettier in check mode     |
+| `pnpm format`     | Format the files with Prettier                                  |
+| `pnpm typecheck`  | TypeScript strict check of the root configs and every workspace |
+| `pnpm test`       | Run the Vitest tests of every workspace once                    |
+| `pnpm test:watch` | Run Vitest in watch mode                                        |
+
+To target one workspace, filter it: `pnpm --filter @fanal/web <script>`. The web app also has `preview`, to serve its production build.
+
+## API
+
+| Command              | Same as, from `apps/api`                              | Purpose                                  |
+| -------------------- | ----------------------------------------------------- | ---------------------------------------- |
+| `pnpm api:dev`       | `uv run fastapi dev src/fanal/main.py`                | Start the API with reload on port 8000   |
+| `pnpm api:lint`      | `uv run ruff check . && uv run ruff format --check .` | Lint and check the formatting            |
+| `pnpm api:typecheck` | `uv run mypy`                                         | mypy strict on the sources and the tests |
+| `pnpm api:test`      | `uv run pytest`                                       | Run the API tests                        |
+
+Format the Python code with `uv run ruff format .` from `apps/api`.
+
+## Database
+
+| Command                   | Purpose                             |
+| ------------------------- | ----------------------------------- |
+| `docker compose up -d db` | Start Postgres 16 in the background |
+| `docker compose down`     | Stop it, keeping the data volume    |
+| `docker compose down -v`  | Stop it and delete its data         |

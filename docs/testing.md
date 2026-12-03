@@ -1,0 +1,26 @@
+# Tests
+
+## Where they live
+
+| Scope                   | Tools                          | Location and naming                                    | Command         |
+| ----------------------- | ------------------------------ | ------------------------------------------------------ | --------------- |
+| Web components and code | Vitest, Testing Library, jsdom | Next to the code: `App/App.test.tsx`                   | `pnpm test`     |
+| API                     | pytest, FastAPI `TestClient`   | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py` | `pnpm api:test` |
+
+The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config.
+
+## Coming with later tickets
+
+| Scope                         | Tools                            | Ticket |
+| ----------------------------- | -------------------------------- | ------ |
+| UI kit stories, accessibility | Storybook, a11y addon            | T03    |
+| User journeys                 | Playwright with axe              | T04    |
+| API with a real database      | pytest with a Postgres container | T06    |
+
+## Writing tests
+
+- Each component ships with its test, in its own folder.
+- Import `describe`, `it` and `expect` from `vitest`: globals are off.
+- Query the DOM by role and accessible name, as a user would.
+- Cover edge cases and bad values, not only the happy path.
+- Tests assert the French interface copy word for word, as written in the mockups.

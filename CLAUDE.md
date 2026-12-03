@@ -42,20 +42,25 @@ infra/               scripts gcloud (Cloud Run, Scheduler, Secret Manager)
 docs/                maquettes, design system, architecture, backlog, ADR
 ```
 
-## Commandes (à créer au ticket T01 puis tenir à jour ici)
+## Commandes (à tenir à jour ici ; détail dans `docs/commands.md`)
 
 ```
+nvm use && corepack enable   # Node 22 (>= 22.22.2, exigé par jsdom) et pnpm 9.15
 pnpm install
-pnpm dev              # web + storybook
-pnpm test             # vitest sur tous les paquets
-pnpm lint && pnpm typecheck
-pnpm e2e              # playwright
-pnpm api:types        # régénère apps/web/src/api/schema.d.ts depuis l'OpenAPI
-cd apps/api && uv run fastapi dev src/fanal/main.py
-cd apps/api && uv run pytest
-cd apps/api && uv run alembic upgrade head
-docker compose up -d db
+pnpm dev              # scripts dev de tous les paquets en parallèle : web (5173), storybook au T03
+pnpm test             # vitest sur tous les paquets (vitest.config.ts racine, projets)
+pnpm lint && pnpm typecheck   # eslint + prettier --check ; tsc strict racine et paquets
+pnpm format           # prettier --write
+pnpm api:dev          # = cd apps/api && uv run fastapi dev src/fanal/main.py (8000, /docs)
+pnpm api:lint && pnpm api:typecheck   # ruff check + ruff format --check ; mypy strict
+pnpm api:test         # = cd apps/api && uv run pytest
+docker compose up -d db                # Postgres 16 sur 127.0.0.1:5432
 ```
+
+À venir : `pnpm e2e` (Playwright, T04), `pnpm api:types` (régénère `apps/web/src/api/schema.d.ts`, T04), `cd apps/api && uv run alembic upgrade head` (T06).
+
+- TypeScript reste en 6.0 : typescript-eslint 8 n'accepte pas encore TypeScript 7.
+- Tests web : pas de globals Vitest, importer `describe`, `it`, `expect` ; fichiers `*.test.tsx` à côté du composant.
 
 ## Conventions front
 

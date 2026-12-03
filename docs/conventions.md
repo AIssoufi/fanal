@@ -1,0 +1,39 @@
+# Conventions
+
+## Git
+
+- One ticket of the [backlog](backlog.md) per branch, named `tNN-<short-name>`: `t01-monorepo-tooling`.
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org), in short English: `feat(web): add login screen`.
+- One pull request per ticket, linking the ticket and listing its checked criteria.
+
+## Language
+
+- Code, comments, commits, pull requests and these docs are in English.
+- The interface is in French, copied word for word from the [mockups](maquettes/README.md), with no emoji.
+- The reference material of the project (architecture, backlog, ADRs, design system, mockups) is in French.
+
+## Code quality
+
+| Language   | Formatting                           | Checks                                                  |
+| ---------- | ------------------------------------ | ------------------------------------------------------- |
+| TypeScript | Prettier: 100 columns, single quotes | ESLint strict type-checked rules, `tsc` strict          |
+| Python     | Ruff format: 100 columns             | Ruff (security and FastAPI rules included), mypy strict |
+
+No check is disabled to make the build pass.
+
+## Front end
+
+- Code grouped by feature in `apps/web/src/features/<name>/`; generic components in `@fanal/ui`.
+- One folder per component, holding the component, its test and its styles.
+- Styles in `.css.ts` files with vanilla-extract, using design tokens only, never raw values ([ADR 0006](adr/0006-styles-vanilla-extract.md)).
+- API calls only through the client generated from the OpenAPI schema.
+- Accessibility: 44 px touch targets, 4.5:1 contrast, visible focus, labels on every field and icon button.
+
+## Back end
+
+- Layered architecture: see [Project structure](project-structure.md).
+- Errors in the problem details format (RFC 9457).
+- UUID primary keys, dates stored in UTC.
+- Every business table has a `workspace_id`, and every repository filters on it.
+- Every route documents its summary, description, examples and errors in Swagger.
+- One Alembic migration per schema change; a merged migration is never edited.

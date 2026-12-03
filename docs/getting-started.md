@@ -1,0 +1,48 @@
+# Getting started
+
+## Prerequisites
+
+| Tool    | Version                                | Install                                |
+| ------- | -------------------------------------- | -------------------------------------- |
+| Node.js | 22, at least 22.22.2 (`.nvmrc`)        | `nvm install && nvm use`               |
+| pnpm    | 9 (`packageManager` in `package.json`) | `corepack enable`                      |
+| uv      | 0.13 or later                          | `brew install uv`                      |
+| Python  | 3.13 (`apps/api/.python-version`)      | downloaded by uv on first run          |
+| Docker  | with Compose                           | Docker Desktop, for the local database |
+
+## Install
+
+```bash
+git clone git@github.com:AIssoufi/fanal.git
+cd fanal
+nvm use && corepack enable
+pnpm install
+(cd apps/api && uv sync)
+```
+
+`uv run` also installs the API dependencies on its first call, so the last line is optional.
+
+## Configuration
+
+Each app has a `.env.example` with placeholder values. Copy it, then adjust:
+
+| File                    | Copy to               | Variables                                    |
+| ----------------------- | --------------------- | -------------------------------------------- |
+| `apps/web/.env.example` | `apps/web/.env.local` | `VITE_API_URL`                               |
+| `apps/api/.env.example` | `apps/api/.env`       | `DATABASE_URL`, `CORS_ORIGINS`, `JWT_SECRET` |
+
+The `.env` files are ignored by Git. Never commit a real secret.
+
+## Run
+
+| What     | Command                   | Address                                               |
+| -------- | ------------------------- | ----------------------------------------------------- |
+| Web app  | `pnpm dev`                | http://localhost:5173                                 |
+| API      | `pnpm api:dev`            | http://localhost:8000, Swagger on `/docs`             |
+| Database | `docker compose up -d db` | `localhost:5432`, database, user and password `fanal` |
+
+`pnpm dev` starts the `dev` script of every workspace in parallel: the web app today, Storybook once the UI kit lands.
+
+The database credentials are local defaults. Override them with `POSTGRES_*` variables in a root `.env` file.
+
+Next: [Commands](commands.md) and [Tests](testing.md).
