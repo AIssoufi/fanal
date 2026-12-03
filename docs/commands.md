@@ -17,6 +17,14 @@ Run them from the repository root.
 
 To target one workspace, filter it: `pnpm --filter @fanal/web <script>`. The web app also has `preview`, to serve its production build.
 
+## Design tokens
+
+| Command                                | Purpose                                                           |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| `pnpm --filter @fanal/tokens generate` | Regenerate the theme values from `docs/design-system/tokens.json` |
+
+Run it after any change to `tokens.json`, and commit the generated module: a test fails while it is out of date. `pnpm build` runs it first.
+
 ## API
 
 | Command              | Same as, from `apps/api`                              | Purpose                                  |

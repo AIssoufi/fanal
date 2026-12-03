@@ -17,3 +17,6 @@ docs/backlog.md
 docs/prompt-lancement.md
 docs/setup-comptes.md
 CLAUDE.md
+
+# Generated from docs/design-system/tokens.json
+packages/tokens/src/generated

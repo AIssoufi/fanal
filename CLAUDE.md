@@ -51,6 +51,7 @@ pnpm dev              # scripts dev de tous les paquets en parallèle : web (517
 pnpm test             # vitest sur tous les paquets (vitest.config.ts racine, projets)
 pnpm lint && pnpm typecheck   # eslint + prettier --check ; tsc strict racine et paquets
 pnpm format           # prettier --write
+pnpm --filter @fanal/tokens generate   # régénère packages/tokens/src/generated/tokens.ts (commité) depuis tokens.json
 pnpm api:dev          # = cd apps/api && uv run fastapi dev src/fanal/main.py (8000, /docs)
 pnpm api:lint && pnpm api:typecheck   # ruff check + ruff format --check ; mypy strict
 pnpm api:test         # = cd apps/api && uv run pytest
