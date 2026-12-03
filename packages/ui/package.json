@@ -5,16 +5,42 @@
   "description": "Fanal UI kit: React components and recipes built on @fanal/tokens, documented in Storybook",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./global.css": "./src/styles/global.css.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "dev": "storybook dev --port 6006 --no-open",
+    "build": "storybook build --output-dir storybook-static --quiet",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "peerDependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "typescript": "~6.0.3"
+    "@storybook/addon-a11y": "^11.0.2",
+    "@storybook/addon-themes": "^11.0.2",
+    "@storybook/react-vite": "^11.0.2",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vanilla-extract/vite-plugin": "^5.2.6",
+    "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
+    "jsdom": "^31.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "storybook": "^11.0.2",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fanal/tokens": "workspace:^",
+    "@vanilla-extract/css": "^1.21.3"
   }
 }

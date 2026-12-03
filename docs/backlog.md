@@ -36,10 +36,10 @@ Statut : fait
 - [x] Polices Space Grotesk et Inter chargées (auto hébergées).
 
 #### T03b Storybook, styles globaux, icônes et logos
-Statut : à faire
-- [ ] Storybook 11 (ADR 0007) : bascule clair et sombre, addon a11y, page des jetons.
-- [ ] Reset et styles globaux (polices, fond, focus visible).
-- [ ] Icônes de `assets/Icons` et logos exposés en composants React.
+Statut : fait
+- [x] Storybook 11 (ADR 0007) : bascule clair et sombre, addon a11y, page des jetons. (Chaque story passe aussi axe dans Vitest.)
+- [x] Reset et styles globaux (polices, fond, focus visible).
+- [x] Icônes de `assets/Icons` et logos exposés en composants React. (Contour du logo sur fond sombre : jeton `on-nav`, la teinte #E4E6E2 des maquettes n'ayant pas de jeton dédié.)
 
 #### T03c Composants d'affichage
 Statut : à faire

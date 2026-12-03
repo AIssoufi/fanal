@@ -5,17 +5,19 @@
 | Scope                   | Tools                          | Location and naming                                    | Command         |
 | ----------------------- | ------------------------------ | ------------------------------------------------------ | --------------- |
 | Web components and code | Vitest, Testing Library, jsdom | Next to the code: `App/App.test.tsx`                   | `pnpm test`     |
+| UI kit stories          | Vitest, axe-core, jsdom        | `packages/ui/src/test/stories.a11y.test.tsx`           | `pnpm test`     |
 | API                     | pytest, FastAPI `TestClient`   | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py` | `pnpm api:test` |
 
 The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config.
 
+Every Storybook story is rendered and checked with axe: a new story is covered without any extra test. jsdom computes no colors, so contrast is checked in Storybook's accessibility panel.
+
 ## Coming with later tickets
 
-| Scope                         | Tools                            | Ticket |
-| ----------------------------- | -------------------------------- | ------ |
-| UI kit stories, accessibility | Storybook, a11y addon            | T03    |
-| User journeys                 | Playwright with axe              | T04    |
-| API with a real database      | pytest with a Postgres container | T06    |
+| Scope                    | Tools                            | Ticket |
+| ------------------------ | -------------------------------- | ------ |
+| User journeys            | Playwright with axe              | T04    |
+| API with a real database | pytest with a Postgres container | T06    |
 
 ## Writing tests
 
