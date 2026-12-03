@@ -23,10 +23,10 @@ fanal/
 │       ├── .storybook/      Storybook settings: themes toolbar, a11y addon
 │       └── src/
 │           ├── components/  one folder per component, with its test and stories
-│           ├── constants/   networks and post states shared by several components
+│           ├── constants/   networks, character limits and post states shared by components
 │           ├── foundations/ stories of the design tokens
 │           ├── stories/     backdrops shared by the stories, such as the dark sidebar
-│           ├── styles/      reset, global styles, border widths and font weights
+│           ├── styles/      reset, global styles, border widths, font weights, hidden text
 │           └── utils/       helpers shared by several components
 ├── docs/                    documentation, mockups, design system, ADRs, backlog
 ├── docker-compose.yml       local Postgres 16

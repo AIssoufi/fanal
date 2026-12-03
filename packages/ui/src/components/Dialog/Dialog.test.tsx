@@ -1,0 +1,115 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { DIALOG_SIZES } from './constants';
+import { Dialog, type DialogProps } from './Dialog';
+import { dialogRecipe } from './Dialog.css';
+
+/** Fires the `cancel` event that browsers send on Escape, and tells whether it was prevented. */
+function pressEscape(dialog: HTMLElement): boolean {
+  const cancelEvent = new Event('cancel', { cancelable: true });
+  fireEvent(dialog, cancelEvent);
+  return cancelEvent.defaultPrevented;
+}
+
+describe('Dialog', () => {
+  it('renders a closed dialog when its props are missing', () => {
+    const { container } = render(<Dialog {...({} as DialogProps)} />);
+
+    expect(container.querySelector('dialog')).not.toHaveAttribute('open');
+  });
+
+  it('opens as a dialog named by its title and described by its description', () => {
+    render(<Dialog open title="Inviter un membre" description="Espace de travail Maison Lumen" />);
+
+    const dialog = screen.getByRole('dialog', { name: 'Inviter un membre' });
+    expect(dialog).toHaveAttribute('open');
+    expect(dialog).toHaveAccessibleDescription('Espace de travail Maison Lumen');
+    expect(screen.getByRole('heading', { level: 2, name: 'Inviter un membre' })).toBeVisible();
+  });
+
+  it('shows its content and its actions', () => {
+    render(
+      <Dialog open title="Inviter un membre" actions={<button type="button">Annuler</button>}>
+        <p>Rôle</p>
+      </Dialog>,
+    );
+
+    expect(screen.getByText('Rôle')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+  });
+
+  it('closes through the close button, by click or keyboard', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Dialog open title="Inviter un membre" onClose={onClose} />);
+
+    await user.click(screen.getByRole('button', { name: 'Fermer' }));
+    await user.keyboard('{Enter}');
+
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks to close on Escape, and stays open until the caller closes it', () => {
+    const onClose = vi.fn();
+    render(<Dialog open title="Inviter un membre" onClose={onClose} />);
+    const dialog = screen.getByRole('dialog');
+
+    const isPrevented = pressEscape(dialog);
+
+    expect(isPrevented).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(dialog).toHaveAttribute('open');
+  });
+
+  it('closes when the caller sets open back to false', () => {
+    const { rerender } = render(<Dialog open title="Inviter un membre" />);
+    const dialog = screen.getByRole('dialog');
+
+    rerender(<Dialog open={false} title="Inviter un membre" />);
+
+    expect(dialog).not.toHaveAttribute('open');
+  });
+
+  it('tells the caller when the browser closes it', () => {
+    const onClose = vi.fn();
+    render(<Dialog open title="Inviter un membre" onClose={onClose} />);
+
+    screen.getByRole<HTMLDialogElement>('dialog').close();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for an action as an alert dialog: no close button, Escape ignored', () => {
+    const onClose = vi.fn();
+    render(
+      <Dialog
+        open
+        alert
+        title="Votre session a expiré"
+        onClose={onClose}
+        actions={<button type="button">Se reconnecter</button>}
+      />,
+    );
+    const dialog = screen.getByRole('alertdialog', { name: 'Votre session a expiré' });
+
+    pressEscape(dialog);
+
+    expect(screen.queryByRole('button', { name: 'Fermer' })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(dialog).toHaveAttribute('open');
+  });
+
+  it('can let an alert dialog be dismissed', () => {
+    render(<Dialog open alert dismissible title="Votre session a expiré" />);
+
+    expect(screen.getByRole('button', { name: 'Fermer' })).toBeInTheDocument();
+  });
+
+  it.each(DIALOG_SIZES)('applies the "%s" size', (size) => {
+    render(<Dialog open size={size} title="Inviter un membre" />);
+
+    expect(screen.getByRole('dialog')).toHaveClass(dialogRecipe.classNames.variants.size[size]);
+  });
+});

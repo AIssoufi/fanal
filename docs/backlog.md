@@ -27,7 +27,7 @@ Statut : fait
 - [x] Le workflow passe sur une PR de test (une fois le dépôt distant créé par Adam).
 
 ### T03 Jetons, thème et kit UI avec Storybook
-Statut : en cours, découpé en quatre sous-étapes (une par session)
+Statut : fait, découpé en quatre sous-étapes (une par session)
 Design system : `tokens.json`, `components/*/README.md`, `components/reference-classes.css`.
 
 #### T03a Thème et polices
@@ -47,9 +47,9 @@ Statut : fait
 - [x] Une story par variante et par état, addon a11y sans violation ; tests Vitest (clavier, désactivé).
 
 #### T03d Composants interactifs
-Statut : à faire
-- [ ] AccountChip, SegmentedControl, CharCounter, plus Dialog (fenêtre modale accessible) et Toast.
-- [ ] Une story par variante et par état, addon a11y sans violation ; tests Vitest (clavier, désactivé, compteur qui passe en erreur au delà de la limite).
+Statut : fait
+- [x] AccountChip, SegmentedControl, CharCounter, plus Dialog (fenêtre modale accessible) et Toast. (Les deux formes de CharCounter sont deux composants : CharCounter, la pastille, et CharMeter, la jauge. Dialog repose sur le `<dialog>` natif.)
+- [x] Une story par variante et par état, addon a11y sans violation ; tests Vitest (clavier, désactivé, compteur qui passe en erreur au delà de la limite).
 
 ### T04 Coquille de l'application
 Statut : à faire
