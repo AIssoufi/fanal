@@ -86,6 +86,7 @@ docker compose up -d db                # Postgres 16 sur 127.0.0.1:5432
 - Branche par ticket : `t07-connexion`, `t13-file-de-taches`, etc.
 - Commits au format Conventional Commits, en anglais court : `feat(web): add login screen`.
 - Une pull request par ticket, description avec le lien vers le ticket et la liste des critères cochés.
+- Titre de PR au nom du ticket, jamais au format Conventional Commits (`T02 Continuous integration and releases`) : il finit dans le corps du commit de fusion, et release-please compterait le changement deux fois. Fusion par commit de fusion (`gh pr merge <n> --merge`), CI verte obligatoire (`docs/ci.md`).
 
 ## Façon de travailler
 

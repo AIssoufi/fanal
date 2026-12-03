@@ -20,11 +20,11 @@ Architecture : « Organisation du code, tests et CI ».
 - [x] Premier commit local. Ne pas créer le dépôt distant sans accord.
 
 ### T02 Intégration continue
-Statut : à faire
-- [ ] Workflow GitHub Actions sur les PR : install avec cache, lint, typecheck, tests web, tests api avec un service Postgres.
-- [ ] Workflow release-please (Node et Python) prêt mais sans publication npm.
-- [ ] Badge CI dans le README.
-- [ ] Le workflow passe sur une PR de test (une fois le dépôt distant créé par Adam).
+Statut : fait
+- [x] Workflow GitHub Actions sur les PR : install avec cache, lint, typecheck, tests web, tests api avec un service Postgres.
+- [x] Workflow release-please (Node et Python) prêt mais sans publication npm.
+- [x] Badge CI dans le README.
+- [x] Le workflow passe sur une PR de test (une fois le dépôt distant créé par Adam).
 
 ### T03 Jetons, thème et kit UI avec Storybook
 Statut : à faire

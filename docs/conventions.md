@@ -5,6 +5,8 @@
 - One ticket of the [backlog](backlog.md) per branch, named `tNN-<short-name>`: `t01-monorepo-tooling`.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org), in short English: `feat(web): add login screen`.
 - One pull request per ticket, linking the ticket and listing its checked criteria.
+- The pull request is titled after its ticket, not as a conventional commit: `T02 Continuous integration and releases`.
+- Merge with a merge commit, once the CI passes: `gh pr merge <number> --merge`. See [CI and releases](ci.md#merging).
 
 ## Language
 

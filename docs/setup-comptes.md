@@ -45,6 +45,7 @@ Dans GitHub (Settings, Secrets and variables, Actions) :
 | NEON_API_KEY, NEON_PROJECT_ID | Neon |
 | CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID | Cloudflare |
 | SENTRY_AUTH_TOKEN | Sentry (envoi des sourcemaps) |
+| RELEASE_PLEASE_TOKEN | GitHub : jeton fin limité au dépôt `fanal`, Contents et Pull requests en écriture (voir `docs/ci.md`) |
 
 Dans Google Secret Manager (lus par Cloud Run) :
 
