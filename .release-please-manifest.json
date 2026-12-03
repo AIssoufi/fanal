@@ -1,0 +1,6 @@
+{
+  "apps/web": "0.1.0",
+  "packages/ui": "0.1.0",
+  "packages/tokens": "0.1.0",
+  "apps/api": "0.1.0"
+}

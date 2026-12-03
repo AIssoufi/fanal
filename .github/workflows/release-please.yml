@@ -1,0 +1,36 @@
+name: Release Please
+
+# Opens or updates the release pull request after each push on main, and creates the GitHub
+# releases and tags once that pull request is merged. Nothing is published to npm or PyPI.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+# The workflow acts with RELEASE_PLEASE_TOKEN, not with the default token.
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    name: Release Please
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Fine-grained personal token. A pull request opened with the default token would not
+      # trigger the CI workflow, so the release pull request could never pass the required checks.
+      RELEASE_PLEASE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+    steps:
+      - name: Skip when the token is missing
+        if: env.RELEASE_PLEASE_TOKEN == ''
+        run: echo "::notice::RELEASE_PLEASE_TOKEN is not set, no release pull request. See docs/ci.md."
+
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        if: env.RELEASE_PLEASE_TOKEN != ''
+        with:
+          token: ${{ env.RELEASE_PLEASE_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

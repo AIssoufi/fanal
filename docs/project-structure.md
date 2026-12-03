@@ -4,6 +4,7 @@ A pnpm monorepo: each app and package has its own folder, dependencies and versi
 
 ```
 fanal/
+├── .github/workflows/       CI and release-please, see ci.md
 ├── apps/
 │   ├── web/                 @fanal/web: React app built with Vite
 │   │   └── src/             code, grouped by feature from ticket T04
@@ -20,6 +21,7 @@ fanal/
 ├── docs/                    documentation, mockups, design system, ADRs, backlog
 ├── docker-compose.yml       local Postgres 16
 ├── eslint.config.js         ESLint for every workspace
+├── release-please-config.json  release components, with .release-please-manifest.json
 ├── tsconfig.base.json       TypeScript options shared by every workspace
 └── vitest.config.ts         runs the tests of every workspace
 ```
@@ -32,6 +34,6 @@ Each layer depends only on the ones above it in the tree. The domain never impor
 
 | Folder                   | Content                                            | Ticket |
 | ------------------------ | -------------------------------------------------- | ------ |
-| `.github/workflows/`     | Continuous integration and deployment              | T02    |
 | `apps/web/src/features/` | One folder per feature: auth, compose, calendar... | T04    |
 | `infra/`                 | Google Cloud scripts: Cloud Run, Scheduler         | T05    |
+| `.github/workflows/`     | Deployment workflow and pull request previews      | T05    |

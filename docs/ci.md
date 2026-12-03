@@ -1,0 +1,43 @@
+# Continuous integration and releases
+
+## CI workflow
+
+`.github/workflows/ci.yml` runs on every pull request and on each push to `main`. A new push cancels the run in progress.
+
+| Job | Steps                                                                                  |
+| --- | -------------------------------------------------------------------------------------- |
+| Web | pnpm install from the lockfile (cached), lint, typecheck, Vitest, build                |
+| API | uv sync from the lockfile (cached), Ruff, Ruff format check, mypy, pytest, Postgres 16 |
+
+- Both jobs must pass before a pull request can be merged into `main`.
+- The API job starts a throwaway Postgres 16 service and exposes it as `DATABASE_URL`.
+- Actions are pinned to a commit SHA, with their version in a comment. To update one, replace both.
+
+## Releases
+
+[release-please](https://github.com/googleapis/release-please) versions four components separately:
+
+| Component | Folder            | Type   | Tag example     |
+| --------- | ----------------- | ------ | --------------- |
+| web       | `apps/web`        | Node   | `web-v0.2.0`    |
+| ui        | `packages/ui`     | Node   | `ui-v0.2.0`     |
+| tokens    | `packages/tokens` | Node   | `tokens-v0.2.0` |
+| api       | `apps/api`        | Python | `api-v0.2.0`    |
+
+- After each push to `main`, it opens or updates one release pull request with the new versions and changelogs.
+- Merging that pull request creates the tags and the GitHub releases. Nothing is published to npm or PyPI.
+- Versions follow the commit types: `fix` bumps the patch, `feat` the minor; before 1.0, a breaking change bumps the minor.
+- The API version is also written to `apps/api/uv.lock`, so `uv sync --locked` keeps passing.
+- Configuration: `release-please-config.json` and `.release-please-manifest.json`.
+
+### Token
+
+The workflow needs a fine-grained personal access token in the `RELEASE_PLEASE_TOKEN` Actions secret. Without it, it only prints a notice. A pull request opened with the default token would not trigger the CI, so the release pull request could never be merged.
+
+1. GitHub, Settings, Developer settings, Fine-grained tokens: generate a token.
+2. Repository access: only `AIssoufi/fanal`. Permissions: Contents and Pull requests, read and write.
+3. Repository, Settings, Secrets and variables, Actions: add it as `RELEASE_PLEASE_TOKEN`.
+
+## Merging
+
+Merge with a merge commit. Its body holds the pull request title, so that title must not be a conventional commit (see [Conventions](conventions.md#git)), or release-please would count the change twice.

@@ -6,6 +6,10 @@
 
 <p align="center">Write a post once, pick your accounts, check the preview, schedule it.</p>
 
+<p align="center">
+  <a href="https://github.com/AIssoufi/fanal/actions/workflows/ci.yml"><img src="https://github.com/AIssoufi/fanal/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+</p>
+
 Fanal is a social media post scheduler, built by Adam Issoufi as a technical showcase. It runs on free tiers only (€0 a month) and aims to show three things:
 
 - **a polished front end**: React and TypeScript, a design system with tokens and Storybook, accessible and tested;
@@ -59,6 +63,7 @@ See [Getting started](docs/getting-started.md) for the prerequisites and the con
 | [Tests](docs/testing.md)                                  | English  |
 | [Project structure](docs/project-structure.md)            | English  |
 | [Conventions](docs/conventions.md)                        | English  |
+| [CI and releases](docs/ci.md)                             | English  |
 | [Architecture](docs/architecture.md)                      | French   |
 | [Architecture decisions](docs/adr/README.md)              | French   |
 | [Backlog](docs/backlog.md)                                | French   |
