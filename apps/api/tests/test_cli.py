@@ -57,3 +57,60 @@ def test_asks_for_a_known_command(
 
     assert exit_info.value.code == 2
     assert "usage: fanal" in capsys.readouterr().err
+
+
+def test_asks_for_a_database_to_recreate_when_none_is_set(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    exit_code = main(["recreate-database"], settings=settings)
+
+    assert exit_code == 1
+    assert "Set DATABASE_URL" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgresql+psycopg://fanal:fanal@127.0.0.1:1/fanal",
+        "postgresql+psycopg://fanal:fanal@127.0.0.1:1/fanal_test",
+        "postgresql+psycopg://fanal:fanal@127.0.0.1:1/fanal_e2e_copy",
+        "postgresql+psycopg://fanal:fanal@127.0.0.1:1/Fanal_E2E",
+        "postgresql+psycopg://fanal:fanal@127.0.0.1:1/fanal-e2e",
+        "postgresql+psycopg://fanal:fanal@127.0.0.1:1/_e2e",
+        "postgresql+psycopg://fanal:fanal@127.0.0.1:1/x;drop_e2e",
+        "postgresql+psycopg://fanal:fanal@127.0.0.1:1/",
+        "postgresql+psycopg://fanal:fanal@127.0.0.1:1",
+    ],
+)
+def test_refuses_to_recreate_a_database_that_is_not_for_the_journeys(
+    settings: Settings, capsys: pytest.CaptureFixture[str], url: str
+) -> None:
+    settings = settings.model_copy(update={"database_url": url})
+
+    exit_code = main(["recreate-database"], settings=settings)
+
+    assert exit_code == 1
+    assert "Refusing to recreate" in capsys.readouterr().err
+
+
+def test_refuses_a_value_that_is_not_a_database_url(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = settings.model_copy(update={"database_url": "not a url"})
+
+    exit_code = main(["recreate-database"], settings=settings)
+
+    assert exit_code == 1
+    assert "DATABASE_URL is not a database URL" in capsys.readouterr().err
+
+
+def test_reports_a_server_it_cannot_reach_to_recreate(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    url = "postgresql+psycopg://fanal@127.0.0.1:1/fanal_e2e"
+    settings = settings.model_copy(update={"database_url": url})
+
+    exit_code = main(["recreate-database"], settings=settings)
+
+    assert exit_code == 1
+    assert "Could not reach the database server" in capsys.readouterr().err

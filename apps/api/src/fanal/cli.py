@@ -1,17 +1,19 @@
 """Command line of the API, installed as `fanal` by `uv sync`.
 
 `uv run fanal seed` writes the demo workspace, Maison Lumen, to the database of `DATABASE_URL`,
-replacing the previous one. The dispatcher of the jobs joins it with the ticket T13.
+replacing the previous one. `uv run fanal recreate-database` empties the database of the
+end-to-end journeys of the web app. The dispatcher of the jobs joins them with the ticket T13.
 """
 
 import argparse
+import re
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from psycopg.errors import UndefinedColumn, UndefinedTable
-from sqlalchemy import create_engine
-from sqlalchemy.exc import OperationalError, ProgrammingError
+from sqlalchemy import create_engine, make_url, text
+from sqlalchemy.exc import ArgumentError, OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
 from fanal.adapters.database.demo.catalog import WORKSPACE_NAME
@@ -28,6 +30,15 @@ MISSING_SCHEMA_ERRORS = (UndefinedTable, UndefinedColumn)
 
 NOW_EXAMPLE = "2026-12-03T08:00+01:00"
 """Time of the `--now` option in the help: the "today" of the mockups, at 8 a.m. in Paris."""
+
+DISPOSABLE_DATABASE_NAME = re.compile(r"[a-z0-9_]+_e2e")
+"""Databases that `recreate-database` may drop: lowercase letters, digits and underscores, ending
+with `_e2e`, so that it never empties the database of a developer nor of production, and so that
+the name is safe to write in SQL as is."""
+
+MAINTENANCE_DATABASE = "postgres"
+"""Database of every Postgres server, which `recreate-database` connects to while it drops and
+creates the other one."""
 
 
 def parse_now(value: str) -> datetime:
@@ -62,6 +73,14 @@ def build_parser() -> argparse.ArgumentParser:
         type=parse_now,
         default=None,
         help=f"time to date the posts from, instead of the current time, such as {NOW_EXAMPLE}",
+    )
+    commands.add_parser(
+        "recreate-database",
+        help="empty the database of the end-to-end journeys",
+        description=(
+            "Drop the database of DATABASE_URL, then create it empty. Its name must end with "
+            "_e2e, such as fanal_e2e: the database of the end-to-end journeys of the web app."
+        ),
     )
     return parser
 
@@ -103,6 +122,50 @@ def seed(*, settings: Settings, now: datetime) -> int:
     return EXIT_SUCCESS
 
 
+def recreate_database(*, settings: Settings) -> int:
+    """Drop the database of the settings, then create it empty, and report it.
+
+    Only a database whose name ends with `_e2e` is dropped. The command connects meanwhile to the
+    `postgres` database of the same server, and closes the connections still open on the dropped
+    one, such as those of an API that a previous run left behind.
+
+    Returns:
+        The exit code: 0 once the database is empty; 1 without a database, for any other name,
+        or when the server cannot be reached.
+    """
+    if not settings.database_url:
+        print(
+            "Set DATABASE_URL, in apps/api/.env or the environment, to recreate a database.",
+            file=sys.stderr,
+        )
+        return EXIT_FAILURE
+    try:
+        url = make_url(settings.database_url)
+    except ArgumentError:
+        print("DATABASE_URL is not a database URL.", file=sys.stderr)
+        return EXIT_FAILURE
+    name = url.database or ""
+    if not DISPOSABLE_DATABASE_NAME.fullmatch(name):
+        print(
+            f"Refusing to recreate {name!r}: only a database whose name ends with _e2e, made of "
+            "lowercase letters, digits and underscores, is dropped.",
+            file=sys.stderr,
+        )
+        return EXIT_FAILURE
+    server = create_engine(url.set(database=MAINTENANCE_DATABASE), isolation_level="AUTOCOMMIT")
+    try:
+        with server.connect() as connection:
+            connection.execute(text(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
+            connection.execute(text(f"CREATE DATABASE {name}"))
+    except OperationalError as error:
+        print(f"Could not reach the database server: {error.orig}", file=sys.stderr)
+        return EXIT_FAILURE
+    finally:
+        server.dispose()
+    print(f"Recreated the empty database {name}.")
+    return EXIT_SUCCESS
+
+
 def main(argv: Sequence[str] | None = None, *, settings: Settings | None = None) -> int:
     """Run the command line, with the arguments of the process by default.
 
@@ -110,6 +173,8 @@ def main(argv: Sequence[str] | None = None, *, settings: Settings | None = None)
         The exit code of the command.
     """
     arguments = build_parser().parse_args(argv)
-    # The only subcommand so far: argparse refuses any other.
+    command_settings = settings or Settings()
+    if arguments.command == "recreate-database":
+        return recreate_database(settings=command_settings)
     now = arguments.now or datetime.now(UTC)
-    return seed(settings=settings or Settings(), now=now)
+    return seed(settings=command_settings, now=now)
