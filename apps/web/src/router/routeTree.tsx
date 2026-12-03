@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, Outlet } from '@tanstack/react-router';
 
 import { AppLayout } from '../components/AppLayout/AppLayout';
+import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
 import { PlaceholderPage } from '../components/PlaceholderPage/PlaceholderPage';
 import { PublicLayout } from '../components/PublicLayout/PublicLayout';
 import { DEMO_SESSION } from '../mocks/session';
@@ -13,11 +14,7 @@ import { parseCalendarSearch } from './utils';
 /** Root of every page; an unknown address shows the not-found page. */
 const rootRoute = createRootRoute({
   component: Outlet,
-  notFoundComponent: () => (
-    <PublicLayout>
-      <PlaceholderPage {...PAGES.notFound} />
-    </PublicLayout>
-  ),
+  notFoundComponent: NotFoundPage,
 });
 
 /** Pages of a signed-in user, with the navigation. */

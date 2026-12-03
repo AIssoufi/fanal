@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import * as styles from './LogoMark.css';
-import { getFrameClass } from './utils';
+import { getFrameClass, isUnlit } from './utils';
 
 describe('getFrameClass', () => {
   it('returns the class of each known tone', () => {
@@ -15,4 +15,14 @@ describe('getFrameClass', () => {
       expect(getFrameClass(tone)).toBe(styles.frame.default);
     },
   );
+});
+
+describe('isUnlit', () => {
+  it('puts the light out for false', () => {
+    expect(isUnlit(false)).toBe(true);
+  });
+
+  it.each([true, undefined, null, 0, '', 'false', 'no'])('keeps the light on for %j', (lit) => {
+    expect(isUnlit(lit)).toBe(false);
+  });
 });

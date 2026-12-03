@@ -13,6 +13,12 @@ export const flame = style({
   stroke: vars.color.signal,
 });
 
+/** The flame of an unlit lantern, a muted outline: the service is down (ServerError mockup). */
+export const unlitFlame = style({
+  fill: 'none',
+  stroke: vars.color.inkMuted,
+});
+
 /** The rays around the lantern. */
 export const rays = style({
   stroke: vars.color.signal,

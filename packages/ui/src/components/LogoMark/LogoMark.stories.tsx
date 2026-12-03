@@ -30,6 +30,11 @@ export const OnNav: Story = {
   ),
 };
 
+/** Unlit, on the page shown while Fanal does not answer. */
+export const Unlit: Story = {
+  args: { lit: false },
+};
+
 /** A mark that stands alone gets a label. */
 export const Labelled: Story = {
   args: { label: 'Fanal' },

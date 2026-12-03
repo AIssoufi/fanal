@@ -1,6 +1,7 @@
 import { Outlet } from '@tanstack/react-router';
 
 import * as styles from './AppLayout.css';
+import { ConnectionBanner } from './ConnectionBanner/ConnectionBanner';
 import { MobileTabBar } from './MobileTabBar/MobileTabBar';
 import { Sidebar } from './Sidebar/Sidebar';
 import { TabletRail } from './TabletRail/TabletRail';
@@ -14,8 +15,9 @@ export interface AppLayoutProps {
 
 /**
  * Layout of the pages of a signed-in user: the navigation that fits the screen (sidebar, tablet
- * rail or tab bar) and the page of the current route in the main landmark. The three navigations
- * share the name "Navigation principale"; the styles show one at a time.
+ * rail or tab bar) and the page of the current route in the main landmark, under the banner of
+ * the network when it is lost or just back. The three navigations share the name "Navigation
+ * principale"; the styles show one at a time.
  */
 export function AppLayout({ session }: AppLayoutProps) {
   return (
@@ -27,6 +29,7 @@ export function AppLayout({ session }: AppLayoutProps) {
         <TabletRail session={session} />
       </div>
       <main className={styles.main}>
+        <ConnectionBanner />
         <Outlet />
       </main>
       <div className={styles.tabBarSlot}>

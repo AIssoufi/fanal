@@ -1,6 +1,6 @@
 import { LOGO_GRID_SIZE_PX, LOGO_STROKE_WIDTH } from './constants';
 import * as styles from './LogoMark.css';
-import { getFrameClass, type LogoMarkTone } from './utils';
+import { getFrameClass, isUnlit, type LogoMarkTone } from './utils';
 
 /** Props of {@link LogoMark}. */
 export interface LogoMarkProps {
@@ -10,6 +10,12 @@ export interface LogoMarkProps {
    * @default 'default'
    */
   tone?: LogoMarkTone;
+  /**
+   * Whether the lantern shines. An unlit lantern, a muted flame outline without rays, tells that
+   * Fanal is down, as on the server error page.
+   * @default true
+   */
+  lit?: boolean;
   /**
    * Accessible name. Without it, or when blank, the mark is decorative: it usually sits next to
    * the word Fanal.
@@ -21,14 +27,15 @@ export interface LogoMarkProps {
 
 /**
  * The Fanal lantern: an outlined lantern with a signal-colored flame and rays. Pair it with the
- * word Fanal in the wordmark text style.
+ * word Fanal in the wordmark text style. Unlit, it stands for a service that does not answer.
  *
  * @example <LogoMark tone="nav" />
  */
-export function LogoMark({ tone = 'default', label, className }: LogoMarkProps) {
+export function LogoMark({ tone = 'default', lit = true, label, className }: LogoMarkProps) {
   const accessibleName = label?.trim();
   const isDecorative = !accessibleName;
   const frameClass = getFrameClass(tone);
+  const isLightOut = isUnlit(lit);
 
   return (
     <svg
@@ -48,9 +55,16 @@ export function LogoMark({ tone = 'default', label, className }: LogoMarkProps) 
     >
       <path className={frameClass} d="M11 6h10M13 6V4h6v2" />
       <path className={frameClass} d="M10 6h12l-1 4H11z" />
-      <rect className={styles.flame} x="11" y="10" width="10" height="11" rx="2" />
+      <rect
+        className={isLightOut ? styles.unlitFlame : styles.flame}
+        x="11"
+        y="10"
+        width="10"
+        height="11"
+        rx="2"
+      />
       <path className={frameClass} d="M10 21h12v3a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" />
-      <path className={styles.rays} d="M3 14h4M25 14h4M5 8l3 2M27 8l-3 2" />
+      {!isLightOut && <path className={styles.rays} d="M3 14h4M25 14h4M5 8l3 2M27 8l-3 2" />}
     </svg>
   );
 }
