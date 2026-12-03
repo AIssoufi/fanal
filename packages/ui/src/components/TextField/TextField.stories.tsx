@@ -1,0 +1,48 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+
+import { TextField } from './TextField';
+
+/** Stories of the TextField component, one per state. */
+const meta = {
+  title: 'Components/TextField',
+  component: TextField,
+  args: { label: 'Date', type: 'date', defaultValue: '2026-12-10' },
+} satisfies Meta<typeof TextField>;
+
+export default meta;
+
+/** A story of the TextField component. */
+type Story = StoryObj<typeof meta>;
+
+/** A date, as in the scheduling card. */
+export const Default: Story = {};
+
+/** A time. */
+export const Time: Story = {
+  args: { label: 'Heure', type: 'time', defaultValue: '09:30' },
+};
+
+/** A value that cannot change. */
+export const ReadOnly: Story = {
+  args: { label: 'Fuseau horaire', type: 'text', readOnly: true, defaultValue: 'Europe/Paris' },
+};
+
+/** A hint under the field, as on the sign-up screen. */
+export const WithHint: Story = {
+  args: { label: 'Mot de passe', type: 'password', defaultValue: '', hint: '8 caractères minimum' },
+};
+
+/** An error replaces the hint and outlines the field in danger. */
+export const Invalid: Story = {
+  args: {
+    label: 'Adresse e-mail',
+    type: 'email',
+    defaultValue: 'camille@maisonlumen',
+    error: 'Il manque la fin de l’adresse, par exemple .fr ou .com.',
+  },
+};
+
+/** A disabled field is dimmed and leaves the tab order. */
+export const Disabled: Story = {
+  args: { disabled: true },
+};
