@@ -28,7 +28,7 @@ No check is disabled to make the build pass.
 - Code grouped by feature in `apps/web/src/features/<name>/`; generic components in `@fanal/ui`.
 - One folder per component, holding the component, its test and its styles.
 - Styles in `.css.ts` files with vanilla-extract, using design tokens only, never raw values ([ADR 0006](adr/0006-styles-vanilla-extract.md)).
-- A value of the reference CSS with no token takes the nearest token (18 px becomes `space[4]`). Only border widths and the focus ring are named constants, in `packages/ui/src/styles/constants.ts`.
+- A value of the reference CSS with no token takes the nearest token (18 px becomes `space[4]`). Only border widths and the focus ring are named constants, in `packages/ui/src/styles/constants.ts`. A value with no token category at all, such as a dialog width or the opacity of its backdrop, is a named constant in the folder of its component.
 - Variants are vanilla-extract recipes. A link that looks like a button takes the class of `buttonRecipe`; `NavItem` takes every anchor prop and its ref, so a router can wrap it.
 - API calls only through the client generated from the OpenAPI schema.
 - Accessibility: 44 px touch targets, 4.5:1 contrast, visible focus, labels on every field and icon button.

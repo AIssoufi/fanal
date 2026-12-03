@@ -26,3 +26,4 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 - Query the DOM by role and accessible name, as a user would.
 - Cover edge cases and bad values, not only the happy path.
 - Tests assert the French interface copy word for word, as written in the mockups.
+- jsdom has no modal dialogs: `packages/ui/src/test/setup.ts` stands in for `showModal()` and `close()`. To test Escape, fire a cancelable `cancel` event on the dialog.

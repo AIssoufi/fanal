@@ -1,0 +1,120 @@
+import { type ReactNode, type SyntheticEvent, useId, useRef } from 'react';
+
+import { joinClassNames } from '../../utils/classNames';
+import { isEmptyNode } from '../../utils/nodes';
+import { IconButton } from '../IconButton/IconButton';
+import { CLOSE_LABEL } from './constants';
+import * as styles from './Dialog.css';
+import { useModalDialog } from './hooks/useModalDialog/useModalDialog';
+import type { DialogSize } from './types';
+
+/** Props of {@link Dialog}. */
+export interface DialogProps {
+  /**
+   * Whether the dialog is open. The caller owns this state and sets it back to `false` in
+   * `onClose`.
+   *
+   * @default false
+   */
+  open?: boolean;
+  /** Called when the user asks to close: the close button, Escape, or a close by the browser. */
+  onClose?: () => void;
+  /** Title of the dialog, such as "Créer un fil". Required: it is the accessible name. */
+  title: string;
+  /** Sentence under the title; for an alert, the question it asks. */
+  description?: ReactNode;
+  /** Content of the dialog, such as a form. */
+  children?: ReactNode;
+  /** Buttons at the bottom, the safe one first: "Garder le brouillon", then "Supprimer". */
+  actions?: ReactNode;
+  /**
+   * Makes it an alert dialog (`alertdialog`), for an urgent question that needs an answer, such
+   * as a deletion.
+   *
+   * @default false
+   */
+  alert?: boolean;
+  /**
+   * Whether the close button and Escape can close the dialog. An alert dialog waits for one of
+   * its actions by default.
+   *
+   * @default !alert
+   */
+  dismissible?: boolean;
+  /**
+   * Width of the dialog. An unknown size renders the medium width.
+   *
+   * @default 'md'
+   */
+  size?: DialogSize;
+  /** Class added to the dialog. */
+  className?: string;
+}
+
+/**
+ * Modal dialog on a veil, built on the native `<dialog>`: the page behind becomes inert, the
+ * focus stays inside, and it goes back to where it was when the dialog closes. Its title names
+ * it; its description, when given, describes it.
+ */
+export function Dialog({
+  open = false,
+  onClose,
+  title,
+  description,
+  children,
+  actions,
+  alert = false,
+  dismissible = !alert,
+  size = 'md',
+  className,
+}: DialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  useModalDialog({ dialogRef, open });
+
+  const hasDescription = !isEmptyNode(description);
+
+  /** Escape: the dialog closes only through the caller's state, and only when dismissible. */
+  function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    event.preventDefault();
+    if (dismissible) {
+      onClose?.();
+    }
+  }
+
+  /** A close the caller did not ask for, such as a form with `method="dialog"`. */
+  function handleNativeClose() {
+    if (open) {
+      onClose?.();
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      role={alert ? 'alertdialog' : undefined}
+      aria-labelledby={titleId}
+      aria-describedby={hasDescription ? descriptionId : undefined}
+      className={joinClassNames([styles.dialogRecipe({ size }), className])}
+      onCancel={handleCancel}
+      onClose={handleNativeClose}
+    >
+      <div className={styles.head}>
+        <div className={styles.headText}>
+          <h2 id={titleId} className={styles.title}>
+            {title}
+          </h2>
+          {hasDescription && (
+            <p id={descriptionId} className={styles.description}>
+              {description}
+            </p>
+          )}
+        </div>
+        {dismissible && <IconButton label={CLOSE_LABEL} icon="close" onClick={onClose} />}
+      </div>
+      {!isEmptyNode(children) && <div className={styles.body}>{children}</div>}
+      {!isEmptyNode(actions) && <div className={styles.footer}>{actions}</div>}
+    </dialog>
+  );
+}

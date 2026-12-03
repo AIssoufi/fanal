@@ -1,5 +1,5 @@
 import { POST_STATUS_LABELS, type PostStatus } from '../../constants/postStatuses';
-import { META_SEPARATOR } from './constants';
+import { META_SEPARATOR } from '../../constants/separators';
 
 /** Parameters of {@link formatEventMeta}. */
 export interface FormatEventMetaParams {
