@@ -36,6 +36,15 @@ Run it after any change to `tokens.json`, and commit the generated module: a tes
 
 Format the Python code with `uv run ruff format .` from `apps/api`.
 
+## API types
+
+| Command                                    | Purpose                                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm api:types`                           | Write the OpenAPI document of the API to `apps/api/openapi.json`, then regenerate `apps/web/src/api/schema.d.ts` from it |
+| `pnpm --filter @fanal/web api:types:check` | Fail when `schema.d.ts` no longer matches `openapi.json`                                                                 |
+
+Run `pnpm api:types` after any change to a route or a schema of the API, and commit both files. The export needs no running API. A pytest test fails while `openapi.json` is out of date, and the CI runs the check of `schema.d.ts`. The web app calls the API only through the client typed by `schema.d.ts`, so a route that changes breaks its build.
+
 ## Database
 
 | Command                   | Purpose                             |

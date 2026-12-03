@@ -4,10 +4,10 @@
 
 `.github/workflows/ci.yml` runs on every pull request and on each push to `main`. A new push cancels the run in progress.
 
-| Job | Steps                                                                                  |
-| --- | -------------------------------------------------------------------------------------- |
-| Web | pnpm install from the lockfile (cached), lint, typecheck, Vitest, build                |
-| API | uv sync from the lockfile (cached), Ruff, Ruff format check, mypy, pytest, Postgres 16 |
+| Job | Steps                                                                                    |
+| --- | ---------------------------------------------------------------------------------------- |
+| Web | pnpm install from the lockfile (cached), API types check, lint, typecheck, Vitest, build |
+| API | uv sync from the lockfile (cached), Ruff, Ruff format check, mypy, pytest, Postgres 16   |
 
 - Both jobs must pass before a pull request can be merged into `main`.
 - The API job starts a throwaway Postgres 16 service and exposes it as `DATABASE_URL`.
@@ -27,7 +27,7 @@
 - After each push to `main`, it opens or updates one release pull request with the new versions and changelogs.
 - Merging that pull request creates the tags and the GitHub releases. Nothing is published to npm or PyPI.
 - Versions follow the commit types: `fix` bumps the patch, `feat` the minor; before 1.0, a breaking change bumps the minor.
-- The API version is also written to `apps/api/uv.lock`, so `uv sync --locked` keeps passing.
+- The API version is also written to `apps/api/uv.lock`, so `uv sync --locked` keeps passing, and to `apps/api/openapi.json`, so its pytest check keeps passing.
 - Configuration: `release-please-config.json` and `.release-please-manifest.json`.
 
 ### Token

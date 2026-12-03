@@ -18,6 +18,8 @@ export default defineConfig(
     'test-results',
     'apps/api',
     'docs',
+    // Generated from apps/api/openapi.json by `pnpm api:types`.
+    'apps/web/src/api/schema.d.ts',
   ]),
   {
     files: ['**/*.js'],

@@ -1,0 +1,14 @@
+import { http, HttpResponse } from 'msw/http';
+
+import type { HealthResponse } from '../api/types';
+import { apiUrl } from './utils';
+
+/** Healthy answer of the API. */
+const HEALTHY: HealthResponse = { status: 'ok' };
+
+/**
+ * Mocks of the API, shared by development and the tests: each answers a route of the OpenAPI
+ * document as the API would, until the API serves it with real data. A test replaces one with
+ * `server.use()` to play an error.
+ */
+export const handlers = [http.get(apiUrl('/health'), () => HttpResponse.json(HEALTHY))];

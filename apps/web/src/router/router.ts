@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { createRouter, type RouterHistory } from '@tanstack/react-router';
 
 import { routeTree } from './routeTree';
@@ -6,6 +7,8 @@ import { routeTree } from './routeTree';
 export interface CreateAppRouterParams {
   /** History the router reads and writes: the browser address by default, a memory in tests. */
   history?: RouterHistory;
+  /** Client of the data layer, given to every route in its context. */
+  queryClient: QueryClient;
 }
 
 /**
@@ -18,8 +21,13 @@ export interface CreateAppRouterParams {
  * @param params Options of the router.
  * @returns The router, to give to `RouterProvider`.
  */
-export function createAppRouter({ history }: CreateAppRouterParams = {}) {
-  return createRouter({ routeTree, history, disableGlobalCatchBoundary: true });
+export function createAppRouter({ history, queryClient }: CreateAppRouterParams) {
+  return createRouter({
+    routeTree,
+    history,
+    context: { queryClient },
+    disableGlobalCatchBoundary: true,
+  });
 }
 
 declare module '@tanstack/react-router' {

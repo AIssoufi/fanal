@@ -1,35 +1,23 @@
+import { onlineManager } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 
-/** Browser events that tell the network came back or went away. */
-const NETWORK_EVENTS = ['online', 'offline'] as const;
-
 /**
- * Listens to the network changes of the browser.
+ * Listens to the network state of TanStack Query.
  *
  * @param onChange Called on each change.
  * @returns Stops listening.
  */
 function subscribe(onChange: () => void): () => void {
-  NETWORK_EVENTS.forEach((eventName) => {
-    window.addEventListener(eventName, onChange);
-  });
-  return () => {
-    NETWORK_EVENTS.forEach((eventName) => {
-      window.removeEventListener(eventName, onChange);
-    });
-  };
+  return onlineManager.subscribe(onChange);
 }
 
 /**
- * Reads whether the browser has a network. Only an explicit `false` counts as offline, so a
- * browser that does not tell is taken as online.
+ * Reads whether TanStack Query takes the app as online.
  *
- * @returns Whether the browser is online.
+ * @returns Whether the app is online.
  */
 function readIsOnline(): boolean {
-  // Typed as a boolean, but read from the browser: compare it as an unknown value.
-  const reportedOnline: unknown = navigator.onLine;
-  return reportedOnline !== false;
+  return onlineManager.isOnline();
 }
 
 /**
@@ -42,9 +30,12 @@ function readIsOnlineOnServer(): boolean {
 }
 
 /**
- * Tells whether the browser has a network, and renders again when it goes away or comes back.
+ * Tells whether the app is online, as the data layer sees it, and renders again when that
+ * changes. It follows the `online` and `offline` events of the browser, starts from its state
+ * when the query client is created, and turns online when the API answers a new try while the
+ * browser still says it is offline. Reads and changes wait while it is offline.
  *
- * @returns Whether the browser is online.
+ * @returns Whether the app is online.
  */
 export function useOnlineStatus(): boolean {
   return useSyncExternalStore(subscribe, readIsOnline, readIsOnlineOnServer);

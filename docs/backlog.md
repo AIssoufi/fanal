@@ -65,9 +65,9 @@ Statut : fait
 - [x] Page introuvable, page d'erreur serveur (frontière d'erreur React), toasts et bannières de SystemFeedback. (Bannière réseau sans « Réessayer » ni nombre de modifications synchronisées jusqu'au T04c, avec l'accord d'Adam.)
 
 #### T04c Données et client API
-Statut : à faire
-- [ ] TanStack Query configuré, client API typé branché (`pnpm api:types`), MSW actif en développement et en test.
-- [ ] Bannière réseau branchée sur TanStack Query : « Réessayer » relance les requêtes en pause, et le retour en ligne compte les modifications synchronisées (« De nouveau en ligne. 2 modifications synchronisées. »). Une erreur 5xx de l'API ouvre la page d'erreur serveur.
+Statut : fait
+- [x] TanStack Query configuré, client API typé branché (`pnpm api:types`), MSW actif en développement et en test. (Client openapi-fetch, ajouté avec l'accord d'Adam. Le service worker de MSW est servi par son plugin Vite et absent du build de production. Seule route de l'API pour l'instant : `GET /health`.)
+- [x] Bannière réseau branchée sur TanStack Query : « Réessayer » relance les requêtes en pause, et le retour en ligne compte les modifications synchronisées (« De nouveau en ligne. 2 modifications synchronisées. »). Une erreur 5xx de l'API ouvre la page d'erreur serveur. (« Réessayer » interroge `GET /health` : si l'API répond, les requêtes en pause repartent. Singulier « 1 modification synchronisée. » absent de la maquette. Une erreur 5xx sur une écriture n'ouvre pas cette page : l'écran l'annoncera dans un toast, avec l'accord d'Adam.)
 
 #### T04d Parcours Playwright
 Statut : à faire
