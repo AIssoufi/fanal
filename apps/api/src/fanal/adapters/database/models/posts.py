@@ -33,6 +33,9 @@ from fanal.domain.posts import PostStatus, RepeatRule, ReviewDecision, TargetSta
 POSITIVE_POSITION_CHECK = "position >= 1"
 """Positions count from 1, in the order shown."""
 
+TITLE_MAX_LENGTH = 120
+"""Longest title of a post, as the lists and the calendar show it."""
+
 
 class Post(IdMixin, TimestampsMixin, Base):
     """Post written once for several social accounts."""
@@ -51,6 +54,9 @@ class Post(IdMixin, TimestampsMixin, Base):
         ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
     """Author, kept empty once they delete their account: the post stays in the workspace."""
+    title: Mapped[str | None] = mapped_column(String(TITLE_MAX_LENGTH))
+    """Name of the post in the lists and the calendar, never published; none until the author
+    gives one."""
     body: Mapped[str] = mapped_column(Text, server_default="")
     status: Mapped[PostStatus] = mapped_column(
         text_enum(PostStatus, "post_status"), server_default=PostStatus.DRAFT.value

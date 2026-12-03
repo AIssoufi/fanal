@@ -111,7 +111,7 @@ Postgres chez Neon (offre gratuite : 1 Go et 100 heures de calcul par mois par p
 | invitations | Invitations en attente | email, role, token_hash, expires_at |
 | refresh_tokens | Sessions ouvertes | user_id, token_hash, expires_at, revoked_at |
 | social_accounts | Comptes réseaux connectés | workspace_id, network, display_name, handle, token_encrypted, expires_at, status, settings |
-| posts | Une publication | workspace_id, author_id, body, status, scheduled_at, repeat_rule |
+| posts | Une publication | workspace_id, author_id, title, body, status, scheduled_at, repeat_rule |
 | thread_items | Messages suivants d’un fil | post_id, position, body |
 | post_targets | Une publication sur un compte | post_id, social_account_id, status, external_id, published_at, last_error |
 | media, post_media | Fichiers et leur ordre | r2_key, mime_type, size, alt_text, position |
