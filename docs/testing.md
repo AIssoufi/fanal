@@ -8,17 +8,12 @@
 | Web pages accessibility | Vitest, axe-core, jsdom             | In the page test: `findAxeViolations(container)`       | `pnpm test`     |
 | UI kit stories          | Vitest, axe-core, jsdom             | `packages/ui/src/test/stories.a11y.test.tsx`           | `pnpm test`     |
 | API                     | pytest, FastAPI `TestClient`        | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py` | `pnpm api:test` |
+| API with the database   | pytest, Postgres of `DATABASE_URL`  | `apps/api/tests/adapters/database/`, marked `database` | `pnpm api:test` |
 | User journeys           | Playwright, axe-core, Chromium      | `apps/web/e2e/`: `navigation.spec.ts`                  | `pnpm e2e`      |
 
 The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config.
 
 Every Storybook story is rendered and checked with axe: a new story is covered without any extra test. jsdom computes no colors, so contrast is checked in Storybook's accessibility panel and in the user journeys, which run in a real browser.
-
-## Coming with later tickets
-
-| Scope                    | Tools                            | Ticket |
-| ------------------------ | -------------------------------- | ------ |
-| API with a real database | pytest with a Postgres container | T06    |
 
 ## Writing tests
 
@@ -42,6 +37,7 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 - The `settings` fixture (`apps/api/tests/conftest.py`) gives the default settings, without the environment nor the `.env` file: change a field for one test, such as `settings.cors_origins = [...]`, then build the app with `create_app(settings)`.
 - The `client` fixture is a `TestClient` of an app built from those settings.
 - `conftest.py` empties `SENTRY_DSN` before anything imports the app, so no test sends an error to Sentry, whatever the `.env` of the developer holds.
+- A test that reads or writes the database takes the `session` fixture of `tests/adapters/database/conftest.py`, whose changes are rolled back after it. It needs the database of `DATABASE_URL`: see [Database tests](database.md#database-tests).
 
 ## Writing user journeys
 

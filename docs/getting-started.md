@@ -49,6 +49,6 @@ In development, the web app answers its API requests with the mocks of `apps/web
 
 As it starts, the web app writes the health of the API in the browser console, such as `Fanal API http://localhost:8000: ok`, or a warning when the API does not answer.
 
-The database credentials are local defaults. Override them with `POSTGRES_*` variables in a root `.env` file.
+The database credentials are local defaults. Override them with `POSTGRES_*` variables in a root `.env` file. Then create the tables from `apps/api`: `uv run alembic upgrade head`, with `DATABASE_URL` in `apps/api/.env` ([Database](database.md#migrations)).
 
 Next: [Commands](commands.md) and [Tests](testing.md).

@@ -1,0 +1,67 @@
+# Database
+
+Postgres 16: a Docker container on a developer's machine (`docker compose up -d db`) and in the CI, Neon online. The API reaches it through `DATABASE_URL`, an SQLAlchemy URL with the psycopg driver (`postgresql+psycopg://…`). The [architecture](architecture.md#base-de-données) gives the role of each table.
+
+| What                                                 | Where                                                             |
+| ---------------------------------------------------- | ----------------------------------------------------------------- |
+| Tables (SQLAlchemy models)                           | `apps/api/src/fanal/adapters/database/models/`                    |
+| Shared columns, naming convention, enumerations      | `apps/api/src/fanal/adapters/database/base.py`                    |
+| Statuses, roles, networks and the post state machine | `apps/api/src/fanal/domain/`                                      |
+| Migrations (Alembic)                                 | `apps/api/migrations/versions/`, set up by `apps/api/alembic.ini` |
+
+## Schema rules
+
+- **Keys**: UUIDs, drawn by the API (`uuid4`) so that a row has its id before it is saved, or by Postgres (`gen_random_uuid()`) for a row inserted in SQL.
+- **Times**: `timestamptz`, in UTC. `created_at` comes from Postgres; `updated_at` changes on every update made through the models.
+- **Workspaces**: every business table carries an indexed `workspace_id`, and deleting a workspace deletes its rows. Only `workspaces`, `users` and `refresh_tokens` have none, since a user may belong to several workspaces; a job outside any workspace, such as a password reset e-mail, leaves it empty.
+- **Enumerations**: a column of a domain enumeration (`PostStatus`, `Role`, `Network`…) stores its value as text, with a `CHECK` constraint on the allowed values, rather than a Postgres enum type. Adding a value then takes a migration that replaces the constraint, and widens the column for a longer value: it runs inside a transaction, unlike `ALTER TYPE … ADD VALUE`.
+- **Foreign keys**: each one has an index, its own or one that starts with it, such as a unique constraint (a test checks it). Deleting a user keeps their posts and reviews, whose author becomes empty.
+- **Names**: constraints and indexes follow the convention of `base.py` (`pk_posts`, `fk_posts_author_id_users`, `uq_users_email`, `ck_posts_post_status`, `ix_posts_author_id`), so that a migration can name the one it changes.
+- **E-mail addresses** are stored in lowercase, which a `CHECK` constraint enforces: the unique constraint then ignores the case.
+- **Positions** of thread messages and media count from 1 and are unique per post, checked at the end of the transaction, so that reordering can swap two of them.
+- **Publishing**: the id of a post target is the idempotency key of its publishing (T13).
+
+## Post statuses
+
+A post moves between statuses only through the actions of `fanal/domain/posts.py`, which refuses any other:
+
+| Status              | Action                                      | Next status         |
+| ------------------- | ------------------------------------------- | ------------------- |
+| `draft`             | `submit` (editor whose posts need a review) | `pending_review`    |
+| `draft`             | `schedule`                                  | `scheduled`         |
+| `pending_review`    | `approve` (admin)                           | `scheduled`         |
+| `pending_review`    | `request_changes` (admin)                   | `changes_requested` |
+| `changes_requested` | `submit`                                    | `pending_review`    |
+| `scheduled`         | `unschedule`                                | `draft`             |
+| `scheduled`         | `publish` (dispatcher)                      | `published`         |
+| `scheduled`         | `fail` (dispatcher, after the last try)     | `failed`            |
+| `failed`            | `retry`                                     | `scheduled`         |
+
+A published post is final. Who may take each action is checked by the use cases, from T09 on.
+
+## Migrations
+
+Run from `apps/api`, with `DATABASE_URL` in `apps/api/.env` or the environment:
+
+| Command                                                 | Purpose                                                    |
+| ------------------------------------------------------- | ---------------------------------------------------------- |
+| `uv run alembic upgrade head`                           | Apply the pending migrations                               |
+| `uv run alembic revision --autogenerate -m "Add the …"` | Write a migration from what the models changed             |
+| `uv run alembic downgrade -1`                           | Undo the last migration                                    |
+| `uv run alembic check`                                  | Fail when the models hold a change that no migration makes |
+| `uv run alembic upgrade head --sql`                     | Print the SQL of the migrations without running it         |
+
+- One migration per change of the schema. Never change a migration once merged: write a new one.
+- Read a generated migration before committing it. Autogenerate misses some changes, such as the values of an enumeration (its `CHECK` constraint) or a server default: write those by hand. `test_builds_the_schema_of_the_models` compares the migrated schema with the models, checks included, and fails on what was missed.
+- Migration files start with their date, then a random revision id: `2026_12_03_7822c43bc24a_create_the_tables_of_fanal.py`.
+- The CI applies the migrations to its database, then runs `alembic check`.
+- The API image holds no migration: how they run on Neon comes with the deployments (T05c).
+
+## Database tests
+
+The tests marked `database` (`apps/api/tests/adapters/database/`) run on the Postgres server of `DATABASE_URL`, without touching its database: they create their own next to it, such as `fanal_test_migrations`, and drop them at the end.
+
+- On a developer's machine, they need the database: `docker compose up -d db`, and `DATABASE_URL` in `apps/api/.env` (copied from `.env.example`). Without it, they are skipped. To skip them on purpose: `uv run pytest -m "not database"`.
+- In the CI, a missing `DATABASE_URL` fails them instead.
+- The `session` fixture opens an ORM session inside a transaction that is rolled back after the test: a test sees only its own rows.
+- The `migrated_engine` fixture reaches the database built by the migrations, as production is; `models_engine` one built from the models alone, to compare with.

@@ -21,6 +21,13 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
+    database_url: str | None = Field(
+        default=None,
+        description=(
+            "Postgres of the API, as an SQLAlchemy URL with the psycopg driver, such as "
+            "`postgresql+psycopg://user:password@host:5432/fanal`. Needed by the migrations."
+        ),
+    )
     sentry_dsn: str | None = Field(
         default=None,
         description="DSN of the Sentry project of the API. Without it, no error is sent.",
@@ -37,10 +44,10 @@ class Settings(BaseSettings):
         ),
     )
 
-    @field_validator("sentry_dsn", mode="before")
+    @field_validator("database_url", "sentry_dsn", mode="before")
     @classmethod
-    def drop_blank_dsn(cls, value: object) -> object:
-        """Read a blank `SENTRY_DSN`, such as `SENTRY_DSN=` in `.env`, as no DSN."""
+    def drop_blank_values(cls, value: object) -> object:
+        """Read a blank value, such as `SENTRY_DSN=` in `.env`, as none."""
         if isinstance(value, str) and not value.strip():
             return None
         return value
