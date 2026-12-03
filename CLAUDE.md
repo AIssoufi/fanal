@@ -60,10 +60,10 @@ pnpm api:types        # écrit apps/api/openapi.json puis régénère apps/web/s
 docker compose up -d db                # Postgres 16 sur 127.0.0.1:5432
 docker build --tag fanal-api apps/api && infra/check-api-image.sh fanal-api   # image Cloud Run de l'API, vérifiée
 GCP_PROJECT_ID=fanal-demo infra/deploy-api.sh --dry-run   # affiche le déploiement sans le lancer (idem setup-wif.sh)
+cd apps/api && uv run alembic upgrade head   # migrations sur DATABASE_URL ; autres commandes dans docs/database.md
 ```
 
-À venir : `cd apps/api && uv run alembic upgrade head` (T06).
-
+- Tests de la base (marqueur `database`) : `docker compose up -d db` et `DATABASE_URL` dans `apps/api/.env`, sinon sautés en local ; obligatoires en CI.
 - Après tout changement de route ou de schéma de l'API, lancer `pnpm api:types` et commiter les deux fichiers : pytest et la CI échouent sinon.
 - En développement, MSW répond aux appels de l'API (`apps/web/src/mocks/handlers.ts`) ; `VITE_API_MOCKS=off` dans `apps/web/.env.local` pour appeler la vraie API (son `CORS_ORIGINS` doit lister le front).
 - Sentry (front et API) ne démarre qu'avec un DSN (`VITE_SENTRY_DSN`, `SENTRY_DSN`) : jamais en local, en test ni en CI. Réglages de l'API dans `apps/api/src/fanal/settings.py`.

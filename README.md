@@ -65,6 +65,7 @@ See [Getting started](docs/getting-started.md) for the prerequisites and the con
 | [Conventions](docs/conventions.md)                        | English  |
 | [CI and releases](docs/ci.md)                             | English  |
 | [Deployment](docs/deployment.md)                          | English  |
+| [Database](docs/database.md)                              | English  |
 | [Architecture](docs/architecture.md)                      | French   |
 | [Architecture decisions](docs/adr/README.md)              | French   |
 | [Backlog](docs/backlog.md)                                | French   |

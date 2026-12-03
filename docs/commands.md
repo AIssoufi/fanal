@@ -36,6 +36,8 @@ Run it after any change to `tokens.json`, and commit the generated module: a tes
 | `pnpm api:typecheck` | `uv run mypy`                                         | mypy strict on the sources and the tests |
 | `pnpm api:test`      | `uv run pytest`                                       | Run the API tests                        |
 
+The migrations of the database run with Alembic, from `apps/api`: see [Database](database.md#migrations). The main one is `uv run alembic upgrade head`.
+
 Format the Python code with `uv run ruff format .` from `apps/api`.
 
 ## API image and deployment

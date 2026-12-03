@@ -95,12 +95,23 @@ Prérequis : `docs/setup-comptes.md` fait par Adam, `infra/setup-wif.sh` lancé 
 - [ ] Aucune commande cloud lancée sans accord d'Adam dans la session.
 
 ### T06 Base de données, migrations et données de démo
-Statut : à faire
+Statut : en cours, découpé en trois sous-étapes : les deux premières se font sans compte en ligne, la dernière attend le compte Neon de `docs/setup-comptes.md`
 Architecture : « Base de données ».
-- [ ] Modèles SQLAlchemy et première migration Alembic pour les 13 tables, index compris.
-- [ ] Machine à états des publications dans `domain`, testée (transitions permises et refusées).
+
+#### T06a Schéma, migrations et machine à états
+Statut : fait
+- [x] Modèles SQLAlchemy et première migration Alembic pour les 13 tables, index compris. (14 tables : media et post_media partagent une ligne de l'architecture. Index sur chaque clé étrangère en plus des deux de l'architecture ; valeurs des énumérations en texte avec contrainte `CHECK`, voir `docs/database.md`.)
+- [x] Machine à états des publications dans `domain`, testée (transitions permises et refusées). (Neuf transitions ; une publication publiée est finale.)
+- [x] Tests d'intégration sur Postgres en conteneur. (Le schéma migré est comparé à celui des modèles, contraintes `CHECK` comprises ; aller-retour des migrations ; contraintes et suppressions en cascade. Sautés en local sans `DATABASE_URL`, obligatoires en CI.)
+
+#### T06b Données de démo
+Statut : à faire
 - [ ] Script de seed idempotent : espace Maison Lumen, trois membres (admin, editor avec validation requise, viewer), comptes réseaux simulés, une trentaine de publications réparties sur le mois en cours (brouillons, programmées, publiées, une en échec) cohérentes avec les maquettes.
-- [ ] Tests d'intégration sur Postgres en conteneur ; branche Neon par PR dans la CI.
+
+#### T06c Branche Neon par PR
+Statut : à faire
+Prérequis : compte Neon de `docs/setup-comptes.md`, clé d'API en secret GitHub, accord d'Adam.
+- [ ] Branche Neon par PR dans la CI, migrée puis supprimée à la fermeture de la PR.
 
 ## Phase 2 : comptes et publications
 

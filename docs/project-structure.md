@@ -22,11 +22,13 @@ fanal/
 │   │       └── test/        test setup and helpers: router, query client, axe, network
 │   └── api/                 FastAPI app, Python project managed by uv
 │       ├── Dockerfile       production image for Cloud Run, see deployment.md
+│       ├── alembic.ini      settings of the migrations, see database.md
+│       ├── migrations/      Alembic environment and migrations (versions/)
 │       ├── openapi.json     OpenAPI document, written by `pnpm api:types`
 │       ├── src/fanal/
-│       │   ├── domain/      entities and pure business rules
+│       │   ├── domain/      entities and pure business rules: statuses, roles, post state machine
 │       │   ├── application/ use cases, one module per action
-│       │   ├── adapters/    database, storage, e-mail, network connectors
+│       │   ├── adapters/    database (models), error tracking, storage, e-mail, network connectors
 │       │   └── api/         routers, schemas, dependencies, authentication
 │       └── tests/           pytest suites, mirroring src/fanal/
 ├── packages/
