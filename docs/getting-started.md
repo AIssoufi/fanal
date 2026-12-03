@@ -33,7 +33,7 @@ Each app has a `.env.example` with placeholder values. Copy it, then adjust:
 | `apps/web/.env.example` | `apps/web/.env.local` | `VITE_API_URL`, `VITE_API_MOCKS`, `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`   |
 | `apps/api/.env.example` | `apps/api/.env`       | `DATABASE_URL`, `CORS_ORIGINS`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `JWT_SECRET` |
 
-The `.env` files are ignored by Git. Never commit a real secret. Leave the Sentry DSNs empty: no error is sent from a local machine ([Deployment](deployment.md#error-tracking)).
+The `.env` files are ignored by Git. Never commit a real secret. Leave the Sentry DSNs empty: no error is sent from a local machine ([Deployment](deployment.md#error-tracking)). Leave `JWT_SECRET` empty too: the API then draws a signing key at each start ([Authentication](authentication.md#settings)).
 
 ## Run
 
