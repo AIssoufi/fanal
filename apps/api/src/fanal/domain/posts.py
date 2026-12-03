@@ -1,0 +1,112 @@
+"""Posts: their statuses, and the actions that move a post from one status to the next.
+
+A post starts as a draft. An editor who needs a review submits it; an admin approves it, which
+schedules it, or asks for changes. A scheduled post is published by the dispatcher, or fails
+after its last try, and a failed post can be scheduled again. A published post is final.
+"""
+
+from enum import StrEnum
+
+
+class PostStatus(StrEnum):
+    """Status of a post, as stored and as the API returns it."""
+
+    DRAFT = "draft"
+    PENDING_REVIEW = "pending_review"
+    CHANGES_REQUESTED = "changes_requested"
+    SCHEDULED = "scheduled"
+    PUBLISHED = "published"
+    FAILED = "failed"
+
+
+class PostAction(StrEnum):
+    """What happens to a post, through a user or the dispatcher."""
+
+    SUBMIT = "submit"
+    """An editor who needs a review sends the post to the admins."""
+    APPROVE = "approve"
+    """An admin accepts a submitted post, which is then scheduled."""
+    REQUEST_CHANGES = "request_changes"
+    """An admin sends a submitted post back to its author, with a comment."""
+    SCHEDULE = "schedule"
+    """The post goes out at its date, or now."""
+    UNSCHEDULE = "unschedule"
+    """A scheduled post goes back to the drafts, to be edited."""
+    PUBLISH = "publish"
+    """The dispatcher has published the post on every target."""
+    FAIL = "fail"
+    """The dispatcher gave up after the last try."""
+    RETRY = "retry"
+    """A user sends a failed post again."""
+
+
+TRANSITIONS: dict[PostStatus, dict[PostAction, PostStatus]] = {
+    PostStatus.DRAFT: {
+        PostAction.SUBMIT: PostStatus.PENDING_REVIEW,
+        PostAction.SCHEDULE: PostStatus.SCHEDULED,
+    },
+    PostStatus.PENDING_REVIEW: {
+        PostAction.APPROVE: PostStatus.SCHEDULED,
+        PostAction.REQUEST_CHANGES: PostStatus.CHANGES_REQUESTED,
+    },
+    PostStatus.CHANGES_REQUESTED: {
+        PostAction.SUBMIT: PostStatus.PENDING_REVIEW,
+    },
+    PostStatus.SCHEDULED: {
+        PostAction.UNSCHEDULE: PostStatus.DRAFT,
+        PostAction.PUBLISH: PostStatus.PUBLISHED,
+        PostAction.FAIL: PostStatus.FAILED,
+    },
+    PostStatus.FAILED: {
+        PostAction.RETRY: PostStatus.SCHEDULED,
+    },
+    PostStatus.PUBLISHED: {},
+}
+"""Status that each action leads to, from each status. An action missing here is refused."""
+
+
+class PostTransitionError(ValueError):
+    """An action that the status of the post does not allow, such as publishing a draft."""
+
+    def __init__(self, status: PostStatus, action: PostAction) -> None:
+        super().__init__(f"A {status.value} post cannot {action.value}.")
+        self.status = status
+        self.action = action
+
+
+def allowed_actions(status: PostStatus) -> frozenset[PostAction]:
+    """Return the actions that a post in this status allows: none once it is published."""
+    return frozenset(TRANSITIONS[status])
+
+
+def next_status(status: PostStatus, action: PostAction) -> PostStatus:
+    """Return the status of a post after an action.
+
+    Raises:
+        PostTransitionError: When the status does not allow the action.
+    """
+    target = TRANSITIONS[status].get(action)
+    if target is None:
+        raise PostTransitionError(status, action)
+    return target
+
+
+class TargetStatus(StrEnum):
+    """Status of a post on one social account."""
+
+    PENDING = "pending"
+    PUBLISHED = "published"
+    FAILED = "failed"
+
+
+class ReviewDecision(StrEnum):
+    """Decision of an admin on a submitted post."""
+
+    APPROVED = "approved"
+    CHANGES_REQUESTED = "changes_requested"
+
+
+class RepeatRule(StrEnum):
+    """How a scheduled post repeats."""
+
+    DAILY = "daily"
