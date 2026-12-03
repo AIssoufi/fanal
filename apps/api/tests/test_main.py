@@ -70,6 +70,14 @@ def test_refuses_the_preflight_of_another_origin(settings: Settings) -> None:
     assert "access-control-allow-origin" not in response.headers
 
 
+def test_exposes_the_wait_of_a_refusal_to_an_allowed_origin(settings: Settings) -> None:
+    settings.cors_origins = [WEB_ORIGIN]
+    with TestClient(create_app(settings)) as client:
+        response = client.get("/health", headers={"Origin": WEB_ORIGIN})
+
+    assert response.headers["access-control-expose-headers"] == "Retry-After"
+
+
 @pytest.mark.parametrize("origin", [WEB_ORIGIN, OTHER_ORIGIN])
 def test_allows_no_origin_by_default(client: TestClient, origin: str) -> None:
     response = client.get("/health", headers={"Origin": origin})
