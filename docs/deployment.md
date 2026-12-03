@@ -54,3 +54,23 @@ Workload Identity Federation lets the workflows of `AIssoufi/fanal`, and of no o
 
 - Cloud Run: no instance while idle (the first request after a quiet period is slower), two at most, 1 vCPU and 512 MiB, CPU billed only while a request runs.
 - Artifact Registry: its free tier holds 0.5 GB, so the repository keeps the last 5 images and deletes the older ones.
+
+## Error tracking
+
+Sentry receives the errors of the web app and of the API, each in its own project, once a DSN is set. Without a DSN, as on a developer's machine, in the tests and in the CI, nothing starts and nothing is sent.
+
+| App | Variables                                                               | Set where                                                                                |
+| --- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Web | `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT` (the Vite mode when empty) | At build time: `apps/web/.env.local`, or the deployment workflow (T05c)                  |
+| API | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` (`development` when missing)         | `apps/api/.env`, or Cloud Run, from the `SENTRY_DSN_API` secret of Secret Manager (T05c) |
+
+- Neither SDK sends personal data or performance traces, which keeps both projects within the free Developer plan.
+- The web app loads the Sentry SDK only when a DSN is set, in its own file of about 31 kB compressed: without a DSN, the app downloads none of it.
+- An error that breaks a page reaches Sentry tagged with the `reference` that the server error page shows to the user, so the support finds it from what the user reads out.
+- The API files its errors under the release `fanal-api@<version>`. A DSN that Sentry rejects is logged, and the API or the app runs without Sentry rather than not at all.
+
+## Cross-origin requests
+
+The web app (fanal.issoufi.fr) and the API (api.fanal.issoufi.fr) have different origins, so the browser lets the app read an answer of the API only when the API allows its origin. `CORS_ORIGINS` lists those origins, separated by commas; with none, the default, no browser app can read the API.
+
+As it starts, the web app writes the health of the API in the browser console (`Fanal API <address>: ok`), or a warning when it cannot reach it.

@@ -82,9 +82,9 @@ Statut : fait
 - [x] Dockerfile de l'API (image légère, utilisateur non root), script `infra/deploy-api.sh` pour Cloud Run en europe-west1. (Image construite et démarrée dans la CI, qui vérifie `/health` et l'utilisateur. `infra/setup-wif.sh` est prêt pour Adam. Les deux scripts ont un mode `--dry-run` ; aucun n'a été lancé sur un compte.)
 
 #### T05b Sentry et santé de l'API
-Statut : à faire
-- [ ] Sentry branché sur le front et l'API (DSN en secret), inactif sans DSN.
-- [ ] Le front affiche la réponse de `GET /health` dans la console de développement.
+Statut : fait
+- [x] Sentry branché sur le front et l'API (DSN en secret), inactif sans DSN. (Le front charge le SDK à part, seulement avec un DSN : 31 ko compressés, rien sans DSN. Une erreur de page part avec la référence affichée à l'utilisateur. Aucune donnée personnelle ni trace de performance, pour rester dans l'offre gratuite.)
+- [x] Le front affiche la réponse de `GET /health` dans la console de développement. (Le CORS de l'API, prévu au T07, arrive ici : sans lui, le navigateur ne laisse pas le front lire la réponse en production. `CORS_ORIGINS` liste les origines permises, aucune par défaut.)
 
 #### T05c Déploiements
 Statut : à faire

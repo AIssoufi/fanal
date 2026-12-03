@@ -35,6 +35,13 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 - Start a change (mutation) with `startChange({ queryClient, send })`: it waits while offline, like a change made on a screen, and its promise settles once the API saves or refuses it.
 - Timers (toasts, automatic tries) run with `vi.useFakeTimers()` and `vi.advanceTimersByTime()` inside `act()`. To reach the server error page in `App.test.tsx`, add a page title to `brokenPages`: that placeholder page then throws. To have a page read the API instead, add its title to `readingPages`: it then reads the health of the API, which a handler can answer with an error.
 - jsdom has no modal dialogs: `packages/ui/src/test/setup.ts` stands in for `showModal()` and `close()`. To test Escape, fire a cancelable `cancel` event on the dialog.
+- Sentry never starts in a test: no DSN is set. To check what reaches it, mock `monitoring/errorTracking` (`vi.mock`) and assert the calls of `trackError`.
+
+## Writing API tests
+
+- The `settings` fixture (`apps/api/tests/conftest.py`) gives the default settings, without the environment nor the `.env` file: change a field for one test, such as `settings.cors_origins = [...]`, then build the app with `create_app(settings)`.
+- The `client` fixture is a `TestClient` of an app built from those settings.
+- `conftest.py` empties `SENTRY_DSN` before anything imports the app, so no test sends an error to Sentry, whatever the `.env` of the developer holds.
 
 ## Writing user journeys
 
