@@ -23,8 +23,11 @@ fanal/
 │       ├── .storybook/      Storybook settings: themes toolbar, a11y addon
 │       └── src/
 │           ├── components/  one folder per component, with its test and stories
+│           ├── constants/   networks and post states shared by several components
 │           ├── foundations/ stories of the design tokens
-│           └── styles/      reset and global styles
+│           ├── stories/     backdrops shared by the stories, such as the dark sidebar
+│           ├── styles/      reset, global styles, border widths and font weights
+│           └── utils/       helpers shared by several components
 ├── docs/                    documentation, mockups, design system, ADRs, backlog
 ├── docker-compose.yml       local Postgres 16
 ├── eslint.config.js         ESLint for every workspace

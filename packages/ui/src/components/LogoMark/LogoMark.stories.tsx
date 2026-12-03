@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { LogoMark } from './LogoMark';
-import { navBackdrop } from './LogoMark.stories.css';
+import { navBackdrop } from '../../stories/backdrops.css';
 
 /** Stories of the LogoMark component, under Foundations. */
 const meta = {

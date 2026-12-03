@@ -42,9 +42,9 @@ Statut : fait
 - [x] Icônes de `assets/Icons` et logos exposés en composants React. (Contour du logo sur fond sombre : jeton `on-nav`, la teinte #E4E6E2 des maquettes n'ayant pas de jeton dédié.)
 
 #### T03c Composants d'affichage
-Statut : à faire
-- [ ] Button, IconButton, TextField, NetworkBadge, StatusPill, Card, NavItem dans `@fanal/ui`.
-- [ ] Une story par variante et par état, addon a11y sans violation ; tests Vitest (clavier, désactivé).
+Statut : fait
+- [x] Button, IconButton, TextField, NetworkBadge, StatusPill, Card, NavItem dans `@fanal/ui`. (Les deux formes de TextField et de StatusPill sont deux composants : TextField et TextArea, StatusPill et CalendarEvent ; Card a son CardStat.)
+- [x] Une story par variante et par état, addon a11y sans violation ; tests Vitest (clavier, désactivé).
 
 #### T03d Composants interactifs
 Statut : à faire

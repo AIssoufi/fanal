@@ -1,0 +1,43 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+
+import { POST_STATUSES } from '../../constants/postStatuses';
+import { CalendarEvent } from './CalendarEvent';
+
+/** Stories of the CalendarEvent component, one per state, with the posts of the design system. */
+const meta = {
+  title: 'Components/CalendarEvent',
+  component: CalendarEvent,
+  argTypes: {
+    status: { control: 'inline-radio', options: POST_STATUSES },
+  },
+} satisfies Meta<typeof CalendarEvent>;
+
+export default meta;
+
+/** A story of the CalendarEvent component. */
+type Story = StoryObj<typeof meta>;
+
+/** A published post. */
+export const Published: Story = {
+  args: {
+    status: 'published',
+    time: '09:30',
+    title: 'Coulisses de l’atelier',
+    networks: ['facebook', 'linkedin'],
+  },
+};
+
+/** A post waiting for its time. */
+export const Scheduled: Story = {
+  args: {
+    status: 'scheduled',
+    time: '12:00',
+    title: 'Portrait de verrier',
+    networks: ['linkedin'],
+  },
+};
+
+/** A draft, with its dashed outline. */
+export const Draft: Story = {
+  args: { status: 'draft', time: '17:30', title: 'Live depuis l’atelier', networks: ['tiktok'] },
+};
