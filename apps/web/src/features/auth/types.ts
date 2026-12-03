@@ -1,0 +1,83 @@
+import type { PASSWORD_RULE_LABELS } from './constants/rules';
+
+/** Rule that a name breaks, named as the API names it in a 422. */
+export type NameIssue = 'string_too_short' | 'string_too_long' | 'blank_name';
+
+/** Rule that the address of a new account breaks, named as the API names it in a 422. */
+export type NewEmailIssue = 'string_too_long' | 'incomplete_email';
+
+/** Rule that a new password breaks, named as the API names it in a 422. */
+export type NewPasswordIssue = 'string_too_short' | 'string_too_long' | 'password_rules';
+
+/**
+ * Rule that the address of the sign-in form breaks. The form checks the address is complete,
+ * unlike the API, which only answers that no account has it.
+ */
+export type LoginEmailIssue = 'missing' | 'string_too_long' | 'without_domain_end' | 'incomplete';
+
+/** Rule that the password of the sign-in form breaks. */
+export type LoginPasswordIssue = 'string_too_short' | 'string_too_long';
+
+/** Rule of the checklist of a new password, a key of {@link PASSWORD_RULE_LABELS}. */
+export type PasswordRule = keyof typeof PASSWORD_RULE_LABELS;
+
+/** Range of Unicode code points, its first and its last included, such as `[0x09, 0x0d]`. */
+export type CodePointRange = readonly [first: number, last: number];
+
+/** One line of the checklist of a new password. */
+export interface PasswordCheck {
+  /** Rule checked. */
+  rule: PasswordRule;
+  /** Label of the rule, such as "un chiffre". */
+  label: string;
+  /** Whether the password follows it. */
+  isMet: boolean;
+}
+
+/** Values of the sign-in form, as typed. */
+export interface LoginFormValues {
+  /** Address, "Adresse e-mail". */
+  email: string;
+  /** Password, "Mot de passe". */
+  password: string;
+  /** Box "Rester connecté sur cet ordinateur". */
+  remember: boolean;
+}
+
+/** Values of the sign-up form, as typed. */
+export interface SignupFormValues {
+  /** "Prénom et nom". */
+  name: string;
+  /** "E-mail professionnel". */
+  email: string;
+  /** "Mot de passe". */
+  password: string;
+  /** "Nom de votre marque ou entreprise", which becomes the name of the workspace. */
+  workspaceName: string;
+  /** Box that accepts the terms of use and the privacy policy. */
+  terms: boolean;
+}
+
+/** Field of the sign-up form. */
+export type SignupField = keyof SignupFormValues;
+
+/** Field of the sign-in form that can hold an error. */
+export type LoginField = Exclude<keyof LoginFormValues, 'remember'>;
+
+/** How a form shows the refusals of one field of the body sent to the API, from a 422. */
+export interface ApiFieldMessages<Field extends string> {
+  /** Field of the form to mark. */
+  field: Field;
+  /** Message of each rule, by the code that the API gives it. */
+  messages: Readonly<Record<string, string>>;
+  /** Message of a rule that `messages` does not know. */
+  fallback: string;
+}
+
+/** Error of a form, answered by the API or found before sending. */
+export interface FormError<Field extends string> {
+  /** Field to mark, or `undefined` for an error of the whole form. */
+  field?: Field;
+  /** Text of the error. */
+  message: string;
+}

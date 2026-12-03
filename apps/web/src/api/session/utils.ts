@@ -1,0 +1,138 @@
+import { ApiError } from '../ApiError';
+import type { SessionResponse } from '../types';
+import {
+  AUTHORIZATION_HEADER,
+  BEARER_SCHEME,
+  MS_PER_SECOND,
+  RENEWAL_LOCK_NAME,
+  RENEWAL_MARGIN_MS,
+  UNAUTHORIZED_STATUS,
+} from './constants';
+import type { Session } from './types';
+
+/** Parameters of {@link toSession}. */
+export interface ToSessionParams {
+  /** Session that the API answered. */
+  response: SessionResponse;
+  /** Current time, in milliseconds since 1970. */
+  now: number;
+}
+
+/**
+ * Turns the session that the API answered into the one the app keeps: the lifetime of the access
+ * token becomes its expiry date. A lifetime that is not a positive number makes the token expire
+ * at once, so that the next request renews it.
+ *
+ * @param params The answer of the API and the current time.
+ * @returns The session to keep in memory.
+ * @example toSession({ response, now: 0 }).expiresAt // 900000 when expires_in is 900
+ */
+export function toSession({ response, now }: ToSessionParams): Session {
+  const { access_token: accessToken, expires_in: lifetimeSeconds, user, workspace } = response;
+  const hasLifetime = Number.isFinite(lifetimeSeconds) && lifetimeSeconds > 0;
+  const lifetimeMs = hasLifetime ? lifetimeSeconds * MS_PER_SECOND : 0;
+  return { accessToken, expiresAt: now + lifetimeMs, user, workspace };
+}
+
+/** Parameters of {@link isRenewalDue}. */
+export interface IsRenewalDueParams {
+  /** Session whose access token to check. */
+  session: Session;
+  /** Current time, in milliseconds since 1970. */
+  now: number;
+}
+
+/**
+ * Tells whether the access token of a session must be renewed before a request leaves: it has
+ * expired, or expires within {@link RENEWAL_MARGIN_MS}.
+ *
+ * @param params The session and the current time.
+ * @returns Whether to renew first.
+ */
+export function isRenewalDue({ session, now }: IsRenewalDueParams): boolean {
+  const remainingMs = session.expiresAt - now;
+  const hasValidExpiry = Number.isFinite(remainingMs);
+  return !hasValidExpiry || remainingMs <= RENEWAL_MARGIN_MS;
+}
+
+/** Parameters of {@link withAccessToken}. */
+export interface WithAccessTokenParams {
+  /** Request about to leave. */
+  request: Request;
+  /** Session whose token the request carries; without one, it leaves as it is. */
+  session: Session | null;
+}
+
+/**
+ * Puts the access token of a session in the `Authorization` header of a request.
+ *
+ * @param params The request and the session.
+ * @returns The same request, with the header when there is a session.
+ */
+export function withAccessToken({ request, session }: WithAccessTokenParams): Request {
+  if (session) {
+    request.headers.set(AUTHORIZATION_HEADER, `${BEARER_SCHEME} ${session.accessToken}`);
+  }
+  return request;
+}
+
+/**
+ * Tells whether the API refused to renew the session: the refresh token of the cookie is missing,
+ * expired, replaced or closed. Any other failure, such as a lost network, says nothing of it.
+ *
+ * @param error Error of the renewal, of any kind.
+ * @returns Whether the session has ended.
+ */
+export function isSessionRefused(error: unknown): boolean {
+  return error instanceof ApiError && error.status === UNAUTHORIZED_STATUS;
+}
+
+/**
+ * Tells whether a value can take Web Locks, to guard against browsers and test environments
+ * without them.
+ *
+ * @param value Value of `navigator.locks`, possibly missing.
+ * @returns Whether it has a `request` method.
+ */
+function isLockManager(value: unknown): value is LockManager {
+  const isObject = typeof value === 'object' && value !== null;
+  return isObject && 'request' in value && typeof value.request === 'function';
+}
+
+/**
+ * Gives the Web Locks of the browser, shared by the tabs of the app.
+ *
+ * @returns The lock manager, or `undefined` when the browser has none.
+ */
+export function readLockManager(): LockManager | undefined {
+  const hasNavigator = typeof navigator !== 'undefined';
+  // Typed as always there, but missing in old browsers and in jsdom.
+  const locks: unknown = hasNavigator ? navigator.locks : undefined;
+  return isLockManager(locks) ? locks : undefined;
+}
+
+/** Parameters of {@link runWithRenewalLock}. */
+export interface RunWithRenewalLockParams<Result> {
+  /** Work to do while no other tab renews the session. */
+  task: () => Promise<Result>;
+  /** Web Locks to take: the ones of the browser by default, if it has them. */
+  locks?: LockManager;
+}
+
+/**
+ * Runs a task while holding the renewal lock, shared by every tab of the app: a tab that renews
+ * the session waits for the one already renewing, then sends the cookie that one received.
+ * Without Web Locks, the task runs at once.
+ *
+ * @param params The task and the lock manager.
+ * @returns What the task resolved to; the lock goes back once it settles.
+ */
+export async function runWithRenewalLock<Result>({
+  task,
+  locks = readLockManager(),
+}: RunWithRenewalLockParams<Result>): Promise<Result> {
+  if (!locks) {
+    return task();
+  }
+  return locks.request(RENEWAL_LOCK_NAME, task);
+}

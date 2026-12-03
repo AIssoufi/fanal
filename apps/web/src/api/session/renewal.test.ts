@@ -1,0 +1,122 @@
+import { http, HttpResponse } from 'msw/http';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { server } from '../../mocks/server';
+import { apiUrl } from '../../mocks/utils';
+import { countRefreshRequests, openTestSession, signInOnMocks } from '../../test/session';
+import { ApiError } from '../ApiError';
+import { RENEWAL_LOCK_NAME } from './constants';
+import { renewSession } from './renewal';
+import { sessionStore } from './store';
+
+describe('renewSession', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'locks');
+  });
+
+  it('renews the session of the cookie and keeps it', async () => {
+    await signInOnMocks();
+
+    const session = await renewSession();
+
+    expect(session?.accessToken).toBe('mock-access-2');
+    expect(session?.user.name).toBe('Camille Roux');
+    expect(sessionStore.getState().session).toBe(session);
+  });
+
+  it('sends one renewal for the calls that come together', async () => {
+    await signInOnMocks();
+    const refreshes = countRefreshRequests();
+
+    const sessions = await Promise.all([renewSession(), renewSession(), renewSession()]);
+
+    expect(refreshes.count).toBe(1);
+    expect(new Set(sessions).size).toBe(1);
+    expect(sessions[0]?.accessToken).toBe('mock-access-2');
+  });
+
+  it('sends a new renewal once the one before has settled', async () => {
+    await signInOnMocks();
+    const refreshes = countRefreshRequests();
+
+    await renewSession();
+    const session = await renewSession();
+
+    expect(refreshes.count).toBe(2);
+    expect(session?.accessToken).toBe('mock-access-3');
+  });
+
+  it('renews under the lock that the tabs share', async () => {
+    await signInOnMocks();
+    const names: string[] = [];
+    const locks = {
+      request: (name: string, task: () => Promise<unknown>) => {
+        names.push(name);
+        return task();
+      },
+    };
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
+
+    await renewSession();
+
+    expect(names).toEqual([RENEWAL_LOCK_NAME]);
+  });
+
+  it('waits for the renewal of another tab before sending its own', async () => {
+    await signInOnMocks();
+    const refreshes = countRefreshRequests();
+    let releaseOtherTab: () => void = () => undefined;
+    const otherTabDone = new Promise<void>((resolve) => {
+      releaseOtherTab = resolve;
+    });
+    let queue: Promise<unknown> = otherTabDone;
+    const locks = {
+      request: vi.fn((_name: string, task: () => Promise<unknown>) => {
+        const run = queue.then(task);
+        queue = run;
+        return run;
+      }),
+    };
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
+
+    const renewal = renewSession();
+    await Promise.resolve();
+    expect(refreshes.count).toBe(0);
+    releaseOtherTab();
+
+    await expect(renewal).resolves.toMatchObject({ accessToken: 'mock-access-2' });
+    expect(refreshes.count).toBe(1);
+  });
+
+  it('closes the session when the API refuses to renew it', async () => {
+    openTestSession();
+
+    await expect(renewSession()).resolves.toBeNull();
+
+    expect(sessionStore.getState().session).toBeNull();
+  });
+
+  it('keeps the session when the network is lost', async () => {
+    openTestSession({ accessToken: 'still-valid' });
+    server.use(http.post(apiUrl('/auth/refresh'), () => HttpResponse.error()));
+
+    await expect(renewSession()).rejects.toBeInstanceOf(TypeError);
+
+    expect(sessionStore.getState().session?.accessToken).toBe('still-valid');
+  });
+
+  it('keeps the session when the API fails', async () => {
+    openTestSession({ accessToken: 'still-valid' });
+    server.use(
+      http.post(apiUrl('/auth/refresh'), () =>
+        HttpResponse.json({ title: 'Service Unavailable', status: 503 }, { status: 503 }),
+      ),
+    );
+
+    const error: unknown = await renewSession().catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 503 });
+    expect(sessionStore.getState().session?.accessToken).toBe('still-valid');
+  });
+});

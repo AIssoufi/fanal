@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { API_BASE_URL } from '../api/client';
+import { API_BASE_URL } from '../api/baseUrl';
 import type { paths } from '../api/schema';
 import { apiUrl, areApiMocksOn, isApiRequestFrame } from './utils';
 

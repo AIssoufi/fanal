@@ -7,7 +7,6 @@ import {
   getApiBaseUrl,
   isClientError,
   isServerError,
-  parseProblemDetails,
   readApiData,
   shouldRetryRead,
   shouldShowServerErrorPage,
@@ -53,43 +52,6 @@ describe('getApiBaseUrl', () => {
   });
 });
 
-describe('parseProblemDetails', () => {
-  it('reads every member of a problem details body', () => {
-    const body = {
-      type: 'https://fanal.issoufi.fr/problems/not-found',
-      title: 'Post not found',
-      status: 404,
-      detail: 'No post 7f3a in this workspace.',
-      instance: '/posts/7f3a',
-    };
-
-    expect(parseProblemDetails(body)).toEqual(body);
-  });
-
-  it('reads the detail of a default FastAPI error', () => {
-    expect(parseProblemDetails({ detail: 'Not Found' })).toEqual({ detail: 'Not Found' });
-  });
-
-  it('drops the members of an unexpected type', () => {
-    const body = { title: 42, status: '500', detail: [{ msg: 'field required' }], extra: 'x' };
-
-    expect(parseProblemDetails(body)).toBeUndefined();
-  });
-
-  it('keeps the valid members next to invalid ones', () => {
-    expect(parseProblemDetails({ title: 'Conflict', status: 409.5 })).toEqual({
-      title: 'Conflict',
-    });
-  });
-
-  it.each([undefined, null, '', 'Internal Server Error', 500, ['title'], {}])(
-    'finds nothing in %j',
-    (body) => {
-      expect(parseProblemDetails(body)).toBeUndefined();
-    },
-  );
-});
-
 describe('readApiData', () => {
   it('gives the body of a success', () => {
     expect(readApiData(resultOf({ status: 200, data: { status: 'ok' } }))).toEqual({
@@ -108,6 +70,20 @@ describe('readApiData', () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 404, problem: { title: 'Post not found' } });
+  });
+
+  it('keeps the wait that a 429 tells in Retry-After', () => {
+    const response = new Response(null, { status: 429, headers: { 'Retry-After': '720' } });
+
+    const error = catchError(() => readApiData({ error: { title: 'Too many' }, response }));
+
+    expect(error).toMatchObject({ status: 429, retryAfterSeconds: 720 });
+  });
+
+  it('has no wait when the response does not tell one', () => {
+    const error = catchError(() => readApiData(resultOf({ status: 429 })));
+
+    expect(error).toMatchObject({ status: 429, retryAfterSeconds: undefined });
   });
 
   it('throws an error without problem details for a text body', () => {

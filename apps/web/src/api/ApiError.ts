@@ -6,6 +6,8 @@ export interface ApiErrorParams {
   status: number;
   /** Problem details of the body, when the API sent them. */
   problem?: ProblemDetails;
+  /** Seconds to wait before trying again, from the `Retry-After` header of a 429. */
+  retryAfterSeconds?: number;
 }
 
 /**
@@ -20,15 +22,19 @@ export class ApiError extends Error {
   /** Problem details of the body, when the API sent them. */
   readonly problem: ProblemDetails | undefined;
 
+  /** Seconds to wait before trying again, when the response told them. */
+  readonly retryAfterSeconds: number | undefined;
+
   /**
    * Builds the error of a response.
    *
-   * @param params The status and the problem details of the response.
+   * @param params The status, the problem details and the wait of the response.
    */
-  constructor({ status, problem }: ApiErrorParams) {
+  constructor({ status, problem, retryAfterSeconds }: ApiErrorParams) {
     super(problem?.title ?? `API error ${String(status)}`);
     this.name = 'ApiError';
     this.status = status;
     this.problem = problem;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }

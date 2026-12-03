@@ -1,0 +1,217 @@
+import { http, HttpResponse } from 'msw/http';
+import { describe, expect, it } from 'vitest';
+
+import { MOCK_ACCESS_TOKEN_PREFIX } from '../../mocks/auth/constants';
+import { server } from '../../mocks/server';
+import { apiUrl } from '../../mocks/utils';
+import {
+  buildSessionResponse,
+  countRefreshRequests,
+  openTestSession,
+  signInOnMocks,
+} from '../../test/session';
+import { API_BASE_URL } from '../baseUrl';
+import { apiClient } from '../client';
+import { authorizedFetch } from './authorizedFetch';
+import { sessionStore } from './store';
+
+/** Address of a protected route of the tests, which the API does not serve yet. */
+const POSTS_URL = `${API_BASE_URL}/posts`;
+
+/** What a protected route of the tests received. */
+interface ReceivedRequest {
+  /** Value of the `Authorization` header, or `null`. */
+  authorization: string | null;
+  /** Text of the body. */
+  body: string;
+}
+
+/**
+ * Serves a protected route that accepts only the access tokens of the mocks, as the API accepts
+ * only the tokens it signed, and records what each request carried.
+ *
+ * @returns What the route received, in order.
+ */
+function serveProtectedPosts(): ReceivedRequest[] {
+  const received: ReceivedRequest[] = [];
+  server.use(
+    http.post(POSTS_URL, async ({ request }) => {
+      const authorization = request.headers.get('Authorization');
+      received.push({ authorization, body: await request.text() });
+      const isAccepted = authorization?.startsWith(`Bearer ${MOCK_ACCESS_TOKEN_PREFIX}`) ?? false;
+      return isAccepted
+        ? HttpResponse.json({ id: 'post-1' }, { status: 201 })
+        : HttpResponse.json({ status: 401 }, { status: 401 });
+    }),
+  );
+  return received;
+}
+
+/**
+ * Builds a request to the protected route of the tests, with a body.
+ *
+ * @returns A new request.
+ */
+function postRequest(): Request {
+  return new Request(POSTS_URL, { method: 'POST', body: '{"title":"Atelier"}' });
+}
+
+describe('authorizedFetch', () => {
+  it('sends the access token of the session', async () => {
+    const received = serveProtectedPosts();
+    openTestSession({ accessToken: 'mock-access-9' });
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(201);
+    expect(received).toEqual([
+      { authorization: 'Bearer mock-access-9', body: '{"title":"Atelier"}' },
+    ]);
+  });
+
+  it('sends a request without token when nobody is signed in, and renews nothing', async () => {
+    const refreshes = countRefreshRequests();
+    let authorization: string | null = 'not read';
+    server.use(
+      http.get(apiUrl('/health'), ({ request }) => {
+        authorization = request.headers.get('Authorization');
+        return HttpResponse.json({ status: 'ok' });
+      }),
+    );
+
+    const response = await authorizedFetch(new Request(`${API_BASE_URL}/health`));
+
+    expect(response.ok).toBe(true);
+    expect(authorization).toBeNull();
+    expect(refreshes.count).toBe(0);
+  });
+
+  it('renews first a token that expires within a minute', async () => {
+    await signInOnMocks();
+    const received = serveProtectedPosts();
+    const refreshes = countRefreshRequests();
+    openTestSession({ accessToken: 'mock-access-old', expiresInMs: 30_000 });
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(201);
+    expect(refreshes.count).toBe(1);
+    expect(received.map((request) => request.authorization)).toEqual(['Bearer mock-access-2']);
+  });
+
+  it('renews after a 401 and sends the request again, body included', async () => {
+    await signInOnMocks();
+    const received = serveProtectedPosts();
+    openTestSession({ accessToken: 'signed-by-an-old-key' });
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(201);
+    expect(received).toEqual([
+      { authorization: 'Bearer signed-by-an-old-key', body: '{"title":"Atelier"}' },
+      { authorization: 'Bearer mock-access-2', body: '{"title":"Atelier"}' },
+    ]);
+    expect(sessionStore.getState().session?.accessToken).toBe('mock-access-2');
+  });
+
+  it('restores the session from the cookie after a reload', async () => {
+    await signInOnMocks();
+    const received = serveProtectedPosts();
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(201);
+    expect(received.map((request) => request.authorization)).toEqual([
+      null,
+      'Bearer mock-access-2',
+    ]);
+    expect(sessionStore.getState().session?.user.email).toBe('camille@maisonlumen.fr');
+  });
+
+  it('gives back the 401 and closes the session when the renewal is refused', async () => {
+    const received = serveProtectedPosts();
+    const refreshes = countRefreshRequests();
+    openTestSession({ accessToken: 'expired-elsewhere' });
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(401);
+    expect(received).toHaveLength(1);
+    expect(refreshes.count).toBe(1);
+    expect(sessionStore.getState().session).toBeNull();
+  });
+
+  it('renews once at most for a request', async () => {
+    await signInOnMocks();
+    const refreshes = countRefreshRequests();
+    openTestSession({ accessToken: 'about-to-expire', expiresInMs: 1000 });
+    server.use(http.post(POSTS_URL, () => HttpResponse.json({ status: 401 }, { status: 401 })));
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(401);
+    expect(refreshes.count).toBe(1);
+  });
+
+  it('sends again with the session that another request renewed meanwhile', async () => {
+    const refreshes = countRefreshRequests();
+    const received = serveProtectedPosts();
+    openTestSession({ accessToken: 'stale' });
+    server.use(
+      http.post(POSTS_URL, ({ request }) => {
+        if (request.headers.get('Authorization') !== 'Bearer stale') {
+          return undefined;
+        }
+        sessionStore.getState().openSession({
+          response: buildSessionResponse({ access_token: 'mock-access-7' }),
+        });
+        return HttpResponse.json({ status: 401 }, { status: 401 });
+      }),
+    );
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(201);
+    expect(refreshes.count).toBe(0);
+    expect(received.map((request) => request.authorization)).toEqual(['Bearer mock-access-7']);
+  });
+
+  it('shares one renewal between the requests refused together', async () => {
+    await signInOnMocks();
+    serveProtectedPosts();
+    const refreshes = countRefreshRequests();
+    openTestSession({ accessToken: 'stale' });
+
+    const responses = await Promise.all([
+      authorizedFetch(postRequest()),
+      authorizedFetch(postRequest()),
+      authorizedFetch(postRequest()),
+    ]);
+
+    expect(responses.map((response) => response.status)).toEqual([201, 201, 201]);
+    expect(refreshes.count).toBe(1);
+  });
+
+  it('fails when the renewal cannot reach the API', async () => {
+    serveProtectedPosts();
+    openTestSession({ accessToken: 'stale' });
+    server.use(http.post(apiUrl('/auth/refresh'), () => HttpResponse.error()));
+
+    await expect(authorizedFetch(postRequest())).rejects.toBeInstanceOf(TypeError);
+  });
+
+  it('serves every call of the API client', async () => {
+    openTestSession({ accessToken: 'mock-access-4' });
+    let authorization: string | null = null;
+    server.use(
+      http.get(apiUrl('/health'), ({ request }) => {
+        authorization = request.headers.get('Authorization');
+        return HttpResponse.json({ status: 'ok' });
+      }),
+    );
+
+    await apiClient.GET('/health');
+
+    expect(authorization).toBe('Bearer mock-access-4');
+  });
+});

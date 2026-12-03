@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../api/client';
+import { API_BASE_URL } from '../api/baseUrl';
 import type { paths } from '../api/schema';
 import { API_MOCKS_OFF, OPENAPI_PATH_PARAMETER } from './constants';
 

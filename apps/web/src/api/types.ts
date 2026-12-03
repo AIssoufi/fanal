@@ -3,6 +3,23 @@ import type { components } from './schema';
 /** Body of the health check of the API. */
 export type HealthResponse = components['schemas']['HealthResponse'];
 
+/** Session that opened or was renewed, with its access token, user and workspace. */
+export type SessionResponse = components['schemas']['SessionResponse'];
+
+/** Body of the sign-in, `POST /auth/login`. */
+export type LoginRequest = components['schemas']['LoginRequest'];
+
+/** Body of the sign-up, `POST /auth/signup`. */
+export type SignUpRequest = components['schemas']['SignUpRequest'];
+
+/** One value of a request that the API refused, from the `errors` of a 422 problem. */
+export interface ProblemIssue {
+  /** Field of the body, such as `password`. */
+  field: string;
+  /** Rule broken, such as `string_too_short` or `password_rules`. */
+  code: string;
+}
+
 /**
  * Body of an API error in the problem details format (RFC 9457). Every member is optional: the
  * API may send some of them, or another body.
@@ -18,6 +35,8 @@ export interface ProblemDetails {
   detail?: string;
   /** Address of this occurrence of the problem. */
   instance?: string;
+  /** Each value that a 422 refused, when the API lists them. */
+  errors?: ProblemIssue[];
 }
 
 /**

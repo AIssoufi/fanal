@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { API_BASE_URL, apiClient } from './client';
+import { API_BASE_URL } from './baseUrl';
+import { apiClient } from './client';
 import { HEALTH_QUERY_KEY } from './constants';
 import type { HealthResponse } from './types';
 import { readApiData } from './utils';

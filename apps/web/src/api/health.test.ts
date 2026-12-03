@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
 import { ApiError } from './ApiError';
-import { API_BASE_URL } from './client';
+import { API_BASE_URL } from './baseUrl';
 import { HEALTH_QUERY_KEY } from './constants';
 import { fetchHealth, healthQueryOptions, logApiHealth } from './health';
 

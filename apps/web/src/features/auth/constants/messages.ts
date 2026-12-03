@@ -1,0 +1,86 @@
+import type {
+  LoginEmailIssue,
+  LoginPasswordIssue,
+  NameIssue,
+  NewEmailIssue,
+  NewPasswordIssue,
+} from '../types';
+
+/** Texts of the errors of the sign-in and sign-up forms. */
+export const AUTH_MESSAGES = {
+  /** Signup mockup: a name or the brand is missing. */
+  namesMissing: 'Renseignez votre nom et celui de votre marque.',
+  /** Not in the mockups, approved by Adam: a name over `NAME_MAX_LENGTH` characters. */
+  namesTooLong: 'Raccourcissez votre nom ou celui de votre marque : 120 caractères au plus.',
+  /** Not in the mockups, approved by Adam: the sign-in form without an address. */
+  emailMissing: 'Saisissez votre adresse e-mail.',
+  /** Signup mockup: an address that is not complete. */
+  emailIncomplete: 'Saisissez une adresse e-mail complète.',
+  /** SystemFeedback mockup: an address without the end of its domain. */
+  emailWithoutEnd: 'Il manque la fin de l’adresse, par exemple .fr ou .com.',
+  /** Not in the mockups, approved by Adam: an address over `EMAIL_MAX_LENGTH` characters. */
+  emailTooLong: 'Saisissez une adresse e-mail de 320 caractères au plus.',
+  /** Not in the mockups, approved by Adam: another account has the address (409). */
+  emailTaken: 'Un compte utilise déjà cette adresse. Connectez-vous ou choisissez-en une autre.',
+  /** Not in the mockups, approved by Adam: the sign-in form without a password. */
+  passwordMissing: 'Saisissez votre mot de passe.',
+  /** Signup mockup: the new password breaks one of the three rules. */
+  passwordRules: 'Le mot de passe doit respecter les trois règles.',
+  /** Not in the mockups, approved by Adam: a password over `PASSWORD_MAX_LENGTH` characters. */
+  passwordTooLong: 'Raccourcissez le mot de passe : 256 caractères au plus.',
+  /** Signup mockup: the terms are not accepted. */
+  termsNotAccepted: 'Acceptez les conditions pour continuer.',
+  /** Not in the mockups, approved by Adam: wrong address or password (401). */
+  invalidCredentials: 'Adresse e-mail ou mot de passe incorrect.',
+  /** Not in the mockups, approved by Adam: an account that belongs to no workspace (403). */
+  noWorkspace: 'Ce compte n’appartient à aucun espace de travail.',
+  /** Not in the mockups, approved by Adam: the API cannot be reached, or fails (5xx). */
+  serverUnreachable: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
+  /** Not in the mockups, approved by Adam: start of the message of a 429. */
+  tooManyAttempts: 'Trop de tentatives.',
+  /** Not in the mockups: wait of a 429 whose `Retry-After` is missing. */
+  retryInAFewMinutes: 'Réessayez dans quelques minutes.',
+  /** Not in the mockups, approved by Adam: start of the wait of a 429, before its minutes. */
+  retryIn: 'Réessayez dans',
+  /** Unit of a wait of one minute. */
+  minute: 'minute',
+  /** Unit of a wait of several minutes. */
+  minutes: 'minutes',
+} as const;
+
+/** Seconds in a minute, to tell the wait of a 429 in minutes. */
+export const SECONDS_PER_MINUTE = 60;
+
+/** Messages of the rules that a name breaks, in the sign-up form. */
+export const NAME_ISSUE_MESSAGES: Readonly<Record<NameIssue, string>> = {
+  string_too_short: AUTH_MESSAGES.namesMissing,
+  blank_name: AUTH_MESSAGES.namesMissing,
+  string_too_long: AUTH_MESSAGES.namesTooLong,
+};
+
+/** Messages of the rules that the address of a new account breaks. */
+export const NEW_EMAIL_ISSUE_MESSAGES: Readonly<Record<NewEmailIssue, string>> = {
+  incomplete_email: AUTH_MESSAGES.emailIncomplete,
+  string_too_long: AUTH_MESSAGES.emailTooLong,
+};
+
+/** Messages of the rules that a new password breaks. */
+export const NEW_PASSWORD_ISSUE_MESSAGES: Readonly<Record<NewPasswordIssue, string>> = {
+  string_too_short: AUTH_MESSAGES.passwordRules,
+  password_rules: AUTH_MESSAGES.passwordRules,
+  string_too_long: AUTH_MESSAGES.passwordTooLong,
+};
+
+/** Messages of the rules that the address of the sign-in form breaks. */
+export const LOGIN_EMAIL_ISSUE_MESSAGES: Readonly<Record<LoginEmailIssue, string>> = {
+  missing: AUTH_MESSAGES.emailMissing,
+  string_too_long: AUTH_MESSAGES.emailTooLong,
+  without_domain_end: AUTH_MESSAGES.emailWithoutEnd,
+  incomplete: AUTH_MESSAGES.emailIncomplete,
+};
+
+/** Messages of the rules that the password of the sign-in form breaks. */
+export const LOGIN_PASSWORD_ISSUE_MESSAGES: Readonly<Record<LoginPasswordIssue, string>> = {
+  string_too_short: AUTH_MESSAGES.passwordMissing,
+  string_too_long: AUTH_MESSAGES.passwordTooLong,
+};

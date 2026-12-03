@@ -4,11 +4,12 @@ import {
   DEFAULT_API_URL,
   MAX_HTTP_STATUS,
   MAX_READ_RETRIES,
-  PROBLEM_TEXT_MEMBERS,
+  RETRY_AFTER_HEADER,
   SERVER_ERROR_MIN_STATUS,
   TRAILING_SLASHES,
 } from './constants';
-import type { ApiResult, ProblemDetails } from './types';
+import { parseProblemDetails, parseRetryAfter } from './problems';
+import type { ApiResult } from './types';
 
 /**
  * Gives the base address of the API: the configured one, or the local API without it.
@@ -24,45 +25,9 @@ export function getApiBaseUrl(configuredUrl: unknown): string {
 }
 
 /**
- * Tells whether a value is a plain object whose members can be read.
- *
- * @param value Value to check.
- * @returns Whether it is an object, and not an array.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/**
- * Reads the problem details (RFC 9457) of an error body, keeping only the members of the
- * expected type.
- *
- * @param body Error body as the client parsed it: JSON, text or nothing.
- * @returns The problem details, or `undefined` when the body holds none.
- * @example parseProblemDetails({ title: 'Post not found', status: 404 })
- * // { title: 'Post not found', status: 404 }
- */
-export function parseProblemDetails(body: unknown): ProblemDetails | undefined {
-  if (!isRecord(body)) {
-    return undefined;
-  }
-  const problem: ProblemDetails = {};
-  PROBLEM_TEXT_MEMBERS.forEach((member) => {
-    const value = body[member];
-    if (typeof value === 'string') {
-      problem[member] = value;
-    }
-  });
-  if (Number.isInteger(body.status)) {
-    problem.status = body.status as number;
-  }
-  const hasProblemMembers = Object.keys(problem).length > 0;
-  return hasProblemMembers ? problem : undefined;
-}
-
-/**
  * Reads the body of a successful API call, or throws the error of a failed one, so that the
- * data layer sees every failure as an error.
+ * data layer sees every failure as an error. The error keeps the problem details of the body
+ * and, after a 429, the seconds of `Retry-After`.
  *
  * @param result What the API client resolved to.
  * @returns The body of the success.
@@ -72,7 +37,11 @@ export function parseProblemDetails(body: unknown): ProblemDetails | undefined {
 export function readApiData<Data>(result: ApiResult<Data>): Data {
   const { data, error, response } = result;
   if (!response.ok) {
-    throw new ApiError({ status: response.status, problem: parseProblemDetails(error) });
+    throw new ApiError({
+      status: response.status,
+      problem: parseProblemDetails(error),
+      retryAfterSeconds: parseRetryAfter(response.headers.get(RETRY_AFTER_HEADER)),
+    });
   }
   if (data === undefined) {
     throw new ApiError({ status: response.status });
