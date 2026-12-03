@@ -5,6 +5,8 @@ description = "Fanal REST API: FastAPI, Pydantic v2, layered architecture"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi[standard]>=0.165.1",
+    "pydantic-settings>=2.16.4",
+    "sentry-sdk>=3.0.2",
 ]
 
 [build-system]

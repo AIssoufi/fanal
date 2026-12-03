@@ -5,8 +5,11 @@ import { lightTheme } from '@fanal/tokens';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { logApiHealth } from './api/health';
 import { App } from './App/App';
 import { areApiMocksOn } from './mocks/utils';
+import { startErrorTracking } from './monitoring/errorTracking';
+import { getErrorTrackingEnvironment } from './monitoring/utils';
 
 /** Id of the element of `index.html` that hosts the React tree. */
 const ROOT_ELEMENT_ID = 'root';
@@ -39,7 +42,20 @@ if (!rootElement) {
 // it, so that every page reads the token values of that theme.
 document.documentElement.classList.add(lightTheme);
 
+// Sentry starts first, in the background, so that the app does not wait for its SDK. Without
+// VITE_SENTRY_DSN, as on a developer's machine, it does not start nor load.
+void startErrorTracking({
+  dsn: import.meta.env.VITE_SENTRY_DSN,
+  environment: getErrorTrackingEnvironment({
+    configured: import.meta.env.VITE_SENTRY_ENVIRONMENT,
+    mode: import.meta.env.MODE,
+  }),
+});
+
 await startDevelopmentMocks();
+
+// The app does not wait for the answer: the line comes in the console once the API answers.
+void logApiHealth();
 
 createRoot(rootElement).render(
   <StrictMode>

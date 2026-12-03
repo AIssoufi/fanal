@@ -16,6 +16,7 @@ fanal/
 │   │       ├── constants/   settings shared by the app, such as the locale and time zone
 │   │       ├── hooks/       hooks shared by the pages: tab title, toasts, network state
 │   │       ├── mocks/       mocks of the API (MSW) for development and tests, demo data
+│   │       ├── monitoring/  error tracking with Sentry, loaded only with a DSN
 │   │       ├── router/      routes of the screen index, typed by TanStack Router
 │   │       ├── styles/      media queries of the tablet and desktop layouts
 │   │       └── test/        test setup and helpers: router, query client, axe, network

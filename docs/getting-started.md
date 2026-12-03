@@ -28,12 +28,12 @@ To run the user journeys (`pnpm e2e`), also download the Chromium of Playwright:
 
 Each app has a `.env.example` with placeholder values. Copy it, then adjust:
 
-| File                    | Copy to               | Variables                                    |
-| ----------------------- | --------------------- | -------------------------------------------- |
-| `apps/web/.env.example` | `apps/web/.env.local` | `VITE_API_URL`, `VITE_API_MOCKS`             |
-| `apps/api/.env.example` | `apps/api/.env`       | `DATABASE_URL`, `CORS_ORIGINS`, `JWT_SECRET` |
+| File                    | Copy to               | Variables                                                                        |
+| ----------------------- | --------------------- | -------------------------------------------------------------------------------- |
+| `apps/web/.env.example` | `apps/web/.env.local` | `VITE_API_URL`, `VITE_API_MOCKS`, `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`   |
+| `apps/api/.env.example` | `apps/api/.env`       | `DATABASE_URL`, `CORS_ORIGINS`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `JWT_SECRET` |
 
-The `.env` files are ignored by Git. Never commit a real secret.
+The `.env` files are ignored by Git. Never commit a real secret. Leave the Sentry DSNs empty: no error is sent from a local machine ([Deployment](deployment.md#error-tracking)).
 
 ## Run
 
@@ -45,7 +45,9 @@ The `.env` files are ignored by Git. Never commit a real secret.
 
 `pnpm dev` starts the `dev` script of every workspace in parallel: the web app and the Storybook of the UI kit.
 
-In development, the web app answers its API requests with the mocks of `apps/web/src/mocks` (MSW), so it runs without the API. Set `VITE_API_MOCKS=off` in `apps/web/.env.local` to call the API of `pnpm api:dev` instead.
+In development, the web app answers its API requests with the mocks of `apps/web/src/mocks` (MSW), so it runs without the API. Set `VITE_API_MOCKS=off` in `apps/web/.env.local` to call the API of `pnpm api:dev` instead: the `CORS_ORIGINS` of `apps/api/.env` lets the browser read its answers.
+
+As it starts, the web app writes the health of the API in the browser console, such as `Fanal API http://localhost:8000: ok`, or a warning when the API does not answer.
 
 The database credentials are local defaults. Override them with `POSTGRES_*` variables in a root `.env` file.
 

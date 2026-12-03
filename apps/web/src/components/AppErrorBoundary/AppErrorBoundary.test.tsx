@@ -2,8 +2,11 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { trackError } from '../../monitoring/errorTracking';
 import { AppErrorBoundary } from './AppErrorBoundary';
 import { RECOVERY_CONFIRMATION_DELAY_MS } from './constants';
+
+vi.mock('../../monitoring/errorTracking', () => ({ trackError: vi.fn() }));
 
 /** Whether {@link FlakyPage} breaks when it renders. */
 let isBroken = false;
@@ -32,6 +35,7 @@ async function clickRetry(): Promise<void> {
 describe('AppErrorBoundary', () => {
   beforeEach(() => {
     isBroken = false;
+    vi.mocked(trackError).mockClear();
     // React and the boundary log each caught error; keep the test output readable.
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
@@ -88,6 +92,34 @@ describe('AppErrorBoundary', () => {
       `Fanal error ${String(reference)}`,
       new Error('Page cassée'),
     );
+  });
+
+  it('sends the error to Sentry with the reference shown to the user', () => {
+    isBroken = true;
+    render(
+      <AppErrorBoundary>
+        <FlakyPage />
+      </AppErrorBoundary>,
+    );
+
+    const reference = /[0-9A-F]{4}-[0-9A-F]{4}/.exec(
+      screen.getByText(/Référence de l’erreur/).textContent,
+    )?.[0];
+    expect(reference).toBeDefined();
+    expect(trackError).toHaveBeenCalledExactlyOnceWith({
+      error: new Error('Page cassée'),
+      reference,
+    });
+  });
+
+  it('sends nothing to Sentry while nothing breaks', () => {
+    render(
+      <AppErrorBoundary>
+        <FlakyPage />
+      </AppErrorBoundary>,
+    );
+
+    expect(trackError).not.toHaveBeenCalled();
   });
 
   it('renders the app again when a try works', async () => {

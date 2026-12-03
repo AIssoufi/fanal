@@ -65,7 +65,8 @@ GCP_PROJECT_ID=fanal-demo infra/deploy-api.sh --dry-run   # affiche le déploiem
 À venir : `cd apps/api && uv run alembic upgrade head` (T06).
 
 - Après tout changement de route ou de schéma de l'API, lancer `pnpm api:types` et commiter les deux fichiers : pytest et la CI échouent sinon.
-- En développement, MSW répond aux appels de l'API (`apps/web/src/mocks/handlers.ts`) ; `VITE_API_MOCKS=off` dans `apps/web/.env.local` pour appeler la vraie API.
+- En développement, MSW répond aux appels de l'API (`apps/web/src/mocks/handlers.ts`) ; `VITE_API_MOCKS=off` dans `apps/web/.env.local` pour appeler la vraie API (son `CORS_ORIGINS` doit lister le front).
+- Sentry (front et API) ne démarre qu'avec un DSN (`VITE_SENTRY_DSN`, `SENTRY_DSN`) : jamais en local, en test ni en CI. Réglages de l'API dans `apps/api/src/fanal/settings.py`.
 
 - TypeScript reste en 6.0 : typescript-eslint 8 n'accepte pas encore TypeScript 7.
 - Tests web : pas de globals Vitest, importer `describe`, `it`, `expect` ; fichiers `*.test.tsx` à côté du composant.
