@@ -61,12 +61,13 @@ Statut : fait
 - [x] Mise en page connectée : barre latérale (lien actif, bouton Nouvelle publication, carte espace de travail), rail tablette et barre d'onglets mobile selon la largeur. (Session de démo de la maquette tant que l'API ne la sert pas.)
 
 #### T04b Pages d'erreur et messages système
-Statut : à faire
-- [ ] Page introuvable, page d'erreur serveur (frontière d'erreur React), toasts et bannières de SystemFeedback.
+Statut : fait
+- [x] Page introuvable, page d'erreur serveur (frontière d'erreur React), toasts et bannières de SystemFeedback. (Bannière réseau sans « Réessayer » ni nombre de modifications synchronisées jusqu'au T04c, avec l'accord d'Adam.)
 
 #### T04c Données et client API
 Statut : à faire
 - [ ] TanStack Query configuré, client API typé branché (`pnpm api:types`), MSW actif en développement et en test.
+- [ ] Bannière réseau branchée sur TanStack Query : « Réessayer » relance les requêtes en pause, et le retour en ligne compte les modifications synchronisées (« De nouveau en ligne. 2 modifications synchronisées. »). Une erreur 5xx de l'API ouvre la page d'erreur serveur.
 
 #### T04d Parcours Playwright
 Statut : à faire

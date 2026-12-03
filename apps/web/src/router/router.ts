@@ -11,11 +11,15 @@ export interface CreateAppRouterParams {
 /**
  * Creates the router of the app, with every route of the screen index.
  *
+ * No route has an error component, and the router's own catch-all is off: an error that breaks a
+ * page reaches `AppErrorBoundary`, around the router, which shows the server error page and keeps
+ * the count of tries.
+ *
  * @param params Options of the router.
  * @returns The router, to give to `RouterProvider`.
  */
 export function createAppRouter({ history }: CreateAppRouterParams = {}) {
-  return createRouter({ routeTree, history });
+  return createRouter({ routeTree, history, disableGlobalCatchBoundary: true });
 }
 
 declare module '@tanstack/react-router' {

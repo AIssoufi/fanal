@@ -8,13 +8,14 @@ fanal/
 ├── apps/
 │   ├── web/                 @fanal/web: React app built with Vite
 │   │   └── src/
-│   │       ├── App/         root component: the router
-│   │       ├── components/  layouts with their navigation, placeholder page
-│   │       ├── hooks/       hooks shared by the pages, such as the tab title
+│   │       ├── App/         root component: the router, the error boundary and the toasts
+│   │       ├── components/  layouts and navigation, error pages, toasts, placeholder page
+│   │       ├── constants/   settings shared by the app, such as the locale and time zone
+│   │       ├── hooks/       hooks shared by the pages: tab title, toasts, network state
 │   │       ├── mocks/       demo data, until the API serves it
 │   │       ├── router/      routes of the screen index, typed by TanStack Router
 │   │       ├── styles/      media queries of the tablet and desktop layouts
-│   │       └── test/        test setup and router helpers
+│   │       └── test/        test setup and helpers: router, axe, network
 │   └── api/                 FastAPI app, Python project managed by uv
 │       ├── src/fanal/
 │       │   ├── domain/      entities and pure business rules

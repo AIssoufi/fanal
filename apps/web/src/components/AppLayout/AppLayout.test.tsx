@@ -1,11 +1,16 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { setNetwork } from '../../test/network';
 import { renderWithRouter } from '../../test/router';
 import { AppLayout } from './AppLayout';
 import * as styles from './AppLayout.css';
 
 describe('AppLayout', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('renders the three navigations and the main landmark without any prop', async () => {
     await renderWithRouter({ ui: <AppLayout /> });
 
@@ -21,6 +26,16 @@ describe('AppLayout', () => {
     expect(sidebar?.parentElement).toHaveClass(styles.sidebarSlot);
     expect(rail?.parentElement).toHaveClass(styles.railSlot);
     expect(tabBar?.parentElement).toHaveClass(styles.tabBarSlot);
+  });
+
+  it('reports a lost network above the page', async () => {
+    await renderWithRouter({ ui: <AppLayout /> });
+
+    setNetwork(false);
+
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
+      'Connexion perdue.',
+    );
   });
 
   it('passes the session to the sidebar and the rail', async () => {
