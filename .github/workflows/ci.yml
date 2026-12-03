@@ -108,6 +108,10 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
+      # The migrations run on the database of the job as on a real one, and match the models.
+      - run: uv run alembic upgrade head
+      - run: uv run alembic check
+      # The database tests make their own databases next to that one, and drop them.
       - run: uv run pytest
       # Production image of Cloud Run, then started and called as Cloud Run does.
       - run: docker build --tag fanal-api:ci .

@@ -1,0 +1,116 @@
+"""Tables of the people and their workspaces: workspaces, users, memberships, invitations and
+the refresh tokens of their sessions."""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    String,
+    UniqueConstraint,
+    false,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from fanal.adapters.database.base import (
+    WORKSPACE_COLUMN,
+    Base,
+    CreatedAtMixin,
+    IdMixin,
+    TimestampsMixin,
+    WorkspaceMixin,
+    text_enum,
+    workspace_foreign_key,
+)
+from fanal.domain.workspaces import Role
+
+EMAIL_MAX_LENGTH = 320
+"""Longest e-mail address that RFC 5321 allows."""
+
+NAME_MAX_LENGTH = 120
+"""Longest name of a person or a workspace."""
+
+TOKEN_HASH_LENGTH = 64
+"""Length of a SHA-256 hash in hexadecimal: tokens are stored hashed, never in clear."""
+
+DEFAULT_LOCALE = "fr-FR"
+"""Language and formats of a new user."""
+
+DEFAULT_TIMEZONE = "Europe/Paris"
+"""Time zone of a new user, which the dates of the interface follow."""
+
+LOWERCASE_EMAIL_CHECK = "email = lower(email)"
+"""Addresses are stored in lowercase, so that a unique constraint ignores the case."""
+
+
+class Workspace(IdMixin, TimestampsMixin, Base):
+    """Workspace of a brand, such as Maison Lumen: its members, accounts and posts."""
+
+    __tablename__ = "workspaces"
+
+    name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH))
+
+
+class User(IdMixin, TimestampsMixin, Base):
+    """Person with an account, member of one workspace or more."""
+
+    __tablename__ = "users"
+    __table_args__ = (CheckConstraint(LOWERCASE_EMAIL_CHECK, name="email_lowercase"),)
+
+    email: Mapped[str] = mapped_column(String(EMAIL_MAX_LENGTH), unique=True)
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    """Argon2id hash; none for an account that signs in another way (ticket T25)."""
+    name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH))
+    locale: Mapped[str] = mapped_column(String(16), server_default=DEFAULT_LOCALE)
+    timezone: Mapped[str] = mapped_column(String(64), server_default=DEFAULT_TIMEZONE)
+
+
+class Membership(IdMixin, CreatedAtMixin, Base):
+    """Place of a user in a workspace: their role, and whether their posts need a review."""
+
+    __tablename__ = "memberships"
+    __table_args__ = (UniqueConstraint("workspace_id", "user_id"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        workspace_foreign_key(), sort_order=WORKSPACE_COLUMN
+    )
+    """Indexed by the unique constraint, which starts with it."""
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[Role] = mapped_column(text_enum(Role, "role"))
+    requires_review: Mapped[bool] = mapped_column(Boolean, server_default=false())
+
+
+class Invitation(IdMixin, CreatedAtMixin, WorkspaceMixin, Base):
+    """Invitation to join a workspace, sent by e-mail, valid until it expires or is accepted."""
+
+    __tablename__ = "invitations"
+    __table_args__ = (CheckConstraint(LOWERCASE_EMAIL_CHECK, name="email_lowercase"),)
+
+    email: Mapped[str] = mapped_column(String(EMAIL_MAX_LENGTH))
+    role: Mapped[Role] = mapped_column(text_enum(Role, "role"))
+    requires_review: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    token_hash: Mapped[str] = mapped_column(String(TOKEN_HASH_LENGTH), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    invited_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RefreshToken(IdMixin, CreatedAtMixin, Base):
+    """Open session of a user: its renewal token, hashed, until it expires or is revoked."""
+
+    __tablename__ = "refresh_tokens"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(TOKEN_HASH_LENGTH), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

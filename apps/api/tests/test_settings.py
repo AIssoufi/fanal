@@ -6,11 +6,14 @@ import pytest
 
 from fanal.settings import Settings
 
-VARIABLES = ("SENTRY_DSN", "SENTRY_ENVIRONMENT", "CORS_ORIGINS")
+VARIABLES = ("DATABASE_URL", "SENTRY_DSN", "SENTRY_ENVIRONMENT", "CORS_ORIGINS")
 """Environment variables that the settings read."""
 
 DSN = "https://public-key@o1.ingest.sentry.io/1"
 """A DSN in the format of Sentry, which points to no real project."""
+
+DATABASE_URL = "postgresql+psycopg://fanal:fanal@localhost:5432/fanal"
+"""URL of the local database of docker compose."""
 
 
 @pytest.fixture(autouse=True)
@@ -22,18 +25,21 @@ def clear_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_defaults_without_any_variable() -> None:
     settings = Settings(_env_file=None)
 
+    assert settings.database_url is None
     assert settings.sentry_dsn is None
     assert settings.sentry_environment == "development"
     assert settings.cors_origins == []
 
 
 def test_reads_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
     monkeypatch.setenv("SENTRY_DSN", DSN)
     monkeypatch.setenv("SENTRY_ENVIRONMENT", "production")
     monkeypatch.setenv("CORS_ORIGINS", "https://fanal.issoufi.fr")
 
     settings = Settings(_env_file=None)
 
+    assert settings.database_url == DATABASE_URL
     assert settings.sentry_dsn == DSN
     assert settings.sentry_environment == "production"
     assert settings.cors_origins == ["https://fanal.issoufi.fr"]
@@ -44,6 +50,13 @@ def test_reads_a_blank_dsn_as_no_dsn(monkeypatch: pytest.MonkeyPatch, value: str
     monkeypatch.setenv("SENTRY_DSN", value)
 
     assert Settings(_env_file=None).sentry_dsn is None
+
+
+@pytest.mark.parametrize("value", ["", "   ", "\t\n"])
+def test_reads_a_blank_database_url_as_none(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("DATABASE_URL", value)
+
+    assert Settings(_env_file=None).database_url is None
 
 
 @pytest.mark.parametrize(
