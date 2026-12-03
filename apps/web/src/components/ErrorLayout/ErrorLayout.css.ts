@@ -15,10 +15,14 @@ export const layout = style({
   color: vars.color.ink,
 });
 
+/** Banner of the page, as wide as the brand, so that the link takes no more than its content. */
+export const header = style({
+  alignSelf: 'flex-start',
+});
+
 /** Lantern and word Fanal, 44 px high so that, as a link, it is a full touch target. */
 export const brand = style({
   ...vars.text.wordmark,
-  alignSelf: 'flex-start',
   display: 'flex',
   alignItems: 'center',
   gap: vars.space[3],

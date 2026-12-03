@@ -46,3 +46,16 @@ export function formatConnectedAccounts(count: unknown): string | undefined {
 export function getProfileLabel(userName: unknown): string {
   return isName(userName) ? `${PROFILE_LABEL}, ${userName.trim()}` : PROFILE_LABEL;
 }
+
+/**
+ * Writes the accessible name of the link to the profile in the workspace card of the sidebar.
+ * The card shows the user's name above "Mon profil": the accessible name follows that order, so
+ * that it holds the visible text (WCAG 2.5.3, label in name), unlike the "Mon profil, Camille
+ * Roux" of the Sidebar mockup.
+ *
+ * @param userName Full name of the signed-in user.
+ * @returns "Camille Roux, Mon profil", or "Mon profil" without a name.
+ */
+export function getProfileCardLabel(userName: unknown): string {
+  return isName(userName) ? `${userName.trim()}, ${PROFILE_LABEL}` : PROFILE_LABEL;
+}

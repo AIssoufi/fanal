@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { Avatar } from '../../Avatar/Avatar';
 import { PROFILE_LABEL } from '../../constants';
 import type { SessionSummary } from '../../types';
-import { formatConnectedAccounts, getProfileLabel, isName } from '../../utils';
+import { formatConnectedAccounts, getProfileCardLabel, isName } from '../../utils';
 import * as styles from './WorkspaceCard.css';
 
 /** Props of {@link WorkspaceCard}. */
@@ -40,9 +40,11 @@ export function WorkspaceCard({ session }: WorkspaceCardProps) {
       )}
       {hasWorkspace && hasUser && <div className={styles.separator} />}
       {hasUser && (
-        <Link to="/profil" aria-label={getProfileLabel(userName)} className={styles.profile}>
+        <Link to="/profil" aria-label={getProfileCardLabel(userName)} className={styles.profile}>
           <span className={styles.lines}>
             <span className={styles.userName}>{userName}</span>
+            {/* The space keeps the visible text readable ("Camille Roux Mon profil"), which the
+                accessible name holds; flex layout hides it. */}{' '}
             <span className={styles.meta}>{PROFILE_LABEL}</span>
           </span>
           <Icon name="chevronRight" className={styles.chevron} />

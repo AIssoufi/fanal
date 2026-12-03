@@ -41,6 +41,8 @@ describe('AppLayout', () => {
   it('passes the session to the sidebar and the rail', async () => {
     await renderWithRouter({ ui: <AppLayout session={{ userName: 'Camille Roux' }} /> });
 
-    expect(screen.getAllByRole('link', { name: 'Mon profil, Camille Roux' })).toHaveLength(2);
+    // The card of the sidebar shows the name first, the rail only the initials.
+    expect(screen.getByRole('link', { name: 'Camille Roux, Mon profil' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mon profil, Camille Roux' })).toBeInTheDocument();
   });
 });

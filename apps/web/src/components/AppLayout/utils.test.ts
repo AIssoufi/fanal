@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatConnectedAccounts, getProfileLabel, isCount, isName } from './utils';
+import {
+  formatConnectedAccounts,
+  getProfileCardLabel,
+  getProfileLabel,
+  isCount,
+  isName,
+} from './utils';
 
 describe('isName', () => {
   it('accepts a text', () => {
@@ -51,4 +57,17 @@ describe('getProfileLabel', () => {
   it.each([undefined, null, '', '   ', 42])('falls back to "Mon profil" for %j', (userName) => {
     expect(getProfileLabel(userName)).toBe('Mon profil');
   });
+});
+
+describe('getProfileCardLabel', () => {
+  it('names the user first, as the card shows it', () => {
+    expect(getProfileCardLabel(' Camille Roux ')).toBe('Camille Roux, Mon profil');
+  });
+
+  it.each([undefined, null, '', '   ', 42, ['Camille Roux']])(
+    'falls back to "Mon profil" for %j',
+    (userName) => {
+      expect(getProfileCardLabel(userName)).toBe('Mon profil');
+    },
+  );
 });

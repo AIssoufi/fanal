@@ -12,6 +12,7 @@ describe('ErrorLayout', () => {
     await renderWithRouter({ ui: <ErrorLayout /> });
 
     const brand = screen.getByRole('link', { name: 'Fanal, tableau de bord' });
+    expect(screen.getByRole('banner')).toContainElement(brand);
     expect(brand).toHaveAttribute('href', '/');
     expect(brand.querySelectorAll('path')).toHaveLength(LIT_PATH_COUNT);
     expect(screen.getByRole('main')).toBeEmptyDOMElement();
@@ -27,7 +28,7 @@ describe('ErrorLayout', () => {
     const { container } = render(<ErrorLayout isServiceDown>Contenu</ErrorLayout>);
 
     expect(screen.queryByRole('link')).toBeNull();
-    expect(container).toHaveTextContent('Fanal');
+    expect(screen.getByRole('banner')).toHaveTextContent('Fanal');
     expect(container.querySelectorAll('svg path')).toHaveLength(LIT_PATH_COUNT - 1);
   });
 });

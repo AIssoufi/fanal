@@ -26,9 +26,9 @@ describe('WorkspaceCard', () => {
     expect(screen.getByText('Maison Lumen')).toBeInTheDocument();
     expect(screen.getByText('ML')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText('5 comptes connectés')).toBeInTheDocument();
-    const profile = screen.getByRole('link', { name: 'Mon profil, Camille Roux' });
+    const profile = screen.getByRole('link', { name: 'Camille Roux, Mon profil' });
     expect(profile).toHaveAttribute('href', '/profil');
-    expect(profile).toHaveTextContent('Camille RouxMon profil');
+    expect(profile).toHaveTextContent('Camille Roux Mon profil');
   });
 
   it('shows the workspace alone, without its count when it is not one', async () => {
@@ -44,7 +44,7 @@ describe('WorkspaceCard', () => {
   it('shows the profile alone without a workspace', async () => {
     await renderWithRouter({ ui: <WorkspaceCard session={{ userName: 'Camille Roux' }} /> });
 
-    expect(screen.getByRole('link', { name: 'Mon profil, Camille Roux' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Camille Roux, Mon profil' })).toBeInTheDocument();
     expect(screen.queryByText('ML')).toBeNull();
   });
 });
