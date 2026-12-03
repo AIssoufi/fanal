@@ -8,3 +8,4 @@ Un fichier par décision, numéroté. Pour changer une décision, ajouter un nou
 - [0004 File de tâches dans Postgres réveillée par Cloud Scheduler](0004-file-de-taches-postgres.md)
 - [0005 Authentification gérée par l'API](0005-auth-maison.md)
 - [0006 Styles avec vanilla-extract](0006-styles-vanilla-extract.md)
+- [0007 Storybook 11 au lieu de Storybook 8](0007-storybook-11.md)

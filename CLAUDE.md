@@ -21,7 +21,7 @@ Lecture des maquettes : voir `docs/maquettes/README.md`.
 
 - Node LTS (22), pnpm 9 (workspaces), TypeScript strict.
 - Front : React 19, Vite, TanStack Router, TanStack Query, React Hook Form + Zod, vanilla-extract, Zustand, MSW, Vitest, Testing Library, Playwright, axe.
-- Storybook 8 dans `packages/ui`.
+- Storybook 11 dans `packages/ui` (ADR 0007 : Storybook 8 n'accepte pas Vite 8).
 - API : Python 3.13, uv, FastAPI, Pydantic v2, SQLAlchemy 2 (async, psycopg 3), Alembic, pytest, Ruff, mypy.
 - Base : Postgres 16 (Neon en ligne, conteneur Docker en local et en CI).
 

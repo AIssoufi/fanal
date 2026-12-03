@@ -37,7 +37,7 @@ Statut : fait
 
 #### T03b Storybook, styles globaux, icônes et logos
 Statut : à faire
-- [ ] Storybook (version à décider : Storybook 8 n'accepte pas Vite 8) : bascule clair et sombre, addon a11y, page des jetons.
+- [ ] Storybook 11 (ADR 0007) : bascule clair et sombre, addon a11y, page des jetons.
 - [ ] Reset et styles globaux (polices, fond, focus visible).
 - [ ] Icônes de `assets/Icons` et logos exposés en composants React.
 
