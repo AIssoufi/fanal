@@ -1,0 +1,187 @@
+"""Write the demo workspace to the database, replacing the previous one.
+
+The rows have fixed ids, derived from the keys of the catalog, so that a link to a demo post
+still works after a reset. The seed deletes the demo workspace, whose rows go with it, and the
+demo users, then writes them again. It runs inside the transaction of the caller: the database
+holds either the old demo or the new one, never a mix.
+"""
+
+import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy import delete, or_
+from sqlalchemy.orm import Session
+
+from fanal.adapters.database.demo.catalog import ACCOUNTS, MEMBERS, REVIEWER, WORKSPACE_NAME
+from fanal.adapters.database.demo.planning import PlannedPost, plan_posts, require_time_zone
+from fanal.adapters.database.models import (
+    Membership,
+    Post,
+    PostTarget,
+    Review,
+    SocialAccount,
+    ThreadItem,
+    User,
+    Workspace,
+)
+from fanal.domain.posts import ReviewDecision, TargetStatus
+from fanal.domain.social_accounts import Network
+
+DEMO_NAMESPACE = uuid.UUID("59b6c77a-b305-4337-869d-e2715b888ae1")
+"""Namespace of the ids of the demo rows, which derive from it (UUID version 5)."""
+
+EXTERNAL_ID_PREFIX = "demo-"
+"""Start of the fake id that a network gave each published target of the demo."""
+
+
+def demo_id(*parts: str) -> uuid.UUID:
+    """Return the fixed id of a demo row, such as `demo_id("post", "new-pendants")`."""
+    return uuid.uuid5(DEMO_NAMESPACE, "/".join(parts))
+
+
+DEMO_WORKSPACE_ID = demo_id("workspace")
+"""Id of the Maison Lumen workspace of the demo."""
+
+
+@dataclass(frozen=True, slots=True)
+class SeedSummary:
+    """What the seed wrote."""
+
+    workspace_id: uuid.UUID
+    members: int
+    accounts: int
+    posts: int
+
+
+def remove_demo(session: Session) -> None:
+    """Delete the demo workspace, with every row of it, and the demo users, found by id or by
+    e-mail address: the demo owns its addresses.
+
+    Then detach every object of the session: Postgres deletes the rows of the workspace by
+    cascade, behind the back of the session, which would take a new row with the id of a
+    deleted one for a duplicate.
+    """
+    session.execute(delete(Workspace).where(Workspace.id == DEMO_WORKSPACE_ID))
+    user_ids = [demo_id("user", member.key) for member in MEMBERS]
+    emails = [member.email for member in MEMBERS]
+    session.execute(delete(User).where(or_(User.id.in_(user_ids), User.email.in_(emails))))
+    session.expunge_all()
+
+
+def post_rows(
+    *,
+    planned: PlannedPost,
+    users: Mapping[str, User],
+    accounts: Mapping[Network, SocialAccount],
+) -> tuple[Post, list[ThreadItem | PostTarget | Review]]:
+    """Return the row of a planned post, then the rows that refer to it: the next messages of
+    its thread, its targets and its approval."""
+    post = Post(
+        id=demo_id("post", planned.key),
+        workspace_id=DEMO_WORKSPACE_ID,
+        author_id=users[planned.author].id,
+        title=planned.title,
+        body=planned.body,
+        status=planned.status,
+        scheduled_at=planned.scheduled_at,
+        created_at=planned.created_at,
+        updated_at=planned.updated_at,
+    )
+    children: list[ThreadItem | PostTarget | Review] = [
+        ThreadItem(
+            id=demo_id("thread", planned.key, str(position)),
+            workspace_id=DEMO_WORKSPACE_ID,
+            post_id=post.id,
+            position=position,
+            body=body,
+        )
+        for position, body in enumerate(planned.thread, start=1)
+    ]
+    for target in planned.targets:
+        target_id = demo_id("target", planned.key, target.network.value)
+        is_published = target.status is TargetStatus.PUBLISHED
+        children.append(
+            PostTarget(
+                id=target_id,
+                workspace_id=DEMO_WORKSPACE_ID,
+                post_id=post.id,
+                social_account_id=accounts[target.network].id,
+                status=target.status,
+                external_id=f"{EXTERNAL_ID_PREFIX}{target_id.hex}" if is_published else None,
+                published_at=target.published_at,
+                last_error=target.last_error,
+                created_at=planned.created_at,
+                updated_at=planned.updated_at,
+            )
+        )
+    if planned.approved_at is not None:
+        children.append(
+            Review(
+                id=demo_id("review", planned.key),
+                workspace_id=DEMO_WORKSPACE_ID,
+                post_id=post.id,
+                reviewer_id=users[REVIEWER].id,
+                decision=ReviewDecision.APPROVED,
+                created_at=planned.approved_at,
+            )
+        )
+    return post, children
+
+
+def seed_demo(session: Session, *, now: datetime) -> SeedSummary:
+    """Replace the demo workspace with the one of the catalog, as of `now`.
+
+    Runs in the transaction of `session`, which the caller commits, and detaches the objects
+    that the session held before.
+
+    Raises:
+        ValueError: When `now` has no time zone.
+    """
+    now = require_time_zone(now)
+    planned_posts = plan_posts(now=now)
+    remove_demo(session)
+
+    users = {
+        member.key: User(id=demo_id("user", member.key), email=member.email, name=member.name)
+        for member in MEMBERS
+    }
+    session.add(Workspace(id=DEMO_WORKSPACE_ID, name=WORKSPACE_NAME))
+    session.add_all(users.values())
+    session.flush()
+
+    session.add_all(
+        Membership(
+            id=demo_id("membership", member.key),
+            workspace_id=DEMO_WORKSPACE_ID,
+            user_id=users[member.key].id,
+            role=member.role,
+            requires_review=member.requires_review,
+        )
+        for member in MEMBERS
+    )
+    accounts = {
+        account.network: SocialAccount(
+            id=demo_id("account", account.network.value),
+            workspace_id=DEMO_WORKSPACE_ID,
+            network=account.network,
+            display_name=account.display_name,
+            handle=account.handle,
+            expires_at=None if account.expires_in is None else now + account.expires_in,
+        )
+        for account in ACCOUNTS
+    }
+    session.add_all(accounts.values())
+    rows = [post_rows(planned=planned, users=users, accounts=accounts) for planned in planned_posts]
+    session.add_all(post for post, _ in rows)
+    session.flush()
+
+    session.add_all(child for _, children in rows for child in children)
+    session.flush()
+    return SeedSummary(
+        workspace_id=DEMO_WORKSPACE_ID,
+        members=len(users),
+        accounts=len(accounts),
+        posts=len(planned_posts),
+    )

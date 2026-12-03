@@ -1,0 +1,59 @@
+"""Tests of the command line that need no database: its arguments and its errors."""
+
+from importlib.metadata import entry_points
+
+import pytest
+
+from fanal.cli import main
+from fanal.settings import Settings
+
+UNREACHABLE_URL = "postgresql+psycopg://fanal@127.0.0.1:1/fanal"
+"""Database on a port where no server listens: the connection is refused at once."""
+
+
+def test_is_installed_as_the_fanal_command() -> None:
+    (command,) = entry_points(group="console_scripts", name="fanal")
+
+    assert command.load() is main
+
+
+def test_asks_for_a_database_when_none_is_set(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    exit_code = main(["seed"], settings=settings)
+
+    assert exit_code == 1
+    assert "Set DATABASE_URL" in capsys.readouterr().err
+
+
+def test_reports_a_database_it_cannot_reach(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = settings.model_copy(update={"database_url": UNREACHABLE_URL})
+
+    exit_code = main(["seed"], settings=settings)
+
+    assert exit_code == 1
+    assert "Could not reach the database" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("value", ["2026-12-03T08:00", "2026-12-03", "demain", ""])
+def test_refuses_a_time_without_its_offset(
+    settings: Settings, capsys: pytest.CaptureFixture[str], value: str
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(["seed", "--now", value], settings=settings)
+
+    assert exit_info.value.code == 2
+    assert "expected an ISO 8601 time with its offset" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("arguments", [[], ["unknown"]])
+def test_asks_for_a_known_command(
+    settings: Settings, capsys: pytest.CaptureFixture[str], arguments: list[str]
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(arguments, settings=settings)
+
+    assert exit_info.value.code == 2
+    assert "usage: fanal" in capsys.readouterr().err

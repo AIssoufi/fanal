@@ -23,6 +23,7 @@
     "api:lint": "cd apps/api && uv run ruff check . && uv run ruff format --check .",
     "api:typecheck": "cd apps/api && uv run mypy",
     "api:test": "cd apps/api && uv run pytest",
+    "api:seed": "cd apps/api && uv run fanal seed",
     "api:types": "uv run --directory apps/api python -m fanal.openapi > apps/api/openapi.json && pnpm --filter @fanal/web api:types"
   },
   "devDependencies": {

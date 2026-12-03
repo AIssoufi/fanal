@@ -12,6 +12,10 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.1.9",
 ]
 
+[project.scripts]
+# Command line of the API: `uv run fanal seed` writes the demo workspace (docs/database.md).
+fanal = "fanal.cli:main"
+
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14"]
 build-backend = "uv_build"
@@ -42,6 +46,10 @@ select = [
   "FAST",  # FastAPI rules
   "RUF",   # Ruff-specific rules
 ]
+
+# French copy, as the mockups write it, uses the typographic apostrophe: RUF001 still flags any
+# other look-alike character.
+allowed-confusables = ["’"]
 
 [tool.ruff.lint.per-file-ignores]
 # Pytest relies on plain assert statements.

@@ -28,8 +28,9 @@ fanal/
 │       ├── src/fanal/
 │       │   ├── domain/      entities and pure business rules: statuses, roles, post state machine
 │       │   ├── application/ use cases, one module per action
-│       │   ├── adapters/    database (models), error tracking, storage, e-mail, network connectors
-│       │   └── api/         routers, schemas, dependencies, authentication
+│       │   ├── adapters/    database (models, demo data), error tracking, storage, e-mail, network connectors
+│       │   ├── api/         routers, schemas, dependencies, authentication
+│       │   └── cli.py       command line `fanal`: `uv run fanal seed` writes the demo workspace
 │       └── tests/           pytest suites, mirroring src/fanal/
 ├── packages/
 │   ├── tokens/              @fanal/tokens: theme generated from the design tokens

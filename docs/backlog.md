@@ -105,8 +105,8 @@ Statut : fait
 - [x] Tests d'intégration sur Postgres en conteneur. (Le schéma migré est comparé à celui des modèles, contraintes `CHECK` comprises ; aller-retour des migrations ; contraintes et suppressions en cascade. Sautés en local sans `DATABASE_URL`, obligatoires en CI.)
 
 #### T06b Données de démo
-Statut : à faire
-- [ ] Script de seed idempotent : espace Maison Lumen, trois membres (admin, editor avec validation requise, viewer), comptes réseaux simulés, une trentaine de publications réparties sur le mois en cours (brouillons, programmées, publiées, une en échec) cohérentes avec les maquettes.
+Statut : fait
+- [x] Script de seed idempotent : espace Maison Lumen, trois membres (admin, editor avec validation requise, viewer), comptes réseaux simulés, une trentaine de publications réparties sur le mois en cours (brouillons, programmées, publiées, une en échec) cohérentes avec les maquettes. (`pnpm api:seed`, voir `docs/database.md`. Avec l'accord d'Adam : 30 publications sur les quatre semaines passées et les quatre à venir plutôt que sur le seul mois en cours, comptées depuis le lundi de la semaine du seed ; lancé le 3 décembre 2026, le seed redonne les dates des maquettes et les 38 publications sur 30 jours des statistiques. Migration `posts.title`, facultatif, pour les titres des maquettes. Le lecteur, Paul Garnier, et les publications de novembre sont inventés. Deux publications attendent une validation, comme sur le tableau de bord, alors que le calendrier les montre programmées.)
 
 #### T06c Branche Neon par PR
 Statut : à faire
