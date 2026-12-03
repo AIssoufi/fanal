@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
 import { Button } from '../Button/Button';
+import { Icon } from '../Icon/Icon';
 import { TextField } from '../TextField/TextField';
 import { DIALOG_SIZES } from './constants';
 import { Dialog } from './Dialog';
@@ -67,12 +68,18 @@ export const Default: Story = {
   },
 };
 
-/** An alert dialog that waits for one of its actions: no close button, Escape ignored. */
+/** An alert dialog that waits for one of its actions: no close button, Escape ignored. A mark sits
+ * above its title. */
 export const Alert: Story = {
   args: {
     alert: true,
     size: 'sm',
     title: 'Votre session a expiré',
+    icon: (
+      <span className={styles.mark}>
+        <Icon name="clock" />
+      </span>
+    ),
     description:
       'Par sécurité, Fanal vous déconnecte après une longue inactivité. Saisissez votre mot de ' +
       'passe pour reprendre là où vous en étiez : le texte en cours est conservé.',

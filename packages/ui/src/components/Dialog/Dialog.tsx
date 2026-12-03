@@ -21,6 +21,11 @@ export interface DialogProps {
   onClose?: () => void;
   /** Title of the dialog, such as "Créer un fil". Required: it is the accessible name. */
   title: string;
+  /**
+   * Mark above the title, such as the clock of "Votre session a expiré". It should be decorative,
+   * like an `Icon` without a label: the title says what the dialog is about.
+   */
+  icon?: ReactNode;
   /** Sentence under the title; for an alert, the question it asks. */
   description?: ReactNode;
   /** Content of the dialog, such as a form. */
@@ -54,12 +59,14 @@ export interface DialogProps {
 /**
  * Modal dialog on a veil, built on the native `<dialog>`: the page behind becomes inert, the
  * focus stays inside, and it goes back to where it was when the dialog closes. Its title names
- * it; its description, when given, describes it.
+ * it; its description, when given, describes it. A mark, such as an icon, may sit above the
+ * title.
  */
 export function Dialog({
   open = false,
   onClose,
   title,
+  icon,
   description,
   children,
   actions,
@@ -102,6 +109,7 @@ export function Dialog({
     >
       <div className={styles.head}>
         <div className={styles.headText}>
+          {!isEmptyNode(icon) && <div className={styles.icon}>{icon}</div>}
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
