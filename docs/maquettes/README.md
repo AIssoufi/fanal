@@ -64,7 +64,7 @@ Polices : Space Grotesk (titres, jeton display) et Inter (texte, jeton sans).
 | Sidebar.dc.html | Barre latérale (composant) | toutes les pages connectées | T04 |
 | TabletRail.dc.html | Rail de navigation tablette (composant) | toutes les pages connectées, 768 à 1199 px | T04, T22 |
 | MobileTabBar.dc.html | Barre d'onglets mobile (composant) | toutes les pages connectées, moins de 768 px | T04, T22 |
-| MobileMenu.dc.html | Menu « Plus » mobile | onglet Plus | T22 |
+| MobileMenu.dc.html | Menu « Plus » mobile | /menu (onglet Menu) | T04a, T22 |
 | NotFound.dc.html | Page introuvable | route inconnue | T04 |
 | ServerError.dc.html | Erreur serveur | erreur 5xx ou exception non gérée | T04 |
 | SystemFeedback.dc.html | Messages courts, bannières, champs en erreur | transverse | T04 |

@@ -16,7 +16,7 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 
 | Scope                    | Tools                            | Ticket |
 | ------------------------ | -------------------------------- | ------ |
-| User journeys            | Playwright with axe              | T04    |
+| User journeys            | Playwright with axe              | T04d   |
 | API with a real database | pytest with a Postgres container | T06    |
 
 ## Writing tests
@@ -26,4 +26,5 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 - Query the DOM by role and accessible name, as a user would.
 - Cover edge cases and bad values, not only the happy path.
 - Tests assert the French interface copy word for word, as written in the mockups.
+- Render a page with `renderApp({ path })`, and a component with router links with `renderWithRouter({ ui, path })`, both in `apps/web/src/test/router.tsx`.
 - jsdom has no modal dialogs: `packages/ui/src/test/setup.ts` stands in for `showModal()` and `close()`. To test Escape, fire a cancelable `cancel` event on the dialog.

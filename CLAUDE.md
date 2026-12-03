@@ -58,7 +58,7 @@ pnpm api:test         # = cd apps/api && uv run pytest
 docker compose up -d db                # Postgres 16 sur 127.0.0.1:5432
 ```
 
-À venir : `pnpm e2e` (Playwright, T04), `pnpm api:types` (régénère `apps/web/src/api/schema.d.ts`, T04), `cd apps/api && uv run alembic upgrade head` (T06).
+À venir : `pnpm e2e` (Playwright, T04d), `pnpm api:types` (régénère `apps/web/src/api/schema.d.ts`, T04c), `cd apps/api && uv run alembic upgrade head` (T06).
 
 - TypeScript reste en 6.0 : typescript-eslint 8 n'accepte pas encore TypeScript 7.
 - Tests web : pas de globals Vitest, importer `describe`, `it`, `expect` ; fichiers `*.test.tsx` à côté du composant.

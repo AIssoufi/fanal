@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ICON_NAMES, isIconName } from './utils';
 
 describe('ICON_NAMES', () => {
-  it('lists the twelve icons of the design system', () => {
+  it('lists the icons of the design system and of the navigation mockups', () => {
     expect(ICON_NAMES).toEqual([
       'calendar',
       'chart',
@@ -14,9 +14,12 @@ describe('ICON_NAMES', () => {
       'close',
       'edit',
       'emoji',
+      'home',
       'image',
       'link',
+      'menu',
       'plus',
+      'users',
     ]);
   });
 });

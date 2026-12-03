@@ -7,7 +7,14 @@ fanal/
 ├── .github/workflows/       CI and release-please, see ci.md
 ├── apps/
 │   ├── web/                 @fanal/web: React app built with Vite
-│   │   └── src/             code, grouped by feature from ticket T04
+│   │   └── src/
+│   │       ├── App/         root component: the router
+│   │       ├── components/  layouts with their navigation, placeholder page
+│   │       ├── hooks/       hooks shared by the pages, such as the tab title
+│   │       ├── mocks/       demo data, until the API serves it
+│   │       ├── router/      routes of the screen index, typed by TanStack Router
+│   │       ├── styles/      media queries of the tablet and desktop layouts
+│   │       └── test/        test setup and router helpers
 │   └── api/                 FastAPI app, Python project managed by uv
 │       ├── src/fanal/
 │       │   ├── domain/      entities and pure business rules
@@ -44,6 +51,6 @@ Each layer depends only on the ones above it in the tree. The domain never impor
 
 | Folder                   | Content                                            | Ticket |
 | ------------------------ | -------------------------------------------------- | ------ |
-| `apps/web/src/features/` | One folder per feature: auth, compose, calendar... | T04    |
+| `apps/web/src/features/` | One folder per feature: auth, compose, calendar... | T07    |
 | `infra/`                 | Google Cloud scripts: Cloud Run, Scheduler         | T05    |
 | `.github/workflows/`     | Deployment workflow and pull request previews      | T05    |

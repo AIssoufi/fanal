@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./global.css": "./src/styles/global.css.ts"
+    "./global.css": "./src/styles/global.css.ts",
+    "./styles": "./src/styles/constants.ts"
   },
   "scripts": {
     "dev": "storybook dev --port 6006 --no-open",
