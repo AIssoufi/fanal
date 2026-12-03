@@ -1,0 +1,152 @@
+import { createRootRoute, createRoute, Outlet } from '@tanstack/react-router';
+
+import { AppLayout } from '../components/AppLayout/AppLayout';
+import { PlaceholderPage } from '../components/PlaceholderPage/PlaceholderPage';
+import { PublicLayout } from '../components/PublicLayout/PublicLayout';
+import { DEMO_SESSION } from '../mocks/session';
+import { PAGES } from './constants';
+import { parseCalendarSearch } from './utils';
+
+// Routes of the screen index of `docs/maquettes/README.md`. Each page is a placeholder until its
+// ticket builds the screen.
+
+/** Root of every page; an unknown address shows the not-found page. */
+const rootRoute = createRootRoute({
+  component: Outlet,
+  notFoundComponent: () => (
+    <PublicLayout>
+      <PlaceholderPage {...PAGES.notFound} />
+    </PublicLayout>
+  ),
+});
+
+/** Pages of a signed-in user, with the navigation. */
+const appLayoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app',
+  component: () => <AppLayout session={DEMO_SESSION} />,
+});
+
+/** Pages without navigation: sign-in, sign-up and password reset. */
+const publicLayoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'public',
+  component: PublicLayout,
+});
+
+/** Dashboard, the home page (ticket T20). */
+const dashboardRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/',
+  component: () => <PlaceholderPage {...PAGES.dashboard} />,
+});
+
+/** Composer of a new post (ticket T10). */
+const composeRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/publier',
+  component: () => <PlaceholderPage {...PAGES.compose} />,
+});
+
+/** Composer of an existing post (ticket T10). */
+const composePostRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/publier/$postId',
+  component: () => <PlaceholderPage {...PAGES.compose} />,
+});
+
+/** Calendar, by month or by week with `?vue=semaine` (ticket T14). */
+const calendarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/calendrier',
+  validateSearch: parseCalendarSearch,
+  component: () => <PlaceholderPage {...PAGES.calendar} />,
+});
+
+/** Drafts (ticket T09). */
+const draftsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/brouillons',
+  component: () => <PlaceholderPage {...PAGES.drafts} />,
+});
+
+/** Posts waiting for review (ticket T16). */
+const reviewRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/validation',
+  component: () => <PlaceholderPage {...PAGES.review} />,
+});
+
+/** Accounts and team (tickets T15 and T17). */
+const accountsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/comptes',
+  component: () => <PlaceholderPage {...PAGES.accounts} />,
+});
+
+/** Settings of a social account (ticket T17). */
+const accountSettingsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/comptes/$accountId',
+  component: () => <PlaceholderPage {...PAGES.accountSettings} />,
+});
+
+/** Statistics (ticket T19). */
+const statsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/statistiques',
+  component: () => <PlaceholderPage {...PAGES.stats} />,
+});
+
+/** Profile of the signed-in user (ticket T08). */
+const profileRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/profil',
+  component: () => <PlaceholderPage {...PAGES.profile} />,
+});
+
+/** Menu of the other pages, behind the "Menu" tab on a phone (ticket T22). */
+const menuRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/menu',
+  component: () => <PlaceholderPage {...PAGES.menu} />,
+});
+
+/** Sign-in (ticket T07). */
+const loginRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/connexion',
+  component: () => <PlaceholderPage {...PAGES.login} />,
+});
+
+/** Sign-up (ticket T07). */
+const signupRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/inscription',
+  component: () => <PlaceholderPage {...PAGES.signup} />,
+});
+
+/** Password reset (ticket T08). */
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/mot-de-passe-oublie',
+  component: () => <PlaceholderPage {...PAGES.forgotPassword} />,
+});
+
+/** Every route of the app. */
+export const routeTree = rootRoute.addChildren([
+  appLayoutRoute.addChildren([
+    dashboardRoute,
+    composeRoute,
+    composePostRoute,
+    calendarRoute,
+    draftsRoute,
+    reviewRoute,
+    accountsRoute,
+    accountSettingsRoute,
+    statsRoute,
+    profileRoute,
+    menuRoute,
+  ]),
+  publicLayoutRoute.addChildren([loginRoute, signupRoute, forgotPasswordRoute]),
+]);

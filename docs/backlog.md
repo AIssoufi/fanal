@@ -52,12 +52,24 @@ Statut : fait
 - [x] Une story par variante et par état, addon a11y sans violation ; tests Vitest (clavier, désactivé, compteur qui passe en erreur au delà de la limite).
 
 ### T04 Coquille de l'application
-Statut : à faire
+Statut : en cours, découpé en quatre sous-étapes (une par session)
 Maquettes : Sidebar, TabletRail, MobileTabBar, NotFound, ServerError, SystemFeedback.
-- [ ] TanStack Router avec la table des routes de `docs/maquettes/README.md` ; pages vides avec titre pour celles qui ne sont pas encore faites.
-- [ ] Mise en page connectée : barre latérale (lien actif, bouton Nouvelle publication, carte espace de travail), rail tablette et barre d'onglets mobile selon la largeur.
+
+#### T04a Routes et navigation
+Statut : fait
+- [x] TanStack Router avec la table des routes de `docs/maquettes/README.md` ; pages vides avec titre pour celles qui ne sont pas encore faites. (Route `/menu` ajoutée à la table pour l'onglet Menu, avec l'accord d'Adam.)
+- [x] Mise en page connectée : barre latérale (lien actif, bouton Nouvelle publication, carte espace de travail), rail tablette et barre d'onglets mobile selon la largeur. (Session de démo de la maquette tant que l'API ne la sert pas.)
+
+#### T04b Pages d'erreur et messages système
+Statut : à faire
 - [ ] Page introuvable, page d'erreur serveur (frontière d'erreur React), toasts et bannières de SystemFeedback.
+
+#### T04c Données et client API
+Statut : à faire
 - [ ] TanStack Query configuré, client API typé branché (`pnpm api:types`), MSW actif en développement et en test.
+
+#### T04d Parcours Playwright
+Statut : à faire
 - [ ] Test Playwright : navigation entre toutes les entrées de la barre latérale.
 
 ### T05 Premier déploiement

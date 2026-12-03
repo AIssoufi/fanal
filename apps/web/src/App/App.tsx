@@ -1,13 +1,16 @@
+import { RouterProvider } from '@tanstack/react-router';
+import { useState } from 'react';
+
+import { createAppRouter, type CreateAppRouterParams } from '../router/router';
+
+/** Props of {@link App}. */
+export type AppProps = CreateAppRouterParams;
+
 /**
- * Root component of the Fanal web app.
- *
- * Renders a placeholder page with the product name. The application shell (router, navigation,
- * error pages, data providers) replaces it with backlog ticket T04.
+ * Root component of the Fanal web app: the router, which renders the page of the current
+ * address in its layout.
  */
-export function App() {
-  return (
-    <main>
-      <h1>Fanal</h1>
-    </main>
-  );
+export function App({ history }: AppProps) {
+  const [router] = useState(() => createAppRouter({ history }));
+  return <RouterProvider router={router} />;
 }

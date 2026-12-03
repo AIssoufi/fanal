@@ -12,6 +12,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fanal/tokens": "workspace:^",
+    "@fanal/ui": "workspace:^",
+    "@tanstack/react-router": "^1.170.46",
+    "@vanilla-extract/css": "^1.21.3",
+    "@vanilla-extract/recipes": "^0.5.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -19,9 +24,11 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vanilla-extract/vite-plugin": "^5.2.6",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.0.1",
     "typescript": "~6.0.3",

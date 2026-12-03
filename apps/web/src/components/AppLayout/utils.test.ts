@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+
+import { formatConnectedAccounts, getProfileLabel, isCount, isName } from './utils';
+
+describe('isName', () => {
+  it('accepts a text', () => {
+    expect(isName('Maison Lumen')).toBe(true);
+  });
+
+  it.each([undefined, null, '', '   ', 42, {}])('rejects %j', (name) => {
+    expect(isName(name)).toBe(false);
+  });
+});
+
+describe('isCount', () => {
+  it.each([0, 1, 5, 120])('accepts %j', (count) => {
+    expect(isCount(count)).toBe(true);
+  });
+
+  it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, '5', null, undefined])(
+    'rejects %j',
+    (count) => {
+      expect(isCount(count)).toBe(false);
+    },
+  );
+});
+
+describe('formatConnectedAccounts', () => {
+  it('writes the plural from two accounts', () => {
+    expect(formatConnectedAccounts(5)).toBe('5 comptes connectés');
+    expect(formatConnectedAccounts(2)).toBe('2 comptes connectés');
+  });
+
+  it.each([
+    [1, '1 compte connecté'],
+    [0, '0 compte connecté'],
+  ])('writes the singular for %j', (count, expected) => {
+    expect(formatConnectedAccounts(count)).toBe(expected);
+  });
+
+  it.each([-1, 2.5, Number.NaN, '5', undefined])('writes nothing for %j', (count) => {
+    expect(formatConnectedAccounts(count)).toBeUndefined();
+  });
+});
+
+describe('getProfileLabel', () => {
+  it('names the user', () => {
+    expect(getProfileLabel(' Camille Roux ')).toBe('Mon profil, Camille Roux');
+  });
+
+  it.each([undefined, null, '', '   ', 42])('falls back to "Mon profil" for %j', (userName) => {
+    expect(getProfileLabel(userName)).toBe('Mon profil');
+  });
+});
