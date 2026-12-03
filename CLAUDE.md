@@ -55,10 +55,14 @@ pnpm --filter @fanal/tokens generate   # régénère packages/tokens/src/generat
 pnpm api:dev          # = cd apps/api && uv run fastapi dev src/fanal/main.py (8000, /docs)
 pnpm api:lint && pnpm api:typecheck   # ruff check + ruff format --check ; mypy strict
 pnpm api:test         # = cd apps/api && uv run pytest
+pnpm api:types        # écrit apps/api/openapi.json puis régénère apps/web/src/api/schema.d.ts (commités)
 docker compose up -d db                # Postgres 16 sur 127.0.0.1:5432
 ```
 
-À venir : `pnpm e2e` (Playwright, T04d), `pnpm api:types` (régénère `apps/web/src/api/schema.d.ts`, T04c), `cd apps/api && uv run alembic upgrade head` (T06).
+À venir : `pnpm e2e` (Playwright, T04d), `cd apps/api && uv run alembic upgrade head` (T06).
+
+- Après tout changement de route ou de schéma de l'API, lancer `pnpm api:types` et commiter les deux fichiers : pytest et la CI échouent sinon.
+- En développement, MSW répond aux appels de l'API (`apps/web/src/mocks/handlers.ts`) ; `VITE_API_MOCKS=off` dans `apps/web/.env.local` pour appeler la vraie API.
 
 - TypeScript reste en 6.0 : typescript-eslint 8 n'accepte pas encore TypeScript 7.
 - Tests web : pas de globals Vitest, importer `describe`, `it`, `expect` ; fichiers `*.test.tsx` à côté du composant.

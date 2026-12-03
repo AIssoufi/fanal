@@ -32,6 +32,8 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      # Fails when apps/web/src/api/schema.d.ts no longer matches apps/api/openapi.json.
+      - run: pnpm --filter @fanal/web api:types:check
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

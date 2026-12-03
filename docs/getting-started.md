@@ -28,7 +28,7 @@ Each app has a `.env.example` with placeholder values. Copy it, then adjust:
 
 | File                    | Copy to               | Variables                                    |
 | ----------------------- | --------------------- | -------------------------------------------- |
-| `apps/web/.env.example` | `apps/web/.env.local` | `VITE_API_URL`                               |
+| `apps/web/.env.example` | `apps/web/.env.local` | `VITE_API_URL`, `VITE_API_MOCKS`             |
 | `apps/api/.env.example` | `apps/api/.env`       | `DATABASE_URL`, `CORS_ORIGINS`, `JWT_SECRET` |
 
 The `.env` files are ignored by Git. Never commit a real secret.
@@ -42,6 +42,8 @@ The `.env` files are ignored by Git. Never commit a real secret.
 | Database              | `docker compose up -d db` | `localhost:5432`, database, user and password `fanal` |
 
 `pnpm dev` starts the `dev` script of every workspace in parallel: the web app and the Storybook of the UI kit.
+
+In development, the web app answers its API requests with the mocks of `apps/web/src/mocks` (MSW), so it runs without the API. Set `VITE_API_MOCKS=off` in `apps/web/.env.local` to call the API of `pnpm api:dev` instead.
 
 The database credentials are local defaults. Override them with `POSTGRES_*` variables in a root `.env` file.
 

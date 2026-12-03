@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, Outlet } from '@tanstack/react-router';
+import { createRootRouteWithContext, createRoute, Outlet } from '@tanstack/react-router';
 
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
@@ -6,13 +6,17 @@ import { PlaceholderPage } from '../components/PlaceholderPage/PlaceholderPage';
 import { PublicLayout } from '../components/PublicLayout/PublicLayout';
 import { DEMO_SESSION } from '../mocks/session';
 import { PAGES } from './constants';
+import type { RouterContext } from './types';
 import { parseCalendarSearch } from './utils';
 
 // Routes of the screen index of `docs/maquettes/README.md`. Each page is a placeholder until its
 // ticket builds the screen.
 
-/** Root of every page; an unknown address shows the not-found page. */
-const rootRoute = createRootRoute({
+/**
+ * Root of every page, which gives the routes the client of the data layer; an unknown address
+ * shows the not-found page.
+ */
+const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: Outlet,
   notFoundComponent: NotFoundPage,
 });

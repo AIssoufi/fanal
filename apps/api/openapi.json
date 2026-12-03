@@ -1,0 +1,58 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Fanal API",
+    "summary": "Schedule and publish posts on social networks.",
+    "description": "REST API of Fanal, a social media post scheduler built as a technical demo. Errors follow the problem details format (RFC 9457).",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Check that the API is running",
+        "description": "Returns `ok` as soon as the API process accepts requests. It does not check the database or any other dependency.",
+        "operationId": "get_health_health_get",
+        "responses": {
+          "200": {
+            "description": "The API is running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "description": "Always `ok` when the API answers."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "HealthResponse",
+        "description": "Body returned by the health check.",
+        "examples": [
+          {
+            "status": "ok"
+          }
+        ]
+      }
+    }
+  }
+}

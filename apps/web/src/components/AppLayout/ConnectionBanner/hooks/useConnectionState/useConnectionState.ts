@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react';
 
 import { useOnlineStatus } from '../../../../../hooks/useOnlineStatus/useOnlineStatus';
-import { RECONNECTED_NOTICE_DURATION_MS } from '../../constants';
-import type { ConnectionState } from '../../types';
+import { OFFLINE_STATUS, ONLINE_STATUS, RECONNECTED_NOTICE_DURATION_MS } from '../../constants';
+import type { ConnectionStatus } from '../../types';
+import { useOfflineChanges } from '../useOfflineChanges/useOfflineChanges';
 
 /**
  * Follows the network for the connection banner: offline while there is none, then
- * "reconnected" for {@link RECONNECTED_NOTICE_DURATION_MS} once it comes back, then online.
+ * "reconnected" once it comes back, with the count of the changes made offline that the API
+ * saved. The notice lasts until those changes are sent, then {@link RECONNECTED_NOTICE_DURATION_MS}
+ * more, and the count starts again from zero.
  *
- * @returns The state to show.
+ * @returns The state to show and the count of the changes sent.
  */
-export function useConnectionState(): ConnectionState {
+export function useConnectionState(): ConnectionStatus {
   const isOnline = useOnlineStatus();
+  const { pendingCount, syncedCount, resetSyncedCount } = useOfflineChanges();
   const [previousIsOnline, setPreviousIsOnline] = useState(isOnline);
   const [hasJustReconnected, setHasJustReconnected] = useState(false);
 
@@ -21,8 +25,10 @@ export function useConnectionState(): ConnectionState {
     setHasJustReconnected(isOnline);
   }
 
+  const isSendingOfflineChanges = pendingCount > 0;
+  const isNoticeCountingDown = hasJustReconnected && !isSendingOfflineChanges;
   useEffect(() => {
-    if (!hasJustReconnected) {
+    if (!isNoticeCountingDown) {
       return undefined;
     }
     const timer = setTimeout(() => {
@@ -31,10 +37,21 @@ export function useConnectionState(): ConnectionState {
     return () => {
       clearTimeout(timer);
     };
-  }, [hasJustReconnected]);
+  }, [isNoticeCountingDown]);
+
+  // Changes saved outside a notice, or already told, are not counted in the next one.
+  const hasSyncedChangesToForget = !hasJustReconnected && syncedCount > 0;
+  useEffect(() => {
+    if (hasSyncedChangesToForget) {
+      resetSyncedCount();
+    }
+  }, [hasSyncedChangesToForget, resetSyncedCount]);
 
   if (!isOnline) {
-    return 'offline';
+    return OFFLINE_STATUS;
   }
-  return hasJustReconnected ? 'reconnected' : 'online';
+  if (!hasJustReconnected) {
+    return ONLINE_STATUS;
+  }
+  return { state: 'reconnected', syncedChangeCount: syncedCount };
 }

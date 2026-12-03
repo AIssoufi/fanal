@@ -1,21 +1,44 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw/http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { HEALTH_QUERY_KEY } from '../api/constants';
 import type { PlaceholderPageProps } from '../components/PlaceholderPage/PlaceholderPage';
+import { server } from '../mocks/server';
+import { apiUrl } from '../mocks/utils';
 import { PAGES } from '../router/constants';
 import { renderApp } from '../test/router';
 
 /** Titles of the pages that break when they render, to reach the server error page. */
 const brokenPages = vi.hoisted(() => new Set<string>());
 
+/** Titles of the pages that read the health of the API, to play the answers of the API. */
+const readingPages = vi.hoisted(() => new Set<string>());
+
 vi.mock('../components/PlaceholderPage/PlaceholderPage', async (importOriginal) => {
   const original =
     await importOriginal<typeof import('../components/PlaceholderPage/PlaceholderPage')>();
+  const { useQuery } = await import('@tanstack/react-query');
+  const { healthQueryOptions } = await import('../api/health');
+
+  /**
+   * Placeholder page that reads the health of the API while it shows, as a screen reads its data.
+   *
+   * @returns The placeholder page.
+   */
+  function ReadingPlaceholderPage(props: PlaceholderPageProps) {
+    useQuery(healthQueryOptions);
+    return original.PlaceholderPage(props);
+  }
+
   return {
     PlaceholderPage: (props: PlaceholderPageProps) => {
       if (brokenPages.has(props.title ?? '')) {
         throw new Error('Page cassée');
+      }
+      if (readingPages.has(props.title ?? '')) {
+        return <ReadingPlaceholderPage {...props} />;
       }
       return original.PlaceholderPage(props);
     },
@@ -58,6 +81,7 @@ const SIDEBAR_PAGES = [
 describe('App', () => {
   afterEach(() => {
     brokenPages.clear();
+    readingPages.clear();
     vi.restoreAllMocks();
   });
 
@@ -126,6 +150,40 @@ describe('App', () => {
       await screen.findByRole('heading', { level: 1, name: PAGES.drafts.title }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('navigation', { name: 'Navigation principale' })).toHaveLength(3);
+  });
+
+  it('shows the server error page when the API fails a read, then the page once it answers', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    server.use(http.get(apiUrl('/health'), () => new HttpResponse(null, { status: 500 })));
+    readingPages.add(PAGES.drafts.title);
+    const { queryClient } = await renderApp({ path: '/brouillons' });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
+    ).toBeInTheDocument();
+
+    server.resetHandlers();
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => {
+      expect(queryClient.getQueryState(HEALTH_QUERY_KEY)?.status).toBe('success');
+    });
+    expect(screen.getByRole('heading', { level: 1, name: PAGES.drafts.title })).toBeInTheDocument();
+  });
+
+  it('leaves a client error of the API to the page that reads', async () => {
+    server.use(http.get(apiUrl('/health'), () => new HttpResponse(null, { status: 404 })));
+    readingPages.add(PAGES.drafts.title);
+    const { queryClient } = await renderApp({ path: '/brouillons' });
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(HEALTH_QUERY_KEY)?.status).toBe('error');
+    });
+    expect(screen.getByRole('heading', { level: 1, name: PAGES.drafts.title })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Fanal ne répond pas pour le moment' }),
+    ).toBeNull();
   });
 
   it('keeps an empty notifications area beside the pages', async () => {
