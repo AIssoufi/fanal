@@ -1,0 +1,7 @@
+# The image needs the project files and the sources only: everything else stays out, the
+# virtual environment, the caches, the tests and any .env file with secrets included.
+*
+!pyproject.toml
+!uv.lock
+!src/
+**/__pycache__

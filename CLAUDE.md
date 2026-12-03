@@ -58,6 +58,8 @@ pnpm api:lint && pnpm api:typecheck   # ruff check + ruff format --check ; mypy 
 pnpm api:test         # = cd apps/api && uv run pytest
 pnpm api:types        # écrit apps/api/openapi.json puis régénère apps/web/src/api/schema.d.ts (commités)
 docker compose up -d db                # Postgres 16 sur 127.0.0.1:5432
+docker build --tag fanal-api apps/api && infra/check-api-image.sh fanal-api   # image Cloud Run de l'API, vérifiée
+GCP_PROJECT_ID=fanal-demo infra/deploy-api.sh --dry-run   # affiche le déploiement sans le lancer (idem setup-wif.sh)
 ```
 
 À venir : `cd apps/api && uv run alembic upgrade head` (T06).

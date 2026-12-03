@@ -74,13 +74,24 @@ Statut : fait
 - [x] Test Playwright : navigation entre toutes les entrées de la barre latérale. (Chromium en taille ordinateur, sur le build de production servi par `vite preview`, avec axe sur chaque page et un job E2E dans la CI. Le lien du profil de la carte se nomme « Camille Roux, Mon profil », dans l'ordre affiché, au lieu du « Mon profil, Camille Roux » de la maquette (WCAG 2.5.3), avec l'accord d'Adam. La marque des pages d'erreur passe dans un repère `banner`.)
 
 ### T05 Premier déploiement
+Statut : en cours, découpé en trois sous-étapes : les deux premières se font sans compte en ligne, la dernière attend `docs/setup-comptes.md`
+Architecture : « Hébergement et coûts ».
+
+#### T05a Image de l'API et scripts d'infrastructure
+Statut : fait
+- [x] Dockerfile de l'API (image légère, utilisateur non root), script `infra/deploy-api.sh` pour Cloud Run en europe-west1. (Image construite et démarrée dans la CI, qui vérifie `/health` et l'utilisateur. `infra/setup-wif.sh` est prêt pour Adam. Les deux scripts ont un mode `--dry-run` ; aucun n'a été lancé sur un compte.)
+
+#### T05b Sentry et santé de l'API
 Statut : à faire
-Architecture : « Hébergement et coûts ». Prérequis : `docs/setup-comptes.md` fait par Adam.
-- [ ] Dockerfile de l'API (image légère, utilisateur non root), script `infra/deploy-api.sh` pour Cloud Run en europe-west1.
+- [ ] Sentry branché sur le front et l'API (DSN en secret), inactif sans DSN.
+- [ ] Le front affiche la réponse de `GET /health` dans la console de développement.
+
+#### T05c Déploiements
+Statut : à faire
+Prérequis : `docs/setup-comptes.md` fait par Adam, `infra/setup-wif.sh` lancé par Adam.
 - [ ] Front et Storybook déployés sur Cloudflare Pages, sous domaines fanal et storybook.
 - [ ] Workflow de déploiement sur `main` avec Workload Identity Federation ; prévisualisations par PR.
-- [ ] Sentry branché sur le front et l'API (DSN en secret).
-- [ ] `GET /health` répond en production et le front l'affiche dans la console de développement.
+- [ ] `GET /health` répond en production.
 - [ ] Aucune commande cloud lancée sans accord d'Adam dans la session.
 
 ### T06 Base de données, migrations et données de démo

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Starts the image of the API as Cloud Run does, with PORT set to another port than the default,
+# and checks that it answers /health, as a user without rights. The CI runs it on each pull
+# request, after `docker build`; it also runs locally, with Docker.
+set -euo pipefail
+
+readonly USAGE="Usage: infra/check-api-image.sh <image>"
+readonly IMAGE="${1:?$USAGE}"
+readonly PORT=9090
+readonly MAX_ATTEMPTS=30
+readonly EXPECTED_BODY='{"status":"ok"}'
+readonly CONTAINER="fanal-api-check-$$"
+
+user_id="$(docker run --rm --entrypoint id "$IMAGE" -u)"
+if [ "$user_id" = 0 ]; then
+  echo "The image runs as root: it must run as a user without rights." >&2
+  exit 1
+fi
+
+docker run --detach --name "$CONTAINER" --env "PORT=${PORT}" \
+  --publish "127.0.0.1:${PORT}:${PORT}" "$IMAGE" >/dev/null
+trap 'docker rm --force "$CONTAINER" >/dev/null' EXIT
+
+for _ in $(seq "$MAX_ATTEMPTS"); do
+  if body="$(curl --fail --silent "http://127.0.0.1:${PORT}/health")"; then
+    if [ "$body" != "$EXPECTED_BODY" ]; then
+      echo "Unexpected answer of /health: ${body}" >&2
+      exit 1
+    fi
+    size="$(docker image inspect --format '{{.Size}}' "$IMAGE")"
+    echo "The API answers /health on port ${PORT}, as user ${user_id}. Image: $((size / 1000000)) MB."
+    exit 0
+  fi
+  sleep 1
+done
+
+echo "The API did not answer /health within ${MAX_ATTEMPTS} seconds. Its logs:" >&2
+docker logs "$CONTAINER" >&2
+exit 1

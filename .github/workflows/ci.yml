@@ -109,3 +109,9 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest
+      # Production image of Cloud Run, then started and called as Cloud Run does.
+      - run: docker build --tag fanal-api:ci .
+      - run: ../../infra/check-api-image.sh fanal-api:ci
+      # Deployment scripts, checked by ShellCheck, which the runner provides.
+      - run: shellcheck --external-sources infra/*.sh
+        working-directory: .
