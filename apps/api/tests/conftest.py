@@ -18,7 +18,13 @@ from fanal.settings import Settings
 @pytest.fixture
 def settings() -> Settings:
     """Settings of a test: the defaults, without the environment nor the `.env` file."""
-    return Settings(_env_file=None, sentry_dsn=None, sentry_environment="test", cors_origins=[])
+    return Settings(
+        _env_file=None,
+        database_url=None,
+        sentry_dsn=None,
+        sentry_environment="test",
+        cors_origins=[],
+    )
 
 
 @pytest.fixture
