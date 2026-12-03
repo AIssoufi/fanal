@@ -1,7 +1,9 @@
 import type { ReactElement } from 'react';
 
 /**
- * Shapes of the design system icons (`docs/design-system/assets/Icons`), drawn on a 24 px grid.
+ * Shapes of the design system icons (`docs/design-system/assets/Icons`), drawn on a 24 px grid,
+ * with `home`, `menu` and `users`, which the navigation mockups (TabletRail, MobileTabBar) draw
+ * inline.
  * The Icon component wraps them in an SVG with the stroke settings shared by every icon.
  */
 export const ICON_SHAPES = {
@@ -35,6 +37,7 @@ export const ICON_SHAPES = {
       <path d="M9 9.5h.01M15 9.5h.01" />
     </>
   ),
+  home: <path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" />,
   image: (
     <>
       <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
@@ -48,5 +51,12 @@ export const ICON_SHAPES = {
       <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
     </>
   ),
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6" />
+    </>
+  ),
 } as const satisfies Record<string, ReactElement>;
