@@ -10,16 +10,17 @@ fanal/
 │   │   ├── e2e/             Playwright user journeys, with the mockup copy and helpers they share
 │   │   ├── playwright.config.ts  runs the journeys against the production build
 │   │   └── src/
-│   │       ├── api/         typed API client, generated types (schema.d.ts), data layer settings
+│   │       ├── api/         typed API clients, generated types (schema.d.ts), data layer settings, session and its renewal (session/)
 │   │       ├── App/         root component: data layer, router, error boundary and toasts
 │   │       ├── components/  layouts and navigation, error pages, toasts, placeholder page
 │   │       ├── constants/   settings shared by the app, such as the locale and time zone
+│   │       ├── features/    one folder per feature, with its screens, rules and hooks: auth (sign-in and sign-up)
 │   │       ├── hooks/       hooks shared by the pages: tab title, toasts, network state
-│   │       ├── mocks/       mocks of the API (MSW) for development and tests, demo data
+│   │       ├── mocks/       mocks of the API (MSW) for development and tests, demo data, sign-in (auth/)
 │   │       ├── monitoring/  error tracking with Sentry, loaded only with a DSN
 │   │       ├── router/      routes of the screen index, typed by TanStack Router
 │   │       ├── styles/      media queries of the tablet and desktop layouts
-│   │       └── test/        test setup and helpers: router, query client, axe, network
+│   │       └── test/        test setup and helpers: router, query client, axe, network, session
 │   └── api/                 FastAPI app, Python project managed by uv
 │       ├── Dockerfile       production image for Cloud Run, see deployment.md
 │       ├── alembic.ini      settings of the migrations, see database.md
@@ -60,7 +61,6 @@ Each layer depends only on the ones above it in the tree. The domain never impor
 
 ## Coming with later tickets
 
-| Folder                   | Content                                            | Ticket |
-| ------------------------ | -------------------------------------------------- | ------ |
-| `apps/web/src/features/` | One folder per feature: auth, compose, calendar... | T07b   |
-| `.github/workflows/`     | Deployment workflow and pull request previews      | T05c   |
+| Folder               | Content                                       | Ticket |
+| -------------------- | --------------------------------------------- | ------ |
+| `.github/workflows/` | Deployment workflow and pull request previews | T05c   |

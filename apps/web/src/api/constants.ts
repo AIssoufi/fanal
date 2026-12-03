@@ -22,5 +22,17 @@ export const MAX_READ_RETRIES = 2;
 /** Text members of a problem details body (RFC 9457), kept when they are strings. */
 export const PROBLEM_TEXT_MEMBERS = ['type', 'title', 'detail', 'instance'] as const;
 
+/**
+ * Start of the `type` of the problems of Fanal, followed by their code, such as
+ * `https://fanal.issoufi.fr/problems/email-taken`. The app picks its message from the code.
+ */
+export const PROBLEM_TYPE_BASE = 'https://fanal.issoufi.fr/problems/';
+
+/** Header of a 429 that tells how long to wait before trying again. */
+export const RETRY_AFTER_HEADER = 'Retry-After';
+
+/** Value of `Retry-After` in seconds, such as "720"; the date form is not read. */
+export const RETRY_AFTER_SECONDS = /^\d+$/;
+
 /** Key of the health check in the query cache. */
 export const HEALTH_QUERY_KEY = ['health'] as const;

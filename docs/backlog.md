@@ -127,11 +127,11 @@ Statut : fait
 - [x] Tests : unitaires sur les règles de mot de passe, cas d'usage sur des doublures en mémoire, routes sur les mêmes doublures, intégration sur le cycle complet avec Postgres. (`pnpm api:types` régénéré.)
 
 #### T07b Écrans connexion et inscription
-Statut : à faire
-- [ ] Écrans connexion et inscription avec validation Zod identique aux règles de l'API (`docs/authentication.md`), messages d'erreur des maquettes ; « Rester connecté sur cet ordinateur » envoie `remember`.
-- [ ] JWT d'accès en mémoire ; renouvellement silencieux dans le client API, un seul à la fois, y compris entre onglets (un jeton remplacé qui revient ferme toutes les sessions).
-- [ ] Gestionnaires MSW des routes `/auth` ; tests Vitest des formulaires et du renouvellement.
-- [ ] Textes absents des maquettes (mauvais mot de passe, adresse déjà utilisée, trop de tentatives) proposés à Adam avant d'être écrits.
+Statut : fait
+- [x] Écrans connexion et inscription avec validation Zod identique aux règles de l'API (`docs/authentication.md`), messages d'erreur des maquettes ; « Rester connecté sur cet ordinateur » envoie `remember`. (Avec l'accord d'Adam : « Continuer avec Google » et son séparateur cachés jusqu'au T25 ; après l'inscription, l'app ouvre `/comptes` ; conditions d'utilisation et politique de confidentialité sans lien jusqu'au T23 ; le #F2F3F1 de l'illustration pris comme `ground`. Autres écarts : champs et boutons de 44 px au lieu de 48 (composants du kit) ; liens texte sous 44 px de haut ; bouton désactivé de l'inscription en `borderStrong` et `inkSoft` pour #C4C8C2 et #2B3035. Sur téléphone, structure de MobileLogin : le panneau de marque laisse place à la lanterne et à « Fanal », mais « Mot de passe oublié ? » reste au-dessus du champ et « Rester connecté » reste affiché, finitions au T22. Comme la maquette, l'inscription garde son bouton désactivé tant qu'une règle manque et dit laquelle dessous ; les champs ne montrent que les erreurs de l'API.)
+- [x] JWT d'accès en mémoire ; renouvellement silencieux dans le client API, un seul à la fois, y compris entre onglets (un jeton remplacé qui revient ferme toutes les sessions). (Store Zustand ; renouvellement une minute avant l'expiration, ou une fois après un 401 ; Web Lock `fanal-session-renewal` entre les onglets ; client à part pour les routes `/auth`. L'API expose `Retry-After` en CORS pour le message du 429. Voir `docs/authentication.md`, « Web app ».)
+- [x] Gestionnaires MSW des routes `/auth` ; tests Vitest des formulaires et du renouvellement. (Compte de démo `camille@maisonlumen.fr`, mot de passe `Lanterne2026` ; les mocks gardent leurs comptes et leur session dans la page, qu'un rechargement efface, et ne comptent pas les tentatives.)
+- [x] Textes absents des maquettes (mauvais mot de passe, adresse déjà utilisée, trop de tentatives) proposés à Adam avant d'être écrits. (Validés par Adam le 4 décembre 2026, sauf « Trop de tentatives. Réessayez dans quelques minutes. », pour un 429 sans `Retry-After`, ajouté en cours de route et soumis à Adam à la fin du ticket.)
 
 #### T07c Routes protégées et session expirée
 Statut : à faire

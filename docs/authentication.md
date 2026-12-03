@@ -25,7 +25,7 @@ The cookie needs the API on the same site as the web app: `api.fanal.issoufi.fr`
 
 ## Rules of the forms
 
-The sign-up form of the web app checks the same rules before sending (T07b); the API names the broken one in its 422 (`errors[].code`).
+The sign-up form of the web app checks the same rules while the user types, and the sign-in form when it is sent (`apps/web/src/features/auth/utils/rules.ts`, Zod schemas in `schemas.ts`); the API names the broken one in its 422 (`errors[].code`). Like Python, the web app counts the characters as code points, so an emoji counts once, and takes as blanks the characters of `str.strip()`.
 
 | Field                    | Rule                                                                                         | Code of the error                                       |
 | ------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -62,7 +62,16 @@ Every error is a problem (RFC 9457, `application/problem+json`). The `type` of t
 | `too-many-attempts`    | 429    | A limit is reached; see `Retry-After`             |
 | `database-unavailable` | 503    | The API has no database                           |
 
-The other errors, such as an unknown route, have the type `about:blank`. A 422 never repeats the values sent, which may hold a password.
+The other errors, such as an unknown route, have the type `about:blank`. A 422 never repeats the values sent, which may hold a password. The API exposes `Retry-After` to the web app through CORS (`expose_headers`), which browsers hide otherwise.
+
+## Web app
+
+- **Screens**: `/connexion` and `/inscription` (`apps/web/src/features/auth/`). Once signed in, the app opens the dashboard; once signed up, the accounts page. The messages of each problem are in `features/auth/constants/messages.ts`.
+- **Session in memory**: the access token, its expiry, the user and the workspace live in a Zustand store (`apps/web/src/api/session/store.ts`), never in `localStorage`. A reload loses them; the first request of the app then gets a 401 and restores the session from the cookie.
+- **Silent renewal**: every request of `apiClient` goes through `authorizedFetch` (`api/session/authorizedFetch.ts`). It renews the token first when it expires within a minute, and after a 401 renews once and sends the request again. When the API refuses the renewal (401), the session closes; a network or server failure keeps it.
+- **One renewal at a time**: the requests of a tab share the renewal on its way, and the tabs take turns through the Web Lock `fanal-session-renewal` (`navigator.locks`), so two renewals never send the same cookie. A browser without Web Locks renews without the lock.
+- **Two clients**: the `/auth` routes go through `authClient` (`api/authClient.ts`), which sends the cookie (`credentials: 'include'`) but neither the access token nor a renewal.
+- **Mocks**: in development, MSW answers the `/auth` routes (`apps/web/src/mocks/auth/`) with the demo account `camille@maisonlumen.fr` and the password `Lanterne2026`, and keeps the accounts created by a sign-up. They live in the memory of the page: a reload forgets the session and those accounts. The mocks count no attempts: a 429 shows only with the real API, or in a test.
 
 ## Settings
 

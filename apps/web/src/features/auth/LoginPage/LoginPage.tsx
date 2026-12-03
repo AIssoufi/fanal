@@ -1,0 +1,81 @@
+import { Button, LogoMark, TextField } from '@fanal/ui';
+import { useNavigate } from '@tanstack/react-router';
+
+import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
+import { PAGES } from '../../../router/constants';
+import { AuthLink } from '../AuthLink/AuthLink';
+import { CheckboxField } from '../CheckboxField/CheckboxField';
+import { AFTER_LOGIN_PATH } from '../constants/forms';
+import { FormAlert } from '../FormAlert/FormAlert';
+import { BrandPanel } from './BrandPanel/BrandPanel';
+import { LOGIN_TEXTS } from './constants';
+import { useLoginForm } from './hooks/useLoginForm/useLoginForm';
+import * as styles from './LoginPage.css';
+import { PasswordInput } from './PasswordInput/PasswordInput';
+
+/**
+ * Sign-in page (`/connexion`), from the Login mockup: the brand panel, then the form with the
+ * address, the password and "Rester connecté sur cet ordinateur". Phones show the form alone,
+ * under a small brand, as in the structure of MobileLogin. The fields are checked with
+ * the rules of the API when sent; once signed in, the app opens the dashboard.
+ *
+ * "Continuer avec Google" and its separator wait for the Google sign-in (ticket T25).
+ */
+export function LoginPage() {
+  useDocumentTitle(PAGES.login.documentTitle);
+  const navigate = useNavigate();
+  const { form, formError, submit } = useLoginForm({
+    onSignedIn: () => navigate({ to: AFTER_LOGIN_PATH }),
+  });
+  const { errors, isSubmitting } = form.formState;
+
+  return (
+    <div className={styles.page}>
+      <BrandPanel />
+      <div className={styles.formSide}>
+        <div className={styles.content}>
+          <div className={styles.phoneBrand}>
+            <LogoMark />
+            Fanal
+          </div>
+          <div className={styles.heading}>
+            <h1 className={styles.title}>{PAGES.login.title}</h1>
+            <p className={styles.subtitle}>{LOGIN_TEXTS.subtitle}</p>
+          </div>
+          <form noValidate className={styles.form} onSubmit={(event) => void submit(event)}>
+            <TextField
+              {...form.register('email')}
+              label={LOGIN_TEXTS.emailLabel}
+              type="email"
+              autoComplete="email"
+              error={errors.email?.message}
+            />
+            <PasswordInput
+              {...form.register('password')}
+              autoComplete="current-password"
+              error={errors.password?.message}
+              labelAction={
+                <span className={styles.forgotPassword}>
+                  <AuthLink to="/mot-de-passe-oublie">{LOGIN_TEXTS.forgotPassword}</AuthLink>
+                </span>
+              }
+            />
+            <CheckboxField {...form.register('remember')}>{LOGIN_TEXTS.remember}</CheckboxField>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={isSubmitting}
+              className={styles.submit}
+            >
+              {LOGIN_TEXTS.submit}
+            </Button>
+            <FormAlert>{formError}</FormAlert>
+          </form>
+          <p className={styles.switchAccount}>
+            {LOGIN_TEXTS.noAccount} <AuthLink to="/inscription">{LOGIN_TEXTS.signUp}</AuthLink>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

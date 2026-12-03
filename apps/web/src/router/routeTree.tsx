@@ -4,6 +4,8 @@ import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
 import { PlaceholderPage } from '../components/PlaceholderPage/PlaceholderPage';
 import { PublicLayout } from '../components/PublicLayout/PublicLayout';
+import { LoginPage } from '../features/auth/LoginPage/LoginPage';
+import { SignupPage } from '../features/auth/SignupPage/SignupPage';
 import { DEMO_SESSION } from '../mocks/session';
 import { PAGES } from './constants';
 import type { RouterContext } from './types';
@@ -113,18 +115,18 @@ const menuRoute = createRoute({
   component: () => <PlaceholderPage {...PAGES.menu} />,
 });
 
-/** Sign-in (ticket T07). */
+/** Sign-in (ticket T07b). */
 const loginRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/connexion',
-  component: () => <PlaceholderPage {...PAGES.login} />,
+  component: LoginPage,
 });
 
-/** Sign-up (ticket T07). */
+/** Sign-up (ticket T07b). */
 const signupRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/inscription',
-  component: () => <PlaceholderPage {...PAGES.signup} />,
+  component: SignupPage,
 });
 
 /** Password reset (ticket T08). */

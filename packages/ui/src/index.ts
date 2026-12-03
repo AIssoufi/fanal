@@ -21,6 +21,7 @@ export { DIALOG_SIZES } from './components/Dialog/constants';
 export { Dialog, type DialogProps } from './components/Dialog/Dialog';
 export type { DialogSize } from './components/Dialog/types';
 export { Field, type FieldProps } from './components/Field/Field';
+export { control as fieldControlClass } from './components/Field/Field.css';
 export type { FieldControlProps } from './components/Field/types';
 export { Icon, type IconProps } from './components/Icon/Icon';
 export type { IconName } from './components/Icon/types';

@@ -1,0 +1,86 @@
+import { http } from 'msw/http';
+
+import { logIn } from '../api/auth';
+import { sessionStore } from '../api/session/store';
+import type { SessionResponse } from '../api/types';
+import { DEMO_ACCOUNT } from '../mocks/auth/constants';
+import { server } from '../mocks/server';
+import { apiUrl } from '../mocks/utils';
+
+/** Lifetime of the access token of {@link buildSessionResponse}, in seconds: 15 minutes. */
+export const TEST_TOKEN_LIFETIME_SECONDS = 900;
+
+/**
+ * Builds a session as the API answers it, for the demo account.
+ *
+ * @param overrides Members to change, such as the access token or its lifetime.
+ * @returns The body of the session.
+ */
+export function buildSessionResponse(overrides: Partial<SessionResponse> = {}): SessionResponse {
+  return {
+    access_token: 'test-access-token',
+    token_type: 'bearer',
+    expires_in: TEST_TOKEN_LIFETIME_SECONDS,
+    user: { id: DEMO_ACCOUNT.id, email: DEMO_ACCOUNT.email, name: DEMO_ACCOUNT.name },
+    workspace: { ...DEMO_ACCOUNT.workspace },
+    ...overrides,
+  };
+}
+
+/** Parameters of {@link openTestSession}. */
+export interface OpenTestSessionParams {
+  /** Access token of the session. */
+  accessToken?: string;
+  /** Milliseconds before the access token expires: 15 minutes by default. */
+  expiresInMs?: number;
+}
+
+/**
+ * Signs the app in for a test, without the API: the session store holds a session whose token
+ * expires when asked.
+ *
+ * @param params The token and when it expires.
+ */
+export function openTestSession({
+  accessToken = 'test-access-token',
+  expiresInMs = TEST_TOKEN_LIFETIME_SECONDS * 1000,
+}: OpenTestSessionParams = {}): void {
+  sessionStore.getState().openSession({
+    response: buildSessionResponse({ access_token: accessToken, expires_in: 0 }),
+  });
+  const { session } = sessionStore.getState();
+  if (session) {
+    sessionStore.setState({ session: { ...session, expiresAt: Date.now() + expiresInMs } });
+  }
+}
+
+/** Number of requests that reached a route, read once the test has run. */
+export interface RequestCounter {
+  /** Requests so far. */
+  count: number;
+}
+
+/**
+ * Counts the renewals sent to the mocks of the API, which still answer them.
+ *
+ * @returns The counter, which grows with each `POST /auth/refresh`.
+ */
+export function countRefreshRequests(): RequestCounter {
+  const counter: RequestCounter = { count: 0 };
+  server.use(
+    http.post(apiUrl('/auth/refresh'), () => {
+      counter.count += 1;
+      // Returning nothing lets the default mock answer.
+      return undefined;
+    }),
+  );
+  return counter;
+}
+
+/**
+ * Signs the demo account in on the mocks of the API, which put a refresh token in their cookie,
+ * without opening a session in the app: as after a reload, the next renewal restores it.
+ */
+export async function signInOnMocks(): Promise<void> {
+  await logIn({ email: DEMO_ACCOUNT.email, password: DEMO_ACCOUNT.password, remember: false });
+}

@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw/http';
 
 import type { HealthResponse } from '../api/types';
+import { authHandlers } from './auth/handlers';
 import { apiUrl } from './utils';
 
 /** Healthy answer of the API. */
@@ -11,4 +12,7 @@ const HEALTHY: HealthResponse = { status: 'ok' };
  * document as the API would, until the API serves it with real data. A test replaces one with
  * `server.use()` to play an error.
  */
-export const handlers = [http.get(apiUrl('/health'), () => HttpResponse.json(HEALTHY))];
+export const handlers = [
+  http.get(apiUrl('/health'), () => HttpResponse.json(HEALTHY)),
+  ...authHandlers,
+];

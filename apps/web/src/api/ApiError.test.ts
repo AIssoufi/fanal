@@ -20,5 +20,10 @@ describe('ApiError', () => {
 
     expect(error.message).toBe('API error 503');
     expect(error.problem).toBeUndefined();
+    expect(error.retryAfterSeconds).toBeUndefined();
+  });
+
+  it('keeps the seconds to wait of a 429', () => {
+    expect(new ApiError({ status: 429, retryAfterSeconds: 0 }).retryAfterSeconds).toBe(0);
   });
 });

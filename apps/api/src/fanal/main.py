@@ -15,7 +15,7 @@ from fanal.adapters.database.engine import create_database_engine, create_sessio
 from fanal.adapters.error_tracking import start_error_tracking
 from fanal.adapters.security.access_tokens import JwtAccessTokens
 from fanal.adapters.security.passwords import Argon2PasswordHasher
-from fanal.api.auth.errors import install_auth_error_handler
+from fanal.api.auth.errors import RETRY_AFTER_HEADER, install_auth_error_handler
 from fanal.api.auth.router import router as auth_router
 from fanal.api.dependencies import AppResources
 from fanal.api.health import router as health_router
@@ -79,12 +79,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         clock=SystemClock(),
     )
     # The web app calls the API from another origin: only the listed origins may read its answers.
+    # It reads `Retry-After` to tell how long to wait after a 429, a header browsers hide unless
+    # it is exposed.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=[RETRY_AFTER_HEADER],
     )
     install_problem_handlers(app)
     install_auth_error_handler(app)
