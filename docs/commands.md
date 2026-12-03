@@ -35,8 +35,11 @@ Run it after any change to `tokens.json`, and commit the generated module: a tes
 | `pnpm api:lint`      | `uv run ruff check . && uv run ruff format --check .` | Lint and check the formatting            |
 | `pnpm api:typecheck` | `uv run mypy`                                         | mypy strict on the sources and the tests |
 | `pnpm api:test`      | `uv run pytest`                                       | Run the API tests                        |
+| `pnpm api:seed`      | `uv run fanal seed`                                   | Replace the demo workspace, Maison Lumen |
 
 The migrations of the database run with Alembic, from `apps/api`: see [Database](database.md#migrations). The main one is `uv run alembic upgrade head`.
+
+`pnpm api:seed` writes to the database of `DATABASE_URL`, once its migrations are applied, and dates the posts from the current time. `uv run fanal seed --now 2026-12-03T08:00+01:00` dates them from another time instead: that one gives the data of the mockups ([Demo data](database.md#demo-data)).
 
 Format the Python code with `uv run ruff format .` from `apps/api`.
 

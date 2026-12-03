@@ -57,6 +57,21 @@ Run from `apps/api`, with `DATABASE_URL` in `apps/api/.env` or the environment:
 - The CI applies the migrations to its database, then runs `alembic check`.
 - The API image holds no migration: how they run on Neon comes with the deployments (T05c).
 
+## Demo data
+
+`pnpm api:seed` (`uv run fanal seed` from `apps/api`) replaces the demo workspace, Maison Lumen, in the database of `DATABASE_URL`. The code lives in `apps/api/src/fanal/adapters/database/demo/`:
+
+| Module        | Role                                                                             |
+| ------------- | -------------------------------------------------------------------------------- |
+| `catalog.py`  | Content: the workspace, its members, its social accounts and its posts           |
+| `planning.py` | Dates and statuses of the posts, from the time of the seed, without the database |
+| `seed.py`     | `seed_demo(session, now=…)`: deletes the previous demo, then writes the new one  |
+
+- **Content**: 3 members, 5 simulated social accounts (without tokens) and 30 posts, taken from the mockups: Camille Roux (admin), Hugo Martin (editor whose posts need a review) and Paul Garnier (viewer, the only one no mockup shows). The posts of the four weeks before are made up in their tone, so that the statistics of the mockups add up. The users have no password until sign-in comes (T07). No media, jobs or statistics yet: they come with T12, T13 and T19.
+- **Dates**: each post has a week, counted from the Monday of the week of the seed, a weekday and a time of Paris. Seeded on Thursday 3 December 2026, the "today" of the mockups (`--now 2026-12-03T08:00+01:00`), the demo shows their dates; on another day, it keeps their shape: a Saturday post stays on a Saturday, and the current week still holds today's posts. The texts of the season, such as "Bonne année 2027", stay those of December.
+- **Statuses**: 4 drafts, 2 posts waiting for a review and 1 failed post (published on Facebook, refused by X) whatever the day; a planned post is published once its time has passed, and scheduled before. The posts of Hugo out of the drafts carry the approval of Camille. A draft keeps its accounts as pending targets.
+- **Replacing**: the rows have fixed ids (UUID version 5 from the keys of the catalog), so that a link to a demo post works after a reset. In the transaction of the caller, the seed deletes the demo workspace, whose rows go with it, and the demo users, by id or by e-mail address: the demo owns the addresses `@maisonlumen.fr` it uses. Nothing else in the database changes. The nightly reset of the demo (T21) will run the same function.
+
 ## Database tests
 
 The tests marked `database` (`apps/api/tests/adapters/database/`) run on the Postgres server of `DATABASE_URL`, without touching its database: they create their own next to it, such as `fanal_test_migrations`, and drop them at the end.
