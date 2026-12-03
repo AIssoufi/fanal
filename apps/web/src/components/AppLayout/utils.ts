@@ -1,4 +1,6 @@
+import type { ExpiredSession } from '../../api/session/types';
 import { PROFILE_LABEL } from './constants';
+import type { SessionSummary } from './types';
 
 /**
  * Tells whether a value is a count to show: a whole number, zero or more.
@@ -58,4 +60,24 @@ export function getProfileLabel(userName: unknown): string {
  */
 export function getProfileCardLabel(userName: unknown): string {
   return isName(userName) ? `${userName.trim()}, ${PROFILE_LABEL}` : PROFILE_LABEL;
+}
+
+/** Part of a session that the navigation shows: its user and its workspace. */
+export type SessionOwners = Pick<ExpiredSession, 'user' | 'workspace'>;
+
+/**
+ * Picks what the navigation shows of a session: the name of the user and of the workspace. The
+ * session of the API holds no counts yet: drafts come with ticket T09, accounts with T17.
+ *
+ * @param session Session of the signed-in user, or the expired one, or nothing.
+ * @returns The names to show, or `undefined` without a session.
+ * @example toSessionSummary(session) // { userName: 'Camille Roux', workspaceName: 'Maison Lumen' }
+ */
+export function toSessionSummary(
+  session: SessionOwners | null | undefined,
+): SessionSummary | undefined {
+  if (!session) {
+    return undefined;
+  }
+  return { userName: session.user.name, workspaceName: session.workspace.name };
 }

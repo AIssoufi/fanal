@@ -10,6 +10,24 @@ export interface Session {
   user: SessionResponse['user'];
   /** Workspace that the session opened on, with the role of the user there. */
   workspace: SessionResponse['workspace'];
+  /**
+   * Whether the user chose to stay signed in on this computer, when this tab saw them sign in;
+   * `false` when it does not know, as after a reload, which the API never tells.
+   */
+  remember: boolean;
+}
+
+/**
+ * Session that the API refused to renew while the user was working: the session expired dialog
+ * signs the same user in again from it.
+ */
+export interface ExpiredSession {
+  /** User of the session, whose address the dialog shows and sends. */
+  user: SessionResponse['user'];
+  /** Workspace of the session, which the navigation keeps showing under the dialog. */
+  workspace: SessionResponse['workspace'];
+  /** Whether the user chose to stay signed in, sent again with their password. */
+  remember: boolean;
 }
 
 /** What a request of the app is sent with. */

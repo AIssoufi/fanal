@@ -16,3 +16,12 @@ export interface RouterContext {
   /** Client of the data layer, to load the data of a page before it shows. */
   queryClient: QueryClient;
 }
+
+/** Search parameters of the sign-in page. */
+export interface LoginSearch {
+  /**
+   * Page of the app to open once signed in, with its search and hash, such as
+   * "/calendrier?vue=semaine"; the dashboard when missing.
+   */
+  retour?: string;
+}

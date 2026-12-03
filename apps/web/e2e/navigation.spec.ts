@@ -4,10 +4,17 @@ import {
   COMPOSE_LINK,
   NOT_FOUND_PAGE,
   PROFILE_LINK,
+  NAVIGATION_ACCOUNT,
   SIDEBAR_ENTRIES,
   SUB_PAGES,
 } from './constants';
-import { expectPageShown, findAxeViolations, getCurrentEntries, getNavigation } from './utils';
+import {
+  expectPageShown,
+  findAxeViolations,
+  getCurrentEntries,
+  getNavigation,
+  signInThroughApi,
+} from './utils';
 
 /** Entries of the list in the order of a visit from the dashboard, which ends back home. */
 const VISIT_ORDER = [...SIDEBAR_ENTRIES.slice(1), SIDEBAR_ENTRIES[0]];
@@ -16,6 +23,11 @@ const VISIT_ORDER = [...SIDEBAR_ENTRIES.slice(1), SIDEBAR_ENTRIES[0]];
 const SIDEBAR_PAGES = [...SIDEBAR_ENTRIES, PROFILE_LINK];
 
 test.describe('Sidebar', () => {
+  // The pages of the sidebar need a session: each test opens its own.
+  test.beforeEach(async ({ page }) => {
+    await signInThroughApi({ page, account: NAVIGATION_ACCOUNT });
+  });
+
   test('goes through every entry of the list, marking the current one', async ({ page }) => {
     await page.goto('/');
 
@@ -79,7 +91,7 @@ test.describe('Sidebar', () => {
       await expectPageShown({ page, destination });
       // The rail and the tab bar share the name of the sidebar: hidden, they are left out.
       await expect(getNavigation(page)).toHaveCount(1);
-      await expect(getNavigation(page).getByText('Maison Lumen')).toBeVisible();
+      await expect(getNavigation(page).getByText(NAVIGATION_ACCOUNT.workspaceName)).toBeVisible();
       expect(await findAxeViolations(page)).toEqual([]);
     });
   }

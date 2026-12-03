@@ -3,6 +3,7 @@ import { http } from 'msw/http';
 import { logIn } from '../api/auth';
 import { sessionStore } from '../api/session/store';
 import type { SessionResponse } from '../api/types';
+import type { SessionSummary } from '../components/AppLayout/types';
 import { DEMO_ACCOUNT } from '../mocks/auth/constants';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
@@ -84,3 +85,14 @@ export function countRefreshRequests(): RequestCounter {
 export async function signInOnMocks(): Promise<void> {
   await logIn({ email: DEMO_ACCOUNT.email, password: DEMO_ACCOUNT.password, remember: false });
 }
+
+/**
+ * What the navigation shows of the demo session, with the counts of the Sidebar mockup, which
+ * the session of the API does not give yet (tickets T09 and T17).
+ */
+export const DEMO_SESSION_SUMMARY: SessionSummary = {
+  userName: 'Camille Roux',
+  workspaceName: 'Maison Lumen',
+  connectedAccountCount: 5,
+  draftCount: 4,
+};

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isCalendarView, parseCalendarSearch } from './utils';
+import { isCalendarView, parseCalendarSearch } from './calendar';
 
 describe('isCalendarView', () => {
   it.each(['mois', 'semaine'])('accepts %j', (view) => {

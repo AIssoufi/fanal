@@ -28,3 +28,19 @@ afterEach(() => {
 afterAll(() => {
   server.close();
 });
+
+// jsdom has no modal dialogs, which the session expired dialog opens. As in the tests of
+// @fanal/ui, open and close them through the `open` attribute, and fire the `close` event, as
+// browsers do; the focus trap and the backdrop are left to real browsers.
+if (!Object.hasOwn(HTMLDialogElement.prototype, 'showModal')) {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    if (!this.hasAttribute('open')) {
+      return;
+    }
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+}

@@ -1,8 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { sessionStore } from '../../api/session/store';
 import { setNetwork } from '../../test/network';
 import { renderWithRouter } from '../../test/router';
+import { openTestSession } from '../../test/session';
 import { AppLayout } from './AppLayout';
 import * as styles from './AppLayout.css';
 
@@ -11,16 +13,18 @@ describe('AppLayout', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders the three navigations and the main landmark without any prop', async () => {
+  it('renders the three navigations and the main landmark without a session', async () => {
     await renderWithRouter({ ui: <AppLayout /> });
 
     const navigations = screen.getAllByRole('navigation', { name: 'Navigation principale' });
     expect(navigations).toHaveLength(3);
     expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Mon profil/ })).toBeNull();
   });
 
   it('places each navigation in the slot that shows it on its screens', async () => {
-    await renderWithRouter({ ui: <AppLayout session={{ userName: 'Camille Roux' }} /> });
+    openTestSession();
+    await renderWithRouter({ ui: <AppLayout /> });
 
     const [sidebar, rail, tabBar] = screen.getAllByRole('navigation');
     expect(sidebar?.parentElement).toHaveClass(styles.sidebarSlot);
@@ -38,11 +42,41 @@ describe('AppLayout', () => {
     );
   });
 
-  it('passes the session to the sidebar and the rail', async () => {
-    await renderWithRouter({ ui: <AppLayout session={{ userName: 'Camille Roux' }} /> });
+  it('shows the user and the workspace of the session, without counts', async () => {
+    openTestSession();
+    await renderWithRouter({ ui: <AppLayout /> });
 
     // The card of the sidebar shows the name first, the rail only the initials.
     expect(screen.getByRole('link', { name: 'Camille Roux, Mon profil' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Mon profil, Camille Roux' })).toBeInTheDocument();
+    const [sidebarElement] = screen.getAllByRole('navigation');
+    if (!sidebarElement) {
+      throw new Error('The sidebar is missing.');
+    }
+    const sidebar = within(sidebarElement);
+    expect(sidebar.getByText('Maison Lumen')).toBeInTheDocument();
+    expect(sidebar.getByRole('link', { name: 'Brouillons' })).toBeInTheDocument();
+    expect(sidebar.getByRole('link', { name: 'Comptes' })).toBeInTheDocument();
+  });
+
+  it('keeps showing the session under the dialog once it expires', async () => {
+    openTestSession();
+    await renderWithRouter({ ui: <AppLayout /> });
+
+    act(() => {
+      sessionStore.getState().expireSession();
+    });
+
+    expect(screen.getByRole('alertdialog', { name: 'Votre session a expiré' })).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Camille Roux, Mon profil', hidden: true }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the session expired dialog closed while the session is valid', async () => {
+    openTestSession();
+    await renderWithRouter({ ui: <AppLayout /> });
+
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 });

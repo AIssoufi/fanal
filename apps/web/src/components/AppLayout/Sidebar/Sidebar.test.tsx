@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_SESSION } from '../../../mocks/session';
+import { DEMO_SESSION_SUMMARY } from '../../../test/session';
 import { renderWithRouter } from '../../../test/router';
 import { Sidebar } from './Sidebar';
 
@@ -31,7 +31,7 @@ describe('Sidebar', () => {
   });
 
   it('shows the counts of the drafts and of the accounts', async () => {
-    await renderWithRouter({ ui: <Sidebar session={DEMO_SESSION} /> });
+    await renderWithRouter({ ui: <Sidebar session={DEMO_SESSION_SUMMARY} /> });
 
     expect(screen.getByRole('link', { name: 'Brouillons 4' })).toHaveAttribute(
       'href',
@@ -67,7 +67,7 @@ describe('Sidebar', () => {
   });
 
   it('ends with the workspace card', async () => {
-    await renderWithRouter({ ui: <Sidebar session={DEMO_SESSION} /> });
+    await renderWithRouter({ ui: <Sidebar session={DEMO_SESSION_SUMMARY} /> });
 
     expect(screen.getByRole('link', { name: 'Camille Roux, Mon profil' })).toHaveAttribute(
       'href',

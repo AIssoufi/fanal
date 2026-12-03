@@ -16,6 +16,12 @@ export interface ToSessionParams {
   response: SessionResponse;
   /** Current time, in milliseconds since 1970. */
   now: number;
+  /**
+   * Whether the user chose to stay signed in on this computer.
+   *
+   * @default false
+   */
+  remember?: boolean;
 }
 
 /**
@@ -23,15 +29,15 @@ export interface ToSessionParams {
  * token becomes its expiry date. A lifetime that is not a positive number makes the token expire
  * at once, so that the next request renews it.
  *
- * @param params The answer of the API and the current time.
+ * @param params The answer of the API, the current time and the choice to stay signed in.
  * @returns The session to keep in memory.
  * @example toSession({ response, now: 0 }).expiresAt // 900000 when expires_in is 900
  */
-export function toSession({ response, now }: ToSessionParams): Session {
+export function toSession({ response, now, remember = false }: ToSessionParams): Session {
   const { access_token: accessToken, expires_in: lifetimeSeconds, user, workspace } = response;
   const hasLifetime = Number.isFinite(lifetimeSeconds) && lifetimeSeconds > 0;
   const lifetimeMs = hasLifetime ? lifetimeSeconds * MS_PER_SECOND : 0;
-  return { accessToken, expiresAt: now + lifetimeMs, user, workspace };
+  return { accessToken, expiresAt: now + lifetimeMs, user, workspace, remember };
 }
 
 /** Parameters of {@link isRenewalDue}. */

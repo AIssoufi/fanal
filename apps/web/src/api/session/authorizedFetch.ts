@@ -40,7 +40,7 @@ async function getSessionAfterRefusal(usedSession: Session | null): Promise<Sess
  *   included. Without a session in memory, as after a reload, this restores it from the cookie.
  *
  * A request renews the session once at most. When the API refuses the renewal, the session
- * closes and the 401 comes back to the caller.
+ * expires and the 401 comes back to the caller.
  *
  * @param request Request built by the client of the API.
  * @returns The response of the API.

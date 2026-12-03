@@ -1,5 +1,5 @@
-import { CALENDAR_VIEWS } from './constants';
-import type { CalendarSearch, CalendarView } from './types';
+import { CALENDAR_VIEWS } from '../constants';
+import type { CalendarSearch, CalendarView } from '../types';
 
 /**
  * Tells whether a value is a view of the calendar.

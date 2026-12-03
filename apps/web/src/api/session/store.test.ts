@@ -4,8 +4,9 @@ import { buildSessionResponse } from '../../test/session';
 import { sessionStore } from './store';
 
 describe('sessionStore', () => {
-  it('starts without a session', () => {
+  it('starts without a session nor an expired one', () => {
     expect(sessionStore.getState().session).toBeNull();
+    expect(sessionStore.getState().expiredSession).toBeNull();
   });
 
   it('keeps the session that the API answered', () => {
@@ -18,6 +19,7 @@ describe('sessionStore', () => {
       expiresAt: 901_000,
       user: response.user,
       workspace: response.workspace,
+      remember: false,
     });
   });
 
@@ -36,11 +38,70 @@ describe('sessionStore', () => {
     expect(sessionStore.getState().session?.accessToken).toBe('b');
   });
 
-  it('forgets the session once closed', () => {
+  it('keeps the choice to stay signed in through a renewal', () => {
+    sessionStore.getState().openSession({ response: buildSessionResponse(), remember: true });
+
+    sessionStore.getState().openSession({ response: buildSessionResponse({ access_token: 'b' }) });
+
+    expect(sessionStore.getState().session?.remember).toBe(true);
+  });
+
+  it('takes a new choice to stay signed in over the one before', () => {
+    sessionStore.getState().openSession({ response: buildSessionResponse(), remember: true });
+
+    sessionStore.getState().openSession({ response: buildSessionResponse(), remember: false });
+
+    expect(sessionStore.getState().session?.remember).toBe(false);
+  });
+
+  it('turns the open session into the expired one', () => {
+    const response = buildSessionResponse();
+    sessionStore.getState().openSession({ response, remember: true });
+
+    sessionStore.getState().expireSession();
+
+    expect(sessionStore.getState().session).toBeNull();
+    expect(sessionStore.getState().expiredSession).toEqual({
+      user: response.user,
+      workspace: response.workspace,
+      remember: true,
+    });
+  });
+
+  it('expires nothing without an open session', () => {
+    sessionStore.getState().expireSession();
+
+    expect(sessionStore.getState().expiredSession).toBeNull();
+  });
+
+  it('keeps the expired session when nothing is open to expire', () => {
+    sessionStore.getState().openSession({ response: buildSessionResponse() });
+    sessionStore.getState().expireSession();
+    const { expiredSession } = sessionStore.getState();
+
+    sessionStore.getState().expireSession();
+
+    expect(sessionStore.getState().expiredSession).toBe(expiredSession);
+  });
+
+  it('forgets the expired session once a session opens', () => {
+    sessionStore.getState().openSession({ response: buildSessionResponse(), remember: true });
+    sessionStore.getState().expireSession();
+
+    sessionStore.getState().openSession({ response: buildSessionResponse({ access_token: 'b' }) });
+
+    expect(sessionStore.getState().expiredSession).toBeNull();
+    expect(sessionStore.getState().session?.accessToken).toBe('b');
+  });
+
+  it('forgets the session and the expired one once closed', () => {
+    sessionStore.getState().openSession({ response: buildSessionResponse() });
+    sessionStore.getState().expireSession();
     sessionStore.getState().openSession({ response: buildSessionResponse() });
 
     sessionStore.getState().closeSession();
 
     expect(sessionStore.getState().session).toBeNull();
+    expect(sessionStore.getState().expiredSession).toBeNull();
   });
 });

@@ -45,5 +45,16 @@ export default defineConfig(
     extends: [reactHooks.configs.flat['recommended-latest'], reactRefresh.configs.vite],
     languageOptions: { globals: globals.browser },
   },
+  {
+    files: ['apps/web/**/*.{ts,tsx}'],
+    rules: {
+      // A route sends the user elsewhere by throwing what `redirect()` of TanStack Router
+      // returns, a response rather than an error; anything else thrown must still be an error.
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        { allow: [{ from: 'package', package: '@tanstack/router-core', name: 'Redirect' }] },
+      ],
+    },
+  },
   prettier,
 );

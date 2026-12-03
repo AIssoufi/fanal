@@ -8,7 +8,7 @@ let pendingRenewal: Promise<Session | null> | undefined;
 
 /**
  * Asks the API for a new access token, under the renewal lock, and keeps the session it answers.
- * A refusal (401) closes the session.
+ * A refusal (401) ends the session: an open one becomes the expired session.
  *
  * @returns The new session, or `null` when the API refused to renew it.
  * @throws {TypeError} When the request cannot reach the API.
@@ -23,7 +23,7 @@ async function requestRenewal(): Promise<Session | null> {
     if (!isSessionRefused(error)) {
       throw error;
     }
-    sessionStore.getState().closeSession();
+    sessionStore.getState().expireSession();
     return null;
   }
 }
@@ -34,8 +34,8 @@ async function requestRenewal(): Promise<Session | null> {
  * token once, and closes every session of the user when a replaced one comes back, so two
  * renewals must never send the same cookie.
  *
- * @returns The new session, or `null` when the API refused to renew it (the session is then
- * closed).
+ * @returns The new session, or `null` when the API refused to renew it (an open session then
+ * becomes the expired one).
  * @throws {TypeError} When the request cannot reach the API.
  * @throws {ApiError} When the API fails (5xx).
  */
