@@ -1,7 +1,13 @@
 /**
- * Entry point of `@fanal/tokens`.
+ * Entry point of `@fanal/tokens`: the vanilla-extract theme generated from
+ * `docs/design-system/tokens.json`.
  *
- * The vanilla-extract theme contract and the light and dark themes are generated here from
- * `docs/design-system/tokens.json` (backlog ticket T03).
+ * - `vars`: the theme contract, to read every token in `.css.ts` files.
+ * - `lightTheme`, `darkTheme`: classes that set the token values on an element and its subtree.
+ * - `themeValues`: the raw values of each theme, for documentation pages.
+ *
+ * The fonts are a separate entry point, `@fanal/tokens/fonts`, imported once by each app.
  */
-export {};
+export { themeValues } from './generated/tokens';
+export { vars } from './theme/contract.css';
+export { darkTheme, lightTheme } from './theme/themes.css';

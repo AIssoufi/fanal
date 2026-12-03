@@ -27,14 +27,29 @@ Statut : fait
 - [x] Le workflow passe sur une PR de test (une fois le dépôt distant créé par Adam).
 
 ### T03 Jetons, thème et kit UI avec Storybook
-Statut : à faire
+Statut : en cours, découpé en quatre sous-étapes (une par session)
 Design system : `tokens.json`, `components/*/README.md`, `components/reference-classes.css`.
-- [ ] Script qui génère depuis `tokens.json` le contrat de thème vanilla-extract (`createThemeContract`) et les thèmes clair et sombre. Le script tourne en `prebuild` ; un test échoue si un jeton manque.
-- [ ] Polices Space Grotesk et Inter chargées (auto hébergées).
-- [ ] Composants dans `@fanal/ui` : Button, IconButton, TextField, AccountChip, NetworkBadge, StatusPill, SegmentedControl, CharCounter, Card, NavItem, plus Dialog (fenêtre modale accessible) et Toast.
+
+#### T03a Thème et polices
+Statut : fait
+- [x] Script qui génère depuis `tokens.json` le contrat de thème vanilla-extract (`createThemeContract`) et les thèmes clair et sombre. Le script tourne en `prebuild` ; un test échoue si un jeton manque. (Le module généré est commité ; `pnpm build` le régénère en premier, et un test échoue s'il n'est plus à jour.)
+- [x] Polices Space Grotesk et Inter chargées (auto hébergées).
+
+#### T03b Storybook, styles globaux, icônes et logos
+Statut : à faire
+- [ ] Storybook 11 (ADR 0007) : bascule clair et sombre, addon a11y, page des jetons.
+- [ ] Reset et styles globaux (polices, fond, focus visible).
 - [ ] Icônes de `assets/Icons` et logos exposés en composants React.
-- [ ] Storybook 8 : une story par variante et par état, bascule clair et sombre, addon a11y sans violation.
-- [ ] Tests Vitest sur les comportements (clavier, désactivé, compteur qui passe en erreur au delà de la limite).
+
+#### T03c Composants d'affichage
+Statut : à faire
+- [ ] Button, IconButton, TextField, NetworkBadge, StatusPill, Card, NavItem dans `@fanal/ui`.
+- [ ] Une story par variante et par état, addon a11y sans violation ; tests Vitest (clavier, désactivé).
+
+#### T03d Composants interactifs
+Statut : à faire
+- [ ] AccountChip, SegmentedControl, CharCounter, plus Dialog (fenêtre modale accessible) et Toast.
+- [ ] Une story par variante et par état, addon a11y sans violation ; tests Vitest (clavier, désactivé, compteur qui passe en erreur au delà de la limite).
 
 ### T04 Coquille de l'application
 Statut : à faire

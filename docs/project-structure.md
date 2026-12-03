@@ -17,6 +17,8 @@ fanal/
 │       └── tests/           pytest suites, mirroring src/fanal/
 ├── packages/
 │   ├── tokens/              @fanal/tokens: theme generated from the design tokens
+│   │   ├── scripts/         generator: reads tokens.json, writes src/generated/
+│   │   └── src/             theme contract, light and dark themes, fonts
 │   └── ui/                  @fanal/ui: base components and Storybook
 ├── docs/                    documentation, mockups, design system, ADRs, backlog
 ├── docker-compose.yml       local Postgres 16
