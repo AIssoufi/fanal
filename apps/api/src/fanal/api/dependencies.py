@@ -1,0 +1,59 @@
+"""Dependencies shared by the routers: what the application holds, and the database session of
+a request."""
+
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from http import HTTPStatus
+from typing import Annotated
+
+from fastapi import Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from fanal.api.problems import ProblemError
+from fanal.application.auth.ports import AccessTokenIssuer, Clock, PasswordHasher
+
+
+@dataclass(frozen=True)
+class AppResources:
+    """What the application builds once at start and lends to each request."""
+
+    database_sessions: async_sessionmaker[AsyncSession] | None
+    """Factory of the database sessions; none without `DATABASE_URL`."""
+    passwords: PasswordHasher
+    access_tokens: AccessTokenIssuer
+    clock: Clock
+
+
+def get_resources(request: Request) -> AppResources:
+    """Return the resources that `create_app` stored on the application."""
+    resources = request.app.state.resources
+    if not isinstance(resources, AppResources):
+        raise TypeError("The application holds no resources: build it with create_app().")
+    return resources
+
+
+Resources = Annotated[AppResources, Depends(get_resources)]
+"""Resources of the application, for a route or a dependency."""
+
+
+async def get_database_session(resources: Resources) -> AsyncIterator[AsyncSession]:
+    """Open a database session for the request, closed at its end.
+
+    What the use case did not commit is rolled back.
+
+    Raises:
+        ProblemError: 503 when the API has no database.
+    """
+    if resources.database_sessions is None:
+        raise ProblemError(
+            status=HTTPStatus.SERVICE_UNAVAILABLE,
+            code="database-unavailable",
+            title="Database unavailable",
+            detail="The API has no database: set DATABASE_URL.",
+        )
+    async with resources.database_sessions() as session:
+        yield session
+
+
+DatabaseSession = Annotated[AsyncSession, Depends(get_database_session)]
+"""Database session of the request."""

@@ -1,0 +1,91 @@
+"""Users and their workspaces, in Postgres."""
+
+import uuid
+
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from fanal.adapters.database.models import Membership, User, Workspace
+from fanal.application.auth.errors import EmailTakenError
+from fanal.application.auth.ports import SessionIdentity, StoredUser
+from fanal.domain.workspaces import Role
+
+
+class SqlAccountRepository:
+    """Users, workspaces and memberships, read and written in the session of a request."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def find_user_by_email(self, email: str) -> StoredUser | None:
+        """Return the user of a normalized address, or none."""
+        row = (
+            await self._session.execute(
+                select(User.id, User.password_hash).where(User.email == email)
+            )
+        ).one_or_none()
+        return None if row is None else StoredUser(id=row.id, password_hash=row.password_hash)
+
+    async def create_owner(
+        self, *, name: str, email: str, password_hash: str, workspace_name: str
+    ) -> SessionIdentity:
+        """Create a user, their workspace and their admin membership.
+
+        Raises:
+            EmailTakenError: When another user saved the address meanwhile; the transaction
+                goes on without the new rows.
+        """
+        user = User(email=email, name=name, password_hash=password_hash)
+        workspace = Workspace(name=workspace_name)
+        try:
+            async with self._session.begin_nested():
+                self._session.add_all([user, workspace])
+                await self._session.flush()
+        except IntegrityError as error:
+            raise EmailTakenError from error
+        self._session.add(Membership(workspace_id=workspace.id, user_id=user.id, role=Role.ADMIN))
+        await self._session.flush()
+        return SessionIdentity(
+            user_id=user.id,
+            email=user.email,
+            name=user.name,
+            workspace_id=workspace.id,
+            workspace_name=workspace.name,
+            role=Role.ADMIN,
+        )
+
+    async def find_identity(self, user_id: uuid.UUID) -> SessionIdentity | None:
+        """Return the user with the first workspace they joined, or none without any."""
+        row = (
+            await self._session.execute(
+                select(
+                    User.email,
+                    User.name,
+                    Workspace.id.label("workspace_id"),
+                    Workspace.name.label("workspace_name"),
+                    Membership.role,
+                )
+                .join(Membership, Membership.user_id == User.id)
+                .join(Workspace, Workspace.id == Membership.workspace_id)
+                .where(User.id == user_id)
+                .order_by(Membership.created_at, Membership.id)
+                .limit(1)
+            )
+        ).one_or_none()
+        if row is None:
+            return None
+        return SessionIdentity(
+            user_id=user_id,
+            email=row.email,
+            name=row.name,
+            workspace_id=row.workspace_id,
+            workspace_name=row.workspace_name,
+            role=row.role,
+        )
+
+    async def update_password_hash(self, *, user_id: uuid.UUID, password_hash: str) -> None:
+        """Replace the password hash of a user."""
+        await self._session.execute(
+            update(User).where(User.id == user_id).values(password_hash=password_hash)
+        )

@@ -1,62 +1,17 @@
-"""Databases of the integration tests, made on the Postgres server of `DATABASE_URL`.
+"""Databases of the tests of the tables: one built by the migrations, one by the models.
 
-The tests never touch the database of that URL: they create their own next to it, named after
-it with a `_test_` suffix, and drop them at the end. Without `DATABASE_URL`, they are skipped on
-a developer's machine and fail in the CI, which always provides one.
+They are made on the Postgres server of `DATABASE_URL` by the fixtures of `tests/conftest.py`.
 """
 
-import os
 from collections.abc import Iterator
 
 import pytest
 from alembic import command
-from sqlalchemy import Connection, Engine, create_engine, make_url
+from sqlalchemy import Connection, Engine, create_engine
 from sqlalchemy.orm import Session
 
 from fanal.adapters.database.base import Base
-from fanal.settings import Settings
-from tests.adapters.database.utils import (
-    DatabaseFactory,
-    alembic_config,
-    drop_database,
-    recreate_database,
-)
-
-
-@pytest.fixture(scope="session")
-def database_url() -> str:
-    """URL of the developer's or the CI's database, next to which the tests make their own."""
-    url = Settings().database_url
-    if url:
-        return url
-    if os.environ.get("CI"):
-        pytest.fail("The CI runs the database tests: set DATABASE_URL.")
-    pytest.skip("Set DATABASE_URL, or start the database with `docker compose up -d db`.")
-
-
-@pytest.fixture(scope="session")
-def server(database_url: str) -> Iterator[Engine]:
-    """Engine on the database of `DATABASE_URL`, which creates and drops the test databases."""
-    engine = create_engine(database_url, isolation_level="AUTOCOMMIT")
-    yield engine
-    engine.dispose()
-
-
-@pytest.fixture(scope="session")
-def make_database(server: Engine, database_url: str) -> Iterator[DatabaseFactory]:
-    """Create empty test databases on demand, and drop them all at the end of the session."""
-    made: list[str] = []
-    base_name = make_url(database_url).database or "fanal"
-
-    def make(suffix: str) -> str:
-        name = f"{base_name}_test_{suffix}"
-        recreate_database(server=server, name=name)
-        made.append(name)
-        return make_url(database_url).set(database=name).render_as_string(hide_password=False)
-
-    yield make
-    for name in made:
-        drop_database(server=server, name=name)
+from tests.adapters.database.utils import DatabaseFactory, alembic_config
 
 
 @pytest.fixture(scope="session")

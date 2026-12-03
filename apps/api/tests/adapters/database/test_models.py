@@ -7,6 +7,7 @@ from sqlalchemy import Enum, Index, PrimaryKeyConstraint, Table, UniqueConstrain
 
 from fanal.adapters.database import models
 from fanal.adapters.database.base import Base, text_enum
+from fanal.domain.attempts import AttemptKind
 from fanal.domain.jobs import JobStatus
 from fanal.domain.posts import PostStatus, RepeatRule, ReviewDecision, TargetStatus
 from fanal.domain.social_accounts import AccountStatus, Network
@@ -18,6 +19,7 @@ TABLES = {
     "memberships",
     "invitations",
     "refresh_tokens",
+    "auth_attempts",
     "social_accounts",
     "posts",
     "thread_items",
@@ -30,8 +32,9 @@ TABLES = {
 }
 """Tables of the "Base de données" section of docs/architecture.md."""
 
-TABLES_WITHOUT_WORKSPACE = {"workspaces", "users", "refresh_tokens"}
-"""Tables above the workspaces: a user may belong to several, and their sessions with them."""
+TABLES_WITHOUT_WORKSPACE = {"workspaces", "users", "refresh_tokens", "auth_attempts"}
+"""Tables above the workspaces: a user may belong to several, and their sessions and sign-in
+attempts with them."""
 
 ENUM_COLUMNS: list[tuple[str, str, type[StrEnum]]] = [
     ("memberships", "role", Role),
@@ -43,6 +46,7 @@ ENUM_COLUMNS: list[tuple[str, str, type[StrEnum]]] = [
     ("post_targets", "status", TargetStatus),
     ("reviews", "decision", ReviewDecision),
     ("jobs", "status", JobStatus),
+    ("auth_attempts", "kind", AttemptKind),
 ]
 """Columns that hold a value of a domain enumeration."""
 

@@ -28,6 +28,227 @@
           }
         }
       }
+    },
+    "/auth/signup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Create an account and its workspace",
+        "description": "Creates the user, their workspace, named after their brand, and makes them its admin, then opens a session that ends with the browser. The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads. An IP address may sign up 5 times an hour.",
+        "operationId": "post_signup_auth_signup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The account is created and its session open.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign in with an e-mail address and a password",
+        "description": "Opens a session on the first workspace of the user. The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads. After 5 failures for an address, or 20 from an IP address, within 15 minutes, the next attempt waits: 429, with the seconds to wait in `Retry-After`.",
+        "operationId": "post_login_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The session is open.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Renew the session",
+        "description": "Replaces the refresh token of the `fanal_refresh` cookie with a new one, and returns a new access token. A refresh token serves once: when a replaced one comes back, every session of the user closes. A closed session answers 401 and drops the cookie. The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads.",
+        "operationId": "post_refresh_auth_refresh_post",
+        "responses": {
+          "200": {
+            "description": "The session is renewed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign out",
+        "description": "Closes the session of the `fanal_refresh` cookie and drops the cookie. Without a valid session, it answers the same. The access token held by the web app stays valid until it expires: forget it.",
+        "operationId": "post_logout_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "The session is closed."
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -50,6 +271,353 @@
         "examples": [
           {
             "status": "ok"
+          }
+        ]
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email",
+            "description": "E-mail address of the account, in any case.",
+            "examples": [
+              "camille@maisonlumen.fr"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "description": "Password of the account.",
+            "examples": [
+              "Lanterne2026"
+            ]
+          },
+          "remember": {
+            "type": "boolean",
+            "title": "Remember",
+            "description": "Box \"Rester connecté sur cet ordinateur\": the session then lasts 30 days without activity, instead of ending with the browser.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "description": "Form \"Se connecter\".",
+        "examples": [
+          {
+            "email": "camille@maisonlumen.fr",
+            "password": "Lanterne2026",
+            "remember": true
+          }
+        ]
+      },
+      "Problem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "Kind of problem: `https://fanal.issoufi.fr/problems/<code>`, or `about:blank`.",
+            "default": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Short summary of the kind of problem, in English."
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status",
+            "description": "HTTP status of the response."
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "What went wrong this time."
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "status"
+        ],
+        "title": "Problem",
+        "description": "Error of the API (RFC 9457).",
+        "examples": [
+          {
+            "detail": "The e-mail address or the password is wrong.",
+            "status": 401,
+            "title": "Wrong e-mail address or password",
+            "type": "https://fanal.issoufi.fr/problems/invalid-credentials"
+          }
+        ]
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "editor",
+          "viewer"
+        ],
+        "title": "Role",
+        "description": "Role of a member in a workspace."
+      },
+      "SessionResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token",
+            "description": "JWT to send in the `Authorization: Bearer` header. Keep it in memory only."
+          },
+          "token_type": {
+            "type": "string",
+            "const": "bearer",
+            "title": "Token Type",
+            "description": "Always `bearer`.",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In",
+            "description": "Seconds before the access token expires; then renew the session.",
+            "examples": [
+              900
+            ]
+          },
+          "user": {
+            "$ref": "#/components/schemas/SessionUser"
+          },
+          "workspace": {
+            "$ref": "#/components/schemas/SessionWorkspace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in",
+          "user",
+          "workspace"
+        ],
+        "title": "SessionResponse",
+        "description": "Session that opened or was renewed. Its refresh token is in the `fanal_refresh` cookie."
+      },
+      "SessionUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "examples": [
+              "camille@maisonlumen.fr"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "examples": [
+              "Camille Roux"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "name"
+        ],
+        "title": "SessionUser",
+        "description": "User of a session."
+      },
+      "SessionWorkspace": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "examples": [
+              "Maison Lumen"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "title": "SessionWorkspace",
+        "description": "Workspace that a session opens on, with the role of the user there."
+      },
+      "SignUpRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "description": "First name and last name of the user.",
+            "examples": [
+              "Camille Roux"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email",
+            "description": "E-mail address, which signs in. Stored in lowercase.",
+            "examples": [
+              "camille@maisonlumen.fr"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "title": "Password",
+            "description": "8 to 256 characters, with a digit (0-9) and a capital letter (A-Z).",
+            "examples": [
+              "Lanterne2026"
+            ]
+          },
+          "workspace_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Workspace Name",
+            "description": "Name of the brand or company, which becomes the name of the workspace.",
+            "examples": [
+              "Maison Lumen"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "password",
+          "workspace_name"
+        ],
+        "title": "SignUpRequest",
+        "description": "Form \"Créer un compte\".",
+        "examples": [
+          {
+            "email": "camille@maisonlumen.fr",
+            "name": "Camille Roux",
+            "password": "Lanterne2026",
+            "workspace_name": "Maison Lumen"
+          }
+        ]
+      },
+      "ValidationIssue": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "description": "Field of the body, such as `password`, or other location."
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Rule broken, such as `string_too_short` or `password_rules`."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Explanation, in English, for the developers."
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "code",
+          "message"
+        ],
+        "title": "ValidationIssue",
+        "description": "One invalid value of a request."
+      },
+      "ValidationProblem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "Kind of problem: `https://fanal.issoufi.fr/problems/<code>`, or `about:blank`.",
+            "default": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Short summary of the kind of problem, in English."
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status",
+            "description": "HTTP status of the response."
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "What went wrong this time."
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "type": "array",
+            "title": "Errors",
+            "description": "Each invalid value."
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "status",
+          "errors"
+        ],
+        "title": "ValidationProblem",
+        "description": "Error of a request whose values break the rules of the API.",
+        "examples": [
+          {
+            "detail": "Some values break the rules of the API.",
+            "errors": [
+              {
+                "code": "password_rules",
+                "field": "password",
+                "message": "The password breaks these rules: digit."
+              }
+            ],
+            "status": 422,
+            "title": "Invalid request",
+            "type": "https://fanal.issoufi.fr/problems/invalid-request"
           }
         ]
       }

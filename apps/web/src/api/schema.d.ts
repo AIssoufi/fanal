@@ -24,6 +24,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an account and its workspace
+         * @description Creates the user, their workspace, named after their brand, and makes them its admin, then opens a session that ends with the browser. The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads. An IP address may sign up 5 times an hour.
+         */
+        post: operations["post_signup_auth_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with an e-mail address and a password
+         * @description Opens a session on the first workspace of the user. The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads. After 5 failures for an address, or 20 from an IP address, within 15 minutes, the next attempt waits: 429, with the seconds to wait in `Retry-After`.
+         */
+        post: operations["post_login_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew the session
+         * @description Replaces the refresh token of the `fanal_refresh` cookie with a new one, and returns a new access token. A refresh token serves once: when a replaced one comes back, every session of the user closes. A closed session answers 401 and drops the cookie. The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads.
+         */
+        post: operations["post_refresh_auth_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out
+         * @description Closes the session of the `fanal_refresh` cookie and drops the cookie. Without a valid session, it answers the same. The access token held by the web app stays valid until it expires: forget it.
+         */
+        post: operations["post_logout_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -42,6 +122,240 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /**
+         * LoginRequest
+         * @description Form "Se connecter".
+         * @example {
+         *       "email": "camille@maisonlumen.fr",
+         *       "password": "Lanterne2026",
+         *       "remember": true
+         *     }
+         */
+        LoginRequest: {
+            /**
+             * Email
+             * @description E-mail address of the account, in any case.
+             * @example camille@maisonlumen.fr
+             */
+            email: string;
+            /**
+             * Password
+             * @description Password of the account.
+             * @example Lanterne2026
+             */
+            password: string;
+            /**
+             * Remember
+             * @description Box "Rester connecté sur cet ordinateur": the session then lasts 30 days without activity, instead of ending with the browser.
+             * @default false
+             */
+            remember: boolean;
+        };
+        /**
+         * Problem
+         * @description Error of the API (RFC 9457).
+         * @example {
+         *       "detail": "The e-mail address or the password is wrong.",
+         *       "status": 401,
+         *       "title": "Wrong e-mail address or password",
+         *       "type": "https://fanal.issoufi.fr/problems/invalid-credentials"
+         *     }
+         */
+        Problem: {
+            /**
+             * Type
+             * @description Kind of problem: `https://fanal.issoufi.fr/problems/<code>`, or `about:blank`.
+             * @default about:blank
+             */
+            type: string;
+            /**
+             * Title
+             * @description Short summary of the kind of problem, in English.
+             */
+            title: string;
+            /**
+             * Status
+             * @description HTTP status of the response.
+             */
+            status: number;
+            /**
+             * Detail
+             * @description What went wrong this time.
+             */
+            detail?: string | null;
+        };
+        /**
+         * Role
+         * @description Role of a member in a workspace.
+         * @enum {string}
+         */
+        Role: "admin" | "editor" | "viewer";
+        /**
+         * SessionResponse
+         * @description Session that opened or was renewed. Its refresh token is in the `fanal_refresh` cookie.
+         */
+        SessionResponse: {
+            /**
+             * Access Token
+             * @description JWT to send in the `Authorization: Bearer` header. Keep it in memory only.
+             */
+            access_token: string;
+            /**
+             * Token Type
+             * @description Always `bearer`.
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
+            /**
+             * Expires In
+             * @description Seconds before the access token expires; then renew the session.
+             * @example 900
+             */
+            expires_in: number;
+            user: components["schemas"]["SessionUser"];
+            workspace: components["schemas"]["SessionWorkspace"];
+        };
+        /**
+         * SessionUser
+         * @description User of a session.
+         */
+        SessionUser: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Email
+             * @example camille@maisonlumen.fr
+             */
+            email: string;
+            /**
+             * Name
+             * @example Camille Roux
+             */
+            name: string;
+        };
+        /**
+         * SessionWorkspace
+         * @description Workspace that a session opens on, with the role of the user there.
+         */
+        SessionWorkspace: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Name
+             * @example Maison Lumen
+             */
+            name: string;
+            role: components["schemas"]["Role"];
+        };
+        /**
+         * SignUpRequest
+         * @description Form "Créer un compte".
+         * @example {
+         *       "email": "camille@maisonlumen.fr",
+         *       "name": "Camille Roux",
+         *       "password": "Lanterne2026",
+         *       "workspace_name": "Maison Lumen"
+         *     }
+         */
+        SignUpRequest: {
+            /**
+             * Name
+             * @description First name and last name of the user.
+             * @example Camille Roux
+             */
+            name: string;
+            /**
+             * Email
+             * @description E-mail address, which signs in. Stored in lowercase.
+             * @example camille@maisonlumen.fr
+             */
+            email: string;
+            /**
+             * Password
+             * @description 8 to 256 characters, with a digit (0-9) and a capital letter (A-Z).
+             * @example Lanterne2026
+             */
+            password: string;
+            /**
+             * Workspace Name
+             * @description Name of the brand or company, which becomes the name of the workspace.
+             * @example Maison Lumen
+             */
+            workspace_name: string;
+        };
+        /**
+         * ValidationIssue
+         * @description One invalid value of a request.
+         */
+        ValidationIssue: {
+            /**
+             * Field
+             * @description Field of the body, such as `password`, or other location.
+             */
+            field: string;
+            /**
+             * Code
+             * @description Rule broken, such as `string_too_short` or `password_rules`.
+             */
+            code: string;
+            /**
+             * Message
+             * @description Explanation, in English, for the developers.
+             */
+            message: string;
+        };
+        /**
+         * ValidationProblem
+         * @description Error of a request whose values break the rules of the API.
+         * @example {
+         *       "detail": "Some values break the rules of the API.",
+         *       "errors": [
+         *         {
+         *           "code": "password_rules",
+         *           "field": "password",
+         *           "message": "The password breaks these rules: digit."
+         *         }
+         *       ],
+         *       "status": 422,
+         *       "title": "Invalid request",
+         *       "type": "https://fanal.issoufi.fr/problems/invalid-request"
+         *     }
+         */
+        ValidationProblem: {
+            /**
+             * Type
+             * @description Kind of problem: `https://fanal.issoufi.fr/problems/<code>`, or `about:blank`.
+             * @default about:blank
+             */
+            type: string;
+            /**
+             * Title
+             * @description Short summary of the kind of problem, in English.
+             */
+            title: string;
+            /**
+             * Status
+             * @description HTTP status of the response.
+             */
+            status: number;
+            /**
+             * Detail
+             * @description What went wrong this time.
+             */
+            detail?: string | null;
+            /**
+             * Errors
+             * @description Each invalid value.
+             */
+            errors: components["schemas"]["ValidationIssue"][];
         };
     };
     responses: never;
@@ -68,6 +382,200 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    post_signup_auth_signup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignUpRequest"];
+            };
+        };
+        responses: {
+            /** @description The account is created and its session open. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_login_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description The session is open. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_refresh_auth_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session is renewed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_logout_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session is closed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
