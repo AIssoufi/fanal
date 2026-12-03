@@ -7,10 +7,11 @@
 | Job | Steps                                                                                                                                                                                                        |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Web | pnpm install from the lockfile (cached), API types check, lint, typecheck, Vitest, build                                                                                                                     |
-| E2E | pnpm install from the lockfile (cached), headless Chromium, Playwright journeys against the production build                                                                                                 |
+| E2E | pnpm install from the lockfile (cached), uv sync from the lockfile (cached), headless Chromium, Postgres 16, Playwright journeys against the production build and the API                                    |
 | API | uv sync from the lockfile (cached), Ruff, Ruff format check, mypy, Alembic migrations and `alembic check`, pytest with the database tests, Postgres 16, Docker image build and check, ShellCheck of `infra/` |
 
 - The three jobs must pass before a pull request can be merged into `main`.
+- The E2E job starts a throwaway Postgres 16 service, like the API job. The journeys empty and migrate their own database next to it, `fanal_e2e`, start the API on it, then build and serve the web app for that API ([Tests](testing.md#writing-user-journeys)).
 - When a journey fails, the E2E job uploads the Playwright report, with the trace and the screenshot of each failure, as the `playwright-report` artifact, kept 7 days.
 - The API job starts a throwaway Postgres 16 service and exposes it as `DATABASE_URL`. The migrations run on it, then `alembic check` fails if the models hold a change that no migration makes. The database tests create their own databases next to it ([Database](database.md#database-tests)).
 - The API job builds the production image of the API, then `infra/check-api-image.sh` starts it as Cloud Run does and checks `/health` ([Deployment](deployment.md)).

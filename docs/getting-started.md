@@ -22,7 +22,7 @@ pnpm install
 
 `uv run` also installs the API dependencies on its first call, so the last line is optional.
 
-To run the user journeys (`pnpm e2e`), also download the Chromium of Playwright: `pnpm e2e:install`.
+To run the user journeys (`pnpm e2e`), also download the Chromium of Playwright: `pnpm e2e:install`. They call the real API, on a database of their own next to the local one: start it first with `docker compose up -d db`.
 
 ## Configuration
 

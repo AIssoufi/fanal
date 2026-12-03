@@ -49,7 +49,7 @@ nvm use && corepack enable   # Node 22 (>= 22.22.2, exigé par jsdom) et pnpm 9.
 pnpm install
 pnpm dev              # scripts dev de tous les paquets en parallèle : web (5173), storybook (6006)
 pnpm test             # vitest sur tous les paquets (vitest.config.ts racine, projets)
-pnpm e2e              # build web, vite preview (4180), parcours Playwright de apps/web/e2e ; Chromium : pnpm e2e:install
+pnpm e2e              # vide la base fanal_e2e, API (8010), build web, vite preview (4180), parcours Playwright de apps/web/e2e ; Chromium : pnpm e2e:install ; base : docker compose up -d db
 pnpm lint && pnpm typecheck   # eslint + prettier --check ; tsc strict racine et paquets
 pnpm format           # prettier --write
 pnpm --filter @fanal/tokens generate   # régénère packages/tokens/src/generated/tokens.ts (commité) depuis tokens.json
