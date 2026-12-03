@@ -49,6 +49,7 @@ nvm use && corepack enable   # Node 22 (>= 22.22.2, exigé par jsdom) et pnpm 9.
 pnpm install
 pnpm dev              # scripts dev de tous les paquets en parallèle : web (5173), storybook (6006)
 pnpm test             # vitest sur tous les paquets (vitest.config.ts racine, projets)
+pnpm e2e              # build web, vite preview (4180), parcours Playwright de apps/web/e2e ; Chromium : pnpm e2e:install
 pnpm lint && pnpm typecheck   # eslint + prettier --check ; tsc strict racine et paquets
 pnpm format           # prettier --write
 pnpm --filter @fanal/tokens generate   # régénère packages/tokens/src/generated/tokens.ts (commité) depuis tokens.json
@@ -59,7 +60,7 @@ pnpm api:types        # écrit apps/api/openapi.json puis régénère apps/web/s
 docker compose up -d db                # Postgres 16 sur 127.0.0.1:5432
 ```
 
-À venir : `pnpm e2e` (Playwright, T04d), `cd apps/api && uv run alembic upgrade head` (T06).
+À venir : `cd apps/api && uv run alembic upgrade head` (T06).
 
 - Après tout changement de route ou de schéma de l'API, lancer `pnpm api:types` et commiter les deux fichiers : pytest et la CI échouent sinon.
 - En développement, MSW répond aux appels de l'API (`apps/web/src/mocks/handlers.ts`) ; `VITE_API_MOCKS=off` dans `apps/web/.env.local` pour appeler la vraie API.

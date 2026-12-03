@@ -7,6 +7,8 @@ fanal/
 ├── .github/workflows/       CI and release-please, see ci.md
 ├── apps/
 │   ├── web/                 @fanal/web: React app built with Vite
+│   │   ├── e2e/             Playwright user journeys, with the mockup copy and helpers they share
+│   │   ├── playwright.config.ts  runs the journeys against the production build
 │   │   └── src/
 │   │       ├── api/         typed API client, generated types (schema.d.ts), data layer settings
 │   │       ├── App/         root component: data layer, router, error boundary and toasts

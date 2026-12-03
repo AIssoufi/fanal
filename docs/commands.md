@@ -4,16 +4,18 @@ Run them from the repository root.
 
 ## Web and packages
 
-| Command           | Purpose                                                         |
-| ----------------- | --------------------------------------------------------------- |
-| `pnpm install`    | Install the dependencies of every workspace                     |
-| `pnpm dev`        | Start the `dev` script of every workspace in parallel           |
-| `pnpm build`      | Build every workspace that has a `build` script                 |
-| `pnpm lint`       | ESLint with no warning allowed, then Prettier in check mode     |
-| `pnpm format`     | Format the files with Prettier                                  |
-| `pnpm typecheck`  | TypeScript strict check of the root configs and every workspace |
-| `pnpm test`       | Run the Vitest tests of every workspace once                    |
-| `pnpm test:watch` | Run Vitest in watch mode                                        |
+| Command            | Purpose                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| `pnpm install`     | Install the dependencies of every workspace                                                |
+| `pnpm dev`         | Start the `dev` script of every workspace in parallel                                      |
+| `pnpm build`       | Build every workspace that has a `build` script                                            |
+| `pnpm lint`        | ESLint with no warning allowed, then Prettier in check mode                                |
+| `pnpm format`      | Format the files with Prettier                                                             |
+| `pnpm typecheck`   | TypeScript strict check of the root configs and every workspace                            |
+| `pnpm test`        | Run the Vitest tests of every workspace once                                               |
+| `pnpm test:watch`  | Run Vitest in watch mode                                                                   |
+| `pnpm e2e`         | Build the web app, serve it on port 4180 and run the Playwright journeys of `apps/web/e2e` |
+| `pnpm e2e:install` | Download the Chromium of Playwright, once and after each Playwright update                 |
 
 To target one workspace, filter it: `pnpm --filter @fanal/web <script>`. The web app also has `preview`, to serve its production build.
 
