@@ -1,0 +1,38 @@
+{
+  "name": "fanal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Social media post scheduler: technical demo with React, FastAPI and Postgres",
+  "type": "module",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22.22.2",
+    "pnpm": ">=9.15.0 <10"
+  },
+  "scripts": {
+    "dev": "pnpm --recursive --parallel --if-present run dev",
+    "build": "pnpm --recursive --if-present run build",
+    "lint": "eslint . --max-warnings=0 && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit -p tsconfig.json && pnpm --recursive --if-present run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "api:dev": "cd apps/api && uv run fastapi dev src/fanal/main.py",
+    "api:lint": "cd apps/api && uv run ruff check . && uv run ruff format --check .",
+    "api:typecheck": "cd apps/api && uv run mypy",
+    "api:test": "cd apps/api && uv run pytest"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

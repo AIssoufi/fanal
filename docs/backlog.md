@@ -9,15 +9,15 @@ Rappel pour chaque ticket qui touche un écran : textes repris des maquettes, je
 ## Phase 1 : socle
 
 ### T01 Monorepo et outillage
-Statut : à faire
+Statut : fait
 Architecture : « Organisation du code, tests et CI ».
-- [ ] `git init`, `.gitignore`, `.editorconfig`, `.nvmrc`, `README.md` minimal.
-- [ ] Workspaces pnpm : `apps/web` (Vite React TS), `packages/ui`, `packages/tokens`, tous `private: true` avec une version.
-- [ ] `apps/api` : projet uv, FastAPI, route `GET /health` qui renvoie `{"status":"ok"}`, test pytest.
-- [ ] ESLint, Prettier, tsc strict, Ruff, mypy configurés ; scripts racine `lint`, `typecheck`, `test`, `dev`.
-- [ ] `docker-compose.yml` avec Postgres 16 ; `.env.example` pour web et api.
-- [ ] La section « Commandes » de `CLAUDE.md` est à jour.
-- [ ] Premier commit local. Ne pas créer le dépôt distant sans accord.
+- [x] `git init`, `.gitignore`, `.editorconfig`, `.nvmrc`, `README.md` minimal.
+- [x] Workspaces pnpm : `apps/web` (Vite React TS), `packages/ui`, `packages/tokens`, tous `private: true` avec une version.
+- [x] `apps/api` : projet uv, FastAPI, route `GET /health` qui renvoie `{"status":"ok"}`, test pytest.
+- [x] ESLint, Prettier, tsc strict, Ruff, mypy configurés ; scripts racine `lint`, `typecheck`, `test`, `dev`.
+- [x] `docker-compose.yml` avec Postgres 16 ; `.env.example` pour web et api.
+- [x] La section « Commandes » de `CLAUDE.md` est à jour.
+- [x] Premier commit local. Ne pas créer le dépôt distant sans accord.
 
 ### T02 Intégration continue
 Statut : à faire

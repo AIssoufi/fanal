@@ -1,0 +1,37 @@
+# Project structure
+
+A pnpm monorepo: each app and package has its own folder, dependencies and version, so it can leave the repository without a rewrite ([ADR 0001](adr/0001-monorepo-pnpm.md)).
+
+```
+fanal/
+├── apps/
+│   ├── web/                 @fanal/web: React app built with Vite
+│   │   └── src/             code, grouped by feature from ticket T04
+│   └── api/                 FastAPI app, Python project managed by uv
+│       ├── src/fanal/
+│       │   ├── domain/      entities and pure business rules
+│       │   ├── application/ use cases, one module per action
+│       │   ├── adapters/    database, storage, e-mail, network connectors
+│       │   └── api/         routers, schemas, dependencies, authentication
+│       └── tests/           pytest suites, mirroring src/fanal/
+├── packages/
+│   ├── tokens/              @fanal/tokens: theme generated from the design tokens
+│   └── ui/                  @fanal/ui: base components and Storybook
+├── docs/                    documentation, mockups, design system, ADRs, backlog
+├── docker-compose.yml       local Postgres 16
+├── eslint.config.js         ESLint for every workspace
+├── tsconfig.base.json       TypeScript options shared by every workspace
+└── vitest.config.ts         runs the tests of every workspace
+```
+
+## Layers of the API
+
+Each layer depends only on the ones above it in the tree. The domain never imports FastAPI or SQLAlchemy; use cases receive repositories, clock and publisher through interfaces. Details in [Architecture](architecture.md) (French).
+
+## Coming with later tickets
+
+| Folder                   | Content                                            | Ticket |
+| ------------------------ | -------------------------------------------------- | ------ |
+| `.github/workflows/`     | Continuous integration and deployment              | T02    |
+| `apps/web/src/features/` | One folder per feature: auth, compose, calendar... | T04    |
+| `infra/`                 | Google Cloud scripts: Cloud Run, Scheduler         | T05    |
