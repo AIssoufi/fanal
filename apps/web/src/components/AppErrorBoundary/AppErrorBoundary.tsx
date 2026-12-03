@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 
+import { trackError } from '../../monitoring/errorTracking';
 import { ServerErrorPage } from '../ServerErrorPage/ServerErrorPage';
 import { RECOVERY_CONFIRMATION_DELAY_MS } from './constants';
 import { createErrorReference } from './utils';
@@ -35,8 +36,8 @@ interface AppErrorBoundaryState {
  * Error boundary of the whole app: an error that breaks a page, or one that the router or the
  * data layer throws, shows the server error page instead of a blank screen. The boundary keeps
  * the count of tries across them, so the page tells how many failed, until the app has run for
- * {@link RECOVERY_CONFIRMATION_DELAY_MS} without an error. It logs each error with the reference
- * shown to the user.
+ * {@link RECOVERY_CONFIRMATION_DELAY_MS} without an error. It logs each error, and sends it to
+ * Sentry, with the reference shown to the user.
  */
 export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundaryState> {
   /** No error at first. */
@@ -55,13 +56,16 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
   }
 
   /**
-   * Logs the error with the reference that the page shows, so that the support finds it.
+   * Logs the error and sends it to Sentry with the reference that the page shows, so that the
+   * support finds it.
    *
    * @param error Error that broke the app.
    */
   override componentDidCatch(error: unknown): void {
     this.cancelRecovery();
-    console.error(`Fanal error ${this.state.reference}`, error);
+    const { reference } = this.state;
+    console.error(`Fanal error ${reference}`, error);
+    trackError({ error, reference });
   }
 
   /**

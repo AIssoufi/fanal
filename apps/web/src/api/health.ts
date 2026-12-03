@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { apiClient } from './client';
+import { API_BASE_URL, apiClient } from './client';
 import { HEALTH_QUERY_KEY } from './constants';
 import type { HealthResponse } from './types';
 import { readApiData } from './utils';
@@ -21,6 +21,22 @@ export interface FetchHealthParams {
  */
 export async function fetchHealth({ signal }: FetchHealthParams = {}): Promise<HealthResponse> {
   return readApiData<HealthResponse>(await apiClient.GET('/health', { signal }));
+}
+
+/**
+ * Writes the health of the API in the console of the browser, as the app starts: whoever opens
+ * the developer tools sees at once which API the app calls and whether it answers. It never
+ * throws, whatever the API answers.
+ *
+ * @returns Once the line is written.
+ */
+export async function logApiHealth(): Promise<void> {
+  try {
+    const { status } = await fetchHealth();
+    console.info(`Fanal API ${API_BASE_URL}: ${status}`);
+  } catch (error) {
+    console.warn(`Fanal API ${API_BASE_URL} does not answer`, error);
+  }
 }
 
 /** Query of the health of the API, which tells whether the API can be reached. */
