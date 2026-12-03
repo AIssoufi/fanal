@@ -116,13 +116,28 @@ Prérequis : compte Neon de `docs/setup-comptes.md`, clé d'API en secret GitHub
 ## Phase 2 : comptes et publications
 
 ### T07 Inscription et connexion
+Statut : en cours, découpé en trois sous-étapes (une par session)
+Maquettes : Login, Signup, SessionExpired, MobileLogin (structure seulement). Doc : `docs/authentication.md`.
+
+#### T07a API d'authentification
+Statut : fait
+- [x] API : signup (crée utilisateur, espace et rôle admin), login, refresh tournant, logout ; Argon2id ; limite de tentatives. (Avec l'accord d'Adam : limites comptées dans Postgres, table `auth_attempts`, pour tenir entre les instances de Cloud Run : 5 échecs par adresse et 20 par IP en 15 minutes, 5 inscriptions par IP par heure, puis 429 avec `Retry-After`. « Rester connecté » : session de 30 jours sans activité, sinon cookie de navigateur et 12 heures ; l'inscription ouvre une session de navigateur. Un jeton déjà remplacé qui revient ferme toutes les sessions de l'utilisateur ; un jeton fermé par une déconnexion est seulement refusé. Erreurs au format problem details, `type` en `https://fanal.issoufi.fr/problems/<code>`.)
+- [x] JWT d'accès de 15 minutes, cookie de renouvellement `fanal_refresh` httpOnly, Secure, SameSite=Lax, chemin `/auth`, stocké haché. (Sans `JWT_SECRET`, l'API tire une clé à chaque démarrage : réservé au poste de développement. Le secret de Secret Manager est branché au T05c avec les autres.)
+- [x] Règles de l'adresse e-mail, du mot de passe et des noms dans `domain`, identiques à celles du formulaire Signup. (Avec l'accord d'Adam : expression de l'adresse de la maquette plutôt que `EmailStr` ; mot de passe de 256 caractères au plus.)
+- [x] Tests : unitaires sur les règles de mot de passe, cas d'usage sur des doublures en mémoire, routes sur les mêmes doublures, intégration sur le cycle complet avec Postgres. (`pnpm api:types` régénéré.)
+
+#### T07b Écrans connexion et inscription
 Statut : à faire
-Maquettes : Login, Signup, SessionExpired, MobileLogin (structure seulement).
-- [ ] API : signup (crée utilisateur, espace et rôle admin), login, refresh tournant, logout ; Argon2id ; limite de tentatives.
-- [ ] JWT d'accès en mémoire, cookie de renouvellement httpOnly ; renouvellement silencieux dans le client API.
-- [ ] Écrans connexion et inscription avec validation Zod identique aux règles de l'API, messages d'erreur des maquettes.
-- [ ] Routes protégées ; écran session expirée quand le renouvellement échoue.
-- [ ] Tests : unitaires sur les règles de mot de passe, intégration sur le cycle complet, Playwright inscription puis connexion.
+- [ ] Écrans connexion et inscription avec validation Zod identique aux règles de l'API (`docs/authentication.md`), messages d'erreur des maquettes ; « Rester connecté sur cet ordinateur » envoie `remember`.
+- [ ] JWT d'accès en mémoire ; renouvellement silencieux dans le client API, un seul à la fois, y compris entre onglets (un jeton remplacé qui revient ferme toutes les sessions).
+- [ ] Gestionnaires MSW des routes `/auth` ; tests Vitest des formulaires et du renouvellement.
+- [ ] Textes absents des maquettes (mauvais mot de passe, adresse déjà utilisée, trop de tentatives) proposés à Adam avant d'être écrits.
+
+#### T07c Routes protégées et session expirée
+Statut : à faire
+- [ ] Routes protégées : sans session, renvoi vers `/connexion` puis retour à la page demandée ; la barre latérale montre l'utilisateur et l'espace de la session.
+- [ ] Écran session expirée quand le renouvellement échoue en cours d'usage ; « Changer de compte » mène à la connexion.
+- [ ] Tests : Playwright inscription puis connexion, sur l'API et Postgres lancés dans le job E2E de la CI ; le parcours de navigation se connecte d'abord.
 
 ### T08 Mot de passe oublié, profil, déconnexion
 Statut : à faire

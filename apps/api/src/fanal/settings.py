@@ -6,7 +6,7 @@ Each field reads the environment variable of the same name in capitals, such as 
 
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DEFAULT_ENVIRONMENT = "development"
@@ -14,6 +14,9 @@ DEFAULT_ENVIRONMENT = "development"
 
 ORIGIN_SEPARATOR = ","
 """Separator of the origins in `CORS_ORIGINS`."""
+
+JWT_SECRET_MIN_LENGTH = 32
+"""Fewest characters of `JWT_SECRET`: 32 bytes, as long as the SHA-256 that signs the tokens."""
 
 
 class Settings(BaseSettings):
@@ -43,8 +46,17 @@ class Settings(BaseSettings):
             "such as `http://localhost:5173`. None by default."
         ),
     )
+    jwt_secret: SecretStr | None = Field(
+        default=None,
+        min_length=JWT_SECRET_MIN_LENGTH,
+        description=(
+            "Key that signs the access tokens, of 32 characters or more, such as the output of "
+            "`openssl rand -hex 32`. Without it, the API draws one at each start: the access "
+            "tokens then end with the process, which only suits a developer's machine."
+        ),
+    )
 
-    @field_validator("database_url", "sentry_dsn", mode="before")
+    @field_validator("database_url", "sentry_dsn", "jwt_secret", mode="before")
     @classmethod
     def drop_blank_values(cls, value: object) -> object:
         """Read a blank value, such as `SENTRY_DSN=` in `.env`, as none."""

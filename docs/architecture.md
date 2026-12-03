@@ -109,7 +109,8 @@ Postgres chez Neon (offre gratuite : 1 Go et 100 heures de calcul par mois par p
 | users | Personnes inscrites | id, email, password_hash, name, locale, timezone |
 | memberships | Lien personne ↔ espace | workspace_id, user_id, role (admin, editor, viewer), requires_review |
 | invitations | Invitations en attente | email, role, token_hash, expires_at |
-| refresh_tokens | Sessions ouvertes | user_id, token_hash, expires_at, revoked_at |
+| refresh_tokens | Sessions ouvertes | user_id, token_hash, expires_at, revoked_at, replaced_at, persistent |
+| auth_attempts | Tentatives de connexion et d’inscription, comptées contre les limites | kind, key_hash, attempted_at |
 | social_accounts | Comptes réseaux connectés | workspace_id, network, display_name, handle, token_encrypted, expires_at, status, settings |
 | posts | Une publication | workspace_id, author_id, title, body, status, scheduled_at, repeat_rule |
 | thread_items | Messages suivants d’un fil | post_id, position, body |

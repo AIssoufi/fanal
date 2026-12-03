@@ -69,6 +69,10 @@ Sentry receives the errors of the web app and of the API, each in its own projec
 - An error that breaks a page reaches Sentry tagged with the `reference` that the server error page shows to the user, so the support finds it from what the user reads out.
 - The API files its errors under the release `fanal-api@<version>`. A DSN that Sentry rejects is logged, and the API or the app runs without Sentry rather than not at all.
 
+## Sessions
+
+The API signs the access tokens with `JWT_SECRET`, which Cloud Run reads from the secret of the same name in Secret Manager (T05c): every instance must share it, or a token issued by one is refused by the other. The refresh cookie needs the API on the same site as the web app, which `api.fanal.issoufi.fr` is; a pull request preview on another domain receives no cookie. See [Authentication](authentication.md).
+
 ## Cross-origin requests
 
 The web app (fanal.issoufi.fr) and the API (api.fanal.issoufi.fr) have different origins, so the browser lets the app read an answer of the API only when the API allows its origin. `CORS_ORIGINS` lists those origins, separated by commas; with none, the default, no browser app can read the API.

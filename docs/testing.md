@@ -8,7 +8,7 @@
 | Web pages accessibility | Vitest, axe-core, jsdom             | In the page test: `findAxeViolations(container)`       | `pnpm test`     |
 | UI kit stories          | Vitest, axe-core, jsdom             | `packages/ui/src/test/stories.a11y.test.tsx`           | `pnpm test`     |
 | API                     | pytest, FastAPI `TestClient`        | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py` | `pnpm api:test` |
-| API with the database   | pytest, Postgres of `DATABASE_URL`  | `apps/api/tests/adapters/database/`, marked `database` | `pnpm api:test` |
+| API with the database   | pytest, Postgres of `DATABASE_URL`  | `apps/api/tests/`, marked `database`                   | `pnpm api:test` |
 | User journeys           | Playwright, axe-core, Chromium      | `apps/web/e2e/`: `navigation.spec.ts`                  | `pnpm e2e`      |
 
 The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config.
@@ -37,7 +37,11 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 - The `settings` fixture (`apps/api/tests/conftest.py`) gives the default settings, without the environment nor the `.env` file: change a field for one test, such as `settings.cors_origins = [...]`, then build the app with `create_app(settings)`.
 - The `client` fixture is a `TestClient` of an app built from those settings.
 - `conftest.py` empties `SENTRY_DSN` before anything imports the app, so no test sends an error to Sentry, whatever the `.env` of the developer holds.
-- A test that reads or writes the database takes the `session` fixture of `tests/adapters/database/conftest.py`, whose changes are rolled back after it. It needs the database of `DATABASE_URL`: see [Database tests](database.md#database-tests).
+- A test that reads or writes the database takes the `session` fixture of `tests/adapters/database/conftest.py`, whose changes are rolled back after it. It needs the database of `DATABASE_URL`: see [Database tests](database.md#database-tests). `make_database` (`tests/conftest.py`) gives a test module a database of its own, such as the one of `tests/api/auth/test_database.py`, whose app commits.
+- An async test or fixture runs with the `anyio` marker (`pytestmark = pytest.mark.anyio`), on asyncio.
+- A use case is tested on in-memory doubles of its interfaces, such as those of `tests/application/auth/fakes.py`: no database, a clock that moves on demand (`FixedClock.advance`). A route can run on them too, through `app.dependency_overrides`.
+- A test of a route that sets the refresh cookie builds its `TestClient` with `base_url="https://testserver"`: over plain HTTP, the client keeps a `Secure` cookie but never sends it back.
+- Argon2id costs 64 MiB per hash: a test that hashes for real passes `Argon2PasswordHasher(CHEAPEST)` (`argon2.profiles`).
 
 ## Writing user journeys
 

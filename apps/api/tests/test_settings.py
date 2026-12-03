@@ -91,7 +91,7 @@ def test_reads_the_env_file_under_the_environment(
 ) -> None:
     env_file = tmp_path / ".env"
     env_file.write_text(
-        "SENTRY_ENVIRONMENT=preview\nCORS_ORIGINS=http://localhost:5173\nJWT_SECRET=x\n",
+        "SENTRY_ENVIRONMENT=preview\nCORS_ORIGINS=http://localhost:5173\nRESEND_API_KEY=x\n",
         encoding="utf-8",
     )
     monkeypatch.setenv("SENTRY_ENVIRONMENT", "production")

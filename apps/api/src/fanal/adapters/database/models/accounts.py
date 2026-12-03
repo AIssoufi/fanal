@@ -1,5 +1,5 @@
-"""Tables of the people and their workspaces: workspaces, users, memberships, invitations and
-the refresh tokens of their sessions."""
+"""Tables of the people and their workspaces: workspaces, users, memberships, invitations, the
+refresh tokens of their sessions and the attempts to sign in or up."""
 
 import uuid
 from datetime import datetime
@@ -9,6 +9,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     String,
     UniqueConstraint,
     false,
@@ -25,13 +26,9 @@ from fanal.adapters.database.base import (
     text_enum,
     workspace_foreign_key,
 )
+from fanal.domain.attempts import AttemptKind
+from fanal.domain.users import EMAIL_MAX_LENGTH, NAME_MAX_LENGTH
 from fanal.domain.workspaces import Role
-
-EMAIL_MAX_LENGTH = 320
-"""Longest e-mail address that RFC 5321 allows."""
-
-NAME_MAX_LENGTH = 120
-"""Longest name of a person or a workspace."""
 
 TOKEN_HASH_LENGTH = 64
 """Length of a SHA-256 hash in hexadecimal: tokens are stored hashed, never in clear."""
@@ -114,3 +111,27 @@ class RefreshToken(IdMixin, CreatedAtMixin, Base):
     token_hash: Mapped[str] = mapped_column(String(TOKEN_HASH_LENGTH), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    replaced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    """When a renewal replaced the token, which also revoked it. A replaced token that comes
+    back was copied: the API then closes every session of the user."""
+    persistent: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    """Whether the user chose to stay signed in on this computer: the renewed tokens keep it."""
+
+
+class AuthAttempt(IdMixin, Base):
+    """Attempt to sign in or to sign up, counted against the limits of `fanal.domain.attempts`.
+
+    The key, an e-mail or an IP address, is stored hashed: the table needs to compare keys, not
+    to read them.
+    """
+
+    __tablename__ = "auth_attempts"
+    __table_args__ = (
+        # Counting the attempts of a key reads its latest ones.
+        Index("ix_auth_attempts_kind_key_hash_attempted_at", "kind", "key_hash", "attempted_at"),
+    )
+
+    kind: Mapped[AttemptKind] = mapped_column(text_enum(AttemptKind, "attempt_kind"))
+    key_hash: Mapped[str] = mapped_column(String(TOKEN_HASH_LENGTH))
+    attempted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    """Time of the attempt; the attempts older than every window are deleted by this index."""

@@ -1,16 +1,43 @@
 """Entry point of the API: builds the FastAPI application served by Uvicorn."""
 
+import logging
+import secrets
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from importlib.metadata import version
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from fanal.adapters.clock import SystemClock
+from fanal.adapters.database.engine import create_database_engine, create_session_factory
 from fanal.adapters.error_tracking import start_error_tracking
+from fanal.adapters.security.access_tokens import JwtAccessTokens
+from fanal.adapters.security.passwords import Argon2PasswordHasher
+from fanal.api.auth.errors import install_auth_error_handler
+from fanal.api.auth.router import router as auth_router
+from fanal.api.dependencies import AppResources
 from fanal.api.health import router as health_router
-from fanal.settings import Settings
+from fanal.api.problems import install_problem_handlers, use_problem_media_type
+from fanal.settings import JWT_SECRET_MIN_LENGTH, Settings
 
 DISTRIBUTION_NAME = "fanal-api"
 """Name of the Python distribution, used to read the version from its metadata."""
+
+logger = logging.getLogger(__name__)
+
+
+def read_jwt_secret(settings: Settings) -> str:
+    """Return the signing key of the access tokens, drawn at random when `JWT_SECRET` is unset.
+
+    A drawn key changes at each start, which closes no session: the web app renews its access
+    token with its refresh token, kept in the database.
+    """
+    if settings.jwt_secret is not None:
+        return settings.jwt_secret.get_secret_value()
+    logger.warning("JWT_SECRET is not set: the access tokens last until the API stops.")
+    return secrets.token_hex(JWT_SECRET_MIN_LENGTH)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -26,6 +53,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         environment=settings.sentry_environment,
         version=api_version,
     )
+    engine = create_database_engine(settings.database_url) if settings.database_url else None
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        """Close the connections to the database when the API stops."""
+        yield
+        if engine is not None:
+            await engine.dispose()
+
     app = FastAPI(
         title="Fanal API",
         summary="Schedule and publish posts on social networks.",
@@ -34,6 +70,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Errors follow the problem details format (RFC 9457)."
         ),
         version=api_version,
+        lifespan=lifespan,
+    )
+    app.state.resources = AppResources(
+        database_sessions=create_session_factory(engine) if engine is not None else None,
+        passwords=Argon2PasswordHasher(),
+        access_tokens=JwtAccessTokens(secret=read_jwt_secret(settings)),
+        clock=SystemClock(),
     )
     # The web app calls the API from another origin: only the listed origins may read its answers.
     app.add_middleware(
@@ -43,8 +86,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    install_problem_handlers(app)
+    install_auth_error_handler(app)
     app.include_router(health_router)
+    app.include_router(auth_router)
+    document_problems(app)
     return app
+
+
+def document_problems(app: FastAPI) -> None:
+    """Make the OpenAPI document give the media type of the problems to the error responses."""
+    build_document = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        return use_problem_media_type(build_document())
+
+    app.openapi = openapi  # type: ignore[method-assign]
 
 
 app = create_app()

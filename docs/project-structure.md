@@ -26,10 +26,10 @@ fanal/
 │       ├── migrations/      Alembic environment and migrations (versions/)
 │       ├── openapi.json     OpenAPI document, written by `pnpm api:types`
 │       ├── src/fanal/
-│       │   ├── domain/      entities and pure business rules: statuses, roles, post state machine
-│       │   ├── application/ use cases, one module per action
-│       │   ├── adapters/    database (models, demo data), error tracking, storage, e-mail, network connectors
-│       │   ├── api/         routers, schemas, dependencies, authentication
+│       │   ├── domain/      entities and pure business rules: statuses, roles, post state machine, password and sign-in rules
+│       │   ├── application/ use cases, one module per action, with their interfaces (auth/ports.py)
+│       │   ├── adapters/    database (models, repositories, demo data), security (Argon2id, JWT), error tracking, storage, e-mail, network connectors
+│       │   ├── api/         routers, schemas, dependencies, problem details, authentication (auth/)
 │       │   └── cli.py       command line `fanal`: `uv run fanal seed` writes the demo workspace
 │       └── tests/           pytest suites, mirroring src/fanal/
 ├── packages/
@@ -62,5 +62,5 @@ Each layer depends only on the ones above it in the tree. The domain never impor
 
 | Folder                   | Content                                            | Ticket |
 | ------------------------ | -------------------------------------------------- | ------ |
-| `apps/web/src/features/` | One folder per feature: auth, compose, calendar... | T07    |
+| `apps/web/src/features/` | One folder per feature: auth, compose, calendar... | T07b   |
 | `.github/workflows/`     | Deployment workflow and pull request previews      | T05c   |
