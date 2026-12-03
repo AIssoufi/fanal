@@ -38,6 +38,17 @@ Run it after any change to `tokens.json`, and commit the generated module: a tes
 
 Format the Python code with `uv run ruff format .` from `apps/api`.
 
+## API image and deployment
+
+| Command                                                  | Purpose                                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `docker build --tag fanal-api apps/api`                  | Build the production image of the API                                                 |
+| `infra/check-api-image.sh fanal-api`                     | Start the image with another `PORT`, check `/health` and that it does not run as root |
+| `GCP_PROJECT_ID=<project> infra/deploy-api.sh --dry-run` | Print the commands that build, push and deploy the API on Cloud Run                   |
+| `GCP_PROJECT_ID=<project> infra/setup-wif.sh --dry-run`  | Print the one-time setup of Google Cloud, to review before Adam runs it               |
+
+Details in [Deployment](deployment.md).
+
 ## API types
 
 | Command                                    | Purpose                                                                                                                  |

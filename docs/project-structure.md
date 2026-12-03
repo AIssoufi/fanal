@@ -20,6 +20,7 @@ fanal/
 │   │       ├── styles/      media queries of the tablet and desktop layouts
 │   │       └── test/        test setup and helpers: router, query client, axe, network
 │   └── api/                 FastAPI app, Python project managed by uv
+│       ├── Dockerfile       production image for Cloud Run, see deployment.md
 │       ├── openapi.json     OpenAPI document, written by `pnpm api:types`
 │       ├── src/fanal/
 │       │   ├── domain/      entities and pure business rules
@@ -41,6 +42,7 @@ fanal/
 │           ├── styles/      reset, global styles, border widths, font weights, hidden text
 │           └── utils/       helpers shared by several components
 ├── docs/                    documentation, mockups, design system, ADRs, backlog
+├── infra/                   Google Cloud scripts: setup, API deployment, image check
 ├── docker-compose.yml       local Postgres 16
 ├── eslint.config.js         ESLint for every workspace
 ├── release-please-config.json  release components, with .release-please-manifest.json
@@ -57,5 +59,4 @@ Each layer depends only on the ones above it in the tree. The domain never impor
 | Folder                   | Content                                            | Ticket |
 | ------------------------ | -------------------------------------------------- | ------ |
 | `apps/web/src/features/` | One folder per feature: auth, compose, calendar... | T07    |
-| `infra/`                 | Google Cloud scripts: Cloud Run, Scheduler         | T05    |
-| `.github/workflows/`     | Deployment workflow and pull request previews      | T05    |
+| `.github/workflows/`     | Deployment workflow and pull request previews      | T05c   |

@@ -4,15 +4,16 @@
 
 `.github/workflows/ci.yml` runs on every pull request and on each push to `main`. A new push cancels the run in progress.
 
-| Job | Steps                                                                                                        |
-| --- | ------------------------------------------------------------------------------------------------------------ |
-| Web | pnpm install from the lockfile (cached), API types check, lint, typecheck, Vitest, build                     |
-| E2E | pnpm install from the lockfile (cached), headless Chromium, Playwright journeys against the production build |
-| API | uv sync from the lockfile (cached), Ruff, Ruff format check, mypy, pytest, Postgres 16                       |
+| Job | Steps                                                                                                                                        |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web | pnpm install from the lockfile (cached), API types check, lint, typecheck, Vitest, build                                                     |
+| E2E | pnpm install from the lockfile (cached), headless Chromium, Playwright journeys against the production build                                 |
+| API | uv sync from the lockfile (cached), Ruff, Ruff format check, mypy, pytest, Postgres 16, Docker image build and check, ShellCheck of `infra/` |
 
 - The three jobs must pass before a pull request can be merged into `main`.
 - When a journey fails, the E2E job uploads the Playwright report, with the trace and the screenshot of each failure, as the `playwright-report` artifact, kept 7 days.
 - The API job starts a throwaway Postgres 16 service and exposes it as `DATABASE_URL`.
+- The API job builds the production image of the API, then `infra/check-api-image.sh` starts it as Cloud Run does and checks `/health` ([Deployment](deployment.md)).
 - Actions are pinned to a commit SHA, with their version in a comment. To update one, replace both.
 
 ## Releases

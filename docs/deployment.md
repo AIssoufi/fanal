@@ -1,0 +1,56 @@
+# Deployment
+
+The API runs on Google Cloud Run in europe-west1, from a Docker image stored in Artifact Registry. The web app and Storybook will go to Cloudflare Pages. Every service stays in its free tier: see "Hébergement et coûts" in the [architecture](architecture.md) (French).
+
+Nothing is deployed yet: the deployment workflow comes with ticket T05c, once the online accounts of [docs/setup-comptes.md](setup-comptes.md) exist. No script of `infra/` runs a cloud command without Adam's agreement.
+
+## API image
+
+`apps/api/Dockerfile` builds the image in two stages:
+
+| Stage   | Content                                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------------------------- |
+| build   | `python:3.13-slim` with uv: the locked dependencies without the dev group, then the API, compiled bytecode |
+| runtime | `python:3.13-slim` with the virtual environment only: no uv, no sources, no tests                          |
+
+- It runs as `fanal` (uid 10001), a user without a login shell nor rights on the image files.
+- Uvicorn listens on the port of `PORT`, which Cloud Run sets (8080 by default), and trusts the `X-Forwarded` headers of the Cloud Run front end.
+- `apps/api/.dockerignore` lets in `pyproject.toml`, `uv.lock` and `src/` only, so no `.env` file can reach the image.
+
+On each pull request, the API job of the CI builds the image, then `infra/check-api-image.sh` starts it with another `PORT` and checks that it answers `/health`, not as root. Locally, with Docker:
+
+```bash
+docker build --tag fanal-api apps/api
+infra/check-api-image.sh fanal-api
+```
+
+## Scripts
+
+| Script                     | Who runs it                                     | Purpose                                                                                                                          |
+| -------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `infra/setup-wif.sh`       | Adam, once, after reading it                    | Enable the APIs, create the Artifact Registry repository, the two service accounts, their roles and Workload Identity Federation |
+| `infra/deploy-api.sh`      | The deployment workflow (T05c), or Adam by hand | Build and push the image, deploy the Cloud Run service                                                                           |
+| `infra/check-api-image.sh` | The CI, or anyone with Docker                   | Start the image and check `/health`                                                                                              |
+
+Each script takes `--help`, and `--dry-run`, which prints the commands without running them:
+
+```bash
+GCP_PROJECT_ID=fanal-demo infra/setup-wif.sh --dry-run
+GCP_PROJECT_ID=fanal-demo infra/deploy-api.sh --dry-run
+```
+
+The CI checks them with ShellCheck.
+
+### Identities and rights
+
+| Identity            | Used by                     | Rights                                                                                     |
+| ------------------- | --------------------------- | ------------------------------------------------------------------------------------------ |
+| `fanal-api-runtime` | The Cloud Run service       | Read the secrets of Secret Manager                                                         |
+| `fanal-deployer`    | GitHub Actions, through WIF | Deploy Cloud Run services, push to the `fanal` repository, act as `fanal-api-runtime` only |
+
+Workload Identity Federation lets the workflows of `AIssoufi/fanal`, and of no other repository, act as `fanal-deployer`: no Google key is stored. `infra/setup-wif.sh` ends with the values of the `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER` and `GCP_SERVICE_ACCOUNT` secrets of GitHub.
+
+### Free tier limits
+
+- Cloud Run: no instance while idle (the first request after a quiet period is slower), two at most, 1 vCPU and 512 MiB, CPU billed only while a request runs.
+- Artifact Registry: its free tier holds 0.5 GB, so the repository keeps the last 5 images and deletes the older ones.
