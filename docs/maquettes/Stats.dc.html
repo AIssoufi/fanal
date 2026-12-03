@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal, statistiques</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F3}
+a{color:#0F6B60}a:hover{color:#0B4F47}
+button{font:inherit}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh;font-family:Inter,system-ui,sans-serif;color:#15181C;background:#F4F5F3">
+<div style="flex:1 1 220px;background:#15181C">
+<dc-import name="Sidebar" active="stats" hint-size="100%,900px"></dc-import>
+</div>
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 48px;display:flex;flex-direction:column;gap:24px">
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font-size:13px;color:#5B6168">Données de démonstration · {{periodLabel}}</p>
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:600;letter-spacing:-0.01em">Statistiques</h1>
+</div>
+<div style="display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#E9EBE7">
+<sc-for list="{{periods}}" as="p" hint-placeholder-count="3">
+<button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:{{p.bg}};color:{{p.color}};box-shadow:{{p.shadow}};font-size:14px;font-weight:600;cursor:pointer">{{p.label}}</button>
+</sc-for>
+</div>
+</header>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:13px;font-weight:600;color:#3E444A">{{k.label}}</span>
+<span style="font-family:'Space Grotesk',sans-serif;font-size:28px;line-height:32px;font-weight:600">{{k.value}}</span>
+<span style="font-size:12px;color:#5B6168">{{k.hint}}</span>
+</section>
+</sc-for>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<section style="flex:3 1 520px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Interactions</h2>
+<span style="font-size:13px;color:#5B6168">{{barUnit}}</span>
+</div>
+<figure role="img" aria-label="{{chartSummary}}" style="margin:0;height:236px;display:flex;align-items:flex-end;gap:10px;padding-bottom:4px;border-bottom:1px solid #E3E5E1">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="5">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%">
+<span style="font-size:11px;font-weight:600;color:#3E444A">{{b.value}}</span>
+<div style="width:100%;max-width:56px;height:{{b.h}};border-radius:6px 6px 0 0;background:{{b.color}}"></div>
+</div>
+</sc-for>
+</figure>
+<div style="display:flex;gap:10px;margin-top:-8px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="5">
+<span style="flex:1;min-width:0;text-align:center;font-size:11px;color:#5B6168">{{b.label}}</span>
+</sc-for>
+</div>
+</section>
+
+<section style="flex:2 1 340px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Publications les plus engageantes</h2>
+<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
+<sc-for list="{{top}}" as="t" hint-placeholder-count="3">
+<li style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #EEEFEC">
+<span style="flex:none;width:28px;height:28px;border-radius:50%;background:{{t.rankBg}};color:{{t.rankColor}};font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">{{t.rank}}</span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{t.title}}</span><span style="font-size:12px;color:#5B6168">{{t.net}} · {{t.date}}</span></div>
+<span style="flex:none;font-size:14px;font-weight:700">{{t.value}}</span>
+</li>
+</sc-for>
+</ol>
+</section>
+</div>
+
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Par réseau</h2>
+<div style="overflow-x:auto">
+<table style="width:100%;min-width:640px;border-collapse:collapse;font-size:14px">
+<thead>
+<tr style="text-align:left;color:#5B6168;font-size:12px">
+<th scope="col" style="padding:10px 12px 10px 0;font-weight:600">Réseau</th>
+<th scope="col" style="padding:10px 12px;font-weight:600;text-align:right">Publications</th>
+<th scope="col" style="padding:10px 12px;font-weight:600;text-align:right">Impressions</th>
+<th scope="col" style="padding:10px 12px;font-weight:600;text-align:right">Interactions</th>
+<th scope="col" style="padding:10px 0 10px 12px;font-weight:600;text-align:right">Taux d’interaction</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<tr style="border-top:1px solid #EEEFEC">
+<th scope="row" style="padding:12px 12px 12px 0;text-align:left;font-weight:600"><span style="display:inline-flex;align-items:center;gap:10px"><span aria-hidden="true" style="width:24px;height:24px;border-radius:7px;background:{{r.badge}};color:#FFFFFF;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">{{r.abbr}}</span>{{r.net}}</span></th>
+<td style="padding:12px;text-align:right">{{r.pubs}}</td>
+<td style="padding:12px;text-align:right">{{r.impr}}</td>
+<td style="padding:12px;text-align:right">{{r.inter}}</td>
+<td style="padding:12px 0 12px 12px;text-align:right;font-weight:600">{{r.rate}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F6B60","options":["#0F6B60","#2F4FD8","#B4441C"]},"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { period: "30" };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? "#0F6B60";
+    const fmt = (n) => Math.round(n).toLocaleString("fr-FR");
+    const pct = (a, b) => (b ? (a / b * 100).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %" : "0 %");
+    const P = {
+      "7": { label: "7 jours", long: "7 derniers jours", unit: "Par jour", pubs: 9, impr: 11200, inter: 540,
+        bars: [["ven.", 62], ["sam.", 48], ["dim.", 35], ["lun.", 90], ["mar.", 104], ["mer.", 88], ["jeu.", 113]] },
+      "30": { label: "30 jours", long: "30 derniers jours", unit: "Par semaine", pubs: 38, impr: 52400, inter: 2310,
+        bars: [["Sem. 45", 380], ["Sem. 46", 455], ["Sem. 47", 510], ["Sem. 48", 495], ["Sem. 49", 470]] },
+      "90": { label: "3 mois", long: "3 derniers mois", unit: "Par semaine", pubs: 104, impr: 148900, inter: 6120,
+        bars: [["S38", 410], ["S39", 445], ["S40", 480], ["S41", 520], ["S42", 505], ["S43", 470], ["S44", 560], ["S45", 590], ["S46", 540], ["S47", 515], ["S48", 555], ["S49", 530]] }
+    };
+    const cur = P[this.state.period];
+    const max = Math.max.apply(null, cur.bars.map((b) => b[1]));
+    const last = cur.bars.length - 1;
+    const bars = cur.bars.map((b, i) => ({ label: b[0], value: fmt(b[1]), h: Math.round(b[1] / max * 190) + "px", color: i === last ? accent : "#B9D9D2" }));
+    const NETS = [
+      { net: "Facebook", abbr: "f", badge: "#1F55C9", pubs: 12, impr: 0.34, inter: 0.30 },
+      { net: "LinkedIn", abbr: "in", badge: "#0A5AA8", pubs: 9, impr: 0.28, inter: 0.33 },
+      { net: "X", abbr: "X", badge: "#000000", pubs: 10, impr: 0.14, inter: 0.10 },
+      { net: "YouTube", abbr: "YT", badge: "#C0261D", pubs: 2, impr: 0.12, inter: 0.09 },
+      { net: "TikTok", abbr: "TT", badge: "#2A2D31", pubs: 5, impr: 0.12, inter: 0.18 }
+    ];
+    let pubLeft = cur.pubs;
+    const rows = NETS.map((n, i) => {
+      const p = i === NETS.length - 1 ? pubLeft : Math.round(n.pubs / 38 * cur.pubs);
+      pubLeft -= p;
+      const im = cur.impr * n.impr, it = cur.inter * n.inter;
+      return { net: n.net, abbr: n.abbr, badge: n.badge, pubs: fmt(p), impr: fmt(im), inter: fmt(it), rate: pct(it, im) };
+    });
+    const periods = Object.keys(P).map((k) => {
+      const on = this.state.period === k;
+      return { label: P[k].label, on, bg: on ? "#FFFFFF" : "transparent", color: on ? "#15181C" : "#4A5057", shadow: on ? "0 1px 2px rgba(21,24,28,0.14)" : "none", pick: () => this.setState({ period: k }) };
+    });
+    const top = [
+      { title: "Coulisses de l’atelier", net: "LinkedIn", date: "1er déc.", v: 412 },
+      { title: "Soufflage d’une suspension", net: "TikTok", date: "24 nov.", v: 388 },
+      { title: "Ouverture du samedi", net: "Facebook", date: "28 nov.", v: 254 }
+    ].map((t, i) => ({ rank: String(i + 1), title: t.title, net: t.net, date: t.date, value: fmt(t.v), rankBg: i === 0 ? "#F0B13B" : "#EEEFEC", rankColor: "#15181C" }));
+    return {
+      accent, periods, bars, rows, top,
+      periodLabel: cur.long, barUnit: cur.unit,
+      chartSummary: "Interactions " + cur.unit.toLowerCase() + " sur les " + cur.long + ", de " + fmt(Math.min.apply(null, cur.bars.map((b) => b[1]))) + " à " + fmt(max) + ".",
+      kpis: [
+        { label: "Publications", value: fmt(cur.pubs), hint: "sur 5 comptes" },
+        { label: "Impressions", value: fmt(cur.impr), hint: "nombre d’affichages" },
+        { label: "Interactions", value: fmt(cur.inter), hint: "réactions, commentaires, partages" },
+        { label: "Taux d’interaction", value: pct(cur.inter, cur.impr), hint: "interactions ÷ impressions" }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

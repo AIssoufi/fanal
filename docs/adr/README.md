@@ -1,0 +1,10 @@
+# Décisions d'architecture
+
+Un fichier par décision, numéroté. Pour changer une décision, ajouter un nouvel ADR qui remplace l'ancien (statut « remplacé par ADR xxxx ») plutôt que réécrire l'ancien.
+
+- [0001 Monorepo avec workspaces pnpm](0001-monorepo-pnpm.md)
+- [0002 API en Python avec FastAPI](0002-api-fastapi.md)
+- [0003 Postgres chez Neon](0003-base-neon.md)
+- [0004 File de tâches dans Postgres réveillée par Cloud Scheduler](0004-file-de-taches-postgres.md)
+- [0005 Authentification gérée par l'API](0005-auth-maison.md)
+- [0006 Styles avec vanilla-extract](0006-styles-vanilla-extract.md)

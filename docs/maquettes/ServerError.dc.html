@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal, service indisponible</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F3}
+a{color:#0F6B60}a:hover{color:#0B4F47}
+button{font:inherit}
+</style>
+</helmet>
+<div style="min-height:100vh;box-sizing:border-box;padding:32px;font-family:Inter,system-ui,sans-serif;color:#15181C;background:#F4F5F3;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:10px;min-height:44px">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h10M13 6V4h6v2" stroke="#15181C" stroke-width="1.8"></path><path d="M10 6h12l-1 4H11z" stroke="#15181C" stroke-width="1.8"></path><rect x="11" y="10" width="10" height="11" rx="2" fill="none" stroke="#5B6168" stroke-width="1.8"></rect><path d="M10 21h12v3a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" stroke="#15181C" stroke-width="1.8"></path></svg>
+<span style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700">Fanal</span>
+</div>
+<main style="flex:1;display:flex;align-items:center;justify-content:center;padding:48px 0">
+<div style="width:100%;max-width:560px;display:flex;flex-direction:column;gap:20px">
+<span style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:999px;background:#FCEBE4;color:#8A2B0C;font-size:13px;font-weight:600"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#B4441C"></span>Service indisponible</span>
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:600;letter-spacing:-0.01em">Fanal ne répond pas pour le moment</h1>
+<p style="margin:0;font-size:16px;line-height:1.55;color:#3E444A">Le problème vient de notre côté, pas de votre connexion. Vos publications programmées sont conservées et partiront dès le retour du service.</p>
+<div style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:#FFFFFF;border:1px solid #E3E5E1">
+<div style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5"><svg aria-hidden="true" style="flex:none;margin-top:2px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F6B60" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Le texte en cours d’écriture est gardé sur cet appareil.</div>
+<div style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5"><svg aria-hidden="true" style="flex:none;margin-top:2px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F6B60" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Aucune publication n’a été envoyée en double.</div>
+</div>
+<div role="status" style="font-size:14px;color:#3E444A;min-height:21px">{{statusText}}</div>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<button type="button" onClick="{{retry}}" style="height:44px;padding:0 20px;border-radius:10px;border:0;background:#0F6B60;color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer">Réessayer</button>
+<a href="Dashboard.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;text-decoration:none">Maquette : service rétabli</a>
+</div>
+<p style="margin:0;font-size:12px;color:#5B6168">Référence de l’erreur pour le support : 7F3A-21C9 · 3 déc. 2026, 13 h 54</p>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tries: 0 };
+  }
+  renderVals() {
+    const t = this.state.tries;
+    return {
+      statusText: t === 0 ? "" : "Toujours indisponible après " + t + (t > 1 ? " essais" : " essai") + ". Nouvelle tentative automatique dans 30 secondes.",
+      retry: () => this.setState({ tries: this.state.tries + 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

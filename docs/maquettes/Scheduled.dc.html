@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal, publication programmée</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:720px;height:820px;box-sizing:border-box;padding:40px;background:#3A3F45;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;align-items:center;justify-content:center">
+<div role="dialog" aria-labelledby="ok-title" style="width:560px;box-sizing:border-box;background:#FFFFFF;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,0.28);display:flex;flex-direction:column">
+<div style="padding:32px 28px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px">
+<span aria-hidden="true" style="width:64px;height:64px;border-radius:50%;background:{{iconBg}};display:flex;align-items:center;justify-content:center">
+<sc-if value="{{active}}" hint-placeholder-val="{{true}}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0F6B60" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5V12l3 2"></path></svg></sc-if>
+<sc-if value="{{cancelled}}" hint-placeholder-val="{{false}}"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3E444A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h-8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"></path></svg></sc-if>
+</span>
+<h2 id="ok-title" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600">{{title}}</h2>
+<p style="margin:0;max-width:440px;font-size:14px;line-height:1.5;color:#3E444A">{{subtitle}}</p>
+</div>
+
+<div style="margin:16px 28px 8px;padding:16px;border-radius:12px;border:1px {{cardStyle}} {{cardBorder}};display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+<span style="font-size:15px;font-weight:600">{{when}}</span>
+<span style="display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:{{tagBg}};color:{{tagColor}}">{{tag}}</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 4px;border-radius:999px;background:#F4F5F3;font-size:13px;font-weight:600"><span aria-hidden="true" style="width:22px;height:22px;border-radius:6px;background:#1F55C9;color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">f</span>Facebook</span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 4px;border-radius:999px;background:#F4F5F3;font-size:13px;font-weight:600"><span aria-hidden="true" style="width:22px;height:22px;border-radius:6px;background:#0A5AA8;color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">in</span>LinkedIn</span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 4px;border-radius:999px;background:#F4F5F3;font-size:13px;font-weight:600"><span aria-hidden="true" style="width:22px;height:22px;border-radius:6px;background:#000000;color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">X</span>X</span>
+</div>
+<p style="margin:0;font-size:14px;line-height:1.5;color:#3E444A;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">Nos nouvelles suspensions en verre soufflé arrivent jeudi en boutique. L’atelier reste ouvert samedi et dimanche de 10 h à 18 h.</p>
+</div>
+<sc-if value="{{active}}" hint-placeholder-val="{{true}}">
+<p style="margin:4px 28px 0;font-size:13px;color:#5B6168">Une notification vous prévient si un réseau refuse la publication.</p>
+</sc-if>
+
+<div style="margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:16px 28px;border-top:1px solid #EEEFEC">
+<sc-if value="{{active}}" hint-placeholder-val="{{true}}">
+<button type="button" onClick="{{cancel}}" style="height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#5B6168;font-size:14px;font-weight:600;cursor:pointer">Annuler la programmation</button>
+</sc-if>
+<sc-if value="{{cancelled}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{restore}}" style="height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#5B6168;font-size:14px;font-weight:600;cursor:pointer">Reprogrammer</button>
+</sc-if>
+<div style="display:flex;gap:10px">
+<a href="{{secondaryHref}}" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;color:#15181C;font-size:14px;font-weight:600;text-decoration:none">{{secondaryLabel}}</a>
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Nouvelle publication</a>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F6B60","options":["#0F6B60","#2F4FD8","#B4441C"]},"$preview":{"width":720,"height":820}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { cancelled: false };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? "#0F6B60";
+    const c = this.state.cancelled;
+    return {
+      accent, active: !c, cancelled: c,
+      title: c ? "Remise en brouillon" : "Publication programmée",
+      subtitle: c ? "La programmation est annulée. Votre texte est gardé dans les brouillons, rien n’a été publié." : "Tout est prêt. Fanal publiera automatiquement à l’heure prévue, même si votre ordinateur est éteint.",
+      iconBg: c ? "#EEEFEC" : "#E8F2EF",
+      when: "Jeudi 10 décembre à 09 h 30",
+      tag: c ? "Brouillon" : "Programmée",
+      tagBg: c ? "#FFFFFF" : "#E8F2EF",
+      tagColor: c ? "#3E444A" : "#0B4F47",
+      cardBorder: c ? "#B9BEB7" : "#E3E5E1",
+      cardStyle: c ? "dashed" : "solid",
+      secondaryHref: c ? "Drafts.dc.html" : "Calendar.dc.html",
+      secondaryLabel: c ? "Voir les brouillons" : "Voir dans le calendrier",
+      cancel: () => this.setState({ cancelled: true }),
+      restore: () => this.setState({ cancelled: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

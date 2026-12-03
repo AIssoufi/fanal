@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal, paramètres du compte</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input,textarea{font:inherit}
+</style>
+</helmet>
+<div style="width:720px;height:1040px;box-sizing:border-box;padding:40px;background:#3A3F45;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;align-items:center;justify-content:center">
+<div role="dialog" aria-labelledby="set-title" style="width:640px;box-sizing:border-box;background:#FFFFFF;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,0.28);display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:14px;padding:24px 28px 16px;border-bottom:1px solid #EEEFEC">
+<span aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:12px;background:#1F55C9;color:#FFFFFF;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center">f</span>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px">
+<h2 id="set-title" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600">Paramètres du compte</h2>
+<span style="font-size:13px;color:#5B6168">Facebook · Maison Lumen · @maisonlumen</span>
+</div>
+<a href="Accounts.dc.html" aria-label="Fermer" style="flex:none;width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#3E444A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+</div>
+
+<div style="padding:20px 28px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="acc-name" style="font-size:13px;font-weight:600;color:#3E444A">Nom affiché dans Fanal</label>
+<input id="acc-name" value="{{name}}" onChange="{{onName}}" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C">
+<span style="font-size:12px;color:#5B6168">Visible seulement par l’équipe. Le nom de la page sur Facebook ne change pas.</span>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-size:13px;font-weight:600;color:#3E444A">Créneaux habituels</span>
+<span style="font-size:12px;color:#5B6168">Proposés en premier quand vous programmez sur ce compte.</span>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{slots}}" as="t" hint-placeholder-count="3">
+<span style="display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 4px 0 14px;border-radius:999px;background:#E8F2EF;color:#0B4F47;font-size:14px;font-weight:600">{{t.label}}<button type="button" onClick="{{t.remove}}" aria-label="{{t.removeLabel}}" style="width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:#0B4F47;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></span>
+</sc-for>
+<button type="button" onClick="{{addSlot}}" style="height:36px;padding:0 14px;border-radius:999px;border:1.5px dashed #C4C8C2;background:#FFFFFF;color:#15181C;font-size:13px;font-weight:600;cursor:pointer">Ajouter un créneau</button>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="acc-sign" style="font-size:13px;font-weight:600;color:#3E444A">Signature ajoutée à la fin des publications</label>
+<textarea id="acc-sign" rows="2" value="{{signature}}" onChange="{{onSignature}}" style="box-sizing:border-box;padding:12px 14px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;line-height:1.5;color:#15181C;resize:vertical"></textarea>
+<span style="font-size:12px;color:#5B6168">Laissez vide pour ne rien ajouter.</span>
+</div>
+
+<label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer"><input type="checkbox" checked="{{review}}" onChange="{{onReview}}" style="width:18px;height:18px;margin:0;accent-color:{{accent}}">Faire valider les publications des rédacteurs sur ce compte</label>
+
+<div style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;border:1px solid #F1C9B8">
+<span style="font-size:14px;font-weight:600;color:#8A2B0C">Déconnecter ce compte</span>
+<sc-if value="{{askDisconnect}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<p style="margin:0;font-size:14px;line-height:1.5;color:#3E444A">Les 6 publications programmées sur ce compte repasseront en brouillon. Les statistiques passées sont conservées.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<a href="Accounts.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;background:#B4441C;color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Oui, déconnecter</a>
+<button type="button" onClick="{{cancelDisconnect}}" style="height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer">Garder le compte</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{noAsk}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+<span style="font-size:13px;color:#5B6168">Fanal ne pourra plus publier sur cette page.</span>
+<button type="button" onClick="{{askDisconnectNow}}" style="height:44px;padding:0 16px;border-radius:10px;border:1px solid #E3A58C;background:#FFFFFF;color:#8A2B0C;font-size:14px;font-weight:600;cursor:pointer">Déconnecter</button>
+</div>
+</sc-if>
+</div>
+</div>
+
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 28px;border-top:1px solid #EEEFEC">
+<span role="status" style="font-size:13px;font-weight:600;color:#0B4F47">{{savedLabel}}</span>
+<div style="display:flex;gap:10px">
+<a href="Accounts.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;color:#15181C;font-size:14px;font-weight:600;text-decoration:none">Fermer</a>
+<button type="button" onClick="{{save}}" style="height:44px;padding:0 18px;border-radius:10px;border:0;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer">Enregistrer</button>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F6B60","options":["#0F6B60","#2F4FD8","#B4441C"]},"$preview":{"width":720,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { name: "Maison Lumen", signature: "Maison Lumen, atelier de luminaires · #maisonlumen", review: true, slots: ["09:30", "12:00", "18:00"], ask: false, saved: false };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? "#0F6B60";
+    const s = this.state;
+    const extra = ["10:00", "14:00", "20:00", "08:00"];
+    return {
+      accent,
+      name: s.name, onName: (e) => this.setState({ name: e.target.value, saved: false }),
+      signature: s.signature, onSignature: (e) => this.setState({ signature: e.target.value, saved: false }),
+      review: s.review, onReview: (e) => this.setState({ review: e.target.checked, saved: false }),
+      slots: s.slots.map((t) => ({ label: t.replace(":", " h "), removeLabel: "Retirer le créneau " + t, remove: () => this.setState({ slots: this.state.slots.filter((x) => x !== t), saved: false }) })),
+      addSlot: () => { const next = extra.find((x) => this.state.slots.indexOf(x) === -1); if (next) this.setState({ slots: this.state.slots.concat([next]).sort(), saved: false }); },
+      askDisconnect: s.ask, noAsk: !s.ask,
+      askDisconnectNow: () => this.setState({ ask: true }),
+      cancelDisconnect: () => this.setState({ ask: false }),
+      save: () => this.setState({ saved: true }),
+      savedLabel: s.saved ? "Modifications enregistrées" : ""
+    };
+  }
+}
+</script>
+</body>
+</html>

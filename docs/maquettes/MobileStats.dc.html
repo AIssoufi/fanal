@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal mobile, statistiques</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;background:#F4F5F3;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;flex-direction:column">
+<header style="flex:none;display:flex;flex-direction:column;gap:12px;padding:20px 16px 14px;background:#F4F5F3">
+<div style="display:flex;flex-direction:column;gap:2px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600">Statistiques</h1>
+<span style="font-size:12px;color:#5B6168">Données de démonstration</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:4px;padding:4px;border-radius:12px;background:#E9EBE7">
+<sc-for list="{{periods}}" as="p" hint-placeholder-count="3">
+<button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="height:40px;border:0;border-radius:9px;background:{{p.bg}};color:{{p.color}};box-shadow:{{p.shadow}};font-size:14px;font-weight:600;cursor:pointer">{{p.label}}</button>
+</sc-for>
+</div>
+</header>
+<main style="flex:1;min-height:0;overflow-y:auto;padding:0 16px 20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;font-weight:600;color:#3E444A">{{k.label}}</span><span style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600">{{k.value}}</span></div>
+</sc-for>
+</div>
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:15px;font-weight:600">Interactions <span style="font-weight:400;color:#5B6168">· {{unit}}</span></h2>
+<figure role="img" aria-label="{{summary}}" style="margin:0;height:150px;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid #E3E5E1">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="5">
+<div style="flex:1;min-width:0;height:{{b.h}};border-radius:4px 4px 0 0;background:{{b.color}}"></div>
+</sc-for>
+</figure>
+<div style="display:flex;justify-content:space-between;font-size:11px;color:#5B6168"><span>{{first}}</span><span>{{last}}</span></div>
+</section>
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:6px 16px;display:flex;flex-direction:column">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EEEFEC">
+<span aria-hidden="true" style="width:28px;height:28px;border-radius:8px;background:{{r.badge}};color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">{{r.abbr}}</span>
+<span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:600">{{r.net}}</span><span style="font-size:12px;color:#5B6168">{{r.inter}} interactions</span></span>
+<span style="font-size:14px;font-weight:700">{{r.rate}}</span>
+</div>
+</sc-for>
+</section>
+</main>
+<dc-import name="MobileTabBar" active="stats" hint-size="390px,84px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { period: "30" };
+  }
+  renderVals() {
+    const fmt = (n) => Math.round(n).toLocaleString("fr-FR");
+    const pct = (a, b) => (a / b * 100).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
+    const P = {
+      "7": { label: "7 jours", unit: "par jour", pubs: 9, impr: 11200, inter: 540, bars: [62, 48, 35, 90, 104, 88, 113], first: "ven.", last: "jeu." },
+      "30": { label: "30 jours", unit: "par semaine", pubs: 38, impr: 52400, inter: 2310, bars: [380, 455, 510, 495, 470], first: "Sem. 45", last: "Sem. 49" },
+      "90": { label: "3 mois", unit: "par semaine", pubs: 104, impr: 148900, inter: 6120, bars: [410, 445, 480, 520, 505, 470, 560, 590, 540, 515, 555, 530], first: "S38", last: "S49" }
+    };
+    const cur = P[this.state.period];
+    const max = Math.max.apply(null, cur.bars);
+    const lastI = cur.bars.length - 1;
+    const NETS = [["Facebook", "f", "#1F55C9", 0.34, 0.30], ["LinkedIn", "in", "#0A5AA8", 0.28, 0.33], ["X", "X", "#000000", 0.14, 0.10], ["YouTube", "YT", "#C0261D", 0.12, 0.09], ["TikTok", "TT", "#2A2D31", 0.12, 0.18]];
+    return {
+      periods: Object.keys(P).map((k) => { const on = this.state.period === k; return { label: P[k].label, on, bg: on ? "#FFFFFF" : "transparent", color: on ? "#15181C" : "#4A5057", shadow: on ? "0 1px 2px rgba(21,24,28,0.14)" : "none", pick: () => this.setState({ period: k }) }; }),
+      kpis: [
+        { label: "Publications", value: fmt(cur.pubs) }, { label: "Impressions", value: fmt(cur.impr) },
+        { label: "Interactions", value: fmt(cur.inter) }, { label: "Taux d’interaction", value: pct(cur.inter, cur.impr) }
+      ],
+      unit: cur.unit, first: cur.first, last: cur.last,
+      summary: "Interactions " + cur.unit + ", de " + fmt(Math.min.apply(null, cur.bars)) + " à " + fmt(max),
+      bars: cur.bars.map((v, i) => ({ h: Math.round(v / max * 140) + "px", color: i === lastI ? "#0F6B60" : "#B9D9D2" })),
+      rows: NETS.map((n) => ({ net: n[0], abbr: n[1], badge: n[2], inter: fmt(cur.inter * n[4]), rate: pct(cur.inter * n[4], cur.impr * n[3]) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

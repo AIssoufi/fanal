@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal, publication échouée</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:720px;height:940px;box-sizing:border-box;padding:40px;background:#3A3F45;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;align-items:center;justify-content:center">
+<div role="dialog" aria-labelledby="pf-title" style="width:600px;box-sizing:border-box;background:#FFFFFF;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,0.28);display:flex;flex-direction:column">
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 28px 8px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="align-self:flex-start;display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:{{badgeBg}};color:{{badgeColor}}">{{badge}}</span>
+<h2 id="pf-title" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600">{{title}}</h2>
+<p style="margin:0;font-size:14px;color:#5B6168">« Ouverture du week-end » · samedi 5 décembre à 10 h 00</p>
+</div>
+<a href="Dashboard.dc.html" aria-label="Fermer" style="flex:none;width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#3E444A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+</div>
+<ul style="list-style:none;margin:16px 28px 0;padding:0;border:1px solid #E3E5E1;border-radius:12px">
+<li style="display:flex;align-items:center;gap:12px;padding:14px">
+<span aria-hidden="true" style="width:32px;height:32px;border-radius:9px;background:#1F55C9;color:#FFFFFF;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">f</span>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">Facebook · Maison Lumen</span><span style="font-size:12px;color:#5B6168">Publiée à 10 h 00</span></div>
+<span style="font-size:13px;font-weight:600;color:#0B4F47">En ligne</span>
+</li>
+<li style="display:flex;flex-direction:column;gap:12px;padding:14px;border-top:1px solid #EEEFEC;background:{{xBg}}">
+<div style="display:flex;align-items:center;gap:12px">
+<span aria-hidden="true" style="width:32px;height:32px;border-radius:9px;background:#000000;color:#FFFFFF;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">X</span>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">X · @maisonlumen</span><span style="font-size:12px;color:#5B6168">{{xMeta}}</span></div>
+<span style="font-size:13px;font-weight:600;color:{{xStateColor}}">{{xState}}</span>
+</div>
+<sc-if value="{{failed}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:#FFFFFF;border:1px solid #F1C9B8">
+<span style="font-size:13px;font-weight:600;color:#8A2B0C">Réponse de X</span>
+<span style="font-size:14px;line-height:1.5;color:#3E444A">X a refusé la publication : ce texte est identique à un post récent du compte. Modifiez quelques mots avant de republier.</span>
+</div>
+</sc-if>
+</li>
+</ul>
+<sc-if value="{{failed}}" hint-placeholder-val="{{true}}">
+<p style="margin:14px 28px 0;font-size:13px;line-height:1.5;color:#5B6168">Fanal a fait 5 tentatives entre 10 h 00 et 10 h 21, puis s’est arrêté pour éviter un envoi en double.</p>
+</sc-if>
+<div style="margin-top:20px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:16px 28px;border-top:1px solid #EEEFEC">
+<sc-if value="{{failed}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<button type="button" onClick="{{retry}}" style="height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer">Réessayer tel quel</button>
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:10px;background:#0F6B60;color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Modifier pour X</a>
+</div>
+</sc-if>
+<sc-if value="{{ok}}" hint-placeholder-val="{{false}}">
+<a href="Dashboard.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:10px;background:#0F6B60;color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Retour au tableau de bord</a>
+</sc-if>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { ok: false };
+  }
+  renderVals() {
+    const ok = this.state.ok;
+    return {
+      ok, failed: !ok,
+      badge: ok ? "Publiée partout" : "Échec sur 1 réseau",
+      badgeBg: ok ? "#E8F2EF" : "#FCEBE4",
+      badgeColor: ok ? "#0B4F47" : "#8A2B0C",
+      title: ok ? "Tout est en ligne" : "La publication n’est pas partie sur X",
+      xBg: ok ? "#FFFFFF" : "#FDF6F3",
+      xMeta: ok ? "Publiée à l’instant" : "5 tentatives, dernière à 10 h 21",
+      xState: ok ? "En ligne" : "Échec",
+      xStateColor: ok ? "#0B4F47" : "#8A2B0C",
+      retry: () => this.setState({ ok: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

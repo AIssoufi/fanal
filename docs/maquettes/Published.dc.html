@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal, publication envoyée</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:720px;height:760px;box-sizing:border-box;padding:40px;background:#3A3F45;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;align-items:center;justify-content:center">
+<div role="dialog" aria-labelledby="pub-title" style="width:540px;box-sizing:border-box;background:#FFFFFF;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,0.28);display:flex;flex-direction:column">
+<div style="padding:32px 28px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px">
+<span aria-hidden="true" style="width:64px;height:64px;border-radius:50%;background:#E8F2EF;display:flex;align-items:center;justify-content:center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0F6B60" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<h2 id="pub-title" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600">Publication envoyée</h2>
+<p style="margin:0;max-width:420px;font-size:14px;line-height:1.5;color:#3E444A">Elle est en ligne sur vos comptes. Les premières statistiques arrivent dans l’heure.</p>
+</div>
+<ul style="list-style:none;margin:16px 28px 0;padding:0;border:1px solid #E3E5E1;border-radius:12px">
+<li style="display:flex;align-items:center;gap:12px;padding:12px 14px"><span aria-hidden="true" style="width:28px;height:28px;border-radius:8px;background:#1F55C9;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">f</span><span style="flex:1;font-size:14px;font-weight:600">Facebook · Maison Lumen</span><span style="font-size:13px;font-weight:600;color:#0B4F47">En ligne</span></li>
+<li style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #EEEFEC"><span aria-hidden="true" style="width:28px;height:28px;border-radius:8px;background:#0A5AA8;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">in</span><span style="flex:1;font-size:14px;font-weight:600">LinkedIn · Maison Lumen</span><span style="font-size:13px;font-weight:600;color:#0B4F47">En ligne</span></li>
+<li style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #EEEFEC"><span aria-hidden="true" style="width:28px;height:28px;border-radius:8px;background:#000000;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">X</span><span style="flex:1;font-size:14px;font-weight:600">X · @maisonlumen</span><span style="font-size:13px;font-weight:600;color:#0B4F47">En ligne</span></li>
+</ul>
+<div style="margin-top:24px;display:flex;justify-content:flex-end;gap:10px;padding:16px 28px;border-top:1px solid #EEEFEC">
+<a href="Stats.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;color:#15181C;font-size:14px;font-weight:600;text-decoration:none">Voir les statistiques</a>
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Nouvelle publication</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F6B60","options":["#0F6B60","#2F4FD8","#B4441C"]},"$preview":{"width":720,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? "#0F6B60" };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+# Maquettes Fanal
+
+Ces fichiers sont la référence visuelle et textuelle de l'application. Ils ne se modifient pas : ils se lisent.
+
+## Format des fichiers .dc.html
+
+Chaque écran est un fichier `.dc.html` produit par un outil de maquettage. Il contient :
+
+- un balisage HTML dans `<x-dc>` avec des styles en ligne : c'est la mise en page à reproduire (marges, tailles, rayons, couleurs) ;
+- des trous `{{nom}}` remplis par la fonction `renderVals()` du script en bas de fichier : c'est là que se trouvent les données d'exemple et la logique d'état (onglet actif, mode, valeurs calculées) ;
+- `<sc-for each="...">` pour les listes et `<sc-if value="...">` pour l'affichage conditionnel ;
+- `<dc-import src="Sidebar.dc.html">` pour les composants partagés (Sidebar, TabletRail, MobileTabBar) ;
+- des liens `href="X.dc.html"` qui indiquent vers quel écran mène chaque bouton. Ils décrivent la navigation de l'application.
+
+Le bloc `<script type="application/json" data-dc-props>` éventuel liste les réglages de la maquette (couleur d'accent alternative, etc.). Seule la valeur par défaut compte.
+
+`canvas.json` donne la taille de chaque planche (largeur 1440 pour l'ordinateur, 834 pour la tablette, 390 pour le mobile, 720 pour les fenêtres de dialogue présentées seules) et leur regroupement par page.
+
+Pour voir un écran, ouvrir le fichier dans un navigateur ne suffit pas toujours (les trous restent visibles). Lire le balisage et `renderVals()` ensemble.
+
+## Couleurs en dur et jetons
+
+Les maquettes écrivent les couleurs en hexadécimal. Dans le code, chaque valeur devient un jeton de `../design-system/tokens.json` :
+
+| Hex | Jeton |
+| --- | --- |
+| #F4F5F3 | ground |
+| #FFFFFF | surface (ou on-accent sur fond accent) |
+| #FAFAF8 | surface-muted |
+| #EEEFEC | surface-sunken |
+| #E3E5E1 | border |
+| #D5D8D3 | border-strong |
+| #15181C | ink (ou nav pour la barre latérale) |
+| #3E444A | ink-soft |
+| #5B6168 | ink-muted |
+| #0F6B60 | accent |
+| #0B4F47 | accent-strong, on-accent-tint |
+| #E8F2EF | accent-tint |
+| #F0B13B | signal |
+| #21252A, #2A2F35 | nav-raised, nav-active |
+| #C9CED3 | on-nav-muted |
+| #8A2B0C, #B4441C, #FCEBE4 | danger, danger-strong, danger-tint |
+| #C98A12 | warning |
+| #B9BEB7 | draft-border |
+| #1F55C9, #0A5AA8, #C0261D, #2A2D31, #000000 | net-facebook, net-linkedin, net-youtube, net-tiktok, net-x |
+
+Valeurs proches sans jeton dédié (à rattacher au plus proche, sans créer de nouveau jeton) :
+
+| Hex | Usage dans les maquettes | Jeton à utiliser |
+| --- | --- | --- |
+| #4A5057 | texte d'onglet inactif | ink-soft |
+| #E6EEEC | fond d'avatar à initiales | accent-tint |
+| #E4E6E2 | hachures des zones vides | border |
+| #C4C8C2 | pointillés des zones de dépôt | border-strong |
+| #3A3F45 | fond gris derrière les fenêtres de dialogue présentées seules | à ne pas reproduire : c'est le fond de la planche ; dans l'app, la fenêtre s'ouvre sur l'écran courant avec un voile |
+| #2F4FD8 | couleur d'accent alternative proposée en réglage | ignorer |
+
+Polices : Space Grotesk (titres, jeton display) et Inter (texte, jeton sans).
+
+## Index des écrans
+
+| Fichier | Écran | Route ou déclencheur | Ticket |
+| --- | --- | --- | --- |
+| Sidebar.dc.html | Barre latérale (composant) | toutes les pages connectées | T04 |
+| TabletRail.dc.html | Rail de navigation tablette (composant) | toutes les pages connectées, 768 à 1199 px | T04, T22 |
+| MobileTabBar.dc.html | Barre d'onglets mobile (composant) | toutes les pages connectées, moins de 768 px | T04, T22 |
+| MobileMenu.dc.html | Menu « Plus » mobile | onglet Plus | T22 |
+| NotFound.dc.html | Page introuvable | route inconnue | T04 |
+| ServerError.dc.html | Erreur serveur | erreur 5xx ou exception non gérée | T04 |
+| SystemFeedback.dc.html | Messages courts, bannières, champs en erreur | transverse | T04 |
+| Login.dc.html | Connexion | /connexion | T07 |
+| MobileLogin.dc.html | Connexion mobile | /connexion | T07, T22 |
+| Signup.dc.html | Créer un compte | /inscription | T07 |
+| SessionExpired.dc.html | Session expirée | renouvellement refusé | T07 |
+| ForgotPassword.dc.html | Mot de passe oublié | /mot-de-passe-oublie | T08 |
+| Profile.dc.html | Mon profil | /profil | T08 |
+| Drafts.dc.html | Brouillons | /brouillons | T09 |
+| DeleteDraft.dc.html | Supprimer un brouillon | bouton supprimer | T09 |
+| Main.dc.html | Nouvelle publication | /publier, /publier/:id | T10 |
+| FullPreview.dc.html | Aperçu en grand | bouton aperçu | T10 |
+| TabletCompose.dc.html | Nouvelle publication tablette | /publier | T10, T22 |
+| MobileCompose.dc.html | Nouvelle publication mobile | /publier | T10, T22 |
+| Thread.dc.html | Créer un fil | bouton fil dans l'éditeur | T11 |
+| MediaPicker.dc.html | Ajouter un média | bouton média dans l'éditeur | T12 |
+| Scheduled.dc.html | Publication programmée | après « Programmer » | T13 |
+| Published.dc.html | Publication envoyée | après « Publier maintenant » | T13 |
+| PublishFailed.dc.html | Échec de publication | cible en échec | T13 |
+| Calendar.dc.html | Calendrier, vue mois | /calendrier | T14 |
+| CalendarWeek.dc.html | Calendrier, vue semaine | /calendrier?vue=semaine | T14 |
+| TabletCalendar.dc.html | Calendrier tablette | /calendrier | T14, T22 |
+| MobileCalendar.dc.html | Calendrier mobile | /calendrier | T14, T22 |
+| InviteMember.dc.html | Inviter un membre | bouton inviter | T15 |
+| AccessDenied.dc.html | Accès refusé | erreur 403 | T15 |
+| Review.dc.html | Publications à valider | /validation | T16 |
+| Accounts.dc.html | Comptes et équipe | /comptes | T15, T17 |
+| ConnectAccount.dc.html | Connecter un compte | bouton connecter | T17 |
+| Reconnect.dc.html | Reconnecter un compte | compte expiré | T17 |
+| AccountSettings.dc.html | Paramètres d'un compte | /comptes/:id | T17 |
+| Stats.dc.html | Statistiques | /statistiques | T19 |
+| MobileStats.dc.html | Statistiques mobile | /statistiques | T19, T22 |
+| Dashboard.dc.html | Tableau de bord | / | T20 |
+| DashboardLoading.dc.html | Tableau de bord en chargement | / pendant le chargement | T20 |
+| TabletHome.dc.html | Tableau de bord tablette | / | T20, T22 |
+| MobileHome.dc.html | Tableau de bord mobile | / | T20, T22 |
+
+Les routes sont des propositions : elles peuvent évoluer au ticket T04 tant que la table est mise à jour ici dans un commit séparé, avec l'accord d'Adam.

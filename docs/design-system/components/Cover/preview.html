@@ -1,0 +1,49 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--surface); color:var(--ink); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:288px; }
+  .slab { fill:var(--accent); }
+  .deep { fill:var(--ink); }
+  .light { fill:var(--signal); }
+  .blk { rx:var(--radius-xl); }
+  .pill { rx:var(--space-2); }
+  .beam { fill:none; stroke:var(--signal); stroke-width:4; stroke-linecap:round; }
+  .words { position:absolute; left:var(--space-6); right:var(--space-6); bottom:var(--space-6); max-width:440px; }
+  .name { margin:0; font-family:var(--font-display); font-size:120px; line-height:.9; font-weight:700; letter-spacing:-.02em; color:var(--ink); }
+  .tag { margin:var(--space-2) 0 0 6px; font-size:14px; line-height:20px; color:var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      accent 176×264 slab bled off the top (the action colour, largest) · ink 256×136 (the deep ground of the navigation) · signal disc r=24 and a 96×16 signal pill (the lantern light, small but bright), about 29% of 960×288
+  arrangement one tall accent slab with an ink satellite, bottoms on one line space-10 above the edge, space-4 gutter
+  pattern     quarter-circle beams from the signal disc, from "un fanal est une lanterne de signalisation": three arcs at a space-6 pitch, sweeping out of the slab
+  scales      gutters space-4; arc pitch space-6; corners radius-xl; pill rx space-2 (half of its 16 px height); beam stroke space-1
+-->
+<rect class="slab blk" x="16" y="-16" width="176" height="264" rx="14"/>
+<rect class="deep blk" x="208" y="112" width="256" height="136" rx="14"/>
+<rect class="light pill" x="208" y="80" width="96" height="16" rx="8"/>
+<circle class="light" cx="104" cy="72" r="24"/>
+<path class="beam" d="M152 72 A48 48 0 0 1 104 120"/>
+<path class="beam" d="M176 72 A72 72 0 0 1 104 144"/>
+<path class="beam" d="M200 72 A96 96 0 0 1 104 168"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Fanal</h1>
+<p class="tag">Écrire une fois, publier partout, au bon moment.</p>
+</div>
+</div>
+</body>
+</html>

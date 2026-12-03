@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal, tableau de bord</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F3}
+a{color:#0F6B60}a:hover{color:#0B4F47}
+button{font:inherit}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:100vh;font-family:Inter,system-ui,sans-serif;color:#15181C;background:#F4F5F3">
+<div style="flex:1 1 220px;background:#15181C">
+<dc-import name="Sidebar" active="dashboard" hint-size="100%,900px"></dc-import>
+</div>
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 48px;display:flex;flex-direction:column;gap:24px">
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font-size:13px;color:#5B6168">Jeudi 3 décembre 2026</p>
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:600;letter-spacing:-0.01em">Bonjour Camille</h1>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<a href="Calendar.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;text-decoration:none">Voir le calendrier</a>
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Nouvelle publication</a>
+</div>
+</header>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:13px;font-weight:600;color:#3E444A">{{s.label}}</span>
+<span style="font-family:'Space Grotesk',sans-serif;font-size:28px;line-height:32px;font-weight:600">{{s.value}}</span>
+<span style="font-size:12px;color:#5B6168">{{s.hint}}</span>
+</section>
+</sc-for>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<div style="flex:3 1 520px;min-width:0;display:flex;flex-direction:column;gap:20px">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Aujourd’hui</h2>
+<span style="font-size:13px;color:#5B6168">2 publications programmées</span>
+</div>
+<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{today}}" as="p" hint-placeholder-count="2">
+<li style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#E8F2EF">
+<span style="flex:none;width:56px;font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:600;color:#0B4F47">{{p.time}}</span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">{{p.title}}</span><span style="font-size:12px;color:#0B4F47">{{p.nets}}</span></div>
+<a href="Main.dc.html" style="flex:none;display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:10px;border:1px solid #CFE3DD;background:#FFFFFF;color:#15181C;font-size:13px;font-weight:600;text-decoration:none">Modifier</a>
+</li>
+</sc-for>
+</ol>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Cette semaine</h2>
+<a href="Calendar.dc.html" style="font-size:13px;font-weight:600">Tout le calendrier</a>
+</div>
+<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
+<sc-for list="{{week}}" as="w" hint-placeholder-count="4">
+<li style="display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #EEEFEC">
+<div style="flex:none;width:48px;display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:10px;background:#F4F5F3"><span style="font-size:11px;font-weight:600;color:#5B6168">{{w.wd}}</span><span style="font-size:16px;font-weight:700">{{w.num}}</span></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{w.title}}</span><span style="font-size:12px;color:#5B6168">{{w.time}} · {{w.nets}}</span></div>
+<span style="flex:none;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:{{w.tagBg}};color:{{w.tagColor}};border:1px {{w.tagStyle}} {{w.tagBorder}}">{{w.status}}</span>
+</li>
+</sc-for>
+</ul>
+</section>
+</div>
+
+<aside style="flex:2 1 340px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">À valider</h2>
+<span style="font-size:13px;color:#5B6168">{{pendingLabel}}</span>
+</div>
+<sc-for list="{{pending}}" as="v" hint-placeholder-count="2">
+<article style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;border:1px solid #E3E5E1">
+<div style="display:flex;align-items:center;gap:10px">
+<span aria-hidden="true" style="width:32px;height:32px;border-radius:50%;background:#E6EEEC;color:#15181C;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">{{v.initials}}</span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:600">{{v.title}}</span><span style="font-size:12px;color:#5B6168">{{v.meta}}</span></div>
+</div>
+<div style="display:flex;gap:8px">
+<button type="button" onClick="{{v.approve}}" style="height:40px;padding:0 14px;border-radius:10px;border:0;background:{{accent}};color:#FFFFFF;font-size:13px;font-weight:600;cursor:pointer">Valider</button>
+<a href="Review.dc.html" style="display:inline-flex;align-items:center;height:40px;padding:0 14px;border-radius:10px;border:1px solid #D5D8D3;color:#15181C;font-size:13px;font-weight:600;text-decoration:none">Relire</a>
+</div>
+</article>
+</sc-for>
+<sc-if value="{{noPending}}" hint-placeholder-val="{{false}}">
+<p style="margin:0;padding:20px 12px;border-radius:12px;border:1.5px dashed #D5D8D3;text-align:center;font-size:14px;color:#5B6168">Tout est validé. Rien en attente.</p>
+</sc-if>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Comptes</h2>
+<div style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:10px;background:#FCEBE4;color:#8A2B0C;font-size:13px;line-height:1.45">
+<svg aria-hidden="true" style="flex:none;margin-top:1px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg>
+<span>La connexion au compte TikTok lumen.atelier expire dans 5 jours. <a href="Reconnect.dc.html" style="color:#8A2B0C;font-weight:600">Reconnecter</a></span>
+</div>
+<p style="margin:0;font-size:13px;color:#5B6168">4 autres comptes connectés et à jour.</p>
+</section>
+
+<section style="background:#15181C;color:#FFFFFF;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px">
+<span style="font-size:12px;font-weight:600;color:#F0B13B;letter-spacing:0.04em">CONSEIL</span>
+<p style="margin:0;font-size:14px;line-height:1.5;color:#E4E6E2">Aucune publication n’est prévue le week-end du 12 décembre. Une vidéo courte sur TikTok le samedi garderait le fil actif.</p>
+</section>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F6B60","options":["#0F6B60","#2F4FD8","#B4441C"]},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { approved: {} };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? "#0F6B60";
+    const TAG = {
+      scheduled: { label: "Programmée", bg: "#E8F2EF", color: "#0B4F47", border: "#E8F2EF", style: "solid" },
+      draft: { label: "Brouillon", bg: "#FFFFFF", color: "#3E444A", border: "#B9BEB7", style: "dashed" }
+    };
+    const week = [
+      { wd: "jeu.", num: 3, time: "12 h 00", title: "Portrait de verrier", nets: "LinkedIn", s: "scheduled" },
+      { wd: "jeu.", num: 3, time: "18 h 00", title: "Soufflage en direct", nets: "TikTok", s: "scheduled" },
+      { wd: "sam.", num: 5, time: "10 h 00", title: "Ouverture du week-end", nets: "Facebook, X", s: "scheduled" },
+      { wd: "mar.", num: 8, time: "09 h 00", title: "Fil : 5 étapes du verre soufflé", nets: "X", s: "draft" }
+    ].map((w) => { const t = TAG[w.s]; return Object.assign({}, w, { status: t.label, tagBg: t.bg, tagColor: t.color, tagBorder: t.border, tagStyle: t.style }); });
+    const PENDING = [
+      { id: "p1", initials: "HM", title: "Nouvelles suspensions", meta: "Hugo Martin · prévue le 10 déc. sur 3 comptes" },
+      { id: "p2", initials: "HM", title: "Montage d’une suspension", meta: "Hugo Martin · prévue le 12 déc. sur YouTube" }
+    ];
+    const pending = PENDING.filter((p) => !this.state.approved[p.id]).map((p) => Object.assign({}, p, {
+      approve: () => this.setState({ approved: Object.assign({}, this.state.approved, { [p.id]: true }) })
+    }));
+    const n = pending.length;
+    return {
+      accent,
+      stats: [
+        { label: "Programmées en décembre", value: "8", hint: "dont 2 aujourd’hui" },
+        { label: "Brouillons", value: "4", hint: "3 avec une date prévue" },
+        { label: "Publiées en novembre", value: "38", hint: "sur 5 comptes" },
+        { label: "Comptes connectés", value: "5", hint: "1 à reconnecter bientôt" }
+      ],
+      today: [
+        { time: "12:00", title: "Portrait de verrier", nets: "LinkedIn · Programmée" },
+        { time: "18:00", title: "Soufflage en direct", nets: "TikTok · Programmée" }
+      ],
+      week, pending,
+      noPending: n === 0,
+      pendingLabel: n === 0 ? "Aucune" : n === 1 ? "1 publication" : n + " publications"
+    };
+  }
+}
+</script>
+</body>
+</html>

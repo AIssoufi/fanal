@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal, créer un compte</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F3}
+a{color:#0F6B60}a:hover{color:#0B4F47}
+button,input{font:inherit}
+</style>
+</helmet>
+<div style="min-height:100vh;box-sizing:border-box;padding:40px 24px;font-family:Inter,system-ui,sans-serif;color:#15181C;background:#F4F5F3;display:flex;flex-direction:column;align-items:center;gap:28px">
+<a href="Login.dc.html" aria-label="Fanal, retour à la connexion" style="display:flex;align-items:center;gap:10px;color:#15181C;text-decoration:none">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h10M13 6V4h6v2" stroke="#15181C" stroke-width="1.8"></path><path d="M10 6h12l-1 4H11z" stroke="#15181C" stroke-width="1.8"></path><rect x="11" y="10" width="10" height="11" rx="2" fill="#F0B13B" stroke="#F0B13B" stroke-width="1.8"></rect><path d="M10 21h12v3a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" stroke="#15181C" stroke-width="1.8"></path><path d="M3 14h4M25 14h4M5 8l3 2M27 8l-3 2" stroke="#F0B13B" stroke-width="1.8"></path></svg>
+<span style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700">Fanal</span>
+</a>
+<main style="width:100%;max-width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Créer un compte</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre espace de travail est prêt en quelques minutes.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="su-name" style="font-size:13px;font-weight:600;color:#3E444A">Prénom et nom</label>
+<input id="su-name" autocomplete="name" value="{{name}}" onChange="{{onName}}" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C">
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="su-mail" style="font-size:13px;font-weight:600;color:#3E444A">E-mail professionnel</label>
+<input id="su-mail" type="email" autocomplete="email" value="{{email}}" onChange="{{onEmail}}" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C">
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="su-pass" style="font-size:13px;font-weight:600;color:#3E444A">Mot de passe</label>
+<input id="su-pass" type="password" autocomplete="new-password" value="{{password}}" onChange="{{onPassword}}" aria-describedby="su-rules" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C">
+<ul id="su-rules" style="list-style:none;margin:2px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px">
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="3">
+<li style="display:flex;align-items:center;gap:6px;color:{{r.color}}"><span aria-hidden="true" style="width:14px;height:14px;border-radius:50%;background:{{r.dot}};display:flex;align-items:center;justify-content:center;color:#FFFFFF;font-size:9px;font-weight:700">{{r.mark}}</span>{{r.label}}</li>
+</sc-for>
+</ul>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="su-space" style="font-size:13px;font-weight:600;color:#3E444A">Nom de votre marque ou entreprise</label>
+<input id="su-space" value="{{space}}" onChange="{{onSpace}}" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C">
+<span style="font-size:12px;color:#5B6168">Il devient le nom de votre espace de travail. Vous pourrez le changer.</span>
+</div>
+<label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" checked="{{terms}}" onChange="{{onTerms}}" style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:{{accent}}"><span>J’accepte les <a href="#">conditions d’utilisation</a> et la <a href="#">politique de confidentialité</a>.</span></label>
+<sc-if value="{{ready}}" hint-placeholder-val="{{true}}">
+<a href="ConnectAccount.dc.html" style="display:flex;align-items:center;justify-content:center;height:48px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:15px;font-weight:600;text-decoration:none">Créer mon compte</a>
+</sc-if>
+<sc-if value="{{notReady}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<button type="button" disabled style="height:48px;border-radius:10px;border:0;background:#C4C8C2;color:#2B3035;font-size:15px;font-weight:600;cursor:not-allowed">Créer mon compte</button>
+<p style="margin:0;font-size:12px;color:#5B6168;text-align:center">{{missing}}</p>
+</div>
+</sc-if>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Déjà un compte ? <a href="Login.dc.html" style="font-weight:600">Se connecter</a></p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F6B60","options":["#0F6B60","#2F4FD8","#B4441C"]},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { name: "Camille Roux", email: "camille@maisonlumen.fr", password: "lanterne", space: "Maison Lumen", terms: false };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? "#0F6B60";
+    const s = this.state;
+    const p = s.password || "";
+    const RULES = [
+      ["8 caractères minimum", p.length >= 8],
+      ["un chiffre", /[0-9]/.test(p)],
+      ["une majuscule", /[A-Z]/.test(p)]
+    ];
+    const rules = RULES.map((r) => ({ label: r[0], color: r[1] ? "#0B4F47" : "#5B6168", dot: r[1] ? "#0F6B60" : "#C4C8C2", mark: r[1] ? "✓" : "" }));
+    const passOk = RULES.every((r) => r[1]);
+    const mailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email || "");
+    const filled = (s.name || "").trim() && (s.space || "").trim();
+    const ready = passOk && mailOk && filled && s.terms;
+    let missing = "";
+    if (!filled) missing = "Renseignez votre nom et celui de votre marque.";
+    else if (!mailOk) missing = "Saisissez une adresse e-mail complète.";
+    else if (!passOk) missing = "Le mot de passe doit respecter les trois règles.";
+    else if (!s.terms) missing = "Acceptez les conditions pour continuer.";
+    return {
+      accent, rules, ready, notReady: !ready, missing,
+      name: s.name, onName: (e) => this.setState({ name: e.target.value }),
+      email: s.email, onEmail: (e) => this.setState({ email: e.target.value }),
+      password: s.password, onPassword: (e) => this.setState({ password: e.target.value }),
+      space: s.space, onSpace: (e) => this.setState({ space: e.target.value }),
+      terms: s.terms, onTerms: (e) => this.setState({ terms: e.target.checked })
+    };
+  }
+}
+</script>
+</body>
+</html>

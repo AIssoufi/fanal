@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal, barre d’onglets mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Navigation principale" style="width:100%;height:84px;box-sizing:border-box;padding:6px 8px 20px;background:#FFFFFF;border-top:1px solid #E3E5E1;font-family:Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:space-around">
+<a href="MobileHome.dc.html" aria-current="{{homeCurrent}}" style="width:64px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:{{homeColor}};text-decoration:none;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"></path></svg>Accueil</a>
+<a href="MobileCalendar.dc.html" aria-current="{{calCurrent}}" style="width:64px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:{{calColor}};text-decoration:none;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>Calendrier</a>
+<a href="MobileCompose.dc.html" aria-label="Nouvelle publication" style="width:56px;height:56px;border-radius:18px;background:#F0B13B;color:#15181C;display:flex;align-items:center;justify-content:center;text-decoration:none"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></a>
+<a href="MobileStats.dc.html" aria-current="{{statsCurrent}}" style="width:64px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:{{statsColor}};text-decoration:none;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>Stats</a>
+<a href="MobileMenu.dc.html" aria-current="{{menuCurrent}}" style="width:64px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:{{menuColor}};text-decoration:none;font-size:11px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>Menu</a>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","calendar","stats","menu","none"],"default":"home"},"$preview":{"width":390,"height":84}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active ?? "home";
+    const on = (k) => a === k;
+    const col = (k) => (on(k) ? "#0F6B60" : "#5B6168");
+    const cur = (k) => (on(k) ? "page" : undefined);
+    return {
+      homeColor: col("home"), calColor: col("calendar"), statsColor: col("stats"), menuColor: col("menu"),
+      homeCurrent: cur("home"), calCurrent: cur("calendar"), statsCurrent: cur("stats"), menuCurrent: cur("menu")
+    };
+  }
+}
+</script>
+</body>
+</html>

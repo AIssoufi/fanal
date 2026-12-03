@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal, créer un fil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+textarea,button{font:inherit}
+</style>
+</helmet>
+<div style="width:720px;height:1020px;box-sizing:border-box;padding:40px;background:#3A3F45;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;align-items:center;justify-content:center">
+<div role="dialog" aria-labelledby="thread-title" style="width:640px;max-height:820px;box-sizing:border-box;background:#FFFFFF;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,0.28);display:flex;flex-direction:column">
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 28px 16px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 id="thread-title" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600">Créer un fil</h2>
+<p style="margin:0;font-size:14px;line-height:1.5;color:#5B6168">Sur X, les messages sont publiés à la suite. Sur Facebook et LinkedIn, seul le premier est publié et les suivants deviennent des commentaires.</p>
+</div>
+<a href="Main.dc.html" aria-label="Fermer" style="flex:none;width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#3E444A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+</div>
+<ol style="list-style:none;margin:0;padding:8px 28px 4px;display:flex;flex-direction:column;overflow-y:auto;max-height:520px">
+<sc-for list="{{msgs}}" as="m" hint-placeholder-count="3">
+<li style="display:flex;gap:14px">
+<div style="display:flex;flex-direction:column;align-items:center">
+<span style="width:30px;height:30px;border-radius:50%;background:{{m.dotBg}};color:{{m.dotColor}};font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center">{{m.num}}</span>
+<span aria-hidden="true" style="flex:1;width:2px;background:{{m.line}};margin:4px 0"></span>
+</div>
+<div style="flex:1;min-width:0;padding-bottom:18px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<label for="{{m.id}}" style="font-size:13px;font-weight:600;color:#3E444A">{{m.label}}</label>
+<sc-if value="{{m.removable}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{m.remove}}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#5B6168;font-size:13px;font-weight:600;cursor:pointer">Retirer</button>
+</sc-if>
+</div>
+<textarea id="{{m.id}}" rows="3" value="{{m.text}}" onChange="{{m.edit}}" style="width:100%;box-sizing:border-box;border:1px solid {{m.border}};border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5;color:#15181C;resize:vertical;outline-color:{{accent}}"></textarea>
+<div style="display:flex;align-items:center;gap:10px">
+<div aria-hidden="true" style="flex:1;height:4px;border-radius:2px;background:#EEEFEC;overflow:hidden"><div style="height:4px;width:{{m.pct}};background:{{m.barColor}}"></div></div>
+<span style="font-size:12px;font-weight:600;color:{{m.countColor}}">{{m.count}} / 280</span>
+</div>
+</div>
+</li>
+</sc-for>
+</ol>
+<div style="padding:0 28px 8px 72px">
+<button type="button" onClick="{{add}}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:10px;border:1.5px dashed #C4C8C2;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Ajouter une réponse</button>
+</div>
+<div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 28px;border-top:1px solid #EEEFEC">
+<span style="font-size:13px;color:#5B6168">{{footer}}</span>
+<div style="display:flex;gap:10px">
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;color:#15181C;font-size:14px;font-weight:600;text-decoration:none">Annuler</a>
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Insérer le fil</a>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F6B60","options":["#0F6B60","#2F4FD8","#B4441C"]},"$preview":{"width":720,"height":1020}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.nextId = 4;
+    this.state = {
+      msgs: [
+        { id: "m1", text: "Comment naît une suspension en verre soufflé ? Les 5 étapes, de la canne à souffler jusqu’au luminaire allumé." },
+        { id: "m2", text: "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne pour lui donner sa forme. Chaque pièce est unique." },
+        { id: "m3", text: "Après une nuit de refroidissement lent, on monte la douille et le câble textile. Résultat jeudi en boutique." }
+      ]
+    };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? "#0F6B60";
+    const list = this.state.msgs;
+    const setText = (id, v) => this.setState({ msgs: this.state.msgs.map((m) => (m.id === id ? { id: m.id, text: v } : m)) });
+    const msgs = list.map((m, i) => {
+      const len = Array.from(m.text).length;
+      const over = len > 280;
+      const last = i === list.length - 1;
+      return {
+        id: m.id,
+        num: String(i + 1),
+        label: i === 0 ? "Message principal" : "Réponse " + i,
+        text: m.text,
+        edit: (e) => setText(m.id, e.target.value),
+        removable: i > 0,
+        remove: () => this.setState({ msgs: this.state.msgs.filter((x) => x.id !== m.id) }),
+        count: String(len),
+        pct: Math.min(100, Math.round((len / 280) * 100)) + "%",
+        barColor: over ? "#B4441C" : (len > 250 ? "#C98A12" : accent),
+        countColor: over ? "#8A2B0C" : "#5B6168",
+        border: over ? "#E3A58C" : "#D5D8D3",
+        dotBg: i === 0 ? "#15181C" : "#E6EEEC",
+        dotColor: i === 0 ? "#FFFFFF" : "#15181C",
+        line: last ? "transparent" : "#E3E5E1"
+      };
+    });
+    const total = list.length;
+    const tooLong = list.filter((m) => Array.from(m.text).length > 280).length;
+    return {
+      accent, msgs,
+      add: () => { const id = "m" + this.nextId++; this.setState({ msgs: this.state.msgs.concat([{ id, text: "" }]) }); },
+      footer: tooLong > 0 ? tooLong + " message trop long pour X" : total + " messages dans le fil"
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+# Backlog Fanal
+
+Chaque ticket est une tranche verticale : il livre quelque chose qui marche de bout en bout (base, API, écran, tests). On les traite dans l'ordre, un par session.
+
+Statuts : `à faire`, `en cours`, `fait`. L'agent met à jour le statut et coche les critères à la fin du ticket.
+
+Rappel pour chaque ticket qui touche un écran : textes repris des maquettes, jetons du design system, versions ordinateur d'abord (tablette et mobile au T22 sauf mention contraire), test axe sans violation sérieuse.
+
+## Phase 1 : socle
+
+### T01 Monorepo et outillage
+Statut : à faire
+Architecture : « Organisation du code, tests et CI ».
+- [ ] `git init`, `.gitignore`, `.editorconfig`, `.nvmrc`, `README.md` minimal.
+- [ ] Workspaces pnpm : `apps/web` (Vite React TS), `packages/ui`, `packages/tokens`, tous `private: true` avec une version.
+- [ ] `apps/api` : projet uv, FastAPI, route `GET /health` qui renvoie `{"status":"ok"}`, test pytest.
+- [ ] ESLint, Prettier, tsc strict, Ruff, mypy configurés ; scripts racine `lint`, `typecheck`, `test`, `dev`.
+- [ ] `docker-compose.yml` avec Postgres 16 ; `.env.example` pour web et api.
+- [ ] La section « Commandes » de `CLAUDE.md` est à jour.
+- [ ] Premier commit local. Ne pas créer le dépôt distant sans accord.
+
+### T02 Intégration continue
+Statut : à faire
+- [ ] Workflow GitHub Actions sur les PR : install avec cache, lint, typecheck, tests web, tests api avec un service Postgres.
+- [ ] Workflow release-please (Node et Python) prêt mais sans publication npm.
+- [ ] Badge CI dans le README.
+- [ ] Le workflow passe sur une PR de test (une fois le dépôt distant créé par Adam).
+
+### T03 Jetons, thème et kit UI avec Storybook
+Statut : à faire
+Design system : `tokens.json`, `components/*/README.md`, `components/reference-classes.css`.
+- [ ] Script qui génère depuis `tokens.json` le contrat de thème vanilla-extract (`createThemeContract`) et les thèmes clair et sombre. Le script tourne en `prebuild` ; un test échoue si un jeton manque.
+- [ ] Polices Space Grotesk et Inter chargées (auto hébergées).
+- [ ] Composants dans `@fanal/ui` : Button, IconButton, TextField, AccountChip, NetworkBadge, StatusPill, SegmentedControl, CharCounter, Card, NavItem, plus Dialog (fenêtre modale accessible) et Toast.
+- [ ] Icônes de `assets/Icons` et logos exposés en composants React.
+- [ ] Storybook 8 : une story par variante et par état, bascule clair et sombre, addon a11y sans violation.
+- [ ] Tests Vitest sur les comportements (clavier, désactivé, compteur qui passe en erreur au delà de la limite).
+
+### T04 Coquille de l'application
+Statut : à faire
+Maquettes : Sidebar, TabletRail, MobileTabBar, NotFound, ServerError, SystemFeedback.
+- [ ] TanStack Router avec la table des routes de `docs/maquettes/README.md` ; pages vides avec titre pour celles qui ne sont pas encore faites.
+- [ ] Mise en page connectée : barre latérale (lien actif, bouton Nouvelle publication, carte espace de travail), rail tablette et barre d'onglets mobile selon la largeur.
+- [ ] Page introuvable, page d'erreur serveur (frontière d'erreur React), toasts et bannières de SystemFeedback.
+- [ ] TanStack Query configuré, client API typé branché (`pnpm api:types`), MSW actif en développement et en test.
+- [ ] Test Playwright : navigation entre toutes les entrées de la barre latérale.
+
+### T05 Premier déploiement
+Statut : à faire
+Architecture : « Hébergement et coûts ». Prérequis : `docs/setup-comptes.md` fait par Adam.
+- [ ] Dockerfile de l'API (image légère, utilisateur non root), script `infra/deploy-api.sh` pour Cloud Run en europe-west1.
+- [ ] Front et Storybook déployés sur Cloudflare Pages, sous domaines fanal et storybook.
+- [ ] Workflow de déploiement sur `main` avec Workload Identity Federation ; prévisualisations par PR.
+- [ ] Sentry branché sur le front et l'API (DSN en secret).
+- [ ] `GET /health` répond en production et le front l'affiche dans la console de développement.
+- [ ] Aucune commande cloud lancée sans accord d'Adam dans la session.
+
+### T06 Base de données, migrations et données de démo
+Statut : à faire
+Architecture : « Base de données ».
+- [ ] Modèles SQLAlchemy et première migration Alembic pour les 13 tables, index compris.
+- [ ] Machine à états des publications dans `domain`, testée (transitions permises et refusées).
+- [ ] Script de seed idempotent : espace Maison Lumen, trois membres (admin, editor avec validation requise, viewer), comptes réseaux simulés, une trentaine de publications réparties sur le mois en cours (brouillons, programmées, publiées, une en échec) cohérentes avec les maquettes.
+- [ ] Tests d'intégration sur Postgres en conteneur ; branche Neon par PR dans la CI.
+
+## Phase 2 : comptes et publications
+
+### T07 Inscription et connexion
+Statut : à faire
+Maquettes : Login, Signup, SessionExpired, MobileLogin (structure seulement).
+- [ ] API : signup (crée utilisateur, espace et rôle admin), login, refresh tournant, logout ; Argon2id ; limite de tentatives.
+- [ ] JWT d'accès en mémoire, cookie de renouvellement httpOnly ; renouvellement silencieux dans le client API.
+- [ ] Écrans connexion et inscription avec validation Zod identique aux règles de l'API, messages d'erreur des maquettes.
+- [ ] Routes protégées ; écran session expirée quand le renouvellement échoue.
+- [ ] Tests : unitaires sur les règles de mot de passe, intégration sur le cycle complet, Playwright inscription puis connexion.
+
+### T08 Mot de passe oublié, profil, déconnexion
+Statut : à faire
+Maquettes : ForgotPassword, Profile.
+- [ ] Demande de réinitialisation (réponse identique que l'e-mail existe ou non), lien à usage unique valable une heure, envoi par la file `send_email` (en local : e-mail écrit dans les logs).
+- [ ] Profil : nom, e-mail, fuseau, changement de mot de passe qui ferme les autres sessions.
+- [ ] Déconnexion depuis le profil et la barre latérale.
+
+### T09 Brouillons
+Statut : à faire
+Maquettes : Drafts, DeleteDraft.
+- [ ] API posts : liste filtrable (statut, réseau, recherche), création, modification, suppression.
+- [ ] Écran Brouillons conforme ; suppression avec confirmation et message court.
+- [ ] Test d'isolation : un autre espace ne voit pas ces publications.
+
+### T10 Éditeur de publication
+Statut : à faire
+Maquettes : Main (trois modes : brouillon, maintenant, programmer), FullPreview.
+- [ ] Choix des comptes cibles, texte avec compteur par réseau (limites dans `domain`), aperçu par réseau.
+- [ ] Brouillon en cours conservé dans un store Zustand persistant ; enregistrement automatique côté API.
+- [ ] Mode programmer : date, heure, option « répéter chaque jour ».
+- [ ] Aperçu en grand.
+- [ ] Les boutons d'action mènent aux écrans indiqués par les liens de la maquette (la publication réelle arrive au T13 ; en attendant, le statut passe à scheduled en base).
+
+### T11 Fils de messages
+Statut : à faire
+Maquette : Thread.
+- [ ] Ajout, suppression et réordonnancement des messages suivants (`thread_items`), compteur par message.
+- [ ] Réordonnancement au clavier possible.
+
+### T12 Médias
+Statut : à faire
+Maquette : MediaPicker. Architecture : envoi direct vers R2.
+- [ ] `POST /media/upload-url` renvoie une URL signée ; contrôle du type et de la taille.
+- [ ] En local, un adaptateur de stockage sur disque remplace R2.
+- [ ] Bibliothèque de médias, ajout à une publication, ordre, texte alternatif obligatoire pour les images.
+
+### T13 File de tâches, répartiteur et Simulateur
+Statut : à faire
+Maquettes : Scheduled, Published, PublishFailed. Architecture : « Programmation et connecteurs ».
+- [ ] Table `jobs`, prise des tâches dues avec `FOR UPDATE SKIP LOCKED`, nouvelles tentatives à 1, 5 et 15 minutes, échec définitif après 5 essais.
+- [ ] Interface `Publisher` et connecteur Simulateur (latence et échec aléatoire réglables, identifiant externe fictif).
+- [ ] `POST /internal/dispatch` protégé (jeton OIDC en production, secret partagé en local) ; commande locale `uv run fanal dispatch` pour tester.
+- [ ] Programmer, publier maintenant, répétition quotidienne ; clé d'idempotence par cible.
+- [ ] Écrans de confirmation et d'échec avec relance manuelle.
+- [ ] Tests : double appel du répartiteur sans double publication, reprise après échec.
+
+### T14 Calendrier
+Statut : à faire
+Maquettes : Calendar, CalendarWeek (TabletCalendar et MobileCalendar au T22).
+- [ ] `GET /calendar` sur une période, filtres par réseau.
+- [ ] Vue mois et vue semaine, aujourd'hui mis en avant, publications colorées par statut, navigation mois précédent et suivant.
+- [ ] Clic sur une publication : ouverture dans l'éditeur.
+
+## Phase 3 : équipe et réseaux
+
+### T15 Équipe, invitations et droits
+Statut : à faire
+Maquettes : Accounts (partie équipe), InviteMember, AccessDenied.
+- [ ] Invitation par e-mail avec lien valable 7 jours, acceptation avec création de compte ou connexion.
+- [ ] Changement de rôle et de « validation requise » par un admin.
+- [ ] Droits vérifiés dans les cas d'usage ; écran accès refusé sur 403 ; tests par rôle.
+
+### T16 Validation des publications
+Statut : à faire
+Maquette : Review.
+- [ ] Un editor avec validation requise soumet au lieu de programmer ; un admin approuve ou demande des modifications avec commentaire.
+- [ ] Liste des publications à valider, badge dans la navigation, e-mail à l'auteur.
+
+### T17 Comptes réseaux
+Statut : à faire
+Maquettes : Accounts (partie comptes), ConnectAccount, Reconnect, AccountSettings.
+- [ ] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur.
+- [ ] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion.
+- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion.
+
+### T18 LinkedIn réel (optionnel)
+Statut : à faire
+- [ ] Connecteur LinkedIn (Share on LinkedIn, `w_member_social`) derrière la même interface.
+- [ ] Activé uniquement si les variables d'environnement sont présentes ; sinon le Simulateur reste utilisé.
+- [ ] Testé avec un compte personnel d'Adam, jamais sur le compte de démo.
+
+## Phase 4 : chiffres et finitions
+
+### T19 Statistiques
+Statut : à faire
+Maquettes : Stats, MobileStats.
+- [ ] Tâche quotidienne qui remplit `stats_daily` (Simulateur : chiffres crédibles et stables pour une même publication).
+- [ ] `GET /stats` sur 7, 30 et 90 jours ; graphiques et tableaux de l'écran.
+
+### T20 Tableau de bord
+Statut : à faire
+Maquettes : Dashboard, DashboardLoading (TabletHome et MobileHome au T22).
+- [ ] Prochaines publications, brouillons récents, chiffres de la semaine, encart Conseil.
+- [ ] État de chargement en squelettes conforme à la maquette.
+
+### T21 Compte de démonstration
+Statut : à faire
+- [ ] Bouton « Essayer la démo » sur la connexion ; session sur l'espace Maison Lumen avec rôle editor.
+- [ ] `POST /internal/demo-reset` relance le seed chaque nuit ; aucun envoi réel depuis cet espace.
+
+### T22 Tablette et mobile
+Statut : à faire
+Maquettes : toutes les Tablet* et Mobile*, MobileMenu.
+- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés.
+- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR.
+- [ ] Tests Playwright sur les tailles 390×844 et 834×1194.
+
+### T23 Finitions
+Statut : à faire
+- [ ] Parcours Playwright complets avec axe ; aucune violation sérieuse.
+- [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local.
+- [ ] Mentions légales et politique de confidentialité courtes.
+- [ ] ADR à jour ; doc statique de l'API publiée si retenue.
+- [ ] Revue des performances (Lighthouse sur la page de connexion et le tableau de bord).
+
+## Optionnels
+
+### T24 Connecteur X réel
+Statut : à faire. Payant à l'usage : ne pas commencer sans accord d'Adam.
+
+### T25 Connexion avec Google
+Statut : à faire. OpenID Connect avec Authlib, lien avec un compte existant par e-mail vérifié.
+
+### T26 Publication de @fanal/ui sur npm
+Statut : à faire. Changesets, paquet public, documentation d'installation.

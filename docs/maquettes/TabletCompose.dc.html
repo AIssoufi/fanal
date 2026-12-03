@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal tablette, nouvelle publication</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F6B60}
+button,input,textarea{font:inherit}
+</style>
+</helmet>
+<div style="width:834px;height:1194px;overflow:hidden;background:#F4F5F3;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex">
+<div style="flex:none;width:80px;background:#15181C">
+<dc-import name="TabletRail" active="none" hint-size="80px,1194px"></dc-import>
+</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column">
+<header style="flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 28px;background:#FFFFFF;border-bottom:1px solid #E3E5E1">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600">Nouvelle publication</h1>
+<div style="display:flex;align-items:center;gap:10px">
+<div style="display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#EEEFEC">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+<button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:{{t.bg}};color:{{t.color}};box-shadow:{{t.shadow}};font-size:14px;font-weight:600;cursor:pointer">{{t.label}}</button>
+</sc-for>
+</div>
+<a href="Scheduled.dc.html" style="display:inline-flex;align-items:center;height:48px;padding:0 20px;border-radius:10px;background:#0F6B60;color:#FFFFFF;font-size:15px;font-weight:600;text-decoration:none">Programmer</a>
+</div>
+</header>
+<main style="flex:1;min-height:0;overflow-y:auto;box-sizing:border-box;padding:24px 28px;display:flex;flex-direction:column;gap:18px">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Publier sur <span style="font-weight:400;color:#5B6168">· {{count}} comptes</span></h2>
+<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:10px">
+<sc-for list="{{accounts}}" as="a" hint-placeholder-count="5">
+<button type="button" onClick="{{a.toggle}}" aria-pressed="{{a.on}}" style="display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:12px;border:1.5px solid {{a.border}};background:#FFFFFF;color:#15181C;text-align:left;cursor:pointer"><span aria-hidden="true" style="flex:none;width:30px;height:30px;border-radius:8px;background:{{a.badge}};color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;opacity:{{a.opacity}}">{{a.abbr}}</span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-size:14px;font-weight:600">{{a.net}}</span><span style="font-size:12px;color:#5B6168;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{a.handle}}</span></span></button>
+</sc-for>
+</div>
+</section>
+<sc-if value="{{writing}}" hint-placeholder-val="{{true}}">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;overflow:hidden">
+<div style="display:flex;gap:2px;padding:4px 8px;border-bottom:1px solid #E3E5E1;background:#FAFAF8">
+<button type="button" aria-label="Gras" style="width:44px;height:44px;border:0;border-radius:8px;background:transparent;font-weight:700;color:#3E444A;cursor:pointer">B</button>
+<button type="button" aria-label="Italique" style="width:44px;height:44px;border:0;border-radius:8px;background:transparent;font-style:italic;font-family:Georgia,serif;color:#3E444A;cursor:pointer">I</button>
+<a href="MediaPicker.dc.html" aria-label="Ajouter une image ou une vidéo" style="width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#3E444A"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="M20.5 16l-5-5-8 8"></path></svg></a>
+<a href="Thread.dc.html" style="margin-left:auto;display:inline-flex;align-items:center;height:44px;padding:0 10px;font-size:14px;font-weight:600;text-decoration:none">Créer un fil</a>
+</div>
+<label for="tc-text" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Texte de la publication</label>
+<textarea id="tc-text" rows="9" value="{{text}}" onChange="{{onText}}" style="display:block;width:100%;box-sizing:border-box;border:0;padding:16px;font-size:16px;line-height:1.55;color:#15181C;resize:vertical"></textarea>
+<div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 16px">
+<sc-for list="{{counts}}" as="c" hint-placeholder-count="3">
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:{{c.bg}};color:{{c.color}};font-size:13px"><strong>{{c.net}}</strong>{{c.text}}</span>
+</sc-for>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{previewing}}" hint-placeholder-val="{{false}}">
+<article style="align-self:center;width:100%;max-width:480px;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:#F0B13B;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">ML</span><div style="display:flex;flex-direction:column"><span style="font-size:14px;font-weight:600">Maison Lumen</span><span style="font-size:12px;color:#5B6168">Aperçu LinkedIn · 10 déc.</span></div></div>
+<p style="margin:0;font-size:15px;line-height:1.5;white-space:pre-wrap">{{text}}</p>
+<div style="height:220px;border-radius:10px;background:repeating-linear-gradient(135deg,#EEEFEC 0 10px,#E4E6E2 10px 20px);display:flex;align-items:flex-end;padding:10px;box-sizing:border-box;font-size:12px;font-weight:600;color:#4A5057">[VOTRE PHOTO]</div>
+</article>
+</sc-if>
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Programmation</h2>
+<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:12px">
+<div style="display:flex;flex-direction:column;gap:6px"><label for="tc-date" style="font-size:13px;font-weight:600;color:#3E444A">Date</label><input id="tc-date" type="date" value="2026-12-10" style="height:48px;box-sizing:border-box;padding:0 10px;border:1px solid #D5D8D3;border-radius:10px;font-size:15px"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="tc-time" style="font-size:13px;font-weight:600;color:#3E444A">Heure</label><input id="tc-time" type="time" value="09:30" style="height:48px;box-sizing:border-box;padding:0 10px;border:1px solid #D5D8D3;border-radius:10px;font-size:15px"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:600;color:#3E444A">Fuseau</span><span style="height:48px;box-sizing:border-box;display:flex;align-items:center;padding:0 10px;border-radius:10px;background:#F4F5F3;font-size:14px;color:#3E444A">Europe/Paris</span></div>
+</div>
+<p style="margin:0;font-size:14px;color:#3E444A">Sera publiée le jeudi 10 décembre à 09 h 30 sur {{count}} comptes.</p>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":834,"height":1194}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      text: "Nos nouvelles suspensions en verre soufflé arrivent jeudi en boutique.\n\nL’atelier reste ouvert samedi et dimanche de 10 h à 18 h : venez les voir allumées.\n\n#artisanat #luminaire #faitmain",
+      sel: { fb: true, li: true, x: true, yt: false, tt: false }, tab: "write"
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const N = [["fb", "Facebook", "f", "#1F55C9", "@maisonlumen", 63206], ["li", "LinkedIn", "in", "#0A5AA8", "Page entreprise", 3000], ["x", "X", "X", "#000000", "@maisonlumen", 280], ["yt", "YouTube", "YT", "#C0261D", "@lumenatelier", 5000], ["tt", "TikTok", "TT", "#2A2D31", "@lumen.atelier", 2200]];
+    const len = Array.from(s.text || "").length;
+    const fmt = (n) => n.toLocaleString("fr-FR");
+    const chosen = N.filter((n) => s.sel[n[0]]);
+    return {
+      accounts: N.map((n) => { const on = !!s.sel[n[0]]; return { net: n[1], abbr: n[2], badge: n[3], handle: n[4], on, border: on ? "#0F6B60" : "#E3E5E1", opacity: on ? "1" : "0.45", toggle: () => this.setState({ sel: Object.assign({}, this.state.sel, { [n[0]]: !this.state.sel[n[0]] }) }) }; }),
+      counts: chosen.map((n) => ({ net: n[1], text: fmt(len) + " / " + fmt(n[5]), bg: len > n[5] ? "#FCEBE4" : "#F1F2EF", color: len > n[5] ? "#8A2B0C" : "#3E444A" })),
+      count: String(chosen.length),
+      text: s.text, onText: (e) => this.setState({ text: e.target.value }),
+      writing: s.tab === "write", previewing: s.tab === "preview",
+      tabs: [["write", "Écrire"], ["preview", "Aperçu"]].map((t) => { const on = s.tab === t[0]; return { label: t[1], on, bg: on ? "#FFFFFF" : "transparent", color: on ? "#15181C" : "#4A5057", shadow: on ? "0 1px 2px rgba(21,24,28,0.14)" : "none", pick: () => this.setState({ tab: t[0] }) }; })
+    };
+  }
+}
+</script>
+</body>
+</html>

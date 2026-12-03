@@ -1,0 +1,105 @@
+# Fanal, consignes pour l'agent
+
+Fanal est une application de programmation de publications sur les réseaux sociaux, construite comme projet de démonstration technique par Adam Issoufi. La marque fictive utilisée dans les données de démo est **Maison Lumen**.
+
+Ce fichier est relu à chaque session. Il prime sur tes habitudes par défaut.
+
+## Sources de vérité
+
+| Sujet | Fichier | Règle |
+| --- | --- | --- |
+| Écrans, textes, états | `docs/maquettes/*.dc.html` | Reproduire fidèlement. Ne jamais modifier ces fichiers. |
+| Couleurs, typo, espacements | `docs/design-system/tokens.json` | Aucune valeur en dur dans le code : tout passe par les jetons. |
+| Composants de base | `docs/design-system/components/*/README.md` | API et variantes à respecter dans `@fanal/ui`. |
+| Architecture, données, API | `docs/architecture.md` | En cas de doute, ce document tranche. Une décision contraire passe par un ADR. |
+| Travail à faire | `docs/backlog.md` | Un ticket à la fois, dans l'ordre. |
+| Décisions passées | `docs/adr/` | Lire avant de remettre un choix en question. |
+
+Lecture des maquettes : voir `docs/maquettes/README.md`.
+
+## Pile technique
+
+- Node LTS (22), pnpm 9 (workspaces), TypeScript strict.
+- Front : React 19, Vite, TanStack Router, TanStack Query, React Hook Form + Zod, vanilla-extract, Zustand, MSW, Vitest, Testing Library, Playwright, axe.
+- Storybook 8 dans `packages/ui`.
+- API : Python 3.13, uv, FastAPI, Pydantic v2, SQLAlchemy 2 (async, psycopg 3), Alembic, pytest, Ruff, mypy.
+- Base : Postgres 16 (Neon en ligne, conteneur Docker en local et en CI).
+
+Avant d'ajouter une dépendance absente de cette liste, explique pourquoi dans le plan du ticket.
+
+## Organisation du dépôt
+
+```
+apps/web/            application React (@fanal/web, private)
+apps/api/            API FastAPI (pyproject.toml, uv)
+  src/fanal/domain/        entités et règles pures, aucun import d'infrastructure
+  src/fanal/application/   cas d'usage, un fichier par action
+  src/fanal/adapters/      SQLAlchemy, R2, Resend, connecteurs réseaux
+  src/fanal/api/           routeurs, schémas, dépendances, auth
+packages/ui/         @fanal/ui : composants, recipes, Storybook
+packages/tokens/     @fanal/tokens : thème vanilla-extract généré depuis tokens.json
+infra/               scripts gcloud (Cloud Run, Scheduler, Secret Manager)
+docs/                maquettes, design system, architecture, backlog, ADR
+```
+
+## Commandes (à créer au ticket T01 puis tenir à jour ici)
+
+```
+pnpm install
+pnpm dev              # web + storybook
+pnpm test             # vitest sur tous les paquets
+pnpm lint && pnpm typecheck
+pnpm e2e              # playwright
+pnpm api:types        # régénère apps/web/src/api/schema.d.ts depuis l'OpenAPI
+cd apps/api && uv run fastapi dev src/fanal/main.py
+cd apps/api && uv run pytest
+cd apps/api && uv run alembic upgrade head
+docker compose up -d db
+```
+
+## Conventions front
+
+- Code rangé par fonctionnalité dans `apps/web/src/features/<nom>/` (auth, compose, calendar, drafts, review, accounts, team, stats, profile, dashboard).
+- Styles en `.css.ts` (vanilla-extract) avec `vars` du contrat de thème. Variantes avec `recipe`. Pas de CSS global hors reset et polices.
+- Thème clair par défaut, thème sombre prévu par le contrat dès le départ.
+- Appels API uniquement via le client typé généré. Jamais de `fetch` dispersé dans les composants.
+- Textes d'interface en français, repris mot pour mot des maquettes. Pas d'emoji.
+- Accessibilité : cibles tactiles de 44 px minimum, contraste 4,5:1, focus visible, libellés sur tous les champs et boutons icône, navigation clavier complète des modales.
+- Dates en UTC côté API, affichées dans le fuseau de l'utilisateur (Europe/Paris par défaut), format français.
+
+## Conventions back
+
+- Le domaine ne connaît ni FastAPI ni SQLAlchemy. Les cas d'usage reçoivent leurs dépendances (dépôts, horloge, publisher) par interface.
+- Erreurs au format problem details (RFC 9457), `application/problem+json`.
+- Clés primaires UUID, dates en `timestamptz` stockées en UTC.
+- Toute table métier porte `workspace_id` ; tout dépôt filtre sur l'espace de l'utilisateur connecté. Un test d'isolation par ressource.
+- Chaque route a un `summary`, une description, des exemples et ses réponses d'erreur documentées (Swagger sur `/docs`). Routes `/internal` masquées.
+- Une migration Alembic par changement de schéma, jamais de modification d'une migration déjà fusionnée.
+
+## Git
+
+- Branche par ticket : `t07-connexion`, `t13-file-de-taches`, etc.
+- Commits au format Conventional Commits, en anglais court : `feat(web): add login screen`.
+- Une pull request par ticket, description avec le lien vers le ticket et la liste des critères cochés.
+
+## Façon de travailler
+
+1. Lire le ticket dans `docs/backlog.md`, puis les maquettes et sections d'architecture qu'il cite.
+2. Écrire un plan court (fichiers touchés, tests prévus) et attendre la validation d'Adam avant de coder, sauf s'il a demandé d'enchaîner.
+3. Coder par petites étapes, tests compris.
+4. Vérifier : lint, typecheck, tests unitaires et d'intégration au vert. Pour un écran, comparer avec la maquette.
+5. Cocher les critères dans `docs/backlog.md`, passer le statut du ticket à « fait », commiter.
+6. Résumer en quelques lignes : ce qui est fait, ce qui reste, les écarts éventuels avec la maquette.
+
+Ne commence jamais le ticket suivant dans la même session si le contexte est déjà chargé : propose plutôt de faire `/clear`.
+
+Si un ticket est trop gros pour une session, découpe le en sous étapes dans le backlog et termine proprement la première.
+
+## Interdits
+
+- Écrire un secret, un mot de passe ou une clé dans le dépôt. Utiliser `.env` (ignoré) et `.env.example` (valeurs factices).
+- Activer un service payant, ou une option payante d'un service gratuit, sans accord explicite.
+- Créer le dépôt distant, pousser, ouvrir une PR, lancer `gcloud`, `wrangler` ou toute action sur un compte en ligne sans accord explicite dans la session.
+- Modifier les fichiers `.dc.html`, `canvas.json` ou le contenu de `docs/design-system/` (ce sont des références). Seule la table des routes de `docs/maquettes/README.md` peut évoluer, avec accord.
+- Désactiver un test, un contrôle de lint ou de type pour faire passer la CI.
+- Inventer des textes d'interface absents des maquettes sans le signaler.
