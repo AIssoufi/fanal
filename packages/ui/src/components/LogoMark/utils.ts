@@ -14,3 +14,14 @@ export function getFrameClass(tone: unknown): string {
   const isKnownTone = typeof tone === 'string' && Object.hasOwn(styles.frame, tone);
   return isKnownTone ? styles.frame[tone as LogoMarkTone] : styles.frame.default;
 }
+
+/**
+ * Tells whether the lantern is unlit. Only an explicit `false` puts the light out, so a missing
+ * or odd value keeps the brand mark.
+ *
+ * @param lit Value of the `lit` prop, possibly not a boolean.
+ * @returns Whether to draw the unlit lantern.
+ */
+export function isUnlit(lit: unknown): boolean {
+  return lit === false;
+}

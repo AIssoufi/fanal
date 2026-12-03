@@ -42,6 +42,21 @@ describe('LogoMark', () => {
     expect(frameClasses(container)).toContain(styles.rays);
   });
 
+  it('puts the light out when unlit: a muted flame and no rays', () => {
+    const { container } = render(<LogoMark lit={false} />);
+
+    expect(container.querySelector('rect')).toHaveClass(styles.unlitFlame);
+    expect(container.querySelector('rect')).not.toHaveClass(styles.flame);
+    expect(frameClasses(container)).not.toContain(styles.rays);
+  });
+
+  it.each([undefined, true, 'no', 0, null])('keeps the light on for lit=%j', (lit) => {
+    const { container } = render(<LogoMark lit={lit as boolean} />);
+
+    expect(container.querySelector('rect')).toHaveClass(styles.flame);
+    expect(frameClasses(container)).toContain(styles.rays);
+  });
+
   it('becomes an image with an accessible name when labelled', () => {
     render(<LogoMark label="  Fanal  " />);
 

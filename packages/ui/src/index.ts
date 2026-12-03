@@ -4,6 +4,9 @@
  * once by each app after `@fanal/tokens/fonts`.
  */
 export { AccountChip, type AccountChipProps } from './components/AccountChip/AccountChip';
+export { Banner, type BannerProps } from './components/Banner/Banner';
+export { BANNER_TONES } from './components/Banner/constants';
+export type { BannerTone } from './components/Banner/types';
 export { Button, type ButtonProps } from './components/Button/Button';
 export { buttonRecipe } from './components/Button/Button.css';
 export { BUTTON_VARIANTS } from './components/Button/constants';
