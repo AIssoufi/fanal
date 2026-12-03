@@ -35,13 +35,13 @@ The `.env` files are ignored by Git. Never commit a real secret.
 
 ## Run
 
-| What     | Command                   | Address                                               |
-| -------- | ------------------------- | ----------------------------------------------------- |
-| Web app  | `pnpm dev`                | http://localhost:5173                                 |
-| API      | `pnpm api:dev`            | http://localhost:8000, Swagger on `/docs`             |
-| Database | `docker compose up -d db` | `localhost:5432`, database, user and password `fanal` |
+| What                  | Command                   | Address                                               |
+| --------------------- | ------------------------- | ----------------------------------------------------- |
+| Web app and Storybook | `pnpm dev`                | http://localhost:5173 and http://localhost:6006       |
+| API                   | `pnpm api:dev`            | http://localhost:8000, Swagger on `/docs`             |
+| Database              | `docker compose up -d db` | `localhost:5432`, database, user and password `fanal` |
 
-`pnpm dev` starts the `dev` script of every workspace in parallel: the web app today, Storybook once the UI kit lands.
+`pnpm dev` starts the `dev` script of every workspace in parallel: the web app and the Storybook of the UI kit.
 
 The database credentials are local defaults. Override them with `POSTGRES_*` variables in a root `.env` file.
 

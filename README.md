@@ -48,7 +48,7 @@ This is the target stack: the [backlog](docs/backlog.md) says in which ticket ea
 ```bash
 nvm use && corepack enable   # Node 22 and pnpm 9
 pnpm install
-pnpm dev                     # web app on http://localhost:5173
+pnpm dev                     # web app on http://localhost:5173, Storybook on :6006
 pnpm api:dev                 # API on http://localhost:8000, Swagger on /docs (needs uv)
 ```
 

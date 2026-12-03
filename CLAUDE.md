@@ -47,7 +47,7 @@ docs/                maquettes, design system, architecture, backlog, ADR
 ```
 nvm use && corepack enable   # Node 22 (>= 22.22.2, exigé par jsdom) et pnpm 9.15
 pnpm install
-pnpm dev              # scripts dev de tous les paquets en parallèle : web (5173), storybook au T03
+pnpm dev              # scripts dev de tous les paquets en parallèle : web (5173), storybook (6006)
 pnpm test             # vitest sur tous les paquets (vitest.config.ts racine, projets)
 pnpm lint && pnpm typecheck   # eslint + prettier --check ; tsc strict racine et paquets
 pnpm format           # prettier --write
