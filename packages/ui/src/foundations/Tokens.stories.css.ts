@@ -1,6 +1,8 @@
 import { vars } from '@fanal/tokens';
 import { style } from '@vanilla-extract/css';
 
+import { BORDER_WIDTH } from '../styles/constants';
+
 /** List of the tokens of one category. */
 export const list = style({
   display: 'grid',
@@ -39,7 +41,7 @@ export const swatch = style({
   width: vars.size.controlLg,
   height: vars.size.controlLg,
   borderRadius: vars.radius.sm,
-  border: `1px solid ${vars.color.border}`,
+  border: `${BORDER_WIDTH} solid ${vars.color.border}`,
 });
 
 /** Spacing sample; its width is set inline from the contract. */
@@ -54,6 +56,6 @@ export const radiusBox = style({
   flex: 'none',
   width: vars.size.controlLg,
   height: vars.size.controlLg,
-  border: `1px solid ${vars.color.accent}`,
+  border: `${BORDER_WIDTH} solid ${vars.color.accent}`,
   background: vars.color.accentTint,
 });
