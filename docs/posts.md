@@ -60,11 +60,39 @@ a new search waits 300 ms after the last key, and keeps the current list on scre
 the API answers. The count of the sidebar shares the cache of that list (`useDraftCount`), so a
 deletion updates both. Viewers read the drafts without the buttons that change them.
 
-| Part       | Files                                                                                                     |
-| ---------- | --------------------------------------------------------------------------------------------------------- |
-| Client     | `api/posts.ts`: `listPosts`, `postsQueryOptions`, `draftsQueryOptions`, `deletePost`                      |
-| Screen     | `features/drafts/DraftsPage/`: toolbar, card, delete dialog, `useDraftFilters`, `useDeleteDraft`          |
-| Texts      | `features/drafts/constants/texts.ts`, dates and labels in `features/drafts/utils/`                        |
-| Navigation | `components/AppLayout/hooks/useDraftCount/`                                                               |
-| Mocks      | `mocks/posts/`: the four drafts of the Drafts mockup and a scheduled post, with `GET` and `DELETE` routes |
-| Journey    | `e2e/drafts.spec.ts`, on the real API                                                                     |
+### Editor
+
+The editor (`/publier` for a new post, `/publier/$postId` for a saved one) follows the draft mode
+of the Main mockup: the accounts the post goes out on, one text with a counter per chosen network,
+and a preview per network, which tells a text too long for the network shown.
+
+- **Counting**: `countCharacters` counts code points, and on X each `http(s)` link as 23, as the
+  API does (`domain/networks.py`); the limits come from `NETWORKS` of `@fanal/ui`.
+- **Draft in progress**: a Zustand store (`features/compose/store/`), persisted in the
+  `sessionStorage` of the tab under `fanal-compose-draft`. It holds the owner, the id of the saved
+  post, the text, the accounts and two revisions, the one typed and the one saved. A change of
+  screen keeps an unsaved text; a sign-out forgets it, and another user starts afresh.
+- **Autosave** (`useAutosaveDraft`): one second after the last change, the draft is written,
+  `POST /posts` the first time, then `PATCH /posts/{post_id}`. The writes share one mutation
+  scope, so they run one after the other and never create the draft twice. Once created, the
+  draft takes the address of its post. A failure shows a toast with « Réessayer », and the next
+  change tries again.
+- **« Enregistrer le brouillon »** saves at once, then opens the drafts with the toast
+  « Brouillon enregistré ».
+- **Resuming**: `/publier/$postId` loads the post and the accounts before it shows. An address
+  that names no post, gone, of another workspace or mistyped (404 or 422), shows the not found
+  page. Viewers, and a post out of `draft` and `changes_requested`, show read-only, without the
+  button.
+
+Scheduling, the full-screen preview and the publication come with T10c, the toolbar of the text
+with T10d, the thread with T11 and the media with T14.
+
+| Part       | Files                                                                                                                                                                                                                            |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client     | `api/posts.ts`: `listPosts`, `postsQueryOptions`, `draftsQueryOptions`, `deletePost`, `getPost`, `postQueryOptions`, `isMissingPostError`, `createPost`, `updatePost`; `api/accounts.ts`: `listAccounts`, `accountsQueryOptions` |
+| Editor     | `features/compose/`: `ComposePage/` with its cards, `useComposeDraft` and `useAutosaveDraft`; the store in `store/`, texts in `constants/texts.ts`, counting and saving in `utils/`                                              |
+| Drafts     | `features/drafts/DraftsPage/`: toolbar, card, delete dialog, `useDraftFilters`, `useDeleteDraft`                                                                                                                                 |
+| Texts      | `features/drafts/constants/texts.ts`, dates and labels in `features/drafts/utils/`                                                                                                                                               |
+| Navigation | `components/AppLayout/hooks/useDraftCount/`                                                                                                                                                                                      |
+| Mocks      | `mocks/posts/`: the four drafts of the Drafts mockup and a scheduled post, with the `GET`, `POST`, `PATCH` and `DELETE` routes; `mocks/accounts/`: the five accounts of the Main mockup                                          |
+| Journey    | `e2e/drafts.spec.ts`, on the real API: the drafts, then a draft written in the editor                                                                                                                                            |

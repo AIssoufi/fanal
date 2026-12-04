@@ -176,7 +176,7 @@ Statut : fait
 - [x] Gestionnaires MSW des routes `/posts` ; tests Vitest ; parcours Playwright. (Mocks `GET` et `DELETE /posts` : les quatre brouillons de la maquette et une publication programmée ; les jetons de `openTestSession` sont connus des mocks. Les lectures du fuseau, du compteur et de la liste attendent une session ouverte : derrière le dialogue de session expirée, elles ne relancent plus de renouvellement. Tests Vitest des utilitaires, des hooks, des composants et de la page, axe compris ; parcours Playwright : liste, recherche, tri, suppression et rechargement sur la vraie API.)
 
 ### T10 Éditeur de publication
-Statut : en cours, découpé en trois sous-étapes (une par session) ; T10a fait
+Statut : en cours, découpé en quatre sous-étapes (une par session) ; T10a et T10b faits
 Maquettes : Main (trois modes : brouillon, maintenant, programmer), FullPreview. Doc : `docs/posts.md`.
 
 #### T10a API de l'éditeur
@@ -186,15 +186,21 @@ Statut : fait
 - [x] `POST /posts/{id}/schedule` et `POST /posts/{id}/publish-now` : la publication passe en scheduled, à sa date prévue ou tout de suite (la publication réelle arrive au T13). Refus sans compte, sans texte, avec une date passée ou un texte trop long pour un réseau choisi ; tests sur Postgres, isolation comprise. (422 `invalid-request` avec un problème par manque : `no_text`, `no_account`, `too_long` par message et par réseau, `no_date`, `past_date` ; 409 `post-not-schedulable` hors brouillon. Choix à valider par Adam : admins et éditeurs programment sans relecture, la relecture venant au T12 ; une publication à corriger (`changes_requested`) ne se programme pas, elle repasse par la relecture ; `publish-now` met la date prévue à l'heure de la requête ; un compte expiré n'est pas refusé à la programmation, l'envoi échouera au T13 ; la date doit être strictement future.)
 
 #### T10b Éditeur, mode brouillon
-Statut : à faire
-- [ ] Choix des comptes cibles, texte avec compteur par réseau (limites dans `domain`), aperçu par réseau.
-- [ ] Brouillon en cours conservé dans un store Zustand persistant ; enregistrement automatique côté API.
+Statut : fait
+- [x] Choix des comptes cibles, texte avec compteur par réseau (limites dans `domain`), aperçu par réseau. (`features/compose/`, voir `docs/posts.md`. Le compteur suit la règle de l'API : un point de code par caractère, 23 par lien `http(s)` sur X. La section Programmation et « Aperçu plein écran » arrivent au T10c, le fil au T11, les médias et « [VOTRE PHOTO] » au T14, la barre d'outils au T10d. Écarts à valider par Adam : les onglets de l'aperçu font 44 px de haut, contre 36 px dans la maquette, pour la cible tactile ; le titre reste « Nouvelle publication » pour un brouillon repris ; un lecteur, ou une publication sortie des brouillons, s'affiche en lecture seule, sans le bouton « Enregistrer le brouillon » ; les comptes expirés restent sélectionnables ; les noms des comptes des mocks suivent désormais la maquette Main.)
+- [x] Brouillon en cours conservé dans un store Zustand persistant ; enregistrement automatique côté API. (Une seconde après la dernière modification, `POST /posts` puis `PATCH /posts/{id}`, l'un après l'autre ; une fois créé, le brouillon prend l'adresse `/publier/{id}`. Textes repris de SystemFeedback : « Brouillon enregistré », « Impossible d’enregistrer le brouillon. » avec « Réessayer ». Choix à valider par Adam : le store vit dans le `sessionStorage` de l'onglet, pas le `localStorage`, et une déconnexion l'efface ; aucun indicateur d'enregistrement automatique à l'écran, la maquette n'en montre pas ; « Nouvelle publication » repart d'une page blanche quand le brouillon en cours est déjà enregistré, il se retrouve dans les brouillons ; une adresse `/publier/{id}` qui ne désigne aucune publication, identifiant mal formé compris, affiche la page introuvable.)
 
 #### T10c Publier, programmer et aperçu en grand
 Statut : à faire
 - [ ] Mode programmer : date, heure, option « répéter chaque jour ».
 - [ ] Aperçu en grand.
 - [ ] Les boutons d'action mènent aux écrans indiqués par les liens de la maquette (la publication réelle arrive au T13 ; en attendant, le statut passe à scheduled en base).
+
+#### T10d Barre d'outils du texte
+Statut : à faire (ajouté au T10b, à valider par Adam : la maquette Main la montre, aucun ticket ne la couvrait)
+- [ ] Emojis fréquents et lien inséré dans le texte (« Sur X, chaque lien compte pour 23 caractères quelle que soit sa longueur. »).
+- [ ] Hashtags déjà utilisés par l'équipe, avec leur nombre d'usages, et recherche d'un compte à mentionner (données à fournir par l'API).
+- [ ] Gras, italique et souligné : comportement à définir, les réseaux ne publient que du texte brut.
 
 ### T11 Fils de messages
 Statut : à faire
