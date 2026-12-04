@@ -11,14 +11,14 @@ export const header = style({
   gap: vars.space[4],
 });
 
-/** "Compte" above the title; the 6 px gap of the mockup takes `space[2]`. */
+/** Short text above the title; the 6 px gap of the mockups takes `space[2]`. */
 export const titles = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[2],
 });
 
-/** "Compte", in the size of a label but not its weight. */
+/** Text above the title, such as "Compte", in the size of a label but not its weight. */
 export const eyebrow = style({
   ...vars.text.label,
   fontWeight: FONT_WEIGHT.regular,
