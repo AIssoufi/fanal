@@ -176,10 +176,22 @@ Statut : fait
 - [x] Gestionnaires MSW des routes `/posts` ; tests Vitest ; parcours Playwright. (Mocks `GET` et `DELETE /posts` : les quatre brouillons de la maquette et une publication programmée ; les jetons de `openTestSession` sont connus des mocks. Les lectures du fuseau, du compteur et de la liste attendent une session ouverte : derrière le dialogue de session expirée, elles ne relancent plus de renouvellement. Tests Vitest des utilitaires, des hooks, des composants et de la page, axe compris ; parcours Playwright : liste, recherche, tri, suppression et rechargement sur la vraie API.)
 
 ### T10 Éditeur de publication
+Statut : en cours, découpé en trois sous-étapes (une par session) ; T10a fait
+Maquettes : Main (trois modes : brouillon, maintenant, programmer), FullPreview. Doc : `docs/posts.md`.
+
+#### T10a API de l'éditeur
+Statut : fait
+- [x] Limites de caractères par réseau dans `domain` (celles de la maquette Main : Facebook 63 206, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, où un lien compte pour 23 caractères). (`domain/networks.py` et `domain/publishing.py`, voir `docs/posts.md`. Choix à valider par Adam : un caractère est un point de code, sans la pondération de X (un emoji de deux points de code compte 2) ; sur X, seuls les liens `http://` et `https://` comptent 23 caractères, jusqu'au blanc suivant, un `maisonlumen.fr` nu compte en entier.)
+- [x] `GET /accounts` : comptes de l'espace, pour le choix des cibles ; `GET /posts/{id}` pour reprendre un brouillon ; répétition quotidienne à la création et à la modification. (`repeat_rule` : `daily` ou null, effacé par null dans `PATCH`. Choix à valider par Adam : `GET /accounts` liste tous les comptes, expirés compris, avec leur statut, triés par réseau puis par nom ; tout membre les lit, lecteurs compris.)
+- [x] `POST /posts/{id}/schedule` et `POST /posts/{id}/publish-now` : la publication passe en scheduled, à sa date prévue ou tout de suite (la publication réelle arrive au T13). Refus sans compte, sans texte, avec une date passée ou un texte trop long pour un réseau choisi ; tests sur Postgres, isolation comprise. (422 `invalid-request` avec un problème par manque : `no_text`, `no_account`, `too_long` par message et par réseau, `no_date`, `past_date` ; 409 `post-not-schedulable` hors brouillon. Choix à valider par Adam : admins et éditeurs programment sans relecture, la relecture venant au T12 ; une publication à corriger (`changes_requested`) ne se programme pas, elle repasse par la relecture ; `publish-now` met la date prévue à l'heure de la requête ; un compte expiré n'est pas refusé à la programmation, l'envoi échouera au T13 ; la date doit être strictement future.)
+
+#### T10b Éditeur, mode brouillon
 Statut : à faire
-Maquettes : Main (trois modes : brouillon, maintenant, programmer), FullPreview.
 - [ ] Choix des comptes cibles, texte avec compteur par réseau (limites dans `domain`), aperçu par réseau.
 - [ ] Brouillon en cours conservé dans un store Zustand persistant ; enregistrement automatique côté API.
+
+#### T10c Publier, programmer et aperçu en grand
+Statut : à faire
 - [ ] Mode programmer : date, heure, option « répéter chaque jour ».
 - [ ] Aperçu en grand.
 - [ ] Les boutons d'action mènent aux écrans indiqués par les liens de la maquette (la publication réelle arrive au T13 ; en attendant, le statut passe à scheduled en base).
