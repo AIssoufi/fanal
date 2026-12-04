@@ -1,12 +1,21 @@
-import { buttonRecipe, Dialog, Icon, NETWORKS, NetworkBadge, StatusPill } from '@fanal/ui';
+import { Button, buttonRecipe, Dialog, Icon, NETWORKS, NetworkBadge, StatusPill } from '@fanal/ui';
 import { Link } from '@tanstack/react-router';
 
 import type { PostResponse } from '../../../../api/types';
 import { DEFAULT_TIME_ZONE } from '../../../../constants/locale';
-import { PUBLISHED_TEXTS, SCHEDULED_TEXTS } from '../../constants/texts';
+import {
+  PUBLISHED_TEXTS,
+  SCHEDULE_SWITCH_FAILURES,
+  SCHEDULED_TEXTS,
+  UNSCHEDULED_TEXTS,
+} from '../../constants/texts';
 import type { SendingMode } from '../../store/types';
 import { getNetworksOf } from '../../utils/accounts';
 import { formatScheduledMoment } from '../../utils/schedule';
+import {
+  type ScheduleSwitchFailure,
+  useScheduleSwitch,
+} from './hooks/useScheduleSwitch/useScheduleSwitch';
 import * as styles from './SentDialog.css';
 
 /** Class of the link of the secondary action, drawn as the secondary button of the kit. */
@@ -36,13 +45,36 @@ export interface SentDialogProps {
 }
 
 /**
+ * Gives the message of a failed switch, in the dialog.
+ *
+ * @param failure Why the switch failed.
+ * @returns Its message.
+ */
+function getSwitchFailureMessage({ action, isRefused }: ScheduleSwitchFailure): string {
+  if (action === 'unschedule') {
+    return isRefused
+      ? SCHEDULE_SWITCH_FAILURES.unscheduleRefused
+      : SCHEDULE_SWITCH_FAILURES.unscheduleFailed;
+  }
+  return isRefused
+    ? SCHEDULE_SWITCH_FAILURES.rescheduleRefused
+    : SCHEDULE_SWITCH_FAILURES.rescheduleFailed;
+}
+
+/**
  * Dialog that follows the sending of a post. "Programmer" opens the one of the Scheduled
- * mockup, under a clock: the planned date, the status, the networks and the start of the text, then "Voir dans
- * le calendrier". "Publier maintenant" opens the one of the Published mockup: each account and
- * "En ligne" under a check mark, then "Voir les statistiques". Both end on "Nouvelle publication".
+ * mockup, under a clock: the planned date, the status, the networks and the start of the text,
+ * then "Annuler la programmation", "Voir dans le calendrier" and "Nouvelle publication".
+ * "Publier maintenant" opens the one of the Published mockup: each account and "En ligne" under a
+ * check mark, then "Voir les statistiques" and "Nouvelle publication".
+ *
+ * "Annuler la programmation" takes the post back to the drafts and turns the dialog into
+ * "Remise en brouillon", under a pencil, with a dashed card, "Reprogrammer" and "Voir les
+ * brouillons"; "Reprogrammer" schedules it again at its date. The button keeps the focus from one
+ * to the other. A failure shows in the dialog, since the page behind it is inert.
  *
  * Until the real sending of T13, a post published now is only scheduled for the time of the
- * request; "Annuler la programmation" comes with T13 too.
+ * request.
  */
 export function SentDialog({
   post,
@@ -51,61 +83,131 @@ export function SentDialog({
   onClose,
 }: SentDialogProps) {
   const isScheduled = mode === 'schedule';
+  const switcher = useScheduleSwitch(isScheduled ? post : undefined);
+  const shown = isScheduled ? switcher.post : post;
+  const isUnscheduled = isScheduled && switcher.action === 'reschedule';
   const texts = isScheduled ? SCHEDULED_TEXTS : PUBLISHED_TEXTS;
+  const { title, subtitle } = isUnscheduled ? UNSCHEDULED_TEXTS : texts;
 
   return (
     <Dialog
       open={post !== undefined}
       onClose={onClose}
-      title={texts.title}
-      description={texts.subtitle}
-      icon={
-        <span className={styles.mark}>
-          <Icon name={isScheduled ? 'clock' : 'check'} />
-        </span>
-      }
+      title={title}
+      description={subtitle}
+      icon={<SentMark mode={mode} isUnscheduled={isUnscheduled} />}
       actions={
         <>
-          <Link
-            to={isScheduled ? '/calendrier' : '/statistiques'}
-            className={SECONDARY_CLASS_NAME}
-            onClick={onClose}
-          >
-            {isScheduled ? SCHEDULED_TEXTS.calendar : PUBLISHED_TEXTS.stats}
-          </Link>
+          {isScheduled && (
+            <Button
+              variant="ghost"
+              className={styles.switchButton}
+              onClick={() => void switcher.switchSchedule()}
+            >
+              {isUnscheduled ? UNSCHEDULED_TEXTS.reschedule : SCHEDULED_TEXTS.cancel}
+            </Button>
+          )}
+          <SecondaryLink mode={mode} isUnscheduled={isUnscheduled} onClose={onClose} />
           <Link to="/publier" className={PRIMARY_CLASS_NAME} onClick={onClose}>
             {texts.newPost}
           </Link>
         </>
       }
     >
-      {post && isScheduled && <ScheduledPost post={post} timeZone={timeZone} />}
-      {post && !isScheduled && <PublishedAccounts post={post} />}
+      {shown && isScheduled && (
+        <ScheduledPost post={shown} timeZone={timeZone} isUnscheduled={isUnscheduled} />
+      )}
+      {shown && !isScheduled && <PublishedAccounts post={shown} />}
+      {switcher.failure && (
+        <p role="alert" className={styles.failure}>
+          {getSwitchFailureMessage(switcher.failure)}
+        </p>
+      )}
     </Dialog>
+  );
+}
+
+/** Props of {@link SentMark} and {@link SecondaryLink}. */
+interface SentStateProps {
+  /** How the post went out. */
+  mode: SendingMode;
+  /** Whether "Annuler la programmation" took the scheduled post back to the drafts. */
+  isUnscheduled: boolean;
+}
+
+/**
+ * Round mark above the title: a clock for a scheduled post, a pencil once it is back in the
+ * drafts, a check mark for a post published now.
+ */
+function SentMark({ mode, isUnscheduled }: SentStateProps) {
+  if (isUnscheduled) {
+    return (
+      <span className={`${styles.mark} ${styles.draftMark}`}>
+        <Icon name="edit" />
+      </span>
+    );
+  }
+  return (
+    <span className={styles.mark}>
+      <Icon name={mode === 'schedule' ? 'clock' : 'check'} />
+    </span>
+  );
+}
+
+/** Props of {@link SecondaryLink}. */
+interface SecondaryLinkProps extends SentStateProps {
+  /** Called when the user leaves the dialog through the link. */
+  onClose?: () => void;
+}
+
+/**
+ * Secondary action of the dialog: "Voir dans le calendrier" for a scheduled post, "Voir les
+ * brouillons" once it is back in the drafts, "Voir les statistiques" for a post published now.
+ */
+function SecondaryLink({ mode, isUnscheduled, onClose }: SecondaryLinkProps) {
+  if (isUnscheduled) {
+    return (
+      <Link to="/brouillons" className={SECONDARY_CLASS_NAME} onClick={onClose}>
+        {UNSCHEDULED_TEXTS.drafts}
+      </Link>
+    );
+  }
+  const isScheduled = mode === 'schedule';
+  return (
+    <Link
+      to={isScheduled ? '/calendrier' : '/statistiques'}
+      className={SECONDARY_CLASS_NAME}
+      onClick={onClose}
+    >
+      {isScheduled ? SCHEDULED_TEXTS.calendar : PUBLISHED_TEXTS.stats}
+    </Link>
   );
 }
 
 /** Props of {@link ScheduledPost}. */
 interface ScheduledPostProps {
-  /** Post that the API scheduled. */
+  /** Post that the API scheduled, or took back to the drafts. */
   post: PostResponse;
   /** IANA time zone of the user. */
   timeZone: string;
+  /** Whether "Annuler la programmation" took the post back to the drafts. */
+  isUnscheduled: boolean;
 }
 
 /**
  * Card of a scheduled post in the dialog, from the Scheduled mockup, and the notice of a refusal
- * under it. Its status is "Programmée", whether it goes out at its date or now.
+ * under it. Its status is "Programmée", whether it goes out at its date or now. Back in the
+ * drafts, the card is dashed, its status "Brouillon", and the notice goes away.
  */
-function ScheduledPost({ post, timeZone }: ScheduledPostProps) {
+function ScheduledPost({ post, timeZone, isUnscheduled }: ScheduledPostProps) {
   const when = formatScheduledMoment({ value: post.scheduled_at, timeZone });
 
   return (
     <>
-      <div className={styles.card}>
+      <div className={isUnscheduled ? `${styles.card} ${styles.draftCard}` : styles.card}>
         <div className={styles.cardHead}>
           {when && <span className={styles.when}>{when}</span>}
-          <StatusPill status="scheduled" />
+          <StatusPill status={isUnscheduled ? 'draft' : 'scheduled'} />
         </div>
         <ul className={styles.networks}>
           {getNetworksOf(post.targets).map((network) => (
@@ -117,7 +219,7 @@ function ScheduledPost({ post, timeZone }: ScheduledPostProps) {
         </ul>
         <p className={styles.text}>{post.body}</p>
       </div>
-      <p className={styles.notice}>{SCHEDULED_TEXTS.notice}</p>
+      {!isUnscheduled && <p className={styles.notice}>{SCHEDULED_TEXTS.notice}</p>}
     </>
   );
 }

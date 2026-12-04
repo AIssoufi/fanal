@@ -7,11 +7,12 @@ import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
 import { MOCK_POST_PROBLEMS } from './constants';
 import { applyMockPostValues, newMockPost, readMockPostValues } from './saving';
-import { findMockSendingIssues, sendMockPost } from './sending';
+import { findMockSendingIssues, sendMockPost, unscheduleMockPost } from './sending';
 import { mockPostsState } from './state';
 import {
   findMockPost,
   isEditableStatus,
+  isUnschedulableStatus,
   listMockPosts,
   readMockPostFilters,
   toMockPost,
@@ -182,4 +183,30 @@ export const postHandlers = [
 
   sendingHandler({ route: '/posts/{post_id}/schedule', atPlannedDate: true }),
   sendingHandler({ route: '/posts/{post_id}/publish-now', atPlannedDate: false }),
+
+  http.post(apiUrl('/posts/{post_id}/unschedule'), ({ request, params }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    const { workspace } = caller.account;
+    if (workspace.role === 'viewer') {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.roleNotAllowed });
+    }
+    const post = findMockPost({
+      state: mockPostsState,
+      workspaceId: workspace.id,
+      postId: params.post_id,
+    });
+    if (!post) {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.postNotFound });
+    }
+    if (!isUnschedulableStatus(post.status)) {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.postNotUnschedulable });
+    }
+    const now = Date.now();
+    const draft = unscheduleMockPost({ post, now });
+    mockPostsState.savedPosts.set(draft.id, draft);
+    return HttpResponse.json(toMockPost({ seed: draft, now }));
+  }),
 ];

@@ -2,7 +2,12 @@ import type { PostResponse, PostSort, PostStatus } from '../../api/types';
 import { MOCK_ACCOUNT_NAMES, MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
 import { mockMediaState } from '../media/state';
 import { findMockMedia } from '../media/utils';
-import { EDITABLE_STATUSES, MOCK_POST_SEEDS, MOCK_WORKSPACE_ID } from './constants';
+import {
+  EDITABLE_STATUSES,
+  MOCK_POST_SEEDS,
+  MOCK_WORKSPACE_ID,
+  UNSCHEDULABLE_STATUSES,
+} from './constants';
 import type { MockPostSeed, MockPostsState } from './types';
 
 /** Filters of `GET /posts`, read from the address of a request. */
@@ -228,4 +233,14 @@ export function findMockPost({
  */
 export function isEditableStatus(status: PostStatus): boolean {
   return EDITABLE_STATUSES.includes(status);
+}
+
+/**
+ * Tells whether a post may go back to the drafts, as `unschedule` of the API tells it.
+ *
+ * @param status Status of the post.
+ * @returns Whether it is scheduled or failed.
+ */
+export function isUnschedulableStatus(status: PostStatus): boolean {
+  return UNSCHEDULABLE_STATUSES.includes(status);
 }

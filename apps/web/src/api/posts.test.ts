@@ -19,6 +19,7 @@ import {
   postsQueryOptions,
   publishPostNow,
   schedulePost,
+  unschedulePost,
   updatePost,
 } from './posts';
 import { getProblemCode } from './problems';
@@ -386,5 +387,25 @@ describe('schedulePost and publishPostNow', () => {
     await expect(publishPostNow('inconnu')).rejects.toMatchObject({ status: 404 });
     becomeViewer();
     await expect(publishPostNow(LIVE_ID)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('unschedulePost', () => {
+  it('takes the scheduled post back to the drafts, with its date', async () => {
+    openTestSession();
+
+    const post = await unschedulePost(SCHEDULED_ID);
+
+    expect(post).toMatchObject({ status: 'draft', scheduled_at: '2026-12-05T09:00:00Z' });
+    await expect(getPost(SCHEDULED_ID)).resolves.toMatchObject({ status: 'draft' });
+  });
+
+  it('answers 409 for a draft, 404 for an unknown post, 403 to a viewer', async () => {
+    openTestSession();
+
+    await expect(unschedulePost(DRAFT_IDS[0] ?? '')).rejects.toMatchObject({ status: 409 });
+    await expect(unschedulePost('inconnu')).rejects.toMatchObject({ status: 404 });
+    becomeViewer();
+    await expect(unschedulePost(SCHEDULED_ID)).rejects.toMatchObject({ status: 403 });
   });
 });

@@ -76,6 +76,25 @@ export interface SendMockPostParams {
   now: number;
 }
 
+/** Parameters of {@link unscheduleMockPost}. */
+export interface UnscheduleMockPostParams {
+  /** Scheduled or failed post. */
+  post: MockPostSeed;
+  /** Time of the request, in milliseconds since 1970. */
+  now: number;
+}
+
+/**
+ * Gives the post back in the drafts, as `unschedule` of the API does: it keeps its date and its
+ * accounts.
+ *
+ * @param params The post and the time of the request.
+ * @returns The draft, dated from the request.
+ */
+export function unscheduleMockPost({ post, now }: UnscheduleMockPostParams): MockPostSeed {
+  return { ...post, status: 'draft', changedAt: now };
+}
+
 /**
  * Gives the draft once sent out: scheduled at its planned date, until the real sending of T13.
  *
