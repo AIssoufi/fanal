@@ -1,5 +1,7 @@
 import type { Network } from '../../constants/networks';
-import type { PostStatus } from '../../constants/postStatuses';
+import { POST_STATUS_LABELS, type PostStatus } from '../../constants/postStatuses';
+import { META_SEPARATOR } from '../../constants/separators';
+import { visuallyHidden } from '../../styles/visuallyHidden.css';
 import { joinClassNames } from '../../utils/classNames';
 import { getUniqueNetworks } from '../../utils/networks';
 import { isPostStatus } from '../../utils/postStatuses';
@@ -20,6 +22,13 @@ export interface CalendarEventProps {
   title?: string;
   /** Networks the post goes to. Unknown and repeated networks are left out. */
   networks?: readonly Network[];
+  /**
+   * Whether the event takes the short form of the week of the CalendarWeek mockup: its time alone,
+   * its state for screen readers only, its title on one line, cut by an ellipsis, and no badges.
+   *
+   * @default false
+   */
+  compact?: boolean;
   /** Class added to the event, to place it in its calendar cell. */
   className?: string;
 }
@@ -27,25 +36,44 @@ export interface CalendarEventProps {
 /**
  * A post in a calendar cell, the event form of the StatusPill of the design system: its time and
  * state, its title, then a labelled badge per network, since the cell has no room for their names.
+ * The compact form, for the hours of a week, keeps the time and the title, and leaves the state to
+ * its colors and to screen readers.
  */
 export function CalendarEvent({
   status,
   time,
   title,
   networks = [],
+  compact = false,
   className,
 }: CalendarEventProps) {
   if (!isPostStatus(status)) {
     return null;
   }
-  const uniqueNetworks = getUniqueNetworks(networks);
+  const uniqueNetworks = compact ? [] : getUniqueNetworks(networks);
   const hasNetworks = uniqueNetworks.length > 0;
   const hasTitle = typeof title === 'string' && title.trim() !== '';
+  const hasTime = typeof time === 'string' && time.trim() !== '';
 
   return (
-    <div className={joinClassNames([styles.eventRecipe({ status }), className])}>
-      <span className={styles.metaRecipe({ status })}>{formatEventMeta({ time, status })}</span>
-      {hasTitle && <span className={styles.title}>{title}</span>}
+    <div className={joinClassNames([styles.eventRecipe({ status, compact }), className])}>
+      {compact ? (
+        <span className={styles.metaRecipe({ status })}>
+          {hasTime && time.trim()}
+          <span className={visuallyHidden}>
+            {hasTime
+              ? `${META_SEPARATOR}${POST_STATUS_LABELS[status]}`
+              : POST_STATUS_LABELS[status]}
+          </span>
+        </span>
+      ) : (
+        <span className={styles.metaRecipe({ status })}>{formatEventMeta({ time, status })}</span>
+      )}
+      {hasTitle && (
+        <span className={compact ? `${styles.title} ${styles.compactTitle}` : styles.title}>
+          {title}
+        </span>
+      )}
       {hasNetworks && (
         <span className={styles.networks}>
           {uniqueNetworks.map((network) => (

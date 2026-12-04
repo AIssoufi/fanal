@@ -39,6 +39,17 @@ export const eventRecipe = recipe({
         background: vars.color.dangerTint,
       },
     } satisfies Record<PostStatus, object>,
+    /**
+     * The short form of the week, from the CalendarWeek mockup: 5 px by 7 px of padding and 2 px
+     * between the time and the title take `space[1]` and `space[2]`, the nearest tokens.
+     */
+    compact: {
+      true: {
+        overflow: 'hidden',
+        padding: `${vars.space[1]} ${vars.space[2]}`,
+      },
+      false: {},
+    },
   },
 });
 
@@ -63,6 +74,14 @@ export const title = style({
   ...vars.text.caption,
   fontWeight: FONT_WEIGHT.semibold,
   color: vars.color.ink,
+});
+
+/** Title of the short form, on one line, cut by an ellipsis. */
+export const compactTitle = style({
+  maxWidth: '100%',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
 });
 
 /** Row of the network badges of an event. */
