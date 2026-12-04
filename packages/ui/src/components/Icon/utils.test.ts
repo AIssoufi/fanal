@@ -17,6 +17,7 @@ describe('ICON_NAMES', () => {
       'home',
       'image',
       'link',
+      'lock',
       'logOut',
       'mail',
       'menu',

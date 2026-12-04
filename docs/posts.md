@@ -207,7 +207,8 @@ the network shown and when the post goes out.
 - **Resuming**: `/publier/$postId` loads the post and the accounts before it shows. An address
   that names no post, gone, of another workspace or mistyped (404 or 422), shows the not found
   page. Viewers, and a post out of `draft` and `changes_requested`, show read-only, without the
-  button.
+  button. A viewer who opens `/publier`, which creates a post, meets the access denied screen
+  instead (`docs/team.md`, « Web app »).
 - **Full preview** (`FullPreview`, from the FullPreview mockup): « Aperçu plein écran » opens, over
   the whole window, one column per network of the post, for a computer or a phone. Each column
   shows the count of the text, the post cut after the lines the network shows on that device,

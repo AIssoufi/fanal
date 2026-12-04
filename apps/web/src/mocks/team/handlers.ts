@@ -6,7 +6,7 @@ import { mockAuthState } from '../auth/state';
 import { findMockAccount, openMockSession } from '../auth/utils';
 import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
-import { MOCK_TEAM_PROBLEMS } from './constants';
+import { ACCEPTED_STATUS, MOCK_TEAM_PROBLEMS } from './constants';
 import {
   acceptMockInvitation,
   findAcceptIssues,
@@ -37,10 +37,31 @@ const CONFLICT_PROBLEMS = {
  * Maison Lumen holds the team of the Accounts mockup, any other workspace the account that calls
  * alone. A missing or unknown token answers 401; only an admin changes a member or invites one,
  * the workspace keeps an admin, and an account works in one workspace only. The invitations send
- * no e-mail: their link opens `/invitation?jeton=` with the token kept in the state, as the one
- * of the demo, `mock-invitation-demo`.
+ * no e-mail: their link opens `/invitation?jeton=` with the token kept in the state, as those of
+ * the demo, `mock-invitation-demo` and `mock-invitation-lecteur`. A viewer's request of the
+ * editor role names the first admin of the team, sends no e-mail, and counts no attempts.
  */
 export const teamHandlers = [
+  http.post(apiUrl('/access-requests'), ({ request }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    if (caller.account.workspace.role !== 'viewer') {
+      return problemResponse({ problem: MOCK_TEAM_PROBLEMS.accessNotNeeded });
+    }
+    const members = joinMockTeam({
+      state: mockTeamState,
+      account: caller.account,
+      now: Date.now(),
+    });
+    const admin = members.find(({ role }) => role === 'admin');
+    if (!admin) {
+      return problemResponse({ problem: MOCK_TEAM_PROBLEMS.noAdmin });
+    }
+    return HttpResponse.json({ admin_name: admin.name }, { status: ACCEPTED_STATUS });
+  }),
+
   http.get(apiUrl('/members'), ({ request }) => {
     const caller = findMockCaller({ state: mockAuthState, request });
     if (!caller) {

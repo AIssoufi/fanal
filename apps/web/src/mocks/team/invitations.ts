@@ -13,11 +13,30 @@ import type { MockAccount, MockAuthState } from '../auth/types';
 import { findMockAccount, findTextIssues, readBodyMembers } from '../auth/utils';
 import {
   DEMO_INVITATION,
+  DEMO_VIEWER_INVITATION,
   INVITATION_TOKEN_MAX_LENGTH,
   MOCK_INVITATION_LIFETIME_MS,
   MOCK_TEAM_PROBLEMS,
 } from './constants';
 import type { MockInvitation, MockTeamState } from './types';
+
+/**
+ * Creates the invitations that the mocks start with, pending for 7 days from now: the one of the
+ * demo, then the one of a viewer (`DEMO_VIEWER_INVITATION`).
+ *
+ * @param now Time the mocks start, in milliseconds since the epoch.
+ * @returns The invitations.
+ */
+export function createDemoInvitations(now: number): MockInvitation[] {
+  const viewer: MockInvitation = {
+    ...createDemoInvitation(now),
+    email: DEMO_VIEWER_INVITATION.email,
+    role: DEMO_VIEWER_INVITATION.role,
+    requiresReview: DEMO_VIEWER_INVITATION.requiresReview,
+    token: DEMO_VIEWER_INVITATION.token,
+  };
+  return [createDemoInvitation(now), viewer];
+}
 
 /**
  * Creates the invitation of the demo, pending for 7 days from now: Camille Roux invites

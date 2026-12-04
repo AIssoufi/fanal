@@ -102,6 +102,9 @@ export type MemberListResponse = components['schemas']['MemberListResponse'];
 /** What an admin changes of a member, `PATCH /members/{user_id}`; a field left out stays. */
 export type MemberUpdateRequest = components['schemas']['MemberUpdateRequest'];
 
+/** Request of the editor role sent, `POST /access-requests`: the admin who receives it. */
+export type AccessRequestResponse = components['schemas']['AccessRequestResponse'];
+
 /** Invitation to send, `POST /invitations`: the address, the role and the review. */
 export type InvitationRequest = components['schemas']['InvitationRequest'];
 

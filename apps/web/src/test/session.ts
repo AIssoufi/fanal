@@ -1,11 +1,13 @@
 import { http } from 'msw/http';
 
 import { logIn } from '../api/auth';
+import { acceptInvitation } from '../api/team';
 import { sessionStore } from '../api/session/store';
 import type { SessionResponse } from '../api/types';
 import type { SessionSummary } from '../components/AppLayout/types';
 import { DEMO_ACCOUNT } from '../mocks/auth/constants';
 import { mockAuthState } from '../mocks/auth/state';
+import { DEMO_VIEWER_INVITATION } from '../mocks/team/constants';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
 
@@ -63,6 +65,21 @@ export function openTestSession({
   if (session) {
     sessionStore.setState({ session: { ...session, expiresAt: Date.now() + expiresInMs } });
   }
+}
+
+/** Name of the viewer of the tests, who joins Maison Lumen through the invitation of the mocks. */
+export const TEST_VIEWER_NAME = 'Inès Leroy';
+
+/**
+ * Signs the app in as a viewer of Maison Lumen, through the API: Inès Leroy accepts the viewer
+ * invitation of the mocks, whose session opens in the store, as the page of the link does.
+ */
+export async function openViewerTestSession(): Promise<void> {
+  const response = await acceptInvitation({
+    token: DEMO_VIEWER_INVITATION.token,
+    body: { name: TEST_VIEWER_NAME, password: DEMO_ACCOUNT.password },
+  });
+  sessionStore.getState().openSession({ response, remember: false });
 }
 
 /** Number of requests that reached a route, read once the test has run. */

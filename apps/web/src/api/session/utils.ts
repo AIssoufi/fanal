@@ -1,11 +1,14 @@
 import { ApiError } from '../ApiError';
+import { parseProblemDetails } from '../problems';
 import type { SessionResponse } from '../types';
 import {
   AUTHORIZATION_HEADER,
   BEARER_SCHEME,
+  FORBIDDEN_STATUS,
   MS_PER_SECOND,
   RENEWAL_LOCK_NAME,
   RENEWAL_MARGIN_MS,
+  ROLE_NOT_ALLOWED_TYPE,
   UNAUTHORIZED_STATUS,
 } from './constants';
 import type { Session } from './types';
@@ -91,6 +94,24 @@ export function withAccessToken({ request, session }: WithAccessTokenParams): Re
  */
 export function isSessionRefused(error: unknown): boolean {
   return error instanceof ApiError && error.status === UNAUTHORIZED_STATUS;
+}
+
+/**
+ * Tells whether the API refused a request for the role of the user (403 `role-not-allowed`): an
+ * admin may have changed that role since the session opened.
+ *
+ * @param response Response of the API; its body stays unread, for the caller.
+ * @returns Whether the role of the user was refused.
+ */
+export async function isRoleRefused(response: Response): Promise<boolean> {
+  if (response.status !== FORBIDDEN_STATUS) {
+    return false;
+  }
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => undefined);
+  return parseProblemDetails(body)?.type === ROLE_NOT_ALLOWED_TYPE;
 }
 
 /**

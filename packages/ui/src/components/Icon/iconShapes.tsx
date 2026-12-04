@@ -6,7 +6,8 @@ import type { ReactElement } from 'react';
  * inline, `wifiOff`, from the network banner of the SystemFeedback mockup, `mail`, from the
  * "Vérifiez votre boîte mail" step of the ForgotPassword mockup, and `logOut`, from the
  * "Se déconnecter" button of the Profile and MobileMenu mockups, `trash`, from the mark of the
- * DeleteDraft mockup, and `upload`, from the drop zone of the MediaPicker mockup.
+ * DeleteDraft mockup, `upload`, from the drop zone of the MediaPicker mockup, and `lock`, from
+ * the mark of the AccessDenied mockup.
  * The Icon component wraps them in an SVG with the stroke settings shared by every icon.
  */
 export const ICON_SHAPES = {
@@ -52,6 +53,12 @@ export const ICON_SHAPES = {
     <>
       <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
       <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
     </>
   ),
   logOut: (

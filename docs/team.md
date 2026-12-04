@@ -150,17 +150,36 @@ Besides those of [Authentication](authentication.md#errors):
   on the token), shows « Ce lien d’invitation ne fonctionne plus » with « Retour à la
   connexion », on opening or on sending; its title takes the focus when it replaces the form.
   Another link opened in the same tab starts the page again.
-- **Mocks**: in development, MSW answers `/members` and `/invitations` (`apps/web/src/mocks/team/`)
+- **Access denied**: a viewer who opens `/publier` meets the screen of the AccessDenied mockup
+  in place of the editor, in the layout of the app (`components/AccessDeniedPage/`, chosen by
+  `features/compose/ComposeRoute/` with `hooks/useIsViewer/`): a lock, « Vous avez un accès en
+  lecture », what the role allows in the workspace, then « Demander l’accès rédacteur » and
+  « Voir le calendrier ». A saved post, `/publier/$postId`, keeps the editor, which a viewer reads
+  without changing (`docs/posts.md`). The button sends `POST /access-requests`, and is disabled on
+  the way; once the API took the request, « Demande envoyée à Camille Roux, administrateur. Vous
+  recevrez un e-mail dès sa réponse. » replaces the buttons and takes the focus. A failure shows
+  under the buttons: a role that needs no access any more, a workspace without an admin, a
+  fourth request of the day, or a server that does not answer. The roles follow the changes of an
+  admin: an editor whom an admin made a viewer meets the screen at their first refused change,
+  since the 403 `role-not-allowed` renews the session, which brings the new role
+  (`docs/authentication.md`, « Silent renewal »); a viewer whom an admin promoted gets the
+  editor once the request answers 409 `access-not-needed`, which renews the session too, and the
+  message asks to reload the page only when that renewal fails.
+- **Mocks**: in development, MSW answers `/members`, `/invitations` and `/access-requests`
+  (`apps/web/src/mocks/team/`)
   with the team of the Accounts mockup: Camille Roux, admin, and Hugo Martin, editor whose posts go
   through a review. They keep the changes and the invitations in the memory of the page, answer the
   same problems as the API, and send no e-mail. They start with an invitation of
   `lea@maisonlumen.fr`, an address without an account, as an editor whose posts go through a
   review: `/invitation?jeton=mock-invitation-demo`. Its acceptance creates the account, adds
-  the member and opens the session; a reload forgets them, and brings the link back.
+  the member and opens the session; a reload forgets them, and brings the link back. A second
+  invitation makes `ines@maisonlumen.fr` a viewer, `/invitation?jeton=mock-invitation-lecteur`,
+  who then meets the access denied screen on `/publier`; their request names Camille Roux.
 
 | Part    | Files                                                                                                                                                                                          |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client  | `api/team.ts`: `listMembers`, `membersQueryOptions`, `updateMember`, `inviteMember`, `readInvitation`, `invitationQueryOptions`, `acceptInvitation`                                            |
+| Client  | `api/team.ts`: `listMembers`, `membersQueryOptions`, `updateMember`, `inviteMember`, `readInvitation`, `invitationQueryOptions`, `acceptInvitation`, `requestEditorAccess`                     |
+| Denied  | `components/AccessDeniedPage/` with `useAccessRequest`, `features/compose/ComposeRoute/`, `hooks/useIsViewer/`; renewal on a 403 in `api/session/authorizedFetch.ts`                           |
 | Screen  | `features/accounts/AccountsPage/`, `features/team/TeamSection/` with `MemberRow` and `InviteMemberDialog`, `useMemberReview`                                                                   |
 | Link    | `features/auth/InvitationPage/` with `InvitationSteps`, `InvitationForm` and `InvalidInvitation`; rules in `features/auth/utils/invitation.ts`                                                 |
 | Texts   | `features/team/constants/texts.ts`, labels in `features/team/utils/labels.ts`, `features/auth/InvitationPage/constants.ts`                                                                     |
