@@ -1,0 +1,78 @@
+import type { PostEventResponse } from '../../../api/types';
+import { REVIEW_TEXTS } from '../constants/review';
+import { PRIMARY_LABELS } from '../constants/texts';
+import type { ComposeMode } from '../store/types';
+
+/** Parameters of {@link getAllowedMode} and {@link getPrimaryLabel}. */
+export interface ReviewModeParams {
+  /** Mode chosen in "Programmation". */
+  mode: ComposeMode;
+  /** Whether the posts of the user go through a review. */
+  requiresReview: boolean;
+}
+
+/**
+ * Gives the mode that the user may use: an editor whose posts go through a review cannot publish
+ * now, so "Publier maintenant", chosen before, becomes "Programmer".
+ *
+ * @param params The mode chosen and whether the posts of the user go through a review.
+ * @returns The mode to show and to run.
+ *
+ * @example
+ * getAllowedMode({ mode: 'now', requiresReview: true }); // 'schedule'
+ */
+export function getAllowedMode({ mode, requiresReview }: ReviewModeParams): ComposeMode {
+  const isPublishingNowRefused = requiresReview && mode === 'now';
+  return isPublishingNowRefused ? 'schedule' : mode;
+}
+
+/**
+ * Gives the label of the primary button: that of the mode, or "Soumettre pour validation" when
+ * the post of an editor whose posts go through a review would go out.
+ *
+ * @param params The mode chosen and whether the posts of the user go through a review.
+ * @returns The label of the button.
+ *
+ * @example
+ * getPrimaryLabel({ mode: 'schedule', requiresReview: true }); // 'Soumettre pour validation'
+ */
+export function getPrimaryLabel({ mode, requiresReview }: ReviewModeParams): string {
+  const allowed = getAllowedMode({ mode, requiresReview });
+  const isSubmission = requiresReview && allowed !== 'draft';
+  return isSubmission ? REVIEW_TEXTS.submit : PRIMARY_LABELS[allowed];
+}
+
+/**
+ * Finds the request of changes that sent a post back: the latest event of its history, when it
+ * is one.
+ *
+ * @param items History of the post, the latest event first, as the API answers it.
+ * @returns The request of changes, or `null` when the latest event is another one or the
+ *   history is empty or missing.
+ */
+export function findRequestedChanges(
+  items: readonly PostEventResponse[] | undefined,
+): PostEventResponse | null {
+  const latest = items?.[0];
+  return latest?.kind === 'changes_requested' ? latest : null;
+}
+
+/**
+ * Writes the request of changes of an admin, for the banner of the editor: who asks, then their
+ * comment in quotes.
+ *
+ * @param event Request of changes, from the history of the post.
+ * @returns The sentence, such as « Camille Roux demande des modifications : « Ajoutez le prix. » »;
+ *   without the quotes when the comment is blank.
+ *
+ * @example
+ * formatRequestedChanges({ kind: 'changes_requested', member: null, at: '', comment: 'Ajoutez le prix.' });
+ * // 'Un administrateur demande des modifications : « Ajoutez le prix. »'
+ */
+export function formatRequestedChanges(event: PostEventResponse): string {
+  const name = event.member?.name.trim() ?? '';
+  const reviewer = name === '' ? REVIEW_TEXTS.someAdmin : name;
+  const comment = event.comment?.trim();
+  const request = `${reviewer} ${REVIEW_TEXTS.asksForChanges}`;
+  return comment ? `${request} : « ${comment} »` : `${request}.`;
+}

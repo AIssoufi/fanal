@@ -49,6 +49,24 @@ describe('ScheduleCard', () => {
     expect(screen.getByLabelText('Fuseau horaire')).toHaveValue('Europe/Paris (UTC+2)');
   });
 
+  it('leaves out "Publier maintenant" for an editor whose posts go through a review', () => {
+    render(<ScheduleCard requiresReview />);
+
+    expect(screen.queryByRole('button', { name: 'Publier maintenant' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Programmer', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Brouillon', pressed: false })).toBeInTheDocument();
+  });
+
+  it('offers the three modes otherwise', () => {
+    render(<ScheduleCard requiresReview={false} />);
+
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Publier maintenant',
+      'Programmer',
+      'Brouillon',
+    ]);
+  });
+
   it('hides the date out of "Programmer", and tells what the button will do', () => {
     const { rerender } = render(<ScheduleCard mode="now" accountCount={1} />);
 

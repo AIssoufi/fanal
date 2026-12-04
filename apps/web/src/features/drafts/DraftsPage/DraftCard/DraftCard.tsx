@@ -1,4 +1,4 @@
-import { Button, buttonRecipe, NetworkBadge } from '@fanal/ui';
+import { Button, buttonRecipe, NetworkBadge, StatusPill } from '@fanal/ui';
 import { Link } from '@tanstack/react-router';
 
 import type { PostResponse } from '../../../../api/types';
@@ -42,7 +42,7 @@ export interface DraftCardProps {
 
 /**
  * One draft of the Drafts screen, from the Drafts mockup, on a dashed border: its title, with the
- * size of its thread, its text on two lines, its networks, when it changed and who wrote it, its
+ * size of its thread and « Modifications demandées » for a post that a review sent back, its text on two lines, its networks, when it changed and who wrote it, its
  * planned date, then "Reprendre", which opens the editor, and "Supprimer".
  */
 export function DraftCard({
@@ -69,6 +69,7 @@ export function DraftCard({
         <div className={styles.heading}>
           <h2 className={styles.title}>{draftTitleOf(draft)}</h2>
           {threadSize > 0 && <span className={styles.badge}>{formatThreadBadge(threadSize)}</span>}
+          {draft.status === 'changes_requested' && <StatusPill status="changes_requested" />}
         </div>
         {draft.body && <p className={styles.excerpt}>{draft.body}</p>}
         <div className={styles.meta}>

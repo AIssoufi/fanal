@@ -7,7 +7,7 @@ import type { SessionResponse } from '../api/types';
 import type { SessionSummary } from '../components/AppLayout/types';
 import { DEMO_ACCOUNT } from '../mocks/auth/constants';
 import { mockAuthState } from '../mocks/auth/state';
-import { DEMO_VIEWER_INVITATION } from '../mocks/team/constants';
+import { DEMO_INVITATION, DEMO_VIEWER_INVITATION } from '../mocks/team/constants';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
 
@@ -78,6 +78,24 @@ export async function openViewerTestSession(): Promise<void> {
   const response = await acceptInvitation({
     token: DEMO_VIEWER_INVITATION.token,
     body: { name: TEST_VIEWER_NAME, password: DEMO_ACCOUNT.password },
+  });
+  sessionStore.getState().openSession({ response, remember: false });
+}
+
+/**
+ * Name of the editor of the tests whose posts go through a review, who joins Maison Lumen through
+ * the editor invitation of the mocks.
+ */
+export const TEST_REVIEWED_EDITOR_NAME = 'Léa Moreau';
+
+/**
+ * Signs the app in as an editor of Maison Lumen whose posts go through a review, through the
+ * API: Léa Moreau accepts the editor invitation of the mocks, whose session opens in the store.
+ */
+export async function openReviewedEditorTestSession(): Promise<void> {
+  const response = await acceptInvitation({
+    token: DEMO_INVITATION.token,
+    body: { name: TEST_REVIEWED_EDITOR_NAME, password: DEMO_ACCOUNT.password },
   });
   sessionStore.getState().openSession({ response, remember: false });
 }

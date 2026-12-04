@@ -78,6 +78,9 @@ export const CALENDAR_QUERY_KEY = 'calendar';
 /** Second part of the key of the query of one post, after {@link POSTS_QUERY_KEY}. */
 export const POST_ITEM_QUERY_KEY = 'item';
 
+/** Second part of the key of the query of the history of a post, after {@link POSTS_QUERY_KEY}. */
+export const POST_HISTORY_QUERY_KEY = 'history';
+
 /** Key of the query of the social accounts of the workspace. */
 export const ACCOUNTS_QUERY_KEY = ['accounts'] as const;
 
@@ -93,8 +96,11 @@ export const MEMBERS_QUERY_KEY = ['members'] as const;
 /** First part of the key of the query of an invitation, before the token of its link. */
 export const INVITATION_QUERY_KEY = 'invitation';
 
-/** Statuses of the posts of the Drafts screen and of the count of the sidebar. */
-export const DRAFT_STATUSES = ['draft'] as const;
+/**
+ * Statuses of the posts of the Drafts screen and of the count of the sidebar: the drafts, and the
+ * posts that a review sent back to their author, who changes them there.
+ */
+export const DRAFT_STATUSES = ['draft', 'changes_requested'] as const;
 
 /**
  * Statuses of the posts that their team may still change: a draft, or a post sent back by a

@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react';
+import { Icon } from '@fanal/ui';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -116,6 +117,41 @@ describe('SentDialog', () => {
       '/statistiques',
     );
     expect(await findAxeViolations(dialog)).toEqual([]);
+  });
+
+  it('shows a post submitted to the admins, « À valider », without cancelling it', async () => {
+    const post: PostResponse = { ...scheduledPost(), status: 'pending_review' };
+    await renderDialog({ post, mode: 'submit', timeZone: 'Europe/Paris' });
+
+    const dialog = screen.getByRole('dialog', { name: 'Publication soumise' });
+    expect(within(dialog).getByText('Jeudi 10 décembre à 09 h 30')).toBeInTheDocument();
+    expect(within(dialog).getByText('À valider')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Vous recevrez un e-mail dès sa décision.'),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText('Programmée')).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Annuler la programmation' })).toBeNull();
+    expect(
+      within(dialog)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Voir dans le calendrier', 'Nouvelle publication']);
+    expect(await findAxeViolations(dialog)).toEqual([]);
+  });
+
+  it.each([
+    ['submit', 'clock'],
+    ['schedule', 'clock'],
+    ['now', 'check'],
+  ] as const)('draws the mark of a post sent by "%s" with the %s icon', async (mode, icon) => {
+    const post: PostResponse = { ...scheduledPost(), status: 'pending_review' };
+    const { container: expected } = render(<Icon name={icon} />);
+    const markup = expected.innerHTML;
+    expected.remove();
+    await renderDialog({ post, mode });
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector('svg')?.outerHTML).toBe(markup);
   });
 
   it('leaves out the date of a post without one', async () => {
