@@ -5,8 +5,8 @@ import type { ReactElement } from 'react';
  * with `home`, `menu` and `users`, which the navigation mockups (TabletRail, MobileTabBar) draw
  * inline, `wifiOff`, from the network banner of the SystemFeedback mockup, `mail`, from the
  * "Vérifiez votre boîte mail" step of the ForgotPassword mockup, and `logOut`, from the
- * "Se déconnecter" button of the Profile and MobileMenu mockups, and `trash`, from the mark of the
- * DeleteDraft mockup.
+ * "Se déconnecter" button of the Profile and MobileMenu mockups, `trash`, from the mark of the
+ * DeleteDraft mockup, and `upload`, from the drop zone of the MediaPicker mockup.
  * The Icon component wraps them in an SVG with the stroke settings shared by every icon.
  */
 export const ICON_SHAPES = {
@@ -69,6 +69,12 @@ export const ICON_SHAPES = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   plus: <path d="M12 5v14M5 12h14" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />,
+  upload: (
+    <>
+      <path d="M12 16V4M7 9l5-5 5 5" />
+      <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+    </>
+  ),
   users: (
     <>
       <circle cx="9" cy="8" r="3.5" />
