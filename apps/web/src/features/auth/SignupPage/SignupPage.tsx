@@ -1,9 +1,10 @@
-import { Button, LogoMark, TextField } from '@fanal/ui';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Button, TextField } from '@fanal/ui';
+import { useNavigate } from '@tanstack/react-router';
 import { useId } from 'react';
 
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { PAGES } from '../../../router/constants';
+import { AuthCardPage } from '../AuthCardPage/AuthCardPage';
 import { AuthLink } from '../AuthLink/AuthLink';
 import { CheckboxField } from '../CheckboxField/CheckboxField';
 import { AFTER_SIGNUP_PATH, SERVER_ERROR_TYPE } from '../constants/forms';
@@ -45,68 +46,62 @@ export function SignupPage() {
   };
 
   return (
-    <div className={styles.page}>
-      <Link to="/connexion" aria-label={SIGNUP_TEXTS.brandLabel} className={styles.brand}>
-        <LogoMark />
-        Fanal
-      </Link>
-      <div className={styles.card}>
-        <div className={styles.heading}>
-          <h1 className={styles.title}>{PAGES.signup.title}</h1>
-          <p className={styles.subtitle}>{SIGNUP_TEXTS.subtitle}</p>
-        </div>
-        <form noValidate className={styles.form} onSubmit={(event) => void submit(event)}>
-          <TextField
-            {...form.register('name')}
-            label={SIGNUP_TEXTS.nameLabel}
-            autoComplete="name"
-            error={serverError('name')}
-          />
-          <TextField
-            {...form.register('email')}
-            label={SIGNUP_TEXTS.emailLabel}
-            type="email"
-            autoComplete="email"
-            error={serverError('email')}
-          />
-          <NewPasswordField
-            {...form.register('password')}
-            label={SIGNUP_TEXTS.passwordLabel}
-            checks={passwordChecks}
-            error={serverError('password')}
-          />
-          <TextField
-            {...form.register('workspaceName')}
-            label={SIGNUP_TEXTS.workspaceLabel}
-            autoComplete="organization"
-            hint={SIGNUP_TEXTS.workspaceHint}
-            error={serverError('workspaceName')}
-          />
-          <CheckboxField {...form.register('terms')} size="small">
-            {SIGNUP_TEXTS.terms}
-          </CheckboxField>
-          <div className={styles.actions}>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={blocker !== undefined || isSubmitting}
-              aria-describedby={blocker === undefined ? undefined : blockerId}
-              className={styles.submit}
-            >
-              {SIGNUP_TEXTS.submit}
-            </Button>
-            {blocker !== undefined && (
-              <p id={blockerId} className={styles.blocker}>
-                {blocker}
-              </p>
-            )}
-          </div>
-          <FormAlert>{formError}</FormAlert>
-        </form>
-        <p className={styles.switchAccount}>
-          {SIGNUP_TEXTS.hasAccount} <AuthLink to="/connexion">{SIGNUP_TEXTS.logIn}</AuthLink>
-        </p>
+    <AuthCardPage width="wide">
+      <div className={styles.heading}>
+        <h1 className={styles.title}>{PAGES.signup.title}</h1>
+        <p className={styles.subtitle}>{SIGNUP_TEXTS.subtitle}</p>
       </div>
-    </div>
+      <form noValidate className={styles.form} onSubmit={(event) => void submit(event)}>
+        <TextField
+          {...form.register('name')}
+          label={SIGNUP_TEXTS.nameLabel}
+          autoComplete="name"
+          error={serverError('name')}
+        />
+        <TextField
+          {...form.register('email')}
+          label={SIGNUP_TEXTS.emailLabel}
+          type="email"
+          autoComplete="email"
+          error={serverError('email')}
+        />
+        <NewPasswordField
+          {...form.register('password')}
+          label={SIGNUP_TEXTS.passwordLabel}
+          checks={passwordChecks}
+          error={serverError('password')}
+        />
+        <TextField
+          {...form.register('workspaceName')}
+          label={SIGNUP_TEXTS.workspaceLabel}
+          autoComplete="organization"
+          hint={SIGNUP_TEXTS.workspaceHint}
+          error={serverError('workspaceName')}
+        />
+        <CheckboxField {...form.register('terms')} size="small">
+          {SIGNUP_TEXTS.terms}
+        </CheckboxField>
+        <div className={styles.actions}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={blocker !== undefined || isSubmitting}
+            aria-describedby={blocker === undefined ? undefined : blockerId}
+            className={styles.submit}
+          >
+            {SIGNUP_TEXTS.submit}
+          </Button>
+          {blocker !== undefined && (
+            <p id={blockerId} className={styles.blocker}>
+              {blocker}
+            </p>
+          )}
+        </div>
+        <FormAlert>{formError}</FormAlert>
+      </form>
+      <p className={styles.switchAccount}>
+        {SIGNUP_TEXTS.hasAccount} <AuthLink to="/connexion">{SIGNUP_TEXTS.logIn}</AuthLink>
+      </p>
+    </AuthCardPage>
   );
 }
