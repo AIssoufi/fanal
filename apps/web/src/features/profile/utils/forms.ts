@@ -4,8 +4,8 @@ import type {
   ProfileUpdateRequest,
 } from '../../../api/types';
 import type { PasswordChangeFormOutput, ProfileFormOutput } from '../schemas';
+import { toUsableTimeZone } from '../../../utils/timeZones';
 import type { ProfileFormValues } from '../types';
-import { toUsableTimeZone } from './dates';
 
 /**
  * Gives the values of the "Informations" card from the profile that the API answered.

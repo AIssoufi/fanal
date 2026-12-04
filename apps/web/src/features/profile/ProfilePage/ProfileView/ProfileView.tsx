@@ -2,12 +2,13 @@ import { Button } from '@fanal/ui';
 
 import type { ProfileResponse } from '../../../../api/types';
 import { PROFILE_FORM_ID } from '../../constants/forms';
+import { PageHeader } from '../../../../components/PageHeader/PageHeader';
+import { PAGES } from '../../../../router/constants';
 import { PROFILE_TEXTS } from '../../constants/texts';
 import { getTimeZoneOptions } from '../../utils/dates';
 import { useProfileForm } from './hooks/useProfileForm/useProfileForm';
 import { InformationCard } from './InformationCard/InformationCard';
 import { PasswordCard } from './PasswordCard/PasswordCard';
-import { ProfileHeader } from './ProfileHeader/ProfileHeader';
 import * as styles from './ProfileView.css';
 import { SessionCard } from './SessionCard/SessionCard';
 
@@ -45,7 +46,9 @@ export function ProfileView({
 
   return (
     <div className={styles.page}>
-      <ProfileHeader
+      <PageHeader
+        eyebrow={PROFILE_TEXTS.eyebrow}
+        title={PAGES.profile.title}
         actions={
           <>
             <span role="status" className={styles.status}>

@@ -21,6 +21,7 @@ describe('ICON_NAMES', () => {
       'mail',
       'menu',
       'plus',
+      'trash',
       'users',
       'wifiOff',
     ]);

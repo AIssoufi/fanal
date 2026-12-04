@@ -42,3 +42,9 @@ export const PASSWORD_RESET_LINK_QUERY_KEY = 'password-reset-link';
 
 /** Key of the profile of the signed-in user in the query cache. */
 export const PROFILE_QUERY_KEY = ['profile'] as const;
+
+/** Start of the keys of the lists of posts in the query cache, before their filters. */
+export const POSTS_QUERY_KEY = 'posts';
+
+/** Statuses of the posts of the Drafts screen and of the count of the sidebar. */
+export const DRAFT_STATUSES = ['draft'] as const;

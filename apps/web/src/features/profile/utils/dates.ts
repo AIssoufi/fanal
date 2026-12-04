@@ -1,12 +1,11 @@
-import { APP_LOCALE, DEFAULT_TIME_ZONE } from '../../../constants/locale';
+import { FIRST_DAY_OF_MONTH, FIRST_DAY_ORDINAL, MS_PER_DAY } from '../../../constants/dates';
+import { APP_LOCALE } from '../../../constants/locale';
+import { toUsableTimeZone } from '../../../utils/timeZones';
 import {
   DAYS_PER_MONTH,
-  FIRST_DAY_OF_MONTH,
-  FIRST_DAY_ORDINAL,
   LONG_OFFSET,
   MINUS_SIGN,
   MONTHS_PER_YEAR,
-  MS_PER_DAY,
   OFFSET_LOCALE,
   PLUS_SIGN,
   PROFILE_TIME_ZONES,
@@ -23,26 +22,6 @@ import type { TimeZoneOption } from '../types';
  */
 function isValidDate(date: Date): boolean {
   return !Number.isNaN(date.getTime());
-}
-
-/**
- * Gives a time zone that `Intl` can convert dates to: the one asked for, or Paris when it is
- * missing or unknown to the browser.
- *
- * @param timeZone IANA time zone, possibly missing or unknown.
- * @returns A time zone that `Intl` knows.
- * @example toUsableTimeZone('Europe/Lumen') // "Europe/Paris"
- */
-export function toUsableTimeZone(timeZone: string | undefined): string {
-  if (!timeZone) {
-    return DEFAULT_TIME_ZONE;
-  }
-  try {
-    new Intl.DateTimeFormat(APP_LOCALE, { timeZone });
-    return timeZone;
-  } catch {
-    return DEFAULT_TIME_ZONE;
-  }
 }
 
 /** Parameters of {@link formatUtcOffset}. */

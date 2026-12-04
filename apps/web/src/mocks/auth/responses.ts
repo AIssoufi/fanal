@@ -2,12 +2,19 @@ import { HttpResponse } from 'msw/http';
 
 import { PROBLEM_TYPE_BASE } from '../../api/constants';
 import type { ProblemIssue } from '../../api/types';
-import { type MOCK_PROBLEMS, PROBLEM_MEDIA_TYPE } from './constants';
+import { PROBLEM_MEDIA_TYPE } from './constants';
 
-// Answers of the mocks of the API, shared by the mocks of the `/auth` and `/me` routes.
+// Answers of the mocks of the API, shared by the mocks of the `/auth`, `/me` and `/posts` routes.
 
-/** Problem that a mock answers, from {@link MOCK_PROBLEMS}. */
-export type MockProblem = (typeof MOCK_PROBLEMS)[keyof typeof MOCK_PROBLEMS];
+/** Problem that a mock answers, such as one of the `MOCK_PROBLEMS` of the constants. */
+export interface MockProblem {
+  /** HTTP status of the answer. */
+  readonly status: number;
+  /** Code of the problem, the end of its `type`, such as `post-not-found`. */
+  readonly code: string;
+  /** Title of the problem, as the API writes it. */
+  readonly title: string;
+}
 
 /** Parameters of {@link problemResponse}. */
 export interface ProblemResponseParams {

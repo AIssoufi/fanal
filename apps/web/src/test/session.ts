@@ -5,6 +5,7 @@ import { sessionStore } from '../api/session/store';
 import type { SessionResponse } from '../api/types';
 import type { SessionSummary } from '../components/AppLayout/types';
 import { DEMO_ACCOUNT } from '../mocks/auth/constants';
+import { mockAuthState } from '../mocks/auth/state';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
 
@@ -36,9 +37,14 @@ export interface OpenTestSessionParams {
   expiresInMs?: number;
 }
 
+/** Session of the mocks that the access tokens of {@link openTestSession} belong to. */
+const TEST_SESSION_ID = 'test-session';
+
 /**
  * Signs the app in for a test, without the API: the session store holds a session whose token
- * expires when asked.
+ * expires when asked. The mocks of the API take its token as one of the demo account, so the
+ * pages and the navigation read their data; the renewal of the session still goes through
+ * `/auth/refresh`, which knows no cookie.
  *
  * @param params The token and when it expires.
  */
@@ -48,6 +54,10 @@ export function openTestSession({
 }: OpenTestSessionParams = {}): void {
   sessionStore.getState().openSession({
     response: buildSessionResponse({ access_token: accessToken, expires_in: 0 }),
+  });
+  mockAuthState.accessTokens.set(accessToken, {
+    accountId: DEMO_ACCOUNT.id,
+    sessionId: TEST_SESSION_ID,
   });
   const { session } = sessionStore.getState();
   if (session) {

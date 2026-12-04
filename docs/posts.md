@@ -44,3 +44,20 @@ The editing of the thread (T11) and of the repetition (T10) is not open yet: the
 | Database  | `adapters/database/repositories/posts.py`                                                                                                                                                                     |
 | HTTP      | `api/posts/`: routes, bodies, services and problems                                                                                                                                                           |
 | Tests     | `tests/application/posts/` on in-memory doubles; `tests/api/posts/test_routes.py` on the same; `tests/adapters/database/test_posts.py` and `tests/api/posts/test_database.py` on Postgres, isolation included |
+
+## Web app
+
+The Drafts screen (`/brouillons`) lists the posts whose status is `draft`, through
+`draftsQueryOptions` of `apps/web/src/api/posts.ts`. The loader of the route reads the first list;
+a new search waits 300 ms after the last key, and keeps the current list on screen, dimmed, until
+the API answers. The count of the sidebar shares the cache of that list (`useDraftCount`), so a
+deletion updates both. Viewers read the drafts without the buttons that change them.
+
+| Part       | Files                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| Client     | `api/posts.ts`: `listPosts`, `postsQueryOptions`, `draftsQueryOptions`, `deletePost`                      |
+| Screen     | `features/drafts/DraftsPage/`: toolbar, card, delete dialog, `useDraftFilters`, `useDeleteDraft`          |
+| Texts      | `features/drafts/constants/texts.ts`, dates and labels in `features/drafts/utils/`                        |
+| Navigation | `components/AppLayout/hooks/useDraftCount/`                                                               |
+| Mocks      | `mocks/posts/`: the four drafts of the Drafts mockup and a scheduled post, with `GET` and `DELETE` routes |
+| Journey    | `e2e/drafts.spec.ts`, on the real API                                                                     |
