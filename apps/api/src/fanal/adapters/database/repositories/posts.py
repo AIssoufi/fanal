@@ -1,4 +1,4 @@
-"""Posts of the workspaces, with their threads and their targets, in Postgres."""
+"""Posts of the workspaces, with their threads, their targets and their media, in Postgres."""
 
 import uuid
 from collections import defaultdict
@@ -9,7 +9,17 @@ from sqlalchemy import Row, Select, delete, exists, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import ColumnElement
 
-from fanal.adapters.database.models import Post, PostTarget, SocialAccount, ThreadItem, User
+from fanal.adapters.database.models import (
+    Media,
+    Post,
+    PostMedia,
+    PostTarget,
+    SocialAccount,
+    ThreadItem,
+    User,
+)
+from fanal.adapters.database.repositories.media import stored_media
+from fanal.application.media.ports import StoredMedia
 from fanal.application.posts.ports import (
     KEEP,
     NewPost,
@@ -33,6 +43,9 @@ NETWORK_ORDER = {network: index for index, network in enumerate(Network)}
 
 FIRST_THREAD_POSITION = 1
 """Position of the first next message of a thread: the positions count from 1."""
+
+FIRST_MEDIA_POSITION = 1
+"""Position of the first media of a post: the positions count from 1."""
 
 
 def contains_pattern(text: str) -> str:
@@ -96,6 +109,15 @@ class SqlPostRepository:
         )
         return frozenset(await self._session.scalars(statement))
 
+    async def find_media_ids(
+        self, *, workspace_id: uuid.UUID, media_ids: Collection[uuid.UUID]
+    ) -> frozenset[uuid.UUID]:
+        """Return the ids among `media_ids` of the media of the library of the workspace."""
+        statement = select(Media.id).where(
+            Media.workspace_id == workspace_id, Media.id.in_(media_ids)
+        )
+        return frozenset(await self._session.scalars(statement))
+
     async def create(
         self, *, workspace_id: uuid.UUID, author_id: uuid.UUID, post: NewPost, now: datetime
     ) -> uuid.UUID:
@@ -118,6 +140,7 @@ class SqlPostRepository:
             workspace_id=workspace_id, post_id=saved.id, account_ids=post.account_ids, now=now
         )
         self._add_thread(workspace_id=workspace_id, post_id=saved.id, thread=post.thread)
+        self._add_media(workspace_id=workspace_id, post_id=saved.id, media_ids=post.media_ids)
         await self._session.flush()
         return saved.id
 
@@ -152,6 +175,10 @@ class SqlPostRepository:
         if changes.thread is not KEEP:
             await self._replace_thread(
                 workspace_id=workspace_id, post_id=post_id, thread=changes.thread
+            )
+        if changes.media_ids is not KEEP:
+            await self._replace_media(
+                workspace_id=workspace_id, post_id=post_id, media_ids=changes.media_ids
             )
         post.updated_at = now
         await self._session.flush()
@@ -218,12 +245,14 @@ class SqlPostRepository:
         return conditions
 
     async def _complete(self, rows: Sequence[Row[Post, str]]) -> list[StoredPost]:
-        """Return the posts of the rows, with their threads and their targets, in their order."""
+        """Return the posts of the rows, with their threads, their targets and their media, in
+        their order."""
         post_ids = [post.id for post, _ in rows]
         if not post_ids:
             return []
         threads = await self._read_threads(post_ids)
         targets = await self._read_targets(post_ids)
+        media = await self._read_media(post_ids)
         return [
             StoredPost(
                 id=post.id,
@@ -241,6 +270,7 @@ class SqlPostRepository:
                 targets=tuple(sorted(targets[post.id], key=target_order)),
                 created_at=post.created_at,
                 updated_at=post.updated_at,
+                media=tuple(media[post.id]),
             )
             for post, author_name in rows
         ]
@@ -256,6 +286,19 @@ class SqlPostRepository:
         for post_id, body in await self._session.execute(statement):
             threads[post_id].append(body)
         return threads
+
+    async def _read_media(self, post_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[StoredMedia]]:
+        """Return the media of the posts, in their order."""
+        statement = (
+            select(PostMedia.post_id, Media)
+            .join(Media, Media.id == PostMedia.media_id)
+            .where(PostMedia.post_id.in_(post_ids))
+            .order_by(PostMedia.post_id, PostMedia.position)
+        )
+        media: dict[uuid.UUID, list[StoredMedia]] = defaultdict(list)
+        for post_id, row in await self._session.execute(statement):
+            media[post_id].append(stored_media(row))
+        return media
 
     async def _read_targets(self, post_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[StoredTarget]]:
         """Return the targets of the posts, with the name of their accounts."""
@@ -354,3 +397,25 @@ class SqlPostRepository:
             )
         )
         self._add_thread(workspace_id=workspace_id, post_id=post_id, thread=thread)
+
+    def _add_media(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, media_ids: tuple[uuid.UUID, ...]
+    ) -> None:
+        """Add the media of a post, in their order."""
+        self._session.add_all(
+            PostMedia(
+                workspace_id=workspace_id, post_id=post_id, media_id=media_id, position=position
+            )
+            for position, media_id in enumerate(media_ids, start=FIRST_MEDIA_POSITION)
+        )
+
+    async def _replace_media(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, media_ids: tuple[uuid.UUID, ...]
+    ) -> None:
+        """Make the media those of the post, in place of its old ones."""
+        await self._session.execute(
+            delete(PostMedia).where(
+                PostMedia.post_id == post_id, PostMedia.workspace_id == workspace_id
+            )
+        )
+        self._add_media(workspace_id=workspace_id, post_id=post_id, media_ids=media_ids)

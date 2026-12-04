@@ -47,6 +47,10 @@ MEDIA_NAME_MAX_LENGTH = 255
 ALT_TEXT_MAX_LENGTH = 1000
 """Longest description of an image for the people who cannot see it, the limit of X."""
 
+POST_MEDIA_MAX_COUNT = 4
+"""Most media of a post: « Choisissez jusqu’à 4 médias » in the MediaPicker mockup, and the
+most images that X takes."""
+
 
 class UploadIssue(StrEnum):
     """Why a file may not be uploaded."""

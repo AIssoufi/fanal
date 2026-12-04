@@ -46,6 +46,15 @@ class UnknownAccountsError(PostError):
         self.account_ids = frozenset(account_ids)
 
 
+class UnknownMediaError(PostError):
+    """Some media are not media of the library of the workspace of the user."""
+
+    def __init__(self, media_ids: Collection[uuid.UUID]) -> None:
+        listed = ", ".join(sorted(str(media_id) for media_id in media_ids))
+        super().__init__(f"Your workspace has no media of these ids: {listed}.")
+        self.media_ids = frozenset(media_ids)
+
+
 class PostNotSchedulableError(PostError):
     """The status of the post does not let it be scheduled: only a draft can, a post sent back
     by a review going through a new review first."""

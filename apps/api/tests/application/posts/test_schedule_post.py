@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from fanal.application.auth.ports import AccessClaims
+from fanal.application.media.ports import StoredMedia
 from fanal.application.posts.errors import (
     PostNotFoundError,
     PostNotReadyError,
@@ -55,6 +56,7 @@ def ready_draft(
     scheduled_at: datetime | None = TOMORROW,
     status: PostStatus = PostStatus.DRAFT,
     thread: tuple[str, ...] = (),
+    media: tuple[StoredMedia, ...] = (),
 ) -> FakePost:
     """Save a draft that may go out, with an account per network."""
     workspace_id = workspace_of(owner)
@@ -69,6 +71,7 @@ def ready_draft(
         scheduled_at=scheduled_at,
         accounts=accounts,
         thread=thread,
+        media=media,
         repeat_rule=RepeatRule.DAILY,
         updated_at=START - timedelta(hours=1),
     )
@@ -275,3 +278,41 @@ async def test_a_date_one_second_ahead_may_be_scheduled(
     )
 
     assert scheduled.status is PostStatus.SCHEDULED
+
+
+@pytest.mark.parametrize("action", ACTIONS)
+async def test_refuses_an_image_without_description(
+    fakes: FakePostServices, camille: FakeUser, action: Action
+) -> None:
+    workspace_id = workspace_of(camille)
+    media = (
+        fakes.posts.add_media(workspace_id=workspace_id, alt_text="Suspension ambrée allumée"),
+        fakes.posts.add_media(workspace_id=workspace_id, mime_type="video/mp4"),
+        fakes.posts.add_media(workspace_id=workspace_id, alt_text="  "),
+    )
+    post = ready_draft(fakes, camille, media=media)
+
+    with pytest.raises(PostNotReadyError) as refused:
+        await run(action, caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert refused.value.issues == (
+        PublishingIssue(code=PublishingIssueCode.NO_ALT_TEXT, media_index=2),
+    )
+    assert post.status is PostStatus.DRAFT
+
+
+@pytest.mark.parametrize("action", ACTIONS)
+async def test_sends_a_post_whose_images_are_described(
+    fakes: FakePostServices, camille: FakeUser, action: Action
+) -> None:
+    workspace_id = workspace_of(camille)
+    media = (
+        fakes.posts.add_media(workspace_id=workspace_id, alt_text="Suspension ambrée allumée"),
+        fakes.posts.add_media(workspace_id=workspace_id, mime_type="video/quicktime"),
+    )
+    post = ready_draft(fakes, camille, media=media)
+
+    sent = await run(action, caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert sent.status is PostStatus.SCHEDULED
+    assert sent.media == media

@@ -223,7 +223,7 @@ export interface paths {
         put?: never;
         /**
          * Write a post
-         * @description Saves a new draft written by the signed-in user, on the accounts given, with its thread if any. Its planned date, if any, is kept without scheduling it. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         * @description Saves a new draft written by the signed-in user, on the accounts given, with its thread and its media if any. Its planned date, if any, is kept without scheduling it. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
          */
         post: operations["post_posts_posts_post"];
         delete?: never;
@@ -255,7 +255,7 @@ export interface paths {
         head?: never;
         /**
          * Change a post
-         * @description Replaces the values given: a field left out keeps its value, a null title or date is cleared, new accounts replace those of the post, and a new thread its old messages. Only a draft or a post sent back by a review can change: any other answers 409. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         * @description Replaces the values given: a field left out keeps its value, a null title or date is cleared, new accounts replace those of the post, a new thread its old messages, and new media its old ones. Only a draft or a post sent back by a review can change: any other answers 409. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
          */
         patch: operations["patch_post_posts__post_id__patch"];
         trace?: never;
@@ -271,7 +271,7 @@ export interface paths {
         put?: never;
         /**
          * Schedule a post
-         * @description Schedules a draft for its planned date, on each of its accounts; it keeps its repetition. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23): otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`). A date that is not ahead also answers 422. Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         * @description Schedules a draft for its planned date, on each of its accounts; it keeps its repetition. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). A date that is not ahead also answers 422. Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
          */
         post: operations["schedule_posts_item_posts__post_id__schedule_post"];
         delete?: never;
@@ -291,7 +291,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a post now
-         * @description Schedules a draft for the time of the request, on each of its accounts, so that the queue sends it at once; its planned date becomes that time. Until the queue runs, the post stays scheduled. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23): otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`). Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         * @description Schedules a draft for the time of the request, on each of its accounts, so that the queue sends it at once; its planned date becomes that time. Until the queue runs, the post stays scheduled. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
          */
         post: operations["publish_posts_item_now_posts__post_id__publish_now_post"];
         delete?: never;
@@ -666,6 +666,9 @@ export interface components {
          *         "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"
          *       ],
          *       "body": "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier.",
+         *       "media_ids": [
+         *         "5b8e2c4a-7f1d-4e3b-9a6c-2d4f8e1b7c3a"
+         *       ],
          *       "scheduled_at": "2026-12-04T17:30:00+01:00",
          *       "thread": [
          *         "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne."
@@ -706,6 +709,14 @@ export interface components {
              *     ]
              */
             thread?: string[];
+            /**
+             * Media Ids
+             * @description Media of the library of the workspace that the post shows, in their order: up to 4, each counted once. A media of another workspace answers 422.
+             * @example [
+             *       "5b8e2c4a-7f1d-4e3b-9a6c-2d4f8e1b7c3a"
+             *     ]
+             */
+            media_ids?: string[];
         };
         /**
          * PostListResponse
@@ -717,7 +728,7 @@ export interface components {
         };
         /**
          * PostResponse
-         * @description Post of the workspace, with its thread and the accounts it goes out on.
+         * @description Post of the workspace, with its thread, the accounts it goes out on and its media.
          */
         PostResponse: {
             /**
@@ -759,6 +770,11 @@ export interface components {
              * @description Accounts of the post, in the order of the networks: Facebook, LinkedIn, YouTube, TikTok, X.
              */
             targets: components["schemas"]["PostTargetResponse"][];
+            /**
+             * Media
+             * @description Media of the library that the post shows, in their order; empty without.
+             */
+            media: components["schemas"]["MediaResponse"][];
             /**
              * Created At
              * Format: date-time
@@ -819,8 +835,9 @@ export interface components {
         /**
          * PostUpdateRequest
          * @description New values of a post. A field left out keeps its value; `title`, `scheduled_at` and
-         *     `repeat_rule` set to null are cleared, while `body`, `account_ids` and `thread` set to null
-         *     are kept. A new thread replaces every old message.
+         *     `repeat_rule` set to null are cleared, while `body`, `account_ids`, `thread` and `media_ids`
+         *     set to null are kept. A new thread replaces every old message, and new media the old
+         *     ones.
          * @example {
          *       "title": "Live depuis l’atelier"
          *     }
@@ -833,6 +850,11 @@ export interface components {
          * @example {
          *       "thread": [
          *         "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne."
+         *       ]
+         *     }
+         * @example {
+         *       "media_ids": [
+         *         "5b8e2c4a-7f1d-4e3b-9a6c-2d4f8e1b7c3a"
          *       ]
          *     }
          */
@@ -852,6 +874,8 @@ export interface components {
             repeat_rule?: components["schemas"]["RepeatRule"] | null;
             /** Thread */
             thread?: string[] | null;
+            /** Media Ids */
+            media_ids?: string[] | null;
         };
         /**
          * Problem
@@ -1747,7 +1771,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The posts kept, with their thread and their accounts. */
+            /** @description The posts kept, with their thread, their accounts and their media. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1865,7 +1889,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The post, with its thread and its accounts. */
+            /** @description The post, with its thread, its accounts and its media. */
             200: {
                 headers: {
                     [name: string]: unknown;

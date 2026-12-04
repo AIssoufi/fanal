@@ -44,7 +44,8 @@ export interface ToMockPostParams {
  * Builds the post that the API answers from a post of the mocks.
  *
  * @param params The post of the mocks and the time of the request.
- * @returns The post, with its accounts and its dates in UTC.
+ * @returns The post, with its accounts, without media until the mocks hold a library, and its
+ * dates in UTC.
  */
 export function toMockPost({ seed, now }: ToMockPostParams): PostResponse {
   const changedAt = getMockChangedAt({ seed, now });
@@ -63,6 +64,7 @@ export function toMockPost({ seed, now }: ToMockPostParams): PostResponse {
       ...MOCK_ACCOUNT_NAMES[network],
       status: 'pending' as const,
     })),
+    media: [],
     created_at: new Date(seed.createdAt ?? changedAt).toISOString(),
     updated_at: new Date(changedAt).toISOString(),
   };

@@ -250,3 +250,31 @@ def test_sets_keeps_then_clears_the_repetition(
     assert repeated.json()["repeat_rule"] == "daily"
     assert kept.json()["repeat_rule"] == "daily"
     assert cleared.json()["repeat_rule"] is None
+
+
+@pytest.mark.parametrize("route", ["schedule", "publish-now"])
+def test_sending_tells_the_images_without_description(
+    client: TestClient,
+    headers: dict[str, str],
+    post_fakes: FakePostServices,
+    camille: FakeUser,
+    draft: FakePost,
+    route: str,
+) -> None:
+    workspace_id = workspace_of(camille)
+    draft.media_ids = [
+        post_fakes.posts.add_media(workspace_id=workspace_id, mime_type="video/mp4").id,
+        post_fakes.posts.add_media(workspace_id=workspace_id).id,
+    ]
+
+    response = client.post(f"/posts/{draft.id}/{route}", headers=headers)
+
+    assert_problem(response, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
+    assert response.json()["errors"] == [
+        {
+            "field": "media.1",
+            "code": "no_alt_text",
+            "message": "An image of the post has no description for the people who cannot see it.",
+        }
+    ]
+    assert draft.status is PostStatus.DRAFT

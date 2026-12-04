@@ -8,6 +8,8 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from fanal.api.auth.dependencies import Caller
+from fanal.api.media.dependencies import Storage
+from fanal.api.media.router import media_response
 from fanal.api.posts.dependencies import Services
 from fanal.api.posts.schemas import (
     QUERY_MAX_LENGTH,
@@ -19,6 +21,7 @@ from fanal.api.posts.schemas import (
     PostUpdateRequest,
 )
 from fanal.api.problems import problem_responses
+from fanal.application.media.ports import MediaStorage
 from fanal.application.posts.create_post import create_post
 from fanal.application.posts.delete_post import delete_post
 from fanal.application.posts.get_post import get_post
@@ -55,14 +58,15 @@ SCHEDULABLE_DESCRIPTION = (
 READY_DESCRIPTION = (
     "The post needs a text, an account, and texts that fit the limit of each network of its "
     "accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, "
-    "where a link counts 23): otherwise 422, with one issue per missing value (`no_text`, "
-    "`no_account`, `no_date`, `past_date`, `too_long`)."
+    "where a link counts 23), and a description for each of its images: otherwise 422, with "
+    "one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, "
+    "`no_alt_text` on `media.<rank from 0>`)."
 )
 """What a post needs to go out, for the descriptions of the routes that schedule one."""
 
 
-def post_response(post: StoredPost) -> PostResponse:
-    """Return the body of a post."""
+def post_response(post: StoredPost, storage: MediaStorage) -> PostResponse:
+    """Return the body of a post, with the addresses of the files of its media."""
     return PostResponse(
         id=post.id,
         title=post.title,
@@ -86,6 +90,7 @@ def post_response(post: StoredPost) -> PostResponse:
             )
             for target in post.targets
         ],
+        media=[media_response(media, storage) for media in post.media],
         created_at=post.created_at,
         updated_at=post.updated_at,
     )
@@ -93,7 +98,8 @@ def post_response(post: StoredPost) -> PostResponse:
 
 def post_changes(body: PostUpdateRequest) -> PostChanges:
     """Return the changes of a body: a field left out keeps its value, and so do a null body,
-    null accounts and a null thread, while a null title, date or repetition is cleared."""
+    null accounts, a null thread and null media, while a null title, date or repetition is
+    cleared."""
     given = body.model_fields_set
     return PostChanges(
         title=body.title if "title" in given else KEEP,
@@ -102,6 +108,7 @@ def post_changes(body: PostUpdateRequest) -> PostChanges:
         account_ids=KEEP if body.account_ids is None else tuple(body.account_ids),
         repeat_rule=body.repeat_rule if "repeat_rule" in given else KEEP,
         thread=KEEP if body.thread is None else tuple(body.thread),
+        media_ids=KEEP if body.media_ids is None else tuple(body.media_ids),
     )
 
 
@@ -113,7 +120,7 @@ def post_changes(body: PostUpdateRequest) -> PostChanges:
         f"the earliest planned date first with `sort=scheduled`. Every member reads them, "
         f"viewers included. {SIGNED_IN_DESCRIPTION}"
     ),
-    response_description="The posts kept, with their thread and their accounts.",
+    response_description="The posts kept, with their thread, their accounts and their media.",
     responses=problem_responses(
         HTTPStatus.UNAUTHORIZED,
         HTTPStatus.FORBIDDEN,
@@ -124,6 +131,7 @@ def post_changes(body: PostUpdateRequest) -> PostChanges:
 async def get_posts(
     caller: Caller,
     services: Services,
+    storage: Storage,
     status: Annotated[
         list[PostStatus],
         Query(
@@ -154,7 +162,7 @@ async def get_posts(
     """Return the posts of the workspace of the caller that the filters keep."""
     filters = PostFilters(statuses=frozenset(status), network=network, query=q, sort=sort)
     posts = await list_posts(caller=caller, filters=filters, services=services)
-    return PostListResponse(items=[post_response(post) for post in posts])
+    return PostListResponse(items=[post_response(post, storage) for post in posts])
 
 
 @router.post(
@@ -163,7 +171,7 @@ async def get_posts(
     summary="Write a post",
     description=(
         "Saves a new draft written by the signed-in user, on the accounts given, with its "
-        "thread if any. Its planned date, if any, is kept without scheduling it. "
+        "thread and its media if any. Its planned date, if any, is kept without scheduling it. "
         f"{WRITERS_DESCRIPTION} "
         f"{SIGNED_IN_DESCRIPTION}"
     ),
@@ -175,7 +183,9 @@ async def get_posts(
         HTTPStatus.SERVICE_UNAVAILABLE,
     ),
 )
-async def post_posts(body: PostCreateRequest, caller: Caller, services: Services) -> PostResponse:
+async def post_posts(
+    body: PostCreateRequest, caller: Caller, services: Services, storage: Storage
+) -> PostResponse:
     """Save a new draft of the caller."""
     post = NewPost(
         title=body.title,
@@ -184,8 +194,9 @@ async def post_posts(body: PostCreateRequest, caller: Caller, services: Services
         account_ids=tuple(body.account_ids),
         repeat_rule=body.repeat_rule,
         thread=tuple(body.thread),
+        media_ids=tuple(body.media_ids),
     )
-    return post_response(await create_post(caller=caller, post=post, services=services))
+    return post_response(await create_post(caller=caller, post=post, services=services), storage)
 
 
 @router.get(
@@ -195,7 +206,7 @@ async def post_posts(body: PostCreateRequest, caller: Caller, services: Services
         "Returns a post of the workspace, such as a draft to resume in the editor. Every member "
         f"reads it, viewers included. {SIGNED_IN_DESCRIPTION}"
     ),
-    response_description="The post, with its thread and its accounts.",
+    response_description="The post, with its thread, its accounts and its media.",
     responses=problem_responses(
         HTTPStatus.UNAUTHORIZED,
         HTTPStatus.FORBIDDEN,
@@ -204,9 +215,11 @@ async def post_posts(body: PostCreateRequest, caller: Caller, services: Services
         HTTPStatus.SERVICE_UNAVAILABLE,
     ),
 )
-async def get_posts_item(post_id: uuid.UUID, caller: Caller, services: Services) -> PostResponse:
+async def get_posts_item(
+    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+) -> PostResponse:
     """Return a post of the workspace of the caller."""
-    return post_response(await get_post(caller=caller, post_id=post_id, services=services))
+    return post_response(await get_post(caller=caller, post_id=post_id, services=services), storage)
 
 
 @router.patch(
@@ -214,7 +227,8 @@ async def get_posts_item(post_id: uuid.UUID, caller: Caller, services: Services)
     summary="Change a post",
     description=(
         "Replaces the values given: a field left out keeps its value, a null title or date is "
-        "cleared, new accounts replace those of the post, and a new thread its old messages. "
+        "cleared, new accounts replace those of the post, a new thread its old messages, and "
+        "new media its old ones. "
         f"{EDITABLE_DESCRIPTION} "
         f"{WRITERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
     ),
@@ -229,13 +243,17 @@ async def get_posts_item(post_id: uuid.UUID, caller: Caller, services: Services)
     ),
 )
 async def patch_post(
-    post_id: uuid.UUID, body: PostUpdateRequest, caller: Caller, services: Services
+    post_id: uuid.UUID,
+    body: PostUpdateRequest,
+    caller: Caller,
+    services: Services,
+    storage: Storage,
 ) -> PostResponse:
     """Change a post of the workspace of the caller."""
     post = await update_post(
         caller=caller, post_id=post_id, changes=post_changes(body), services=services
     )
-    return post_response(post)
+    return post_response(post, storage)
 
 
 @router.delete(
@@ -280,10 +298,11 @@ async def delete_posts_item(post_id: uuid.UUID, caller: Caller, services: Servic
     ),
 )
 async def schedule_posts_item(
-    post_id: uuid.UUID, caller: Caller, services: Services
+    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
 ) -> PostResponse:
     """Schedule a draft of the workspace of the caller for its planned date."""
-    return post_response(await schedule_post(caller=caller, post_id=post_id, services=services))
+    post = await schedule_post(caller=caller, post_id=post_id, services=services)
+    return post_response(post, storage)
 
 
 @router.post(
@@ -306,7 +325,8 @@ async def schedule_posts_item(
     ),
 )
 async def publish_posts_item_now(
-    post_id: uuid.UUID, caller: Caller, services: Services
+    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
 ) -> PostResponse:
     """Schedule a draft of the workspace of the caller for now."""
-    return post_response(await publish_post_now(caller=caller, post_id=post_id, services=services))
+    post = await publish_post_now(caller=caller, post_id=post_id, services=services)
+    return post_response(post, storage)

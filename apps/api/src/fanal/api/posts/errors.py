@@ -14,6 +14,7 @@ from fanal.application.posts.errors import (
     PostNotSchedulableError,
     RoleNotAllowedError,
     UnknownAccountsError,
+    UnknownMediaError,
 )
 from fanal.domain.networks import TEXT_LIMITS
 from fanal.domain.publishing import PublishingIssue, PublishingIssueCode
@@ -30,11 +31,20 @@ SCHEDULED_AT_FIELD = "scheduled_at"
 THREAD_FIELD = "thread"
 """Field of the next messages of a thread, followed by the rank of a message from 0."""
 
+MEDIA_IDS_FIELD = "media_ids"
+"""Field of the media in the body of `POST /posts` and `PATCH /posts/{post_id}`."""
+
+MEDIA_FIELD = "media"
+"""Field of the media of a post, followed by the rank of a media from 0."""
+
 ISSUE_MESSAGES = {
     PublishingIssueCode.NO_TEXT: "The post has no text.",
     PublishingIssueCode.NO_ACCOUNT: "The post names no social account to go out on.",
     PublishingIssueCode.NO_DATE: "The post has no planned date.",
     PublishingIssueCode.PAST_DATE: "The planned date of the post is not ahead.",
+    PublishingIssueCode.NO_ALT_TEXT: (
+        "An image of the post has no description for the people who cannot see it."
+    ),
 }
 """Explanation of each issue but `too_long`, which names its network."""
 
@@ -46,6 +56,8 @@ def issue_field(issue: PublishingIssue) -> str:
             return ACCOUNT_IDS_FIELD
         case PublishingIssueCode.NO_DATE | PublishingIssueCode.PAST_DATE:
             return SCHEDULED_AT_FIELD
+        case PublishingIssueCode.NO_ALT_TEXT:
+            return f"{MEDIA_FIELD}.{issue.media_index or 0}"
     index = issue.message_index or 0
     return BODY_FIELD if index == 0 else f"{THREAD_FIELD}.{index - 1}"
 
@@ -117,6 +129,16 @@ def problem_for(error: PostError) -> ProblemError:
                     ValidationIssue(
                         field=ACCOUNT_IDS_FIELD, code="unknown_account", message=str(error)
                     )
+                ],
+            )
+        case UnknownMediaError():
+            return ProblemError(
+                status=HTTPStatus.UNPROCESSABLE_CONTENT,
+                code="invalid-request",
+                title="Invalid request",
+                detail="Some values break the rules of the API.",
+                errors=[
+                    ValidationIssue(field=MEDIA_IDS_FIELD, code="unknown_media", message=str(error))
                 ],
             )
     raise TypeError(f"No problem answers {type(error).__name__}.")

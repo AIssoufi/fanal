@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, delete, select, text
 from sqlalchemy.orm import Session
 
-from fanal.adapters.database.models import Membership, Post, SocialAccount, User
+from fanal.adapters.database.models import Media, Membership, Post, SocialAccount, User
 from fanal.adapters.security.passwords import Argon2PasswordHasher
 from fanal.domain.posts import PostStatus
 from fanal.domain.social_accounts import Network
@@ -243,3 +243,42 @@ def test_lets_a_viewer_read_but_not_write(client: TestClient, db: Session) -> No
 
     assert [post["title"] for post in listed.json()["items"]] == ["Bonne année 2027"]
     assert_problem(created, status=HTTPStatus.FORBIDDEN, code="role-not-allowed")
+
+
+def test_sends_a_post_once_its_images_are_described(client: TestClient, db: Session) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    media = Media(
+        workspace_id=camille.workspace_id,
+        name="Suspension Opaline",
+        r2_key=f"{camille.workspace_id}/{uuid.uuid4()}.jpg",
+        mime_type="image/jpeg",
+        size=2_457_600,
+        created_at=START,
+    )
+    db.add(media)
+    db.commit()
+    created = client.post(
+        "/posts",
+        json={
+            "body": "Nos suspensions arrivent jeudi.",
+            "scheduled_at": "2026-12-04T17:30:00+01:00",
+            "account_ids": [str(camille.account_id)],
+            "media_ids": [str(media.id)],
+        },
+        headers=camille.headers,
+    )
+    post_id = created.json()["id"]
+
+    refused = client.post(f"/posts/{post_id}/schedule", headers=camille.headers)
+    client.patch(
+        f"/media/{media.id}", json={"alt_text": "Suspension ambrée"}, headers=camille.headers
+    )
+    scheduled = client.post(f"/posts/{post_id}/schedule", headers=camille.headers)
+
+    assert created.json()["media"][0]["url"] == f"{BASE_URL}/media/files/{media.r2_key}"
+    assert_problem(refused, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
+    assert [(issue["field"], issue["code"]) for issue in refused.json()["errors"]] == [
+        ("media.0", "no_alt_text")
+    ]
+    assert scheduled.status_code == HTTPStatus.OK
+    assert scheduled.json()["media"][0]["alt_text"] == "Suspension ambrée"

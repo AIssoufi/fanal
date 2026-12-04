@@ -13,11 +13,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from fanal.api.posts.schemas import ACCOUNT_IDS_MAX_COUNT, QUERY_MAX_LENGTH
+from fanal.domain.media import POST_MEDIA_MAX_COUNT
 from fanal.domain.posts import BODY_MAX_LENGTH, THREAD_MAX_COUNT, TITLE_MAX_LENGTH, PostStatus
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 from tests.api.posts.utils import LATER, PLANNED_AT, headers_of, member_headers, utc_text
-from tests.api.utils import assert_problem
+from tests.api.utils import BASE_URL, assert_problem
 from tests.application.auth.fakes import START, FakeServices, FakeUser
 from tests.application.posts.fakes import (
     FakePost,
@@ -57,6 +58,7 @@ def test_lists_the_posts_with_their_thread_and_accounts(
                         "status": "pending",
                     }
                 ],
+                "media": [],
                 "created_at": utc_text(START),
                 "updated_at": utc_text(START),
             }
@@ -214,6 +216,9 @@ def test_writes_an_empty_draft(client: TestClient, headers: dict[str, str]) -> N
         ({"thread": ["Étape", None]}, "thread.1"),
         ({"thread": "Étape 2"}, "thread"),
         ({"thread": None}, "thread"),
+        ({"media_ids": [str(uuid.uuid4())] * (POST_MEDIA_MAX_COUNT + 1)}, "media_ids"),
+        ({"media_ids": ["pas-un-id"]}, "media_ids.0"),
+        ({"media_ids": None}, "media_ids"),
     ],
 )
 def test_refuses_values_that_break_the_rules(
@@ -393,3 +398,89 @@ def test_deletes_a_draft(
     assert response.content == b""
     assert post_fakes.posts.posts == []
     assert_problem(again, status=HTTPStatus.NOT_FOUND, code="post-not-found")
+
+
+def test_writes_a_draft_with_its_media_in_their_order(
+    client: TestClient, headers: dict[str, str], post_fakes: FakePostServices, camille: FakeUser
+) -> None:
+    workspace_id = workspace_of(camille)
+    lamp = post_fakes.posts.add_media(workspace_id=workspace_id, alt_text="Suspension allumée")
+    oven = post_fakes.posts.add_media(workspace_id=workspace_id, name="Le four")
+    media_ids = [str(oven.id), str(lamp.id), str(oven.id)]
+
+    response = client.post("/posts", json={"media_ids": media_ids}, headers=headers)
+
+    assert response.status_code == HTTPStatus.CREATED
+    assert response.json()["media"] == [
+        {
+            "id": str(oven.id),
+            "name": "Le four",
+            "kind": "image",
+            "mime_type": "image/jpeg",
+            "size": 2_457_600,
+            "alt_text": None,
+            "url": f"{BASE_URL}/media/files/{oven.key}",
+            "created_at": utc_text(START),
+        },
+        {
+            "id": str(lamp.id),
+            "name": "Suspension Opaline",
+            "kind": "image",
+            "mime_type": "image/jpeg",
+            "size": 2_457_600,
+            "alt_text": "Suspension allumée",
+            "url": f"{BASE_URL}/media/files/{lamp.key}",
+            "created_at": utc_text(START),
+        },
+    ]
+
+
+def test_accepts_the_most_media(
+    client: TestClient, headers: dict[str, str], post_fakes: FakePostServices, camille: FakeUser
+) -> None:
+    media_ids = [
+        str(post_fakes.posts.add_media(workspace_id=workspace_of(camille)).id)
+        for _ in range(POST_MEDIA_MAX_COUNT)
+    ]
+
+    response = client.post("/posts", json={"media_ids": media_ids}, headers=headers)
+
+    assert [media["id"] for media in response.json()["media"]] == media_ids
+
+
+def test_refuses_the_media_of_another_workspace(
+    client: TestClient, headers: dict[str, str], post_fakes: FakePostServices
+) -> None:
+    theirs = post_fakes.posts.add_media(workspace_id=uuid.uuid4())
+
+    response = client.post("/posts", json={"media_ids": [str(theirs.id)]}, headers=headers)
+
+    assert_problem(response, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
+    assert response.json()["errors"][0]["field"] == "media_ids"
+    assert response.json()["errors"][0]["code"] == "unknown_media"
+    assert post_fakes.posts.posts == []
+
+
+def test_replaces_keeps_then_removes_the_media(
+    client: TestClient,
+    headers: dict[str, str],
+    post_fakes: FakePostServices,
+    camille: FakeUser,
+    draft: FakePost,
+) -> None:
+    lamp = post_fakes.posts.add_media(workspace_id=workspace_of(camille))
+    oven = post_fakes.posts.add_media(workspace_id=workspace_of(camille), name="Le four")
+
+    replaced = client.patch(
+        f"/posts/{draft.id}", json={"media_ids": [str(oven.id), str(lamp.id)]}, headers=headers
+    )
+    kept = client.patch(f"/posts/{draft.id}", json={"media_ids": None}, headers=headers)
+    removed = client.patch(f"/posts/{draft.id}", json={"media_ids": []}, headers=headers)
+
+    assert [media["name"] for media in replaced.json()["media"]] == [
+        "Le four",
+        "Suspension Opaline",
+    ]
+    assert [media["name"] for media in kept.json()["media"]] == ["Le four", "Suspension Opaline"]
+    assert removed.status_code == HTTPStatus.OK
+    assert removed.json()["media"] == []

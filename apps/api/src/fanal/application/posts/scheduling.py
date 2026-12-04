@@ -8,7 +8,7 @@ from fanal.application.posts.errors import PostNotFoundError, PostNotSchedulable
 from fanal.application.posts.list_posts import read_saved_post
 from fanal.application.posts.ports import PostServices, StoredPost
 from fanal.domain.posts import PostAction, allowed_actions
-from fanal.domain.publishing import PublishingIssue, content_issues
+from fanal.domain.publishing import PublishingIssue, alt_text_issues, content_issues
 
 
 async def find_schedulable_post(
@@ -30,11 +30,13 @@ async def find_schedulable_post(
 
 
 def post_content_issues(post: StoredPost) -> list[PublishingIssue]:
-    """Return what the text, the thread and the accounts of a post lack before it goes out."""
-    return content_issues(
+    """Return what the text, the thread, the accounts and the images of a post lack before it
+    goes out."""
+    issues = content_issues(
         messages=[post.body, *post.thread],
         networks=[target.network for target in post.targets],
     )
+    return [*issues, *alt_text_issues(post.media)]
 
 
 async def save_schedule(

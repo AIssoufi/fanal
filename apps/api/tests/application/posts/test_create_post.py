@@ -1,6 +1,7 @@
 """Tests of the writing of a new draft, on in-memory doubles."""
 
 import uuid
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -8,7 +9,11 @@ import pytest
 from fanal.application.auth.errors import InvalidAccessTokenError, NoWorkspaceError
 from fanal.application.auth.ports import AccessClaims
 from fanal.application.posts.create_post import create_post
-from fanal.application.posts.errors import RoleNotAllowedError, UnknownAccountsError
+from fanal.application.posts.errors import (
+    RoleNotAllowedError,
+    UnknownAccountsError,
+    UnknownMediaError,
+)
 from fanal.application.posts.ports import NewPost, PostAuthor
 from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
 from fanal.domain.social_accounts import Network
@@ -181,3 +186,45 @@ async def test_saves_a_single_post_without_thread(
     post = await create_post(caller=caller_of(camille), post=new_post(), services=fakes.services)
 
     assert post.thread == ()
+
+
+async def test_saves_the_media_in_their_order_each_once(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    workspace_id = workspace_of(camille)
+    lamp = fakes.posts.add_media(workspace_id=workspace_id, name="Suspension Opaline")
+    oven = fakes.posts.add_media(workspace_id=workspace_id, name="Le four")
+
+    post = await create_post(
+        caller=caller_of(camille),
+        post=replace(new_post(), media_ids=(oven.id, lamp.id, oven.id)),
+        services=fakes.services,
+    )
+
+    assert post.media == (oven, lamp)
+
+
+async def test_saves_a_post_without_media_by_default(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    post = await create_post(caller=caller_of(camille), post=new_post(), services=fakes.services)
+
+    assert post.media == ()
+
+
+async def test_refuses_the_media_of_another_workspace(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    lamp = fakes.posts.add_media(workspace_id=workspace_of(camille))
+    other = fakes.posts.add_media(workspace_id=uuid.uuid4())
+    unknown = uuid.uuid4()
+
+    with pytest.raises(UnknownMediaError) as refusal:
+        await create_post(
+            caller=caller_of(camille),
+            post=replace(new_post(), media_ids=(lamp.id, other.id, unknown)),
+            services=fakes.services,
+        )
+
+    assert refusal.value.media_ids == {other.id, unknown}
+    assert fakes.posts.posts == []
