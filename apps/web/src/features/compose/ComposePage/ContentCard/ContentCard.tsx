@@ -1,5 +1,5 @@
 import { Card, CharCounter } from '@fanal/ui';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 
 import type { Network } from '../../../../api/types';
 import { COMPOSE_TEXTS } from '../../constants/texts';
@@ -7,6 +7,8 @@ import { countCharacters } from '../../utils/characterCount';
 import { CONTENT_ROWS } from './constants';
 import { FieldError } from '../FieldError/FieldError';
 import * as styles from './ContentCard.css';
+import { useTextInsertion } from './hooks/useTextInsertion/useTextInsertion';
+import { TextToolbar } from './TextToolbar/TextToolbar';
 
 /** Props of {@link ContentCard}. */
 export interface ContentCardProps {
@@ -29,10 +31,11 @@ export interface ContentCardProps {
 }
 
 /**
- * "Contenu" section of the editor, from the Main mockup: one text for every network, and under
- * it a counter per network of the post, which counts as that network does (a link counts 23 on
- * X) and turns red past its limit. An error under the editor tells what the text lacks to go
- * out.
+ * "Contenu" section of the editor, from the Main mockup: the toolbar of the text, which inserts
+ * emojis and links at the cursor, one text for every network, and under it a counter per network
+ * of the post, which counts as that network does (a link counts 23 on X) and turns red past its
+ * limit. An error under the editor tells what the text lacks to go out. A locked text shows no
+ * toolbar.
  */
 export function ContentCard({
   body = '',
@@ -46,6 +49,8 @@ export function ContentCard({
   const errorId = useId();
   const textAreaId = id ?? generatedId;
   const isInvalid = error !== undefined && error.trim() !== '';
+  const textAreaRef = useRef<HTMLTextAreaElement>(null);
+  const insert = useTextInsertion({ textAreaRef, body, onBodyChange });
 
   return (
     <Card>
@@ -56,7 +61,9 @@ export function ContentCard({
         <span className={styles.hint}>{COMPOSE_TEXTS.contentHint}</span>
       </div>
       <div className={isInvalid ? styles.editorInvalid : styles.editor}>
+        {!readOnly && <TextToolbar onInsert={insert} />}
         <textarea
+          ref={textAreaRef}
           id={textAreaId}
           rows={CONTENT_ROWS}
           value={body}

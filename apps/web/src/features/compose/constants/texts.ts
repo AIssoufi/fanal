@@ -45,6 +45,38 @@ export const NETWORK_NOTES = {
   xFits: 'Le texte tient dans la limite de X.',
 } as const;
 
+/** Texts of the toolbar of the text, word for word from the Main mockup. */
+export const TOOLBAR_TEXTS = {
+  bold: 'Gras',
+  italic: 'Italique',
+  underline: 'Souligné',
+  emoji: 'Insérer un emoji',
+  link: 'Insérer un lien',
+  emojisLabel: 'Emojis',
+  emojisCaption: 'Emojis fréquents · cliquez pour insérer',
+  linkLabel: 'Adresse du lien',
+  linkPlaceholder: 'https://',
+  insertLink: 'Insérer le lien',
+  cancel: 'Annuler',
+  linkNote: 'Sur X, chaque lien compte pour 23 caractères quelle que soit sa longueur.',
+} as const;
+
+/** Frequent emojis of the toolbar, with their names, in the order of the Main mockup. */
+export const FREQUENT_EMOJIS = [
+  { char: '✨', label: 'étincelles' },
+  { char: '💡', label: 'ampoule' },
+  { char: '🔥', label: 'feu' },
+  { char: '🕯️', label: 'bougie' },
+  { char: '🎄', label: 'sapin' },
+  { char: '🎁', label: 'cadeau' },
+  { char: '🙌', label: 'mains levées' },
+  { char: '👏', label: 'applaudissements' },
+  { char: '❤️', label: 'cœur' },
+  { char: '📍', label: 'repère' },
+  { char: '🛠️', label: 'outils' },
+  { char: '☀️', label: 'soleil' },
+] as const;
+
 /** Toasts of the saving of a draft, word for word from the SystemFeedback mockup. */
 export const DRAFT_TOASTS = {
   saved: 'Brouillon enregistré',
