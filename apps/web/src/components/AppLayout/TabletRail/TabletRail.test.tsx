@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_SESSION } from '../../../mocks/session';
+import { DEMO_SESSION_SUMMARY } from '../../../test/session';
 import { renderWithRouter } from '../../../test/router';
 import { TabletRail } from './TabletRail';
 
@@ -37,7 +37,7 @@ describe('TabletRail', () => {
   });
 
   it('leads to the profile through the initials of the user', async () => {
-    await renderWithRouter({ ui: <TabletRail session={DEMO_SESSION} /> });
+    await renderWithRouter({ ui: <TabletRail session={DEMO_SESSION_SUMMARY} /> });
 
     const profile = screen.getByRole('link', { name: 'Mon profil, Camille Roux' });
     expect(profile).toHaveAttribute('href', '/profil');
@@ -46,7 +46,7 @@ describe('TabletRail', () => {
 
   it('can be gone through with the keyboard', async () => {
     const user = userEvent.setup();
-    await renderWithRouter({ ui: <TabletRail session={DEMO_SESSION} /> });
+    await renderWithRouter({ ui: <TabletRail session={DEMO_SESSION_SUMMARY} /> });
 
     await user.tab();
     expect(screen.getByRole('link', { name: 'Nouvelle publication' })).toHaveFocus();

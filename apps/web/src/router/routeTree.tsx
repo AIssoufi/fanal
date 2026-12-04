@@ -6,10 +6,11 @@ import { PlaceholderPage } from '../components/PlaceholderPage/PlaceholderPage';
 import { PublicLayout } from '../components/PublicLayout/PublicLayout';
 import { LoginPage } from '../features/auth/LoginPage/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage/SignupPage';
-import { DEMO_SESSION } from '../mocks/session';
 import { PAGES } from './constants';
 import type { RouterContext } from './types';
-import { parseCalendarSearch } from './utils';
+import { parseCalendarSearch } from './utils/calendar';
+import { parseLoginSearch } from './utils/returnPath';
+import { requireSession } from './utils/session';
 
 // Routes of the screen index of `docs/maquettes/README.md`. Each page is a placeholder until its
 // ticket builds the screen.
@@ -23,11 +24,15 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   notFoundComponent: NotFoundPage,
 });
 
-/** Pages of a signed-in user, with the navigation. */
+/**
+ * Pages of a signed-in user, with the navigation. Each one opens once the session is there: without
+ * one, the sign-in page opens, then brings the user back.
+ */
 const appLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
-  component: () => <AppLayout session={DEMO_SESSION} />,
+  beforeLoad: ({ location }) => requireSession({ href: location.href }),
+  component: AppLayout,
 });
 
 /** Pages without navigation: sign-in, sign-up and password reset. */
@@ -115,10 +120,11 @@ const menuRoute = createRoute({
   component: () => <PlaceholderPage {...PAGES.menu} />,
 });
 
-/** Sign-in (ticket T07b). */
+/** Sign-in (ticket T07b), which brings the user back to the page of its `retour` parameter. */
 const loginRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/connexion',
+  validateSearch: parseLoginSearch,
   component: LoginPage,
 });
 

@@ -2,9 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { Icon } from '../Icon/Icon';
 import { DIALOG_SIZES } from './constants';
 import { Dialog, type DialogProps } from './Dialog';
-import { dialogRecipe } from './Dialog.css';
+import { dialogRecipe, icon } from './Dialog.css';
 
 /** Fires the `cancel` event that browsers send on Escape, and tells whether it was prevented. */
 function pressEscape(dialog: HTMLElement): boolean {
@@ -99,6 +100,24 @@ describe('Dialog', () => {
     expect(screen.queryByRole('button', { name: 'Fermer' })).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
     expect(dialog).toHaveAttribute('open');
+  });
+
+  it('shows a decorative mark above the title', () => {
+    render(<Dialog open alert title="Votre session a expiré" icon={<Icon name="clock" />} />);
+    const dialog = screen.getByRole('alertdialog', { name: 'Votre session a expiré' });
+
+    const mark = dialog.querySelector('svg');
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    expect(mark?.parentElement).toHaveClass(icon);
+    expect(mark?.parentElement?.nextElementSibling).toBe(
+      screen.getByRole('heading', { level: 2, name: 'Votre session a expiré' }),
+    );
+  });
+
+  it.each([undefined, null, false, ''])('leaves the mark out for %j', (mark) => {
+    const { container } = render(<Dialog open title="Inviter un membre" icon={mark} />);
+
+    expect(container.querySelector(`.${icon}`)).toBeNull();
   });
 
   it('can let an alert dialog be dismissed', () => {

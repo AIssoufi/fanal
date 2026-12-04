@@ -1,0 +1,87 @@
+import { expect, test } from '@playwright/test';
+
+import { type AppPage, type E2eAccount, SIDEBAR_ENTRIES, SUB_PAGES } from './constants';
+import { expectPageShown, findAxeViolations, getNavigation } from './utils';
+
+/** Account that the journey signs up through the screens, new in the empty database of the run. */
+const NEW_ACCOUNT = {
+  name: 'Léa Garnier',
+  email: 'lea@atelier-garnier.fr',
+  password: 'Verrerie2026',
+  workspaceName: 'Atelier Garnier',
+} as const satisfies E2eAccount;
+
+/** Accounts page, where the app goes once the account is created. */
+const ACCOUNTS_PAGE = SIDEBAR_ENTRIES[4];
+
+/** Week view of the calendar, the page asked for before signing in. */
+const CALENDAR_WEEK_PAGE = SUB_PAGES[1];
+
+/** Sign-in page, holding the page asked for in its `retour` parameter. */
+const LOGIN_PAGE = {
+  path: `/connexion?retour=${encodeURIComponent(CALENDAR_WEEK_PAGE.path)}`,
+  title: 'Se connecter',
+  documentTitle: 'Fanal, connexion',
+} as const satisfies AppPage;
+
+test.describe('Sign-up and sign-in', () => {
+  test('signs up, then signs in again in another browser, back to the page asked for', async ({
+    page,
+    browser,
+  }) => {
+    await test.step('signs up and lands on the accounts page with the session', async () => {
+      await page.goto('/inscription');
+      await page.getByLabel('Prénom et nom').fill(NEW_ACCOUNT.name);
+      await page.getByLabel('E-mail professionnel').fill(NEW_ACCOUNT.email);
+      await page.getByLabel('Mot de passe', { exact: true }).fill(NEW_ACCOUNT.password);
+      await page.getByLabel('Nom de votre marque ou entreprise').fill(NEW_ACCOUNT.workspaceName);
+      await page.getByRole('checkbox', { name: /^J’accepte les conditions/ }).check();
+      await page.getByRole('button', { name: 'Créer mon compte' }).click();
+
+      await expectPageShown({ page, destination: ACCOUNTS_PAGE });
+      await expect(getNavigation(page).getByText(NEW_ACCOUNT.workspaceName)).toBeVisible();
+      await expect(
+        getNavigation(page).getByRole('link', { name: `${NEW_ACCOUNT.name}, Mon profil` }),
+      ).toBeVisible();
+    });
+
+    await test.step('keeps the session through a reload, from the cookie', async () => {
+      await page.reload();
+
+      await expectPageShown({ page, destination: ACCOUNTS_PAGE });
+      await expect(getNavigation(page).getByText(NEW_ACCOUNT.workspaceName)).toBeVisible();
+    });
+
+    const otherContext = await browser.newContext();
+    const otherPage = await otherContext.newPage();
+
+    await test.step('sends another browser to the sign-in page, keeping the page', async () => {
+      await otherPage.goto(CALENDAR_WEEK_PAGE.path);
+
+      await expectPageShown({ page: otherPage, destination: LOGIN_PAGE });
+      await expect(otherPage.getByRole('navigation')).toHaveCount(0);
+      expect(await findAxeViolations(otherPage)).toEqual([]);
+    });
+
+    await test.step('signs in and opens the page asked for', async () => {
+      await otherPage.getByLabel('Adresse e-mail').fill(NEW_ACCOUNT.email);
+      await otherPage.getByLabel('Mot de passe', { exact: true }).fill(NEW_ACCOUNT.password);
+      await otherPage.getByRole('button', { name: 'Se connecter' }).click();
+
+      await expectPageShown({ page: otherPage, destination: CALENDAR_WEEK_PAGE });
+      await expect(getNavigation(otherPage).getByText(NEW_ACCOUNT.workspaceName)).toBeVisible();
+    });
+
+    await otherContext.close();
+  });
+
+  test('refuses a wrong password, and stays on the sign-in page', async ({ page }) => {
+    await page.goto('/connexion');
+    await page.getByLabel('Adresse e-mail').fill('personne@atelier-garnier.fr');
+    await page.getByLabel('Mot de passe', { exact: true }).fill('Inconnu2026');
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText('Adresse e-mail ou mot de passe incorrect.');
+    await expect(page).toHaveURL('/connexion');
+  });
+});

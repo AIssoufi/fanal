@@ -30,3 +30,12 @@ export const PAGES = {
 
 /** Views of the calendar, the value of its `vue` search parameter. */
 export const CALENDAR_VIEWS = ['mois', 'semaine'] as const;
+
+/** Address of the dashboard, where the app goes once signed in when no other page waits. */
+export const DASHBOARD_PATH = '/';
+
+/**
+ * Origin that a return path is resolved against, to check that it stays in the app. Its
+ * top-level domain is reserved, so it is never visited.
+ */
+export const RETURN_PATH_ORIGIN = 'https://fanal.invalid';

@@ -1,13 +1,18 @@
 import { createStore } from 'zustand/vanilla';
 
 import type { SessionResponse } from '../types';
-import type { Session } from './types';
+import type { ExpiredSession, Session } from './types';
 import { toSession } from './utils';
 
 /** Parameters of `openSession` of {@link SessionState}. */
 export interface OpenSessionParams {
   /** Session that the API answered to a sign-in, a sign-up or a renewal. */
   response: SessionResponse;
+  /**
+   * Whether the user chose to stay signed in on this computer. Left out, as for a renewal, the
+   * choice of the session before stays, or `false` when there was none.
+   */
+  remember?: boolean;
   /**
    * Current time, in milliseconds since 1970.
    *
@@ -20,9 +25,20 @@ export interface OpenSessionParams {
 export interface SessionState {
   /** Session of the signed-in user, or `null` when nobody is signed in on this tab. */
   session: Session | null;
-  /** Keeps the session that the API answered, in place of the one before. */
+  /**
+   * Session that the API refused to renew while the user was working, which the session
+   * expired dialog offers to open again; `null` otherwise.
+   */
+  expiredSession: ExpiredSession | null;
+  /** Keeps the session that the API answered, in place of the one before or the expired one. */
   openSession: (params: OpenSessionParams) => void;
-  /** Forgets the session, once the API refused to renew it. */
+  /**
+   * Ends the session once the API refused to renew it. A session that was open becomes the
+   * expired one, so that the user can sign in again where they were; without one, as when the
+   * app starts, nothing expires.
+   */
+  expireSession: () => void;
+  /** Forgets the session and the expired one, as when the user changes account. */
   closeSession: () => void;
 }
 
@@ -31,12 +47,25 @@ export interface SessionState {
  * next request renews the session from the cookie of the refresh token. The client of the API
  * reads it outside React (`sessionStore.getState()`); screens subscribe to it with `useStore`.
  */
-export const sessionStore = createStore<SessionState>()((set) => ({
+export const sessionStore = createStore<SessionState>()((set, get) => ({
   session: null,
-  openSession: ({ response, now = Date.now() }) => {
-    set({ session: toSession({ response, now }) });
+  expiredSession: null,
+  openSession: ({ response, remember, now = Date.now() }) => {
+    const keptChoice = get().session?.remember ?? false;
+    set({
+      session: toSession({ response, now, remember: remember ?? keptChoice }),
+      expiredSession: null,
+    });
+  },
+  expireSession: () => {
+    const { session } = get();
+    if (!session) {
+      return;
+    }
+    const { user, workspace, remember } = session;
+    set({ session: null, expiredSession: { user, workspace, remember } });
   },
   closeSession: () => {
-    set({ session: null });
+    set({ session: null, expiredSession: null });
   },
 }));

@@ -54,7 +54,8 @@ export function useSignupForm({ onSignedUp }: UseSignupFormParams = {}): SignupF
     clearFormError();
     try {
       const response = await signUp(toSignUpRequest(formValues));
-      sessionStore.getState().openSession({ response });
+      // A sign-up opens a session that ends with the browser (docs/authentication.md).
+      sessionStore.getState().openSession({ response, remember: false });
     } catch (error) {
       showErrors(getSignupErrors(error));
       return;

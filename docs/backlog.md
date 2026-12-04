@@ -116,7 +116,7 @@ Prérequis : compte Neon de `docs/setup-comptes.md`, clé d'API en secret GitHub
 ## Phase 2 : comptes et publications
 
 ### T07 Inscription et connexion
-Statut : en cours, découpé en trois sous-étapes (une par session)
+Statut : fait, découpé en trois sous-étapes (une par session)
 Maquettes : Login, Signup, SessionExpired, MobileLogin (structure seulement). Doc : `docs/authentication.md`.
 
 #### T07a API d'authentification
@@ -134,10 +134,10 @@ Statut : fait
 - [x] Textes absents des maquettes (mauvais mot de passe, adresse déjà utilisée, trop de tentatives) proposés à Adam avant d'être écrits. (Validés par Adam le 4 décembre 2026, sauf « Trop de tentatives. Réessayez dans quelques minutes. », pour un 429 sans `Retry-After`, ajouté en cours de route et soumis à Adam à la fin du ticket.)
 
 #### T07c Routes protégées et session expirée
-Statut : à faire
-- [ ] Routes protégées : sans session, renvoi vers `/connexion` puis retour à la page demandée ; la barre latérale montre l'utilisateur et l'espace de la session.
-- [ ] Écran session expirée quand le renouvellement échoue en cours d'usage ; « Changer de compte » mène à la connexion.
-- [ ] Tests : Playwright inscription puis connexion, sur l'API et Postgres lancés dans le job E2E de la CI ; le parcours de navigation se connecte d'abord.
+Statut : fait
+- [x] Routes protégées : sans session, renvoi vers `/connexion` puis retour à la page demandée ; la barre latérale montre l'utilisateur et l'espace de la session. (Avant chaque page, la session du cookie est restaurée, ou renouvelée si son jeton expire dans la minute. Page demandée dans `?retour=`, chemins de l'app seulement. Avec l'accord d'Adam : compteurs « Brouillons » et « Comptes » cachés jusqu'au T09 et au T17, la session de l'API ne les donnant pas.)
+- [x] Écran session expirée quand le renouvellement échoue en cours d'usage ; « Changer de compte » mène à la connexion. (Dialogue du kit en alerte, que rien ne ferme sans réponse ; « Se reconnecter » reprend l'adresse et le choix « Rester connecté » de la connexion de l'onglet, `false` après un rechargement, puis relance les lectures de la page. Aucun texte nouveau : erreurs de la connexion. Avec l'accord d'Adam : prop `icon` ajoutée au Dialog de `@fanal/ui` ; pastille en `ground` et `warning`, #FDF3DF et #6B4A00 n'ayant pas de jeton ; titre du kit en 24 px au lieu de 22 ; « Changer de compte » en bouton fantôme du kit, à gauche. Pastille de 44 px au lieu de 48, le jeton de taille le plus proche.)
+- [x] Tests : Playwright inscription puis connexion, sur l'API et Postgres lancés dans le job E2E de la CI ; le parcours de navigation se connecte d'abord. (Chaque passage vide puis migre la base `fanal_e2e`, à côté de celle de `docker compose` en local ou du service Postgres de la CI, avec `uv run fanal recreate-database`, qui ne vide qu'une base finissant par `_e2e`. Le compte des parcours de navigation est créé par l'API dans un projet `setup` ; chaque parcours ouvre sa propre session.)
 
 ### T08 Mot de passe oublié, profil, déconnexion
 Statut : à faire

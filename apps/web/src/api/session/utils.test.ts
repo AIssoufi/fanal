@@ -52,7 +52,14 @@ describe('toSession', () => {
       expiresAt: NOW + 900_000,
       user: response.user,
       workspace: response.workspace,
+      remember: false,
     });
+  });
+
+  it.each([true, false])('keeps the choice to stay signed in (%j)', (remember) => {
+    expect(toSession({ response: buildSessionResponse(), now: NOW, remember }).remember).toBe(
+      remember,
+    );
   });
 
   it.each([0, -60, Number.NaN, Number.POSITIVE_INFINITY])(

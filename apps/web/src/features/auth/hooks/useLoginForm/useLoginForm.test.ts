@@ -2,9 +2,9 @@ import { act, renderHook } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it, vi } from 'vitest';
 
-import { sessionStore } from '../../../../../api/session/store';
-import { server } from '../../../../../mocks/server';
-import { apiUrl } from '../../../../../mocks/utils';
+import { sessionStore } from '../../../../api/session/store';
+import { server } from '../../../../mocks/server';
+import { apiUrl } from '../../../../mocks/utils';
 import { useLoginForm } from './useLoginForm';
 
 /**
@@ -35,6 +35,35 @@ describe('useLoginForm', () => {
     expect(result.current.form.getValues()).toEqual({ email: '', password: '', remember: true });
     expect(result.current.formError).toBeUndefined();
   });
+
+  it('opens with the values it is given, over the empty ones', () => {
+    const { result } = renderHook(() =>
+      useLoginForm({ defaultValues: { email: 'camille@maisonlumen.fr', remember: false } }),
+    );
+
+    expect(result.current.form.getValues()).toEqual({
+      email: 'camille@maisonlumen.fr',
+      password: '',
+      remember: false,
+    });
+  });
+
+  it('opens empty when its values are left undefined', () => {
+    const { result } = renderHook(() => useLoginForm({ defaultValues: undefined }));
+
+    expect(result.current.form.getValues()).toEqual({ email: '', password: '', remember: true });
+  });
+
+  it.each([true, false])(
+    'keeps the choice to stay signed in (%j) in the session',
+    async (remember) => {
+      const { result } = renderHook(() => useLoginForm({ defaultValues: { remember } }));
+
+      await send({ result, email: 'camille@maisonlumen.fr', password: 'Lanterne2026' });
+
+      expect(sessionStore.getState().session?.remember).toBe(remember);
+    },
+  );
 
   it('opens the session, then calls onSignedIn', async () => {
     const onSignedIn = vi.fn(() => {

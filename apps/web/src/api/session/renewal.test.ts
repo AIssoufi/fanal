@@ -88,12 +88,19 @@ describe('renewSession', () => {
     expect(refreshes.count).toBe(1);
   });
 
-  it('closes the session when the API refuses to renew it', async () => {
+  it('expires the open session when the API refuses to renew it', async () => {
     openTestSession();
 
     await expect(renewSession()).resolves.toBeNull();
 
     expect(sessionStore.getState().session).toBeNull();
+    expect(sessionStore.getState().expiredSession?.user.email).toBe('camille@maisonlumen.fr');
+  });
+
+  it('expires nothing when the API refuses to restore a session', async () => {
+    await expect(renewSession()).resolves.toBeNull();
+
+    expect(sessionStore.getState().expiredSession).toBeNull();
   });
 
   it('keeps the session when the network is lost', async () => {

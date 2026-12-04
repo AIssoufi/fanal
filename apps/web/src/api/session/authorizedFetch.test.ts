@@ -128,7 +128,7 @@ describe('authorizedFetch', () => {
     expect(sessionStore.getState().session?.user.email).toBe('camille@maisonlumen.fr');
   });
 
-  it('gives back the 401 and closes the session when the renewal is refused', async () => {
+  it('gives back the 401 and expires the session when the renewal is refused', async () => {
     const received = serveProtectedPosts();
     const refreshes = countRefreshRequests();
     openTestSession({ accessToken: 'expired-elsewhere' });
@@ -139,6 +139,7 @@ describe('authorizedFetch', () => {
     expect(received).toHaveLength(1);
     expect(refreshes.count).toBe(1);
     expect(sessionStore.getState().session).toBeNull();
+    expect(sessionStore.getState().expiredSession?.user.email).toBe('camille@maisonlumen.fr');
   });
 
   it('renews once at most for a request', async () => {

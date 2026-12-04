@@ -16,7 +16,7 @@ export interface SidebarDestination extends AppPage {
 
 /** A page under an entry of the list of the sidebar, which keeps that entry current. */
 export interface SubPage extends AppPage {
-  /** Accessible name of the entry that stays current, such as "Comptes 5". */
+  /** Accessible name of the entry that stays current, such as "Comptes". */
   currentEntryName: string;
 }
 
@@ -24,8 +24,8 @@ export interface SubPage extends AppPage {
 export const NAVIGATION_NAME = 'Navigation principale';
 
 /**
- * Entries of the list of the sidebar, in the order of the Sidebar mockup, with the counts of the
- * demo session (4 drafts, 5 connected accounts).
+ * Entries of the list of the sidebar, in the order of the Sidebar mockup. They show no count: the
+ * session of the API gives none yet (tickets T09 and T17).
  */
 export const SIDEBAR_ENTRIES = [
   {
@@ -47,13 +47,13 @@ export const SIDEBAR_ENTRIES = [
     documentTitle: 'Fanal, calendrier',
   },
   {
-    linkName: 'Brouillons 4',
+    linkName: 'Brouillons',
     path: '/brouillons',
     title: 'Brouillons',
     documentTitle: 'Fanal, brouillons',
   },
   {
-    linkName: 'Comptes 5',
+    linkName: 'Comptes',
     path: '/comptes',
     title: 'Comptes et équipe',
     documentTitle: 'Fanal, comptes',
@@ -74,7 +74,7 @@ export const COMPOSE_LINK = {
   documentTitle: 'Fanal, nouvelle publication',
 } as const satisfies SidebarDestination;
 
-/** Link to the profile of the demo user, in the workspace card at the bottom of the sidebar. */
+/** Link to the profile of the account of the journeys, in the workspace card of the sidebar. */
 export const PROFILE_LINK = {
   linkName: 'Camille Roux, Mon profil',
   path: '/profil',
@@ -100,7 +100,7 @@ export const SUB_PAGES = [
     path: '/comptes/maison-lumen-facebook',
     title: 'Paramètres du compte',
     documentTitle: 'Fanal, paramètres du compte',
-    currentEntryName: 'Comptes 5',
+    currentEntryName: 'Comptes',
   },
 ] as const satisfies readonly SubPage[];
 
@@ -110,3 +110,27 @@ export const NOT_FOUND_PAGE = {
   title: 'Cette page n’existe pas',
   documentTitle: 'Fanal, page introuvable',
 } as const satisfies AppPage;
+
+/** An account of the app, as the journeys sign it up and in. */
+export interface E2eAccount {
+  /** "Prénom et nom". */
+  name: string;
+  /** Address, unique in the database of the run. */
+  email: string;
+  /** Password, which follows the rules of the API. */
+  password: string;
+  /** Name of the workspace that the sign-up creates. */
+  workspaceName: string;
+}
+
+/**
+ * Account that the navigation journeys sign in with, created by the setup project in the empty
+ * database of the run: the user and the workspace of the Sidebar mockup. Its password only opens
+ * that throwaway database.
+ */
+export const NAVIGATION_ACCOUNT = {
+  name: 'Camille Roux',
+  email: 'camille@maisonlumen.fr',
+  password: 'Lanterne2026',
+  workspaceName: 'Maison Lumen',
+} as const satisfies E2eAccount;

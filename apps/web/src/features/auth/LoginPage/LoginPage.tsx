@@ -1,5 +1,5 @@
 import { Button, LogoMark, TextField } from '@fanal/ui';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { PAGES } from '../../../router/constants';
@@ -9,7 +9,7 @@ import { AFTER_LOGIN_PATH } from '../constants/forms';
 import { FormAlert } from '../FormAlert/FormAlert';
 import { BrandPanel } from './BrandPanel/BrandPanel';
 import { LOGIN_TEXTS } from './constants';
-import { useLoginForm } from './hooks/useLoginForm/useLoginForm';
+import { useLoginForm } from '../hooks/useLoginForm/useLoginForm';
 import * as styles from './LoginPage.css';
 import { PasswordInput } from './PasswordInput/PasswordInput';
 
@@ -17,15 +17,18 @@ import { PasswordInput } from './PasswordInput/PasswordInput';
  * Sign-in page (`/connexion`), from the Login mockup: the brand panel, then the form with the
  * address, the password and "Rester connecté sur cet ordinateur". Phones show the form alone,
  * under a small brand, as in the structure of MobileLogin. The fields are checked with
- * the rules of the API when sent; once signed in, the app opens the dashboard.
+ * the rules of the API when sent; once signed in, the app opens the page of the `retour`
+ * parameter, which a signed-in page asked for without a session left there, or else the
+ * dashboard.
  *
  * "Continuer avec Google" and its separator wait for the Google sign-in (ticket T25).
  */
 export function LoginPage() {
   useDocumentTitle(PAGES.login.documentTitle);
   const navigate = useNavigate();
+  const { retour } = useSearch({ from: '/public/connexion' });
   const { form, formError, submit } = useLoginForm({
-    onSignedIn: () => navigate({ to: AFTER_LOGIN_PATH }),
+    onSignedIn: () => navigate({ href: retour ?? AFTER_LOGIN_PATH, replace: true }),
   });
   const { errors, isSubmitting } = form.formState;
 

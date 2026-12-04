@@ -2,14 +2,14 @@
 
 ## Where they live
 
-| Scope                   | Tools                               | Location and naming                                    | Command         |
-| ----------------------- | ----------------------------------- | ------------------------------------------------------ | --------------- |
-| Web components and code | Vitest, Testing Library, jsdom, MSW | Next to the code: `App/App.test.tsx`                   | `pnpm test`     |
-| Web pages accessibility | Vitest, axe-core, jsdom             | In the page test: `findAxeViolations(container)`       | `pnpm test`     |
-| UI kit stories          | Vitest, axe-core, jsdom             | `packages/ui/src/test/stories.a11y.test.tsx`           | `pnpm test`     |
-| API                     | pytest, FastAPI `TestClient`        | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py` | `pnpm api:test` |
-| API with the database   | pytest, Postgres of `DATABASE_URL`  | `apps/api/tests/`, marked `database`                   | `pnpm api:test` |
-| User journeys           | Playwright, axe-core, Chromium      | `apps/web/e2e/`: `navigation.spec.ts`                  | `pnpm e2e`      |
+| Scope                   | Tools                                               | Location and naming                                    | Command         |
+| ----------------------- | --------------------------------------------------- | ------------------------------------------------------ | --------------- |
+| Web components and code | Vitest, Testing Library, jsdom, MSW                 | Next to the code: `App/App.test.tsx`                   | `pnpm test`     |
+| Web pages accessibility | Vitest, axe-core, jsdom                             | In the page test: `findAxeViolations(container)`       | `pnpm test`     |
+| UI kit stories          | Vitest, axe-core, jsdom                             | `packages/ui/src/test/stories.a11y.test.tsx`           | `pnpm test`     |
+| API                     | pytest, FastAPI `TestClient`                        | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py` | `pnpm api:test` |
+| API with the database   | pytest, Postgres of `DATABASE_URL`                  | `apps/api/tests/`, marked `database`                   | `pnpm api:test` |
+| User journeys           | Playwright, axe-core, Chromium, the API on Postgres | `apps/web/e2e/`: `navigation.spec.ts`, `auth.spec.ts`  | `pnpm e2e`      |
 
 The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config.
 
@@ -26,11 +26,12 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 - Check a page with axe through `findAxeViolations(container)` (`apps/web/src/test/axe.ts`), which lists the violations: expect an empty list.
 - Put the browser offline or back online with `setNetwork(isOnline)` (`apps/web/src/test/network.ts`), and restore it with `vi.restoreAllMocks()`. The network state of TanStack Query follows it, and is back online after each test.
 - The mocks of the API (MSW, `apps/web/src/mocks/handlers.ts`) answer every request of a test; a request that no handler answers fails the test. To play another answer, replace a handler for this test only: `server.use(http.get(apiUrl('/health'), () => new HttpResponse(null, { status: 500 })))`, with `server` from `mocks/server.ts` and `apiUrl` from `mocks/utils.ts`.
-- The mocks of `/auth` know the demo account (`DEMO_ACCOUNT`, `mocks/auth/constants.ts`). Sign the app in without the API with `openTestSession({ accessToken, expiresInMs })`, sign the mocks in alone with `signInOnMocks()`, as after a reload, and count the renewals with `countRefreshRequests()`, all in `apps/web/src/test/session.ts`. The session of the app and the accounts of the mocks are reset after each test.
+- The mocks of `/auth` know the demo account (`DEMO_ACCOUNT`, `mocks/auth/constants.ts`). Sign the app in without the API with `openTestSession({ accessToken, expiresInMs })`, sign the mocks in alone with `signInOnMocks()`, as after a reload, and count the renewals with `countRefreshRequests()`, all in `apps/web/src/test/session.ts`. The session of the app, the expired one and the accounts of the mocks are reset after each test.
+- The pages of a signed-in user open only with a session: call `openTestSession()` before `renderApp({ path })`, or `signInOnMocks()` to have the app restore it. Without either, the app opens the sign-in page. A session that `openTestSession({ expiresInMs: 0 })` opens is refused at the first page, which then shows under the session expired dialog.
 - A component or a hook that reads or changes data needs a query client: pass `{ wrapper: createQueryWrapper() }` to `render` or `renderHook` (`apps/web/src/test/query.tsx`). `renderApp` and `renderWithRouter` give one already. Its failed reads are tried again without waiting.
 - Start a change (mutation) with `startChange({ queryClient, send })`: it waits while offline, like a change made on a screen, and its promise settles once the API saves or refuses it.
 - Timers (toasts, automatic tries) run with `vi.useFakeTimers()` and `vi.advanceTimersByTime()` inside `act()`. To reach the server error page in `App.test.tsx`, add a page title to `brokenPages`: that placeholder page then throws. To have a page read the API instead, add its title to `readingPages`: it then reads the health of the API, which a handler can answer with an error.
-- jsdom has no modal dialogs: `packages/ui/src/test/setup.ts` stands in for `showModal()` and `close()`. To test Escape, fire a cancelable `cancel` event on the dialog.
+- jsdom has no modal dialogs: the test setups of `packages/ui` and `apps/web` (`src/test/setup.ts`) stand in for `showModal()` and `close()`. To test Escape, fire a cancelable `cancel` event on the dialog. jsdom shows the three navigations of the layout, which share their name: check a dialog over a page with `findAxeViolations(dialog)`.
 - Sentry never starts in a test: no DSN is set. To check what reaches it, mock `monitoring/errorTracking` (`vi.mock`) and assert the calls of `trackError`.
 
 ## Writing API tests
@@ -47,8 +48,12 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 ## Writing user journeys
 
 - Download the Chromium of Playwright once, and again after each Playwright update: `pnpm e2e:install`.
-- `pnpm e2e` builds the web app, serves the build with `vite preview` on port 4180, and runs `apps/web/e2e/*.spec.ts` in a desktop Chrome window, where the sidebar shows (`apps/web/playwright.config.ts`). It fails when the port is taken rather than test another app. Vitest leaves the `e2e` folder out.
-- The production build holds no API mocks: no page reads the API on load yet. A journey that needs data will reach the real API.
+- The journeys call the real API, which needs a Postgres server and uv: `docker compose up -d db` on a developer's machine, a Postgres service in the CI.
+- `pnpm e2e` (`apps/web/playwright.config.ts`) empties the database `fanal_e2e`, next to the one of `docker compose` (`uv run fanal recreate-database`), migrates it, and starts the API on it on port 8010. It then builds the web app for that API, serves the build with `vite preview` on port 4180, and runs `apps/web/e2e/*.spec.ts` in a desktop Chrome window, where the sidebar shows. It fails when a port is taken rather than test another app. Vitest leaves the `e2e` folder out.
+- `E2E_DATABASE_URL` points the journeys to another Postgres server: the name of its database must end with `_e2e`, since the run empties it (`apps/web/e2e/servers.ts`).
+- Each run starts from an empty database: the setup project (`e2e/account.setup.ts`) signs up the account of the navigation journeys, `NAVIGATION_ACCOUNT` (`e2e/constants.ts`), through the API, then the other projects run.
+- A journey of a signed-in page opens its own session first with `signInThroughApi({ page, account })` (`e2e/utils.ts`): the context of the page receives the cookie of the refresh token, and the app restores the session at its first page. Never share a session between journeys, such as with a `storageState`: a refresh token that comes back once replaced closes every session of the account.
+- The production build holds no API mocks.
 - Journeys assert the French copy of the mockups word for word, gathered in `e2e/constants.ts`.
 - The helpers of `e2e/utils.ts` find the visible navigation (`getNavigation(page)`) and its current entries (`getCurrentEntries(page)`), and wait for a page to show (`expectPageShown({ page, destination })`).
 - Check a page with axe through `findAxeViolations(page)`: it runs on the whole document, contrast and landmarks included, and lists the violations: expect an empty list.

@@ -43,6 +43,22 @@ jobs:
     name: E2E
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Postgres of the API that the journeys call. They empty and migrate their own database,
+    # fanal_e2e, next to the database of the service (apps/web/e2e/servers.ts).
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: fanal
+          POSTGRES_USER: fanal
+          POSTGRES_PASSWORD: fanal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fanal -d fanal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,10 +71,21 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
+      # Installs uv; uv then installs the Python version of apps/api/.python-version.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: apps/api
+          enable-cache: true
+          # Relative to working-directory.
+          cache-dependency-glob: uv.lock
+
       - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+        working-directory: apps/api
       # Headless Chromium of the locked Playwright version, with the system libraries it needs.
       - run: pnpm e2e:install --with-deps --only-shell
-      # Builds the web app, serves it with `vite preview` and runs the journeys of apps/web/e2e.
+      # Empties and migrates the database of the journeys, starts the API on it, builds the web
+      # app, serves it with `vite preview` and runs the journeys of apps/web/e2e.
       - run: pnpm e2e
       # HTML report with the trace and the screenshot of each failed journey.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

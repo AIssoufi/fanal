@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import { buildSessionResponse } from '../../test/session';
 import {
   formatConnectedAccounts,
   getProfileCardLabel,
   getProfileLabel,
   isCount,
   isName,
+  toSessionSummary,
 } from './utils';
 
 describe('isName', () => {
@@ -70,4 +72,27 @@ describe('getProfileCardLabel', () => {
       expect(getProfileCardLabel(userName)).toBe('Mon profil');
     },
   );
+});
+
+describe('toSessionSummary', () => {
+  it('takes the names of the user and of the workspace, and no count', () => {
+    const { user, workspace } = buildSessionResponse();
+
+    expect(toSessionSummary({ user, workspace })).toEqual({
+      userName: 'Camille Roux',
+      workspaceName: 'Maison Lumen',
+    });
+  });
+
+  it.each([undefined, null])('gives nothing for %j', (session) => {
+    expect(toSessionSummary(session)).toBeUndefined();
+  });
+
+  it('passes blank names on, which the navigation leaves out', () => {
+    const { user, workspace } = buildSessionResponse();
+
+    expect(
+      toSessionSummary({ user: { ...user, name: '' }, workspace: { ...workspace, name: ' ' } }),
+    ).toEqual({ userName: '', workspaceName: ' ' });
+  });
 });

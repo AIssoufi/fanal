@@ -78,5 +78,6 @@ The tests marked `database` (`apps/api/tests/adapters/database/`) run on the Pos
 
 - On a developer's machine, they need the database: `docker compose up -d db`, and `DATABASE_URL` in `apps/api/.env` (copied from `.env.example`). Without it, they are skipped. To skip them on purpose: `uv run pytest -m "not database"`.
 - In the CI, a missing `DATABASE_URL` fails them instead.
+- The user journeys of the web app use a database of their own on the same server, `fanal_e2e`, which `uv run fanal recreate-database` empties before each run ([Tests](testing.md#writing-user-journeys)). The command drops only a database whose name ends with `_e2e`.
 - The `session` fixture opens an ORM session inside a transaction that is rolled back after the test: a test sees only its own rows.
 - The `migrated_engine` fixture reaches the database built by the migrations, as production is; `models_engine` one built from the models alone, to compare with.

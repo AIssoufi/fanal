@@ -1,24 +1,37 @@
+import { resolve } from 'node:path';
+
 import { defineConfig, devices } from '@playwright/test';
 
-/** Port of the server of the journeys, apart from the dev server (5173) and the preview (4173). */
-const E2E_PORT = 4180;
+import { API_PORT, API_URL, E2E_DATABASE_URL, E2E_HOST, WEB_PORT, WEB_URL } from './e2e/servers';
 
-/** Address that the server of the journeys listens on, the IPv4 loopback on every system. */
-const E2E_HOST = '127.0.0.1';
-
-/** Address of the app under test, the base of every `page.goto()`. */
-const BASE_URL = `http://${E2E_HOST}:${String(E2E_PORT)}`;
-
-/** Longest wait for the build and the start of the server, in milliseconds. */
+/** Longest wait for the build and the start of the web app, in milliseconds. */
 const WEB_SERVER_TIMEOUT_MS = 120_000;
+
+/** Longest wait for the database, its migrations and the start of the API, in milliseconds. */
+const API_SERVER_TIMEOUT_MS = 120_000;
+
+/** Folder of the API, where its commands run. */
+const API_DIR = resolve(import.meta.dirname, '../api');
 
 /** Whether the journeys run in the CI, which sets `CI` on every runner. */
 const isCi = Boolean(process.env.CI);
 
 /**
+ * Empties the database of the journeys and migrates it, then starts the API on it: each run
+ * starts from no account, so that the limit of 5 sign-ups an hour never stops it.
+ */
+const API_COMMAND = [
+  'uv run fanal recreate-database',
+  'uv run alembic upgrade head',
+  `uv run uvicorn fanal.main:app --host ${E2E_HOST} --port ${String(API_PORT)}`,
+].join(' && ');
+
+/**
  * Playwright configuration of the user journeys of `e2e/`. They run against the production build,
- * served by `vite preview`: what users get, without the reloads of the dev server. A desktop
- * Chrome window shows the sidebar; the tablet and phone sizes come with ticket T22.
+ * served by `vite preview`: what users get, without the reloads of the dev server. It calls the
+ * real API, started on an empty database, which needs a Postgres server (`docker compose up -d
+ * db`) and uv. A desktop Chrome window shows the sidebar; the tablet and phone sizes come with
+ * ticket T22.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -31,16 +44,41 @@ export default defineConfig({
     ? [['github'], ['html', { open: 'never' }]]
     : [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: BASE_URL,
+    baseURL: WEB_URL,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'desktop-chrome', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: `pnpm build && pnpm preview --host ${E2E_HOST} --port ${String(E2E_PORT)} --strictPort`,
-    url: BASE_URL,
-    // A server already on the port may be another app: fail instead of testing it.
-    reuseExistingServer: false,
-    timeout: WEB_SERVER_TIMEOUT_MS,
-  },
+  projects: [
+    // Creates the account that the other journeys sign in with, once the servers run.
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
+    {
+      name: 'desktop-chrome',
+      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['setup'],
+    },
+  ],
+  webServer: [
+    {
+      command: API_COMMAND,
+      cwd: API_DIR,
+      env: {
+        DATABASE_URL: E2E_DATABASE_URL,
+        CORS_ORIGINS: WEB_URL,
+        // Empty: the API draws its own signing key, and sends no error to Sentry.
+        JWT_SECRET: '',
+        SENTRY_DSN: '',
+      },
+      url: `${API_URL}/health`,
+      // A server already on the port may be another API: fail instead of testing it.
+      reuseExistingServer: false,
+      timeout: API_SERVER_TIMEOUT_MS,
+    },
+    {
+      command: `pnpm build && pnpm preview --host ${E2E_HOST} --port ${String(WEB_PORT)} --strictPort`,
+      env: { VITE_API_URL: API_URL },
+      url: WEB_URL,
+      reuseExistingServer: false,
+      timeout: WEB_SERVER_TIMEOUT_MS,
+    },
+  ],
 });

@@ -56,6 +56,11 @@ export const headText = style({
   gap: vars.space[2],
 });
 
+/** Mark above the title, at its own size rather than the width of the column. */
+export const icon = style({
+  alignSelf: 'flex-start',
+});
+
 /** Title of a dialog, in the `display-md` style. */
 export const title = style({
   ...vars.text.displayMd,

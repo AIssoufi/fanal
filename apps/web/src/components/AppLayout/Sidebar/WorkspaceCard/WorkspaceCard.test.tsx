@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_SESSION } from '../../../../mocks/session';
+import { DEMO_SESSION_SUMMARY } from '../../../../test/session';
 import { renderWithRouter } from '../../../../test/router';
 import { WorkspaceCard } from './WorkspaceCard';
 
@@ -21,7 +21,7 @@ describe('WorkspaceCard', () => {
   });
 
   it('shows the workspace with its accounts, then the link to the profile', async () => {
-    await renderWithRouter({ ui: <WorkspaceCard session={DEMO_SESSION} /> });
+    await renderWithRouter({ ui: <WorkspaceCard session={DEMO_SESSION_SUMMARY} /> });
 
     expect(screen.getByText('Maison Lumen')).toBeInTheDocument();
     expect(screen.getByText('ML')).toHaveAttribute('aria-hidden', 'true');

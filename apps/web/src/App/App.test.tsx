@@ -1,14 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HEALTH_QUERY_KEY } from '../api/constants';
+import { sessionStore } from '../api/session/store';
 import type { PlaceholderPageProps } from '../components/PlaceholderPage/PlaceholderPage';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
 import { PAGES } from '../router/constants';
 import { renderApp } from '../test/router';
+import { openTestSession, signInOnMocks } from '../test/session';
 
 /** Titles of the pages that break when they render, to reach the server error page. */
 const brokenPages = vi.hoisted(() => new Set<string>());
@@ -79,6 +81,11 @@ const SIDEBAR_PAGES = [
 ] as const;
 
 describe('App', () => {
+  // The pages of a signed-in user need a session; the tests without one close it first.
+  beforeEach(() => {
+    openTestSession();
+  });
+
   afterEach(() => {
     brokenPages.clear();
     readingPages.clear();
@@ -220,5 +227,67 @@ describe('App', () => {
       expect(within(sidebar).getAllByRole('link', { current: 'page' })).toContain(link);
     }
     expect(history.location.pathname).toBe('/');
+  });
+});
+
+describe('App without a session', () => {
+  it.each(APP_PAGES)('opens the sign-in page instead of %s', async (path) => {
+    const { history } = await renderApp({ path });
+
+    expect(screen.getByRole('heading', { level: 1, name: PAGES.login.title })).toBeInTheDocument();
+    expect(history.location.pathname).toBe('/connexion');
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('keeps the page asked for, then opens it once signed in', async () => {
+    const user = userEvent.setup();
+    const { history } = await renderApp({ path: '/calendrier?vue=semaine' });
+    expect(history.location.search).toBe('?retour=%2Fcalendrier%3Fvue%3Dsemaine');
+
+    await user.type(screen.getByLabelText('Adresse e-mail'), 'camille@maisonlumen.fr');
+    await user.type(screen.getByLabelText('Mot de passe'), 'Lanterne2026');
+    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: PAGES.calendar.title }),
+    ).toBeInTheDocument();
+    expect(history.location.href).toBe('/calendrier?vue=semaine');
+    expect(screen.getByRole('link', { name: 'Camille Roux, Mon profil' })).toBeInTheDocument();
+  });
+
+  it('opens the dashboard once signed in from a return that would leave the app', async () => {
+    const user = userEvent.setup();
+    const { history } = await renderApp({ path: '/connexion?retour=%2F%2Fevil.example' });
+
+    await user.type(screen.getByLabelText('Adresse e-mail'), 'camille@maisonlumen.fr');
+    await user.type(screen.getByLabelText('Mot de passe'), 'Lanterne2026');
+    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: PAGES.dashboard.title }),
+    ).toBeInTheDocument();
+    expect(history.location.href).toBe('/');
+  });
+
+  it('restores the session of the cookie, as after a reload', async () => {
+    await signInOnMocks();
+
+    const { history } = await renderApp({ path: '/brouillons' });
+
+    expect(screen.getByRole('heading', { level: 1, name: PAGES.drafts.title })).toBeInTheDocument();
+    expect(history.location.pathname).toBe('/brouillons');
+    expect(sessionStore.getState().session?.user.name).toBe('Camille Roux');
+  });
+
+  it('shows the server error page when the API cannot be reached', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    server.use(http.post(apiUrl('/auth/refresh'), () => HttpResponse.error()));
+
+    await renderApp({ path: '/brouillons' });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
+    ).toBeInTheDocument();
   });
 });
