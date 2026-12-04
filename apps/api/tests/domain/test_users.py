@@ -1,8 +1,11 @@
 """Tests of the rules of an e-mail address, of a name and of a time zone."""
 
+from zoneinfo import ZoneInfo
+
 import pytest
 
 from fanal.domain.users import (
+    DEFAULT_TIME_ZONE,
     EMAIL_MAX_LENGTH,
     NAME_MAX_LENGTH,
     TIME_ZONE_MAX_LENGTH,
@@ -11,6 +14,7 @@ from fanal.domain.users import (
     is_valid_name,
     normalize_email,
     normalize_name,
+    zone_of,
 )
 
 
@@ -100,3 +104,16 @@ def test_knows_the_iana_time_zones(name: str) -> None:
 )
 def test_refuses_any_other_time_zone(name: str) -> None:
     assert not is_known_time_zone(name)
+
+
+def test_gives_the_time_zone_of_a_known_name() -> None:
+    assert zone_of("America/New_York") == ZoneInfo("America/New_York")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [None, "", "Mars/Olympus", "europe/paris", "Europe/Paris ", "x" * (TIME_ZONE_MAX_LENGTH + 1)],
+)
+def test_falls_back_on_paris_without_a_known_name(name: str | None) -> None:
+    assert zone_of(name) == ZoneInfo(DEFAULT_TIME_ZONE)
+    assert DEFAULT_TIME_ZONE == "Europe/Paris"

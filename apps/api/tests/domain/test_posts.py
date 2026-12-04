@@ -1,6 +1,9 @@
-"""Tests of the statuses of a post and of the actions that move it between them."""
+"""Tests of the statuses of a post, of the actions that move it between them, and of the date
+of the next post of a daily post."""
 
+from datetime import UTC, datetime, timedelta
 from itertools import product
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -12,6 +15,7 @@ from fanal.domain.posts import (
     TargetStatus,
     allowed_actions,
     is_editable,
+    next_daily_date,
     next_status,
     normalize_thread,
     normalize_title,
@@ -231,3 +235,91 @@ def test_waits_while_a_target_is_pending_or_without_targets(
     statuses: list[TargetStatus],
 ) -> None:
     assert settled_action(statuses) is None
+
+
+PARIS = ZoneInfo("Europe/Paris")
+
+NEW_YORK = ZoneInfo("America/New_York")
+
+TEN_IN_PARIS = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
+"""10 a.m. in Paris on Thursday 3 December 2026, in winter time."""
+
+
+@pytest.mark.parametrize(
+    ("published_after", "expected"),
+    [
+        (timedelta(0), TEN_IN_PARIS + timedelta(days=1)),
+        (timedelta(minutes=36), TEN_IN_PARIS + timedelta(days=1)),
+        (timedelta(days=1) - timedelta(seconds=1), TEN_IN_PARIS + timedelta(days=1)),
+        (timedelta(days=1), TEN_IN_PARIS + timedelta(days=2)),
+        (timedelta(days=3, hours=5), TEN_IN_PARIS + timedelta(days=4)),
+        (timedelta(days=365), TEN_IN_PARIS + timedelta(days=366)),
+        (-timedelta(hours=2), TEN_IN_PARIS + timedelta(days=1)),
+    ],
+    ids=[
+        "on time",
+        "after its last try",
+        "a second before the next day",
+        "at the time of the next day",
+        "days late",
+        "a year late",
+        "before its date",
+    ],
+)
+def test_comes_back_on_the_first_day_still_to_come(
+    published_after: timedelta, expected: datetime
+) -> None:
+    now = TEN_IN_PARIS + published_after
+
+    assert next_daily_date(scheduled_at=TEN_IN_PARIS, now=now, time_zone=PARIS) == expected
+
+
+@pytest.mark.parametrize(
+    ("scheduled_at", "time_zone", "expected"),
+    [
+        # Paris goes to summer time on 29 March 2026: 10 a.m. is then 8 a.m. in UTC.
+        (datetime(2026, 3, 28, 9, 0, tzinfo=UTC), PARIS, datetime(2026, 3, 29, 8, 0, tzinfo=UTC)),
+        # And back to winter time on 25 October 2026.
+        (datetime(2026, 10, 24, 8, 0, tzinfo=UTC), PARIS, datetime(2026, 10, 25, 9, 0, tzinfo=UTC)),
+        # 2:30 a.m. does not exist in Paris on 29 March 2026: the post comes at 3:30.
+        (datetime(2026, 3, 28, 1, 30, tzinfo=UTC), PARIS, datetime(2026, 3, 29, 1, 30, tzinfo=UTC)),
+        # 2:30 a.m. comes twice in Paris on 25 October 2026: the post takes the first.
+        (
+            datetime(2026, 10, 24, 0, 30, tzinfo=UTC),
+            PARIS,
+            datetime(2026, 10, 25, 0, 30, tzinfo=UTC),
+        ),
+        # New York changes on 14 March 2027, two weeks before Paris.
+        (
+            datetime(2027, 3, 13, 15, 0, tzinfo=UTC),
+            NEW_YORK,
+            datetime(2027, 3, 14, 14, 0, tzinfo=UTC),
+        ),
+        (datetime(2027, 3, 13, 15, 0, tzinfo=UTC), PARIS, datetime(2027, 3, 14, 15, 0, tzinfo=UTC)),
+    ],
+    ids=[
+        "summer time",
+        "winter time",
+        "skipped hour",
+        "doubled hour",
+        "zone of the author",
+        "zone of paris that week",
+    ],
+)
+def test_keeps_the_time_of_the_day_in_its_time_zone(
+    scheduled_at: datetime, time_zone: ZoneInfo, expected: datetime
+) -> None:
+    now = scheduled_at + timedelta(minutes=1)
+
+    next_date = next_daily_date(scheduled_at=scheduled_at, now=now, time_zone=time_zone)
+
+    assert next_date == expected
+    assert next_date.utcoffset() == timedelta(0)
+
+
+def test_reads_a_date_of_another_offset_in_its_time_zone() -> None:
+    in_new_york = TEN_IN_PARIS.astimezone(NEW_YORK)
+
+    next_date = next_daily_date(scheduled_at=in_new_york, now=TEN_IN_PARIS, time_zone=PARIS)
+
+    assert next_date == TEN_IN_PARIS + timedelta(days=1)

@@ -93,6 +93,7 @@ Prérequis : `docs/setup-comptes.md` fait par Adam, `infra/setup-wif.sh` lancé 
 - [ ] Workflow de déploiement sur `main` avec Workload Identity Federation ; prévisualisations par PR.
 - [ ] `GET /health` répond en production.
 - [ ] E-mails envoyés par Resend (clé dans Secret Manager) au lieu d'être écrits dans les logs (T08a).
+- [ ] Tâche Cloud Scheduler chaque minute sur `POST /internal/dispatch`, avec un jeton OIDC d'un compte de service dédié ; `SCHEDULER_AUDIENCE` et `SCHEDULER_SERVICE_ACCOUNT` sur Cloud Run (ajouté au T13b, voir `docs/deployment.md`, à valider par Adam).
 - [ ] Aucune commande cloud lancée sans accord d'Adam dans la session.
 
 ### T06 Base de données, migrations et données de démo
@@ -251,7 +252,7 @@ Prérequis : compte Cloudflare, bucket `fanal-media` et clés de `docs/setup-com
 - [ ] Adaptateur R2 en ligne : URL signée de R2, lecture publique des fichiers ; le disque reste en local et en CI.
 
 ### T13 File de tâches, répartiteur et Simulateur
-Statut : en cours, découpé en trois sous-étapes (une par session) ; T13a fait
+Statut : en cours, découpé en trois sous-étapes (une par session) ; T13a et T13b faits
 Maquettes : Scheduled, Published, PublishFailed. Architecture : « Programmation et connecteurs ».
 
 #### T13a Répartiteur et Simulateur
@@ -262,9 +263,9 @@ Statut : fait
 - [x] Tests : double appel du répartiteur sans double publication, reprise après échec. (Sur Postgres : deux répartiteurs en même temps publient une cible une seule fois, et règlent ensemble une publication à deux cibles grâce au verrou de la publication ; une cible refusée repart une minute plus tard.)
 
 #### T13b Route du répartiteur et répétition
-Statut : à faire
-- [ ] `POST /internal/dispatch` protégé (jeton OIDC en production, secret partagé en local).
-- [ ] Répétition quotidienne : la réussite crée la publication du lendemain.
+Statut : fait
+- [x] `POST /internal/dispatch` protégé (jeton OIDC en production, secret partagé en local). (Voir `docs/queue.md`, « Route ». Jeton de Google vérifié hors ligne avec les clés publiques de Google, gardées une heure : signature RS256, émetteur, audience `SCHEDULER_AUDIENCE`, expiration et compte de service `SCHEDULER_SERVICE_ACCOUNT` à l'e-mail vérifié ; secret `INTERNAL_SECRET` en local ; 401 sinon, avant tout accès à la base ; 503 si les clés de Google sont injoignables. Dépendance : l'extra `crypto` de PyJWT, déjà utilisé, qui apporte `cryptography` pour vérifier RS256. La tâche Cloud Scheduler et les réglages de Cloud Run sont ajoutés au T05c.)
+- [x] Répétition quotidienne : la réussite crée la publication du lendemain. (Voir `docs/queue.md`, « Daily posts ». Une fois publiée, la publication quotidienne crée sa copie programmée le lendemain à la même heure dans le fuseau de son auteur, changements d'heure compris, avec ses tâches. Choix à valider par Adam : une publication en échec ne revient pas tant qu'elle n'est pas publiée ; une publication publiée en retard revient au premier jour à venir, sans rattraper les jours passés ; la copie part sans nouvelle validation, son contenu étant celui déjà approuvé ; la publication publiée garde sa répétition, la copie la porte pour la suite ; une série ne peut être arrêtée qu'à partir du T13c, avec « Annuler la programmation » sur la publication suivante.)
 
 #### T13c Écrans de confirmation et d'échec
 Statut : à faire

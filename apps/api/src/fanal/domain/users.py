@@ -7,7 +7,7 @@ only what a user could not see coming.
 
 import re
 from functools import cache
-from zoneinfo import available_timezones
+from zoneinfo import ZoneInfo, available_timezones
 
 EMAIL_MAX_LENGTH = 320
 """Longest e-mail address that RFC 5321 allows."""
@@ -47,6 +47,9 @@ def is_valid_name(name: str) -> bool:
 TIME_ZONE_MAX_LENGTH = 64
 """Longest name of a time zone that a user may choose, as long as its column."""
 
+DEFAULT_TIME_ZONE = "Europe/Paris"
+"""Time zone of a new user, which the dates of the interface follow."""
+
 
 @cache
 def known_time_zones() -> frozenset[str]:
@@ -60,3 +63,10 @@ def known_time_zones() -> frozenset[str]:
 def is_known_time_zone(name: str) -> bool:
     """Tell whether a name is an IANA time zone that the API can convert dates to."""
     return len(name) <= TIME_ZONE_MAX_LENGTH and name in known_time_zones()
+
+
+def zone_of(name: str | None) -> ZoneInfo:
+    """Return the time zone of a name, or `DEFAULT_TIME_ZONE` for none or an unknown one, such
+    as the zone of a deleted author or one the system no longer knows."""
+    is_known = name is not None and is_known_time_zone(name)
+    return ZoneInfo(name if is_known and name is not None else DEFAULT_TIME_ZONE)

@@ -1,4 +1,5 @@
-"""Targets and posts in Postgres, as the dispatcher reads and settles them."""
+"""Targets and posts in Postgres, as the dispatcher reads and settles them, and repeats the
+daily posts."""
 
 import uuid
 from datetime import datetime
@@ -13,9 +14,16 @@ from fanal.adapters.database.models import (
     PostTarget,
     SocialAccount,
     ThreadItem,
+    User,
 )
-from fanal.application.publishing.ports import PublishMedia, TargetKey, TargetToPublish
-from fanal.domain.posts import PostStatus, TargetStatus
+from fanal.application.publishing.ports import (
+    PublishMedia,
+    RepeatedPost,
+    Repetition,
+    TargetKey,
+    TargetToPublish,
+)
+from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
 
 
 class SqlPublishing:
@@ -110,6 +118,82 @@ class SqlPublishing:
         await self._session.execute(
             update(Post).where(Post.id == post_id).values(status=status, updated_at=now)
         )
+
+    async def find_repetition(self, post_id: uuid.UUID) -> Repetition | None:
+        """Return how a daily post repeats, with the time zone of its author, or none for a post
+        that does not repeat or has no date."""
+        row = (
+            await self._session.execute(
+                select(Post.scheduled_at, User.timezone)
+                .outerjoin(User, User.id == Post.author_id)
+                .where(Post.id == post_id, Post.repeat_rule == RepeatRule.DAILY)
+            )
+        ).one_or_none()
+        if row is None or row.scheduled_at is None:
+            return None
+        return Repetition(scheduled_at=row.scheduled_at, time_zone=row.timezone)
+
+    async def save_repetition(
+        self, *, post_id: uuid.UUID, scheduled_at: datetime, now: datetime
+    ) -> RepeatedPost:
+        """Save the next post of a daily post, written at `now`: its title, text, thread, media,
+        author and repetition, scheduled for `scheduled_at`, with a pending target per account
+        of the post."""
+        post = await self._session.get_one(Post, post_id)
+        workspace_id = post.workspace_id
+        copy = Post(
+            workspace_id=workspace_id,
+            author_id=post.author_id,
+            title=post.title,
+            body=post.body,
+            status=PostStatus.SCHEDULED,
+            scheduled_at=scheduled_at,
+            repeat_rule=post.repeat_rule,
+            created_at=now,
+            updated_at=now,
+        )
+        self._session.add(copy)
+        await self._session.flush()
+        thread = await self._session.scalars(
+            select(ThreadItem).where(ThreadItem.post_id == post_id).order_by(ThreadItem.position)
+        )
+        self._session.add_all(
+            ThreadItem(
+                workspace_id=workspace_id, post_id=copy.id, position=item.position, body=item.body
+            )
+            for item in thread
+        )
+        media = await self._session.scalars(
+            select(PostMedia).where(PostMedia.post_id == post_id).order_by(PostMedia.position)
+        )
+        self._session.add_all(
+            PostMedia(
+                workspace_id=workspace_id,
+                post_id=copy.id,
+                media_id=item.media_id,
+                position=item.position,
+            )
+            for item in media
+        )
+        account_ids = tuple(
+            await self._session.scalars(
+                select(PostTarget.social_account_id)
+                .where(PostTarget.post_id == post_id)
+                .order_by(PostTarget.created_at, PostTarget.id)
+            )
+        )
+        self._session.add_all(
+            PostTarget(
+                workspace_id=workspace_id,
+                post_id=copy.id,
+                social_account_id=account_id,
+                created_at=now,
+                updated_at=now,
+            )
+            for account_id in account_ids
+        )
+        await self._session.flush()
+        return RepeatedPost(id=copy.id, workspace_id=workspace_id, account_ids=account_ids)
 
     async def _read_thread(self, post_id: uuid.UUID) -> tuple[str, ...]:
         """Return the next messages of a post, in their order."""

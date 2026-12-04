@@ -28,10 +28,10 @@ To run the user journeys (`pnpm e2e`), also download the Chromium of Playwright:
 
 Each app has a `.env.example` with placeholder values. Copy it, then adjust:
 
-| File                    | Copy to               | Variables                                                                                                                                                         |
-| ----------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web/.env.example` | `apps/web/.env.local` | `VITE_API_URL`, `VITE_API_MOCKS`, `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`                                                                                    |
-| `apps/api/.env.example` | `apps/api/.env`       | `DATABASE_URL`, `CORS_ORIGINS`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `JWT_SECRET`, `WEB_APP_URL`, `MEDIA_FOLDER`, `SIMULATOR_LATENCY_MS`, `SIMULATOR_FAILURE_RATE` |
+| File                    | Copy to               | Variables                                                                                                                                                                                                                               |
+| ----------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web/.env.example` | `apps/web/.env.local` | `VITE_API_URL`, `VITE_API_MOCKS`, `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`                                                                                                                                                          |
+| `apps/api/.env.example` | `apps/api/.env`       | `DATABASE_URL`, `CORS_ORIGINS`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `JWT_SECRET`, `WEB_APP_URL`, `MEDIA_FOLDER`, `SIMULATOR_LATENCY_MS`, `SIMULATOR_FAILURE_RATE`, `INTERNAL_SECRET`, `SCHEDULER_AUDIENCE`, `SCHEDULER_SERVICE_ACCOUNT` |
 
 The `.env` files are ignored by Git. Never commit a real secret. Leave the Sentry DSNs empty: no error is sent from a local machine ([Deployment](deployment.md#error-tracking)). Leave `JWT_SECRET` empty too: the API then draws a signing key at each start ([Authentication](authentication.md#settings)).
 

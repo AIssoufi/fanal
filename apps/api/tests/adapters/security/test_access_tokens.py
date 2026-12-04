@@ -79,7 +79,7 @@ def test_refuses_a_token_signed_with_another_key(tokens: JwtAccessTokens) -> Non
 
 
 def test_refuses_an_unsigned_token(tokens: JwtAccessTokens) -> None:
-    unsigned = jwt.encode(CLAIMS, key=None, algorithm="none")
+    unsigned = jwt.encode(CLAIMS, key="", algorithm="none")
 
     with pytest.raises(InvalidAccessTokenError):
         tokens.read(unsigned, now=NOW)

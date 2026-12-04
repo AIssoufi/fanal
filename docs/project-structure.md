@@ -27,11 +27,12 @@ fanal/
 │       ├── migrations/      Alembic environment and migrations (versions/)
 │       ├── openapi.json     OpenAPI document, written by `pnpm api:types`
 │       ├── src/fanal/
-│       │   ├── domain/      entities and pure business rules: statuses, roles, post state machine, password, sign-in and time zone rules
+│       │   ├── domain/      entities and pure business rules: statuses, roles, post state machine, daily posts, password, sign-in and time zone rules
 │       │   ├── application/ use cases, one module per action, with their interfaces (auth/ports.py): auth, profile, e-mails, jobs, publishing
-│       │   ├── adapters/    database (models, repositories, demo data), security (Argon2id, JWT), error tracking, storage, e-mail (logs), network connectors
-│       │   ├── api/         routers, schemas, dependencies, problem details, authentication (auth/), profile (profile/, `/me`)
-│       │   └── cli.py       command line `fanal`: `seed` writes the demo workspace, `dispatch` sends the due e-mails
+│       │   ├── adapters/    database (models, repositories, demo data), security (Argon2id, JWT, callers of `/internal`), error tracking, storage, e-mail (logs), network connectors
+│       │   ├── api/         routers, schemas, dependencies, problem details, authentication (auth/), profile (profile/, `/me`), Cloud Scheduler (internal/)
+│       │   ├── composition.py what the API and the command line build from the settings: Simulator, callers of `/internal`
+│       │   └── cli.py       command line `fanal`: `seed` writes the demo workspace, `dispatch` runs the due jobs
 │       └── tests/           pytest suites, mirroring src/fanal/
 ├── packages/
 │   ├── tokens/              @fanal/tokens: theme generated from the design tokens

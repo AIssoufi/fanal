@@ -5,9 +5,9 @@ Each field reads the environment variable of the same name in capitals, such as 
 """
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DEFAULT_ENVIRONMENT = "development"
@@ -24,6 +24,9 @@ LOCAL_WEB_APP_URL = "http://localhost:5173"
 
 DEFAULT_MEDIA_FOLDER = Path("uploads")
 """Folder of the media files on a developer's machine, in the folder the API starts in."""
+
+INTERNAL_SECRET_MIN_LENGTH = 32
+"""Fewest characters of `INTERNAL_SECRET`, as many as `JWT_SECRET`."""
 
 SIMULATOR_MAX_LATENCY_MS = 60_000
 """Longest wait of the Simulator, a minute: past it, a run of the dispatcher would last too long."""
@@ -104,7 +107,43 @@ class Settings(BaseSettings):
         ),
     )
 
-    @field_validator("database_url", "sentry_dsn", "jwt_secret", mode="before")
+    internal_secret: SecretStr | None = Field(
+        default=None,
+        min_length=INTERNAL_SECRET_MIN_LENGTH,
+        description=(
+            "Shared secret that lets a developer call the `/internal` routes, such as "
+            "`POST /internal/dispatch`, in `Authorization: Bearer`: 32 characters or more, such "
+            "as the output of `openssl rand -hex 32`. Unset in production, where only Cloud "
+            "Scheduler calls them."
+        ),
+    )
+
+    scheduler_audience: str | None = Field(
+        default=None,
+        description=(
+            "Audience of the OpenID Connect tokens of Cloud Scheduler, which its jobs give, such "
+            "as `https://api.fanal.issoufi.fr`. Set with `SCHEDULER_SERVICE_ACCOUNT`."
+        ),
+    )
+
+    scheduler_service_account: str | None = Field(
+        default=None,
+        description=(
+            "E-mail of the service account that Cloud Scheduler calls the `/internal` routes "
+            "as, such as `fanal-scheduler@fanal-demo.iam.gserviceaccount.com`. Set with "
+            "`SCHEDULER_AUDIENCE`."
+        ),
+    )
+
+    @field_validator(
+        "database_url",
+        "sentry_dsn",
+        "jwt_secret",
+        "internal_secret",
+        "scheduler_audience",
+        "scheduler_service_account",
+        mode="before",
+    )
     @classmethod
     def drop_blank_values(cls, value: object) -> object:
         """Read a blank value, such as `SENTRY_DSN=` in `.env`, as none."""
@@ -129,3 +168,17 @@ class Settings(BaseSettings):
         if not isinstance(value, str):
             return value
         return value.strip().rstrip("/")
+
+    @model_validator(mode="after")
+    def check_scheduler(self) -> Self:
+        """Refuse an audience without its service account, or the reverse: any Google account
+        can get a token for any audience, so the account alone tells Cloud Scheduler apart.
+
+        Raises:
+            ValueError: When only one of the two is set.
+        """
+        has_audience = self.scheduler_audience is not None
+        has_account = self.scheduler_service_account is not None
+        if has_audience != has_account:
+            raise ValueError("Set SCHEDULER_AUDIENCE and SCHEDULER_SERVICE_ACCOUNT together.")
+        return self

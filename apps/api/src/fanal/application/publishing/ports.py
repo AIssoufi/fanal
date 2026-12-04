@@ -89,6 +89,25 @@ class TargetToPublish:
     media: tuple[PublishMedia, ...]
 
 
+@dataclass(frozen=True)
+class Repetition:
+    """A daily post, as its next post is planned from it."""
+
+    scheduled_at: datetime
+    time_zone: str | None
+    """Time zone of its author, whose time of the day the post keeps; none once they deleted
+    their account."""
+
+
+@dataclass(frozen=True)
+class RepeatedPost:
+    """Post that a repetition scheduled, with what the jobs of its targets name."""
+
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    account_ids: tuple[uuid.UUID, ...]
+
+
 class PublishingRepository(Protocol):
     """Targets and posts, as the dispatcher reads and settles them."""
 
@@ -122,4 +141,17 @@ class PublishingRepository(Protocol):
         self, *, post_id: uuid.UUID, status: PostStatus, now: datetime
     ) -> None:
         """Change the status of a post, changed at `now`."""
+        ...
+
+    async def find_repetition(self, post_id: uuid.UUID) -> Repetition | None:
+        """Return how a daily post repeats, or none for a post that does not repeat or has no
+        date."""
+        ...
+
+    async def save_repetition(
+        self, *, post_id: uuid.UUID, scheduled_at: datetime, now: datetime
+    ) -> RepeatedPost:
+        """Save the next post of a daily post, written at `now`: its title, text, thread, media,
+        author and repetition, scheduled for `scheduled_at`, with a pending target per account
+        of the post."""
         ...
