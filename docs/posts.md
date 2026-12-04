@@ -119,9 +119,21 @@ the network shown and when the post goes out.
   the text, after the token (`useTextInsertion`). Escape and « Annuler » close a panel and give the
   focus back to its button. Bold, italic and underline stay disabled until their behavior is
   decided, and a locked text shows no toolbar.
+- **Thread** (`ThreadCard`, `ThreadDialog`, Main and Thread mockups): « Fil de publications » lists
+  the text and each reply with its rank and its count on X, under « 3 messages enchaînés, publiés en
+  fil sur X ». « Modifier le fil », or « Créer un fil » for a single post, opens the « Créer un fil »
+  dialog on a copy of the draft: each message with a gauge of its count on X, « Ajouter une
+  réponse » up to 25 messages, « Retirer » for a reply, « Monter » and « Descendre » to move a
+  message, the text included, with the focus kept on the message moved. The footer tells how many
+  messages the thread holds, or how many are too long for X. « Insérer le fil » writes the text and
+  the replies that hold something in the draft as one change (`changeThread`), which the autosave
+  sends; « Annuler », « Fermer » and Escape drop the changes. A reply too long for a network of the
+  post stops the sending under the card (« 1 message trop long pour X »), and the full preview tells
+  on X that the thread goes out right after the text. A locked post shows its thread without the
+  button, and no card without one.
 
-The hashtags and the mentions come with T10f, the thread with T11, the media with T12, and
-« Annuler la programmation » with the queue of T13.
+The hashtags and the mentions come with T10f, the media with T12, and « Annuler la programmation »
+with the queue of T13.
 
 | Part       | Files                                                                                                                                                                                                                                                                                                                                                            |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
