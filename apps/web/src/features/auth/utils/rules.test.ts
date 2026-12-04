@@ -8,7 +8,9 @@ import {
   findNewEmailIssue,
   findNewPasswordIssue,
   getPasswordChecks,
+  getPasswordRuleState,
   isCompleteEmail,
+  isConfirmationMismatch,
   stripBlanks,
 } from './rules';
 
@@ -231,5 +233,52 @@ describe('findLoginPasswordIssue', () => {
 
   it('finds 257 characters too long', () => {
     expect(findLoginPasswordIssue(textOf(257))).toBe('string_too_long');
+  });
+});
+
+describe('getPasswordRuleState', () => {
+  it('is empty while nothing is typed', () => {
+    expect(getPasswordRuleState('')).toBe('empty');
+  });
+
+  it.each(['Lanterne2026', 'Abcdefg1', `A1${'a'.repeat(254)}`])('is met for "%s"', (password) => {
+    expect(getPasswordRuleState(password)).toBe('met');
+  });
+
+  it.each([
+    ['a character short', 'Abcdef1'],
+    ['without a digit', 'Lanterne'],
+    ['without a capital letter', 'lanterne2026'],
+    ['with an accented capital alone', 'Élanterne2026'],
+    ['a character too long', `A1${'a'.repeat(255)}`],
+    ['made of blanks', '        '],
+  ])('is unmet %s', (_case, password) => {
+    expect(getPasswordRuleState(password)).toBe('unmet');
+  });
+});
+
+describe('isConfirmationMismatch', () => {
+  it('is false while the confirmation is empty', () => {
+    expect(isConfirmationMismatch({ password: 'Lanterne2026', confirmation: '' })).toBe(false);
+  });
+
+  it('is false when the confirmation repeats the password', () => {
+    expect(isConfirmationMismatch({ password: 'Lanterne2026', confirmation: 'Lanterne2026' })).toBe(
+      false,
+    );
+  });
+
+  it('is true as soon as the confirmation holds a character that differs', () => {
+    expect(isConfirmationMismatch({ password: 'Lanterne2026', confirmation: 'L' })).toBe(true);
+    expect(isConfirmationMismatch({ password: '', confirmation: 'L' })).toBe(true);
+  });
+
+  it('counts the case and the blanks', () => {
+    expect(isConfirmationMismatch({ password: 'Lanterne2026', confirmation: 'lanterne2026' })).toBe(
+      true,
+    );
+    expect(
+      isConfirmationMismatch({ password: 'Lanterne2026', confirmation: 'Lanterne2026 ' }),
+    ).toBe(true);
   });
 });

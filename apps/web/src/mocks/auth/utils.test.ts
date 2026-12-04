@@ -38,11 +38,14 @@ function signedInState() {
 }
 
 describe('createMockAuthState', () => {
-  it('starts with the demo account alone, and no cookie', () => {
+  it('starts with the demo account alone, its password reset link, and no cookie', () => {
     const state = createMockAuthState();
 
     expect(state.accounts.map((account) => account.email)).toEqual([DEMO_ACCOUNT.email]);
     expect(state.refreshTokens.size).toBe(0);
+    expect([...state.resetLinks]).toEqual([
+      ['mock-reset-demo', { accountId: DEMO_ACCOUNT.id, status: 'active' }],
+    ]);
     expect(state.cookie).toBeUndefined();
   });
 
@@ -57,13 +60,15 @@ describe('createMockAuthState', () => {
 });
 
 describe('resetMockAuth', () => {
-  it('forgets the accounts and the cookie of the tests', () => {
+  it('forgets the accounts, the links and the cookie of the tests', () => {
     mockAuthState.accounts.push({ ...toMockAccount(VALID_SIGNUP) });
+    mockAuthState.resetLinks.set('mock-reset-9', { accountId: DEMO_ACCOUNT.id, status: 'active' });
     mockAuthState.cookie = 'mock-refresh-9';
 
     resetMockAuth();
 
     expect(mockAuthState.accounts).toHaveLength(1);
+    expect([...mockAuthState.resetLinks.keys()]).toEqual(['mock-reset-demo']);
     expect(mockAuthState.cookie).toBeUndefined();
   });
 });

@@ -4,11 +4,13 @@ import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
 import { PlaceholderPage } from '../components/PlaceholderPage/PlaceholderPage';
 import { PublicLayout } from '../components/PublicLayout/PublicLayout';
+import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage/SignupPage';
 import { PAGES } from './constants';
 import type { RouterContext } from './types';
 import { parseCalendarSearch } from './utils/calendar';
+import { parseForgotPasswordSearch } from './utils/forgotPassword';
 import { parseLoginSearch } from './utils/returnPath';
 import { requireSession } from './utils/session';
 
@@ -135,11 +137,15 @@ const signupRoute = createRoute({
   component: SignupPage,
 });
 
-/** Password reset (ticket T08). */
+/**
+ * Password reset (ticket T08b): the request of a link, or, with the `jeton` of the link of the
+ * e-mail, the new password.
+ */
 const forgotPasswordRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/mot-de-passe-oublie',
-  component: () => <PlaceholderPage {...PAGES.forgotPassword} />,
+  validateSearch: parseForgotPasswordSearch,
+  component: ForgotPasswordPage,
 });
 
 /** Every route of the app. */

@@ -68,7 +68,7 @@ cd apps/api && uv run fanal dispatch   # envoie les e-mails dus de la file (jobs
 - Tests de la base (marqueur `database`) : `docker compose up -d db` et `DATABASE_URL` dans `apps/api/.env`, sinon sautés en local ; obligatoires en CI.
 - Après tout changement de route ou de schéma de l'API, lancer `pnpm api:types` et commiter les deux fichiers : pytest et la CI échouent sinon.
 - En développement, MSW répond aux appels de l'API (`apps/web/src/mocks/handlers.ts`) ; `VITE_API_MOCKS=off` dans `apps/web/.env.local` pour appeler la vraie API (son `CORS_ORIGINS` doit lister le front).
-- Connexion avec les mocks : `camille@maisonlumen.fr` et `Lanterne2026`. La session des mocks vit dans la page : un rechargement la perd (`docs/authentication.md`, « Web app »).
+- Connexion avec les mocks : `camille@maisonlumen.fr` et `Lanterne2026`. La session des mocks vit dans la page : un rechargement la perd (`docs/authentication.md`, « Web app »). Lien de mot de passe oublié des mocks : `/mot-de-passe-oublie?jeton=mock-reset-demo`.
 - Sentry (front et API) ne démarre qu'avec un DSN (`VITE_SENTRY_DSN`, `SENTRY_DSN`) : jamais en local, en test ni en CI. Réglages de l'API dans `apps/api/src/fanal/settings.py`.
 
 - TypeScript reste en 6.0 : typescript-eslint 8 n'accepte pas encore TypeScript 7.

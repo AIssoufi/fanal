@@ -3,7 +3,8 @@ import type { ReactElement } from 'react';
 /**
  * Shapes of the design system icons (`docs/design-system/assets/Icons`), drawn on a 24 px grid,
  * with `home`, `menu` and `users`, which the navigation mockups (TabletRail, MobileTabBar) draw
- * inline, and `wifiOff`, from the network banner of the SystemFeedback mockup.
+ * inline, `wifiOff`, from the network banner of the SystemFeedback mockup, and `mail`, from the
+ * "Vérifiez votre boîte mail" step of the ForgotPassword mockup.
  * The Icon component wraps them in an SVG with the stroke settings shared by every icon.
  */
 export const ICON_SHAPES = {
@@ -49,6 +50,12 @@ export const ICON_SHAPES = {
     <>
       <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
       <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  mail: (
+    <>
+      <path d="M4 6h16v12H4z" />
+      <path d="M4 7l8 6 8-6" />
     </>
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,

@@ -27,15 +27,29 @@ export interface MockRefreshToken {
   status: MockRefreshTokenStatus;
 }
 
+/** State of a password reset link of the mocks. */
+export type MockResetLinkStatus = 'active' | 'used' | 'replaced';
+
+/** Password reset link handed out by the mocks, which never expires, unlike those of the API. */
+export interface MockResetLink {
+  /** Id of the account whose password it resets. */
+  accountId: string;
+  /** Whether it can still reset the password, served once, or gave way to a newer request. */
+  status: MockResetLinkStatus;
+}
+
 /**
- * State of the mocks of the `/auth` routes: the accounts, the refresh tokens, and the cookie of
- * the browser, which the mocks keep themselves since a mock cannot set an `HttpOnly` cookie.
+ * State of the mocks of the `/auth` routes: the accounts, the refresh tokens, the password reset
+ * links, and the cookie of the browser, which the mocks keep themselves since a mock cannot set
+ * an `HttpOnly` cookie.
  */
 export interface MockAuthState {
   /** Accounts that can sign in. */
   accounts: MockAccount[];
   /** Refresh tokens handed out, by their value. */
   refreshTokens: Map<string, MockRefreshToken>;
+  /** Password reset links handed out, by their token. */
+  resetLinks: Map<string, MockResetLink>;
   /** Refresh token of the cookie, or `undefined` when the browser has none. */
   cookie: string | undefined;
   /** Tokens handed out so far, to number the next one. */

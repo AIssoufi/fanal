@@ -25,6 +25,26 @@ export function getApiBaseUrl(configuredUrl: unknown): string {
 }
 
 /**
+ * Throws the error of a failed API call, and lets a successful one pass, for the routes that
+ * answer without a body, such as a 202 or a 204. The error keeps the problem details of the body
+ * and, after a 429, the seconds of `Retry-After`.
+ *
+ * @param result What the API client resolved to.
+ * @throws {ApiError} When the response is outside the 2xx statuses.
+ * @example ensureApiSuccess(await authClient.POST('/auth/password-reset', { body }));
+ */
+export function ensureApiSuccess(result: ApiResult<unknown>): void {
+  const { error, response } = result;
+  if (!response.ok) {
+    throw new ApiError({
+      status: response.status,
+      problem: parseProblemDetails(error),
+      retryAfterSeconds: parseRetryAfter(response.headers.get(RETRY_AFTER_HEADER)),
+    });
+  }
+}
+
+/**
  * Reads the body of a successful API call, or throws the error of a failed one, so that the
  * data layer sees every failure as an error. The error keeps the problem details of the body
  * and, after a 429, the seconds of `Retry-After`.
@@ -35,14 +55,8 @@ export function getApiBaseUrl(configuredUrl: unknown): string {
  * @example const health = readApiData(await apiClient.GET('/health'));
  */
 export function readApiData<Data>(result: ApiResult<Data>): Data {
-  const { data, error, response } = result;
-  if (!response.ok) {
-    throw new ApiError({
-      status: response.status,
-      problem: parseProblemDetails(error),
-      retryAfterSeconds: parseRetryAfter(response.headers.get(RETRY_AFTER_HEADER)),
-    });
-  }
+  ensureApiSuccess(result);
+  const { data, response } = result;
   if (data === undefined) {
     throw new ApiError({ status: response.status });
   }

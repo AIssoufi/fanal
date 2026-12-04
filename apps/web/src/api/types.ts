@@ -12,6 +12,18 @@ export type LoginRequest = components['schemas']['LoginRequest'];
 /** Body of the sign-up, `POST /auth/signup`. */
 export type SignUpRequest = components['schemas']['SignUpRequest'];
 
+/** Body of a request for a password reset link, `POST /auth/password-reset`. */
+export type PasswordResetRequest = components['schemas']['PasswordResetRequest'];
+
+/** Body that names a password reset link by its token, `POST /auth/password-reset/check`. */
+export type PasswordResetLink = components['schemas']['PasswordResetLink'];
+
+/** Account of a valid password reset link, as `POST /auth/password-reset/check` answers it. */
+export type PasswordResetAccount = components['schemas']['PasswordResetAccount'];
+
+/** Body that chooses the new password of a link, `POST /auth/password-reset/confirm`. */
+export type PasswordResetConfirmRequest = components['schemas']['PasswordResetConfirmRequest'];
+
 /** One value of a request that the API refused, from the `errors` of a 422 problem. */
 export interface ProblemIssue {
   /** Field of the body, such as `password`. */

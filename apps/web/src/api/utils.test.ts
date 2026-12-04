@@ -4,6 +4,7 @@ import { ApiError } from './ApiError';
 import { DEFAULT_API_URL, MAX_READ_RETRIES } from './constants';
 import type { ApiResult } from './types';
 import {
+  ensureApiSuccess,
   getApiBaseUrl,
   isClientError,
   isServerError,
@@ -98,6 +99,47 @@ describe('readApiData', () => {
     const error = catchError(() => readApiData(resultOf({ status: 204 })));
 
     expect(error).toMatchObject({ status: 204 });
+  });
+});
+
+describe('ensureApiSuccess', () => {
+  it.each([200, 202, 204, 299])('lets a %i answer without a body pass', (status) => {
+    expect(() => {
+      ensureApiSuccess(resultOf({ status }));
+    }).not.toThrow();
+  });
+
+  it('lets a success with a body pass', () => {
+    expect(() => {
+      ensureApiSuccess(resultOf({ status: 200, data: { status: 'ok' } }));
+    }).not.toThrow();
+  });
+
+  it('throws the status and the problem details of an error', () => {
+    const error = catchError(() => {
+      ensureApiSuccess(resultOf({ status: 400, error: { title: 'Invalid link' } }));
+    });
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 400, problem: { title: 'Invalid link' } });
+  });
+
+  it('keeps the wait that a 429 tells in Retry-After', () => {
+    const response = new Response(null, { status: 429, headers: { 'Retry-After': '90' } });
+
+    const error = catchError(() => {
+      ensureApiSuccess({ error: undefined, response });
+    });
+
+    expect(error).toMatchObject({ status: 429, retryAfterSeconds: 90, problem: undefined });
+  });
+
+  it('throws for a redirection, which the API never answers', () => {
+    const error = catchError(() => {
+      ensureApiSuccess(resultOf({ status: 302 }));
+    });
+
+    expect(error).toMatchObject({ status: 302 });
   });
 });
 

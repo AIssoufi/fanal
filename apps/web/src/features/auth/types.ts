@@ -81,3 +81,29 @@ export interface FormError<Field extends string> {
   /** Text of the error. */
   message: string;
 }
+
+/** Values of the form that asks for a password reset link, as typed. */
+export interface ResetRequestFormValues {
+  /** Address of the account, "Adresse e-mail". */
+  email: string;
+}
+
+/** Field of the form that asks for a password reset link. */
+export type ResetRequestField = keyof ResetRequestFormValues;
+
+/** Values of the form that chooses a new password with a reset link, as typed. */
+export interface NewPasswordFormValues {
+  /** "Nouveau mot de passe". */
+  password: string;
+  /** "Confirmer le mot de passe", which must repeat the new password. */
+  confirmation: string;
+}
+
+/** Field of the form of a new password. */
+export type NewPasswordField = keyof NewPasswordFormValues;
+
+/**
+ * State of the line of the password rules under a new password, as the ForgotPassword mockup
+ * colors it: nothing typed yet, every rule met, or a rule broken.
+ */
+export type PasswordRuleState = 'empty' | 'met' | 'unmet';

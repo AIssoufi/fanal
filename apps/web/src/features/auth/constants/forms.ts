@@ -2,6 +2,10 @@ import type {
   ApiFieldMessages,
   LoginField,
   LoginFormValues,
+  NewPasswordField,
+  NewPasswordFormValues,
+  ResetRequestField,
+  ResetRequestFormValues,
   SignupField,
   SignupFormValues,
 } from '../types';
@@ -88,4 +92,40 @@ export const SIGNUP_DEFAULT_VALUES: SignupFormValues = {
   password: '',
   workspaceName: '',
   terms: false,
+};
+
+/**
+ * Fields of the body of a request for a password reset link that a 422 of the API may name, with
+ * the field of the form they mark and the message of each rule.
+ */
+export const RESET_REQUEST_API_FIELDS: Readonly<
+  Record<string, ApiFieldMessages<ResetRequestField>>
+> = {
+  email: {
+    field: 'email',
+    messages: NEW_EMAIL_ISSUE_MESSAGES,
+    fallback: AUTH_MESSAGES.emailIncomplete,
+  },
+};
+
+/**
+ * Fields of the body of a new password that a 422 of the API may name, with the field of the form
+ * they mark and the message of each rule. A refused token means a link that no longer works.
+ */
+export const NEW_PASSWORD_API_FIELDS: Readonly<Record<string, ApiFieldMessages<NewPasswordField>>> =
+  {
+    password: {
+      field: 'password',
+      messages: NEW_PASSWORD_ISSUE_MESSAGES,
+      fallback: AUTH_MESSAGES.passwordRules,
+    },
+  };
+
+/** Values of the form that asks for a password reset link when it opens. */
+export const RESET_REQUEST_DEFAULT_VALUES: ResetRequestFormValues = { email: '' };
+
+/** Values of the form of a new password when it opens. */
+export const NEW_PASSWORD_DEFAULT_VALUES: NewPasswordFormValues = {
+  password: '',
+  confirmation: '',
 };

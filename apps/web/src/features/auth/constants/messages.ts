@@ -28,6 +28,14 @@ export const AUTH_MESSAGES = {
   passwordRules: 'Le mot de passe doit respecter les trois règles.',
   /** Not in the mockups, approved by Adam: a password over `PASSWORD_MAX_LENGTH` characters. */
   passwordTooLong: 'Raccourcissez le mot de passe : 256 caractères au plus.',
+  /** ForgotPassword mockup: the confirmation does not repeat the new password. */
+  passwordsDiffer: 'Les deux mots de passe ne sont pas identiques.',
+  /**
+   * Not in the mockups, approved by Adam: a password reset link unknown, used, replaced or
+   * expired (400 `invalid-reset-link`).
+   */
+  invalidResetLink:
+    'Ce lien n’est plus valable : il a expiré ou a déjà servi. Demandez-en un nouveau.',
   /** Signup mockup: the terms are not accepted. */
   termsNotAccepted: 'Acceptez les conditions pour continuer.',
   /** Not in the mockups, approved by Adam: wrong address or password (401). */
