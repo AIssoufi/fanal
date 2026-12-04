@@ -4,10 +4,10 @@ The work that waits for its time, publishing a scheduled post on each of its acc
 
 ## Jobs
 
-| Kind             | Added by                                                                                                                               | Runs                                                     |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `publish_target` | `POST /posts/{id}/schedule` and `/publish-now`, one per account, due at the post's date; `/retry`, one per failed account, due at once | Publishes the post on one account, through its connector |
-| `send_email`     | A password reset request ([Authentication](authentication.md#password-reset)), or a post that fails ([Failed posts](#failed-posts))    | Sends the e-mail                                         |
+| Kind             | Added by                                                                                                                                                                                                                                                        | Runs                                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `publish_target` | `POST /posts/{id}/schedule`, `/publish-now` and `/approve`, one per account, due at the post's date; `/retry`, one per failed account, due at once                                                                                                              | Publishes the post on one account, through its connector |
+| `send_email`     | A password reset request ([Authentication](authentication.md#password-reset)), an invitation, an access request or a changed role ([Team](team.md)), a post that fails ([Failed posts](#failed-posts)), or the decision of a review ([Posts](posts.md#reviews)) | Sends the e-mail                                         |
 
 A `publish_target` job names its post and its account (`{"post_id": …, "account_id": …}`) and belongs to the workspace of the post, so that it leaves with the workspace. The demo seed queues the targets of its scheduled posts the same way ([Database](database.md#demo-data)).
 

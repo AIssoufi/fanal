@@ -20,7 +20,7 @@ The API signs users up and in by itself, without an outside provider ([ADR 0005]
 | `PATCH /me`                         | Changes their name, address or time zone                                  | 200, 401, 409, 422 |
 | `POST /me/password`                 | Changes their password, then closes their other sessions                  | 204, 401, 422, 429 |
 
-The routes that open a session return the access token, its lifetime (`expires_in`, in seconds), the user and the workspace with the user's role there; Swagger (`/docs`) shows the bodies and their examples, and its "Authorize" button takes an access token for the `/me` routes. Those read it in `Authorization: Bearer`: without a valid one, they answer 401 `invalid-access-token`, after which the web app renews its session once. Without a database (`DATABASE_URL` unset), every route answers 503.
+The routes that open a session return the access token, its lifetime (`expires_in`, in seconds), the user and the workspace with the user's role there and whether their posts go through a review (`requires_review`, always `false` but for an editor, [Posts](posts.md#reviews)); Swagger (`/docs`) shows the bodies and their examples, and its "Authorize" button takes an access token for the `/me` routes. Those read it in `Authorization: Bearer`: without a valid one, they answer 401 `invalid-access-token`, after which the web app renews its session once. Without a database (`DATABASE_URL` unset), every route answers 503.
 
 ## Tokens and sessions
 
