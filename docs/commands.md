@@ -37,6 +37,8 @@ Run it after any change to `tokens.json`, and commit the generated module: a tes
 | `pnpm api:test`      | `uv run pytest`                                       | Run the API tests                        |
 | `pnpm api:seed`      | `uv run fanal seed`                                   | Replace the demo workspace, Maison Lumen |
 
+`uv run fanal dispatch` sends the e-mails whose jobs are due in the database of `DATABASE_URL`, such as a password reset link. Until Resend is plugged in (T05c), it writes them in the logs ([Authentication](authentication.md#password-reset)); it exits with 1 when one fails.
+
 `uv run fanal recreate-database` drops the database of `DATABASE_URL`, then creates it empty. It refuses any database whose name does not end with `_e2e`: the user journeys run it on theirs ([Tests](testing.md#writing-user-journeys)).
 
 The migrations of the database run with Alembic, from `apps/api`: see [Database](database.md#migrations). The main one is `uv run alembic upgrade head`.

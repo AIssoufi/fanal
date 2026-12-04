@@ -92,6 +92,7 @@ Prérequis : `docs/setup-comptes.md` fait par Adam, `infra/setup-wif.sh` lancé 
 - [ ] Front et Storybook déployés sur Cloudflare Pages, sous domaines fanal et storybook.
 - [ ] Workflow de déploiement sur `main` avec Workload Identity Federation ; prévisualisations par PR.
 - [ ] `GET /health` répond en production.
+- [ ] E-mails envoyés par Resend (clé dans Secret Manager) au lieu d'être écrits dans les logs (T08a).
 - [ ] Aucune commande cloud lancée sans accord d'Adam dans la session.
 
 ### T06 Base de données, migrations et données de démo
@@ -140,9 +141,22 @@ Statut : fait
 - [x] Tests : Playwright inscription puis connexion, sur l'API et Postgres lancés dans le job E2E de la CI ; le parcours de navigation se connecte d'abord. (Chaque passage vide puis migre la base `fanal_e2e`, à côté de celle de `docker compose` en local ou du service Postgres de la CI, avec `uv run fanal recreate-database`, qui ne vide qu'une base finissant par `_e2e`. Le compte des parcours de navigation est créé par l'API dans un projet `setup` ; chaque parcours ouvre sa propre session.)
 
 ### T08 Mot de passe oublié, profil, déconnexion
-Statut : à faire
+Statut : en cours, découpé en trois sous-étapes (une par session)
 Maquettes : ForgotPassword, Profile.
-- [ ] Demande de réinitialisation (réponse identique que l'e-mail existe ou non), lien à usage unique valable une heure, envoi par la file `send_email` (en local : e-mail écrit dans les logs).
+
+#### T08a API du mot de passe oublié et du profil
+Statut : fait
+- [x] Demande de réinitialisation (réponse identique que l'e-mail existe ou non), lien à usage unique valable une heure, envoi par la file `send_email` (en local : e-mail écrit dans les logs). (Avec l'accord d'Adam : 3 demandes par adresse et 10 par IP en une heure, comptées que le compte existe ou non ; une nouvelle demande remplace les liens encore valides ; `POST /auth/password-reset/check` ajoutée pour que la page nomme le compte ; lien `<WEB_APP_URL>/mot-de-passe-oublie?jeton=…`. `uv run fanal dispatch`, avancé du T13, envoie les tâches `send_email` dues en un seul essai et retire le jeton de la tâche une fois l'e-mail envoyé. Texte de l'e-mail validé par Adam le 4 décembre 2026.)
+- [x] API du profil : `GET` et `PATCH /me` (nom, e-mail, fuseau), `POST /me/password` qui ferme les autres sessions et garde celle en cours. (Avec l'accord d'Adam : identifiant de session `sid` dans le jeton d'accès, seul moyen pour `/me/password` de reconnaître la session de l'appel ; dates de début de session et de dernier changement de mot de passe pour les textes du profil ; adresse changée sans confirmation par e-mail ; mauvais mot de passe actuel en 422 sur `current_password`, pas en 401. Un mauvais mot de passe actuel compte aussi comme un échec de connexion, contre les mêmes limites.)
+- [x] Tests : cas d'usage sur des doublures en mémoire, routes sur les mêmes doublures, intégration sur Postgres de la réinitialisation, de l'envoi et du changement de mot de passe. (`pnpm api:types` régénéré.)
+
+#### T08b Écrans du mot de passe oublié
+Statut : à faire
+- [ ] Écrans de ForgotPassword : demande, « Vérifiez votre boîte mail » avec « Renvoyer le lien », nouveau mot de passe, mot de passe modifié.
+- [ ] Gestionnaires MSW des routes de réinitialisation ; tests Vitest des formulaires.
+
+#### T08c Profil et déconnexion
+Statut : à faire
 - [ ] Profil : nom, e-mail, fuseau, changement de mot de passe qui ferme les autres sessions.
 - [ ] Déconnexion depuis le profil et la barre latérale.
 

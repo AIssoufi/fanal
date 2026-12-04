@@ -1,6 +1,6 @@
 # Authentication
 
-The API signs users up and in by itself, without an outside provider ([ADR 0005](adr/0005-auth-maison.md), French): passwords hashed with Argon2id, a short-lived access token kept in memory by the web app, and a refresh token in a cookie that scripts cannot read.
+The API signs users up and in by itself, without an outside provider ([ADR 0005](adr/0005-auth-maison.md), French): passwords hashed with Argon2id, a short-lived access token kept in memory by the web app, and a refresh token in a cookie that scripts cannot read. A user who forgot their password receives a link by e-mail; a signed-in user changes their profile and their password through `/me`.
 
 ## Routes
 
@@ -11,11 +11,21 @@ The API signs users up and in by itself, without an outside provider ([ADR 0005]
 | `POST /auth/refresh` | Replaces the refresh token of the cookie and returns a new access token          | 200, 401                |
 | `POST /auth/logout`  | Closes the session of the cookie and drops the cookie                            | 204                     |
 
-The routes that open a session return the access token, its lifetime (`expires_in`, in seconds), the user and the workspace with the user's role there; Swagger (`/docs`) shows the bodies and their examples. Without a database (`DATABASE_URL` unset), every route answers 503.
+| Route                               | Does                                                                      | Answers            |
+| ----------------------------------- | ------------------------------------------------------------------------- | ------------------ |
+| `POST /auth/password-reset`         | Sends a password reset link to the account of an address, if there is one | 202, 422, 429      |
+| `POST /auth/password-reset/check`   | Tells the address of the account of a valid link, without using the link  | 200, 400, 422      |
+| `POST /auth/password-reset/confirm` | Replaces the password with a valid link, then closes every session        | 204, 400, 422      |
+| `GET /me`                           | Returns the profile of the signed-in user and when their session started  | 200, 401           |
+| `PATCH /me`                         | Changes their name, address or time zone                                  | 200, 401, 409, 422 |
+| `POST /me/password`                 | Changes their password, then closes their other sessions                  | 204, 401, 422, 429 |
+
+The routes that open a session return the access token, its lifetime (`expires_in`, in seconds), the user and the workspace with the user's role there; Swagger (`/docs`) shows the bodies and their examples, and its "Authorize" button takes an access token for the `/me` routes. Those read it in `Authorization: Bearer`: without a valid one, they answer 401 `invalid-access-token`, after which the web app renews its session once. Without a database (`DATABASE_URL` unset), every route answers 503.
 
 ## Tokens and sessions
 
-- **Access token**: a JWT signed with HMAC SHA-256 by `JWT_SECRET`, valid for 15 minutes, holding the user id (`sub`). The web app keeps it in memory only and sends it in `Authorization: Bearer`.
+- **Access token**: a JWT signed with HMAC SHA-256 by `JWT_SECRET`, valid for 15 minutes, holding the user id (`sub`) and the id of the session (`sid`). The web app keeps it in memory only and sends it in `Authorization: Bearer`.
+- **Session**: each sign-in or sign-up opens a session, with its own id and start time, which the refresh tokens that replace one another keep (`session_id`, `session_started_at`). The profile shows when the session started; changing the password keeps the session of the call open, which only the `sid` of the access token tells, since the cookie goes to `/auth` alone.
 - **Refresh token**: 256 random bits, in the `fanal_refresh` cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`, so only the renewal and the sign-out receive it. The database keeps its SHA-256 alone (`refresh_tokens`).
 - **Lifetime**: with "Rester connecté sur cet ordinateur" ticked (`remember`), the session lasts 30 days without activity and the cookie outlives the browser. Otherwise, and after a sign-up, the cookie goes when the browser closes and the session lasts 12 hours without activity. Each renewal pushes the expiry back and keeps that choice.
 - **Rotation**: a refresh token serves once. A renewal marks it as replaced (`replaced_at`) and hands out a new one. When a replaced token comes back, someone may hold a copy of it: every session of the user closes. A token closed by a sign-out is only refused.
@@ -27,23 +37,41 @@ The cookie needs the API on the same site as the web app: `api.fanal.issoufi.fr`
 
 The sign-up form of the web app checks the same rules while the user types, and the sign-in form when it is sent (`apps/web/src/features/auth/utils/rules.ts`, Zod schemas in `schemas.ts`); the API names the broken one in its 422 (`errors[].code`). Like Python, the web app counts the characters as code points, so an emoji counts once, and takes as blanks the characters of `str.strip()`.
 
-| Field                    | Rule                                                                                         | Code of the error                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `email`                  | A name, an at sign, a domain with a dot (`[^\s@]+@[^\s@]+\.[^\s@]+`), 320 characters at most | `incomplete_email`, `string_too_long`                   |
-| `password`               | 8 to 256 characters, a digit (0-9) and a capital letter (A-Z)                                | `string_too_short`, `string_too_long`, `password_rules` |
-| `name`, `workspace_name` | 1 to 120 characters, not only blanks                                                         | `blank_name`, `string_too_short`, `string_too_long`     |
+| Field                    | Rule                                                                                             | Code of the error                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `email`                  | A name, an at sign, a domain with a dot (`[^\s@]+@[^\s@]+\.[^\s@]+`), 320 characters at most     | `incomplete_email`, `string_too_long`                   |
+| `password`               | 8 to 256 characters, a digit (0-9) and a capital letter (A-Z)                                    | `string_too_short`, `string_too_long`, `password_rules` |
+| `name`, `workspace_name` | 1 to 120 characters, not only blanks                                                             | `blank_name`, `string_too_short`, `string_too_long`     |
+| `time_zone`              | An IANA time zone that the API knows (`zoneinfo`), such as `Europe/Paris`, 64 characters at most | `unknown_time_zone`, `string_too_long`                  |
 
-The addresses are stored in lowercase and without surrounding blanks, so `Camille@MaisonLumen.fr` signs in as `camille@maisonlumen.fr`. The names lose their surrounding blanks. The rules live in `fanal/domain/passwords.py` and `fanal/domain/users.py`.
+The addresses are stored in lowercase and without surrounding blanks, so `Camille@MaisonLumen.fr` signs in as `camille@maisonlumen.fr`. The names lose their surrounding blanks. The rules live in `fanal/domain/passwords.py` and `fanal/domain/users.py`. The new passwords of a reset and of `POST /me/password` follow the same rules.
+
+## Password reset
+
+- **Request**: `POST /auth/password-reset` answers 202 with an empty body, whether the address has an account or not. For an account, it stores a new link in place of its previous ones and adds a `send_email` job, in the same transaction.
+- **Link**: `<WEB_APP_URL>/mot-de-passe-oublie?jeton=<token>`, 256 random bits. The database keeps the SHA-256 of the token alone (`password_resets`), and the link expires an hour after the request (`fanal/domain/password_resets.py`).
+- **Use**: the page of the link reads the address of the account with `POST /auth/password-reset/check`, which leaves the link valid, then sends the new password to `POST /auth/password-reset/confirm`. The token goes in the body, out of the logs of the addresses. Choosing the password deletes every link of the account, closes all its sessions and forgets the failed sign-ins of its address. An unknown, used, replaced or expired link answers 400 `invalid-reset-link`.
+- **E-mail**: `uv run fanal dispatch` sends the due e-mails of the queue, 20 at most per run. Until Resend is plugged in (T05c), it writes them whole in the logs, link included: on a developer's machine, run it after a request and read the link there. A sent job keeps only its template, never the token; a job that fails is marked `failed` with its reason and not tried again (new tries come with T13). The text of the e-mail is in `fanal/application/emails/messages.py`.
+
+## Profile
+
+- **Values**: `GET /me` returns the name, the address and the time zone of the user, when they last chose their password (`password_changed_at`: at sign-up, then at each change or reset) and when the session of the access token started. `PATCH /me` replaces the values it is given; one left out, or `null`, stays.
+- **Address**: it changes at once, without a confirmation by e-mail. One that another account uses answers 409 `email-taken`.
+- **Password**: `POST /me/password` checks the current password first. A wrong one answers 422 with the code `wrong_password` on `current_password`, and counts as a failed sign-in of the address and of the IP address, against the same limits: a stolen access token does not let anyone guess the password. Once changed, the failures of the address are forgotten and every other session of the user closes; the session of the call stays open.
 
 ## Limits on the attempts
 
-| What is counted                      | Limit                | Then                                           |
-| ------------------------------------ | -------------------- | ---------------------------------------------- |
-| Failed sign-ins of an e-mail address | 5 within 15 minutes  | 429 until the oldest failure is 15 minutes old |
-| Failed sign-ins from an IP address   | 20 within 15 minutes | Same                                           |
-| Sign-ups from an IP address          | 5 within an hour     | 429 until the oldest sign-up is an hour old    |
+| What is counted                            | Limit                | Then                                           |
+| ------------------------------------------ | -------------------- | ---------------------------------------------- |
+| Failed sign-ins of an e-mail address       | 5 within 15 minutes  | 429 until the oldest failure is 15 minutes old |
+| Failed sign-ins from an IP address         | 20 within 15 minutes | Same                                           |
+| Sign-ups from an IP address                | 5 within an hour     | 429 until the oldest sign-up is an hour old    |
+| Password reset requests for an address     | 3 within an hour     | 429 until the oldest request is an hour old    |
+| Password reset requests from an IP address | 10 within an hour    | Same                                           |
 
 - A 429 gives the seconds to wait in `Retry-After`. A successful sign-in forgets the failures of its address, not those of its IP address.
+- A password reset request counts whether the address has an account or not, so that the limit tells nothing either. Each one may send an e-mail, and the free offer of Resend sends 100 a day.
+- A wrong current password on `POST /me/password` counts as a failed sign-in.
 - The counts live in Postgres (`auth_attempts`), so that they hold across the instances of Cloud Run and their restarts. The table keeps a SHA-256 of each address, never the address itself, and forgets the attempts older than an hour.
 - An unknown address takes as long to refuse as a wrong password: the API checks a dummy hash. The answer is the same for both (`invalid-credentials`). A sign-up tells, however, that an address is taken (409).
 - Behind Cloud Run, Uvicorn reads the IP address from `X-Forwarded-For` (`--proxy-headers`), which a client can fill in: the limit per address is the one that holds.
@@ -52,15 +80,17 @@ The addresses are stored in lowercase and without surrounding blanks, so `Camill
 
 Every error is a problem (RFC 9457, `application/problem+json`). The `type` of those of Fanal is `https://fanal.issoufi.fr/problems/<code>`; the web app picks its message from it.
 
-| Code                   | Status | When                                              |
-| ---------------------- | ------ | ------------------------------------------------- |
-| `invalid-request`      | 422    | A value breaks a rule; `errors` lists each one    |
-| `invalid-credentials`  | 401    | Wrong address or password                         |
-| `email-taken`          | 409    | Another account uses the address                  |
-| `no-workspace`         | 403    | The account belongs to no workspace               |
-| `invalid-session`      | 401    | Refresh token missing, unknown, expired or closed |
-| `too-many-attempts`    | 429    | A limit is reached; see `Retry-After`             |
-| `database-unavailable` | 503    | The API has no database                           |
+| Code                   | Status | When                                                                                                  |
+| ---------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| `invalid-request`      | 422    | A value breaks a rule, or the current password is wrong (`wrong_password`); `errors` lists each one   |
+| `invalid-credentials`  | 401    | Wrong address or password                                                                             |
+| `invalid-access-token` | 401    | Access token missing, malformed, forged, expired, or of a deleted account; `WWW-Authenticate: Bearer` |
+| `invalid-reset-link`   | 400    | Password reset link unknown, used, replaced or expired                                                |
+| `email-taken`          | 409    | Another account uses the address                                                                      |
+| `no-workspace`         | 403    | The account belongs to no workspace                                                                   |
+| `invalid-session`      | 401    | Refresh token missing, unknown, expired or closed                                                     |
+| `too-many-attempts`    | 429    | A limit is reached; see `Retry-After`                                                                 |
+| `database-unavailable` | 503    | The API has no database                                                                               |
 
 The other errors, such as an unknown route, have the type `about:blank`. A 422 never repeats the values sent, which may hold a password. The API exposes `Retry-After` to the web app through CORS (`expose_headers`), which browsers hide otherwise.
 
@@ -77,17 +107,18 @@ The other errors, such as an unknown route, have the type `about:blank`. A 422 n
 
 ## Settings
 
-| Variable     | Purpose                                                                                                                                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET` | Key that signs the access tokens, 32 characters or more (`openssl rand -hex 32`). Leave it empty on a local machine: the API draws one at each start and logs a warning; the web app then renews its token. In production, it comes from Secret Manager (T05c). |
+| Variable      | Purpose                                                                                                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WEB_APP_URL` | Address of the web app, where the links of the e-mails lead, such as `https://fanal.issoufi.fr`. `http://localhost:5173` by default.                                                                                                                            |
+| `JWT_SECRET`  | Key that signs the access tokens, 32 characters or more (`openssl rand -hex 32`). Leave it empty on a local machine: the API draws one at each start and logs a warning; the web app then renews its token. In production, it comes from Secret Manager (T05c). |
 
 ## Code
 
-| Layer     | Where                                                                                                           |
-| --------- | --------------------------------------------------------------------------------------------------------------- |
-| Domain    | `domain/passwords.py`, `domain/users.py`, `domain/sessions.py`, `domain/attempts.py`                            |
-| Use cases | `application/auth/`: `signup.py`, `login.py`, `refresh_session.py`, `logout.py`, their interfaces in `ports.py` |
-| Adapters  | `adapters/security/` (Argon2id, JWT), `adapters/database/repositories/`                                         |
-| HTTP      | `api/auth/` (routes, bodies, cookie, problems), `api/problems.py`                                               |
+| Layer     | Where                                                                                                                                                                                                                                                          |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain    | `domain/passwords.py`, `domain/users.py`, `domain/sessions.py`, `domain/attempts.py`, `domain/password_resets.py`                                                                                                                                              |
+| Use cases | `application/auth/`: `signup.py`, `login.py`, `refresh_session.py`, `logout.py`, `request_password_reset.py`, `read_password_reset.py`, `reset_password.py`, their interfaces in `ports.py`; `application/profile/`; `application/emails/` (texts and sending) |
+| Adapters  | `adapters/security/` (Argon2id, JWT), `adapters/database/repositories/`, `adapters/email/` (logs)                                                                                                                                                              |
+| HTTP      | `api/auth/` (routes, bodies, cookie, access token, problems), `api/profile/` (`/me`), `api/problems.py`                                                                                                                                                        |
 
-The use cases are tested on in-memory doubles (`tests/application/auth/fakes.py`), the routes on the same doubles (`tests/api/auth/test_routes.py`), then the whole cycle on Postgres (`tests/api/auth/test_database.py`).
+The use cases are tested on in-memory doubles (`tests/application/auth/fakes.py`), the routes on the same doubles (`tests/api/auth/`, `tests/api/profile/`), then the whole cycle on Postgres (`tests/api/auth/test_database.py`).
