@@ -2,6 +2,8 @@ import { NETWORKS } from '@fanal/ui';
 
 import type { ProblemIssue } from '../../api/types';
 import { countCharacters } from '../../features/compose/utils/characterCount';
+import { mockMediaState } from '../media/state';
+import { findMockMedia } from '../media/utils';
 import type { MockPostSeed } from './types';
 
 /** Parameters of {@link findMockSendingIssues}. */
@@ -16,8 +18,8 @@ export interface FindMockSendingIssuesParams {
 
 /**
  * Lists what a draft lacks to go out, in the order of the API (`domain/publishing.py`): a text,
- * an account, messages that fit each network (with the counting of the editor), and to schedule
- * it a planned date ahead of now.
+ * an account, messages that fit each network (with the counting of the editor), a description for
+ * each image, and to schedule it a planned date ahead of now.
  *
  * @param params The draft, whether it needs a date, and the time of the request.
  * @returns One issue per missing value, empty when the draft may go out.
@@ -46,6 +48,13 @@ export function findMockSendingIssues({
       }
     }
   }
+  (post.mediaIds ?? []).forEach((mediaId, index) => {
+    const media = findMockMedia({ mediaId, state: mockMediaState });
+    const isUndescribedImage = media?.kind === 'image' && (media.alt_text ?? '').trim() === '';
+    if (isUndescribedImage) {
+      issues.push({ field: `media.${String(index)}`, code: 'no_alt_text' });
+    }
+  });
   if (needsDate) {
     const plannedAt = post.scheduledAt === null ? undefined : Date.parse(post.scheduledAt);
     if (plannedAt === undefined) {

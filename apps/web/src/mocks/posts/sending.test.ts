@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { MOCK_MEDIA_SEEDS } from '../media/constants';
 import { MOCK_POST_SEEDS } from './constants';
 import { findMockSendingIssues, sendMockPost } from './sending';
 import type { MockPostSeed } from './types';
@@ -50,6 +51,17 @@ describe('findMockSendingIssues', () => {
       { field: 'body', code: 'too_long' },
       { field: 'thread.0', code: 'too_long' },
       { field: 'thread.0', code: 'too_long' },
+    ]);
+  });
+
+  it('asks a description for each image, not for a video nor an unknown media', () => {
+    const [lamp, oven, , , , , video] = MOCK_MEDIA_SEEDS;
+    const ids = [lamp?.id, oven?.id, video?.id, 'inconnu', oven?.id];
+    const illustrated = { ...LIVE, mediaIds: ids.map((id) => id ?? '') };
+
+    expect(findMockSendingIssues({ post: illustrated, needsDate: false, now: NOW })).toEqual([
+      { field: 'media.1', code: 'no_alt_text' },
+      { field: 'media.4', code: 'no_alt_text' },
     ]);
   });
 

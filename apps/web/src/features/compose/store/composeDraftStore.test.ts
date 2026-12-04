@@ -36,6 +36,7 @@ describe('composeDraftStore', () => {
       body: '',
       thread: [],
       accountIds: [],
+      mediaIds: [],
       mode: 'schedule',
       scheduledDate: '',
       scheduledTime: '09:00',
@@ -51,6 +52,28 @@ describe('composeDraftStore', () => {
     expect(currentDraft()).toMatchObject({ postId: 'post-1', body: 'Bonjour', revision: 0 });
     expect(currentDraft()).toMatchObject({ scheduledDate: '', scheduledTime: '09:00' });
     expect(currentDraft().accountIds).not.toBe(POST.accountIds);
+  });
+
+  it('resumes a copy of the media of a saved post, in their order', () => {
+    const mediaIds = ['oven', 'lamp'];
+    composeDraftStore.getState().startDraft({ ownerId: OWNER_ID, post: { ...POST, mediaIds } });
+
+    expect(currentDraft().mediaIds).toEqual(['oven', 'lamp']);
+    expect(currentDraft().mediaIds).not.toBe(mediaIds);
+  });
+
+  it('changes the media in their order, one change even with the same media', () => {
+    const store = composeDraftStore.getState();
+    store.startDraft({ ownerId: OWNER_ID });
+    const mediaIds = ['oven', 'lamp'];
+
+    store.changeMedia(mediaIds);
+    store.changeMedia(['oven', 'lamp']);
+
+    expect(currentDraft()).toMatchObject({ mediaIds: ['oven', 'lamp'], revision: 2 });
+    expect(currentDraft().mediaIds).not.toBe(mediaIds);
+    store.changeMedia([]);
+    expect(currentDraft()).toMatchObject({ mediaIds: [], revision: 3 });
   });
 
   it('resumes a copy of the thread of a saved post', () => {

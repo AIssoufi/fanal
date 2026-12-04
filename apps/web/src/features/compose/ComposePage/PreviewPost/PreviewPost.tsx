@@ -2,12 +2,18 @@ import { vars } from '@fanal/tokens';
 import { getOverLimitSentence, NETWORKS } from '@fanal/ui';
 import { useRef } from 'react';
 
-import type { AccountResponse, Network } from '../../../../api/types';
+import type { AccountResponse, MediaResponse, Network } from '../../../../api/types';
 import { getInitials } from '../../../../components/Avatar/utils';
 import { COMPOSE_TEXTS, FULL_PREVIEW_TEXTS } from '../../constants/texts';
 import { countCharacters } from '../../utils/characterCount';
+import { MediaThumbnail } from '../MediaThumbnail/MediaThumbnail';
+import { PREVIEW_MEDIA_HEIGHTS } from './constants';
 import { useIsTextCut } from './hooks/useIsTextCut/useIsTextCut';
 import * as styles from './PreviewPost.css';
+import type { PreviewMediaSize } from './types';
+
+/** Media of a post that has none. */
+const NO_MEDIA: readonly MediaResponse[] = [];
 
 /** Props of {@link PreviewPost}. */
 export interface PreviewPostProps {
@@ -34,6 +40,15 @@ export interface PreviewPostProps {
    * @default true
    */
   showsOverLimit?: boolean;
+  /** Media of the post, in their order: the first one shows under the text. None by default. */
+  media?: readonly MediaResponse[];
+  /**
+   * Where the post shows, which sets the height of its media: the editor, or the full preview on
+   * a phone or a computer. An unknown value takes the height of the editor.
+   *
+   * @default 'editor'
+   */
+  mediaSize?: PreviewMediaSize;
   /** Class added to the post, such as a background. */
   className?: string;
 }
@@ -41,7 +56,7 @@ export interface PreviewPostProps {
 /**
  * Post as a network could show it, from the Main and FullPreview mockups: the initials, name
  * and handle of the account, when it goes out, the text, the sentence that tells a text too
- * long, and the actions of a network. A number of lines cuts the text, followed by
+ * long, the first media with its description, and the actions of a network. A number of lines cuts the text, followed by
  * "… voir plus" once it is cut. Screen readers read the whole text, without "… voir plus".
  */
 export function PreviewPost({
@@ -51,6 +66,8 @@ export function PreviewPost({
   when = COMPOSE_TEXTS.previewWhen,
   maxLines,
   showsOverLimit = true,
+  media = NO_MEDIA,
+  mediaSize = 'editor',
   className,
 }: PreviewPostProps) {
   const textRef = useRef<HTMLParagraphElement>(null);
@@ -61,6 +78,9 @@ export function PreviewPost({
     return null;
   }
 
+  const [firstMedia] = media;
+  const isKnownMediaSize = Object.hasOwn(PREVIEW_MEDIA_HEIGHTS, mediaSize);
+  const usableMediaSize = isKnownMediaSize ? mediaSize : 'editor';
   const overLimitSentence = getOverLimitSentence({
     count: countCharacters({ text: body, network }),
     limit: NETWORKS[network].characterLimit,
@@ -98,6 +118,13 @@ export function PreviewPost({
       )}
       {showsOverLimit && overLimitSentence && (
         <p className={styles.overLimit}>{overLimitSentence}</p>
+      )}
+      {firstMedia && (
+        <MediaThumbnail
+          media={firstMedia}
+          alt={firstMedia.alt_text ?? ''}
+          className={styles.mediaRecipe({ size: usableMediaSize })}
+        />
       )}
       <div className={styles.actions}>
         {COMPOSE_TEXTS.previewActions.map((action) => (

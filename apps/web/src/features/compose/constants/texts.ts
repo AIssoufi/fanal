@@ -11,6 +11,7 @@ export const COMPOSE_TEXTS = {
   previewWhen: 'brouillon',
   previewEmpty: 'Sélectionnez au moins un compte pour voir l’aperçu.',
   previewActions: ['J’aime', 'Commenter', 'Partager'],
+  addMedia: 'Ajouter un média',
   tipLabel: 'CONSEIL',
   tip: 'Sur X, un texte long passe mieux découpé en fil. Utilisez « Modifier le fil » pour répartir le message en plusieurs parties.',
 } as const;
@@ -85,6 +86,7 @@ export const TOOLBAR_TEXTS = {
   underline: 'Souligné',
   emoji: 'Insérer un emoji',
   link: 'Insérer un lien',
+  media: 'Ajouter une image ou une vidéo',
   emojisLabel: 'Emojis',
   emojisCaption: 'Emojis fréquents · cliquez pour insérer',
   linkLabel: 'Adresse du lien',
@@ -109,6 +111,31 @@ export const FREQUENT_EMOJIS = [
   { char: '🛠️', label: 'outils' },
   { char: '☀️', label: 'soleil' },
 ] as const;
+
+/** Texts of the "Ajouter un média" dialog, word for word from the MediaPicker mockup. */
+export const MEDIA_PICKER_TEXTS = {
+  title: 'Ajouter un média',
+  intro: 'Images et vidéos déjà utilisées par l’équipe. Choisissez jusqu’à 4 médias.',
+  photo: 'Photo',
+  video: 'Vidéo',
+  altTextLabel: 'Description de l’image pour les personnes malvoyantes',
+  altTextHint: 'Lue par les lecteurs d’écran sur les réseaux qui le permettent.',
+  noneChosen: 'Aucun média choisi',
+  chosenOf: 'sur',
+  chosenOne: 'choisi',
+  chosenMany: 'choisis',
+  addOne: 'Ajouter le média',
+  add: 'Ajouter',
+  manyMedia: 'médias',
+  cancel: 'Annuler',
+  /** Not in the mockups: a library without media, until the import of T12d. */
+  empty: 'La bibliothèque ne contient encore aucun média.',
+  /** Not in the mockups: the library could not be read. */
+  loadFailed: 'Impossible de charger la bibliothèque.',
+  /** Not in the mockups: a description that the API did not save; the dialog stays open. */
+  describeFailed: 'Impossible d’enregistrer la description. Réessayez.',
+  retry: 'Réessayer',
+} as const;
 
 /** Toasts of the saving of a draft, word for word from the SystemFeedback mockup. */
 export const DRAFT_TOASTS = {
@@ -186,6 +213,7 @@ export const PUBLISH_ISSUE_TEXTS = {
   oneCharacter: 'caractère',
   manyCharacters: 'caractères',
   tooLongGeneric: 'Ce texte est trop long pour un des réseaux choisis.',
+  noAltText: 'Décrivez chaque image pour les personnes malvoyantes.',
 } as const;
 
 /** Texts of the dialog that follows "Programmer", word for word from the Scheduled mockup. */

@@ -66,6 +66,9 @@ export const POST_ITEM_QUERY_KEY = 'item';
 /** Key of the query of the social accounts of the workspace. */
 export const ACCOUNTS_QUERY_KEY = ['accounts'] as const;
 
+/** Key of the library of media of the workspace in the query cache. */
+export const MEDIA_QUERY_KEY = ['media'] as const;
+
 /** Statuses of the posts of the Drafts screen and of the count of the sidebar. */
 export const DRAFT_STATUSES = ['draft'] as const;
 

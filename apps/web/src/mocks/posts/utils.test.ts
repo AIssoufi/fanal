@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { MS_PER_HOUR } from '../../constants/dates';
+import { MOCK_LAMP_ALT_TEXT, MOCK_MEDIA_SEEDS } from '../media/constants';
+import { mockMediaState } from '../media/state';
 import { MOCK_POST_SEEDS, MOCK_WORKSPACE_ID } from './constants';
 import type { MockPostSeed } from './types';
 import {
@@ -72,6 +74,19 @@ describe('toMockPost', () => {
     expect(post.thread).toEqual(THREAD.thread);
     expect(post.thread).not.toBe(THREAD.thread);
     expect(post.media).toEqual([]);
+  });
+
+  it('gives the media of the library in their order, without the unknown ones', () => {
+    const [lamp, oven] = MOCK_MEDIA_SEEDS;
+    const seed = { ...THREAD, mediaIds: [oven?.id ?? '', 'inconnu', lamp?.id ?? ''] };
+    mockMediaState.altTexts.set(oven?.id ?? '', 'Le four allumé');
+
+    const { media } = toMockPost({ seed, now: NOW });
+
+    expect(media.map(({ name, alt_text }) => [name, alt_text])).toEqual([
+      ['Le four de l’atelier', 'Le four allumé'],
+      ['Suspension Opaline', MOCK_LAMP_ALT_TEXT],
+    ]);
   });
 });
 

@@ -1,8 +1,10 @@
 import { vars } from '@fanal/tokens';
 import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
+import { recipe } from '@vanilla-extract/recipes';
 
-import { PREVIEW_AVATAR_SIZE } from './constants';
+import { PREVIEW_AVATAR_SIZE, PREVIEW_MEDIA_HEIGHTS } from './constants';
+import type { PreviewMediaSize } from './types';
 
 /** Post as a network could show it. */
 export const post = style({
@@ -84,6 +86,18 @@ export const overLimit = style({
   borderRadius: vars.radius.sm,
   background: vars.color.dangerTint,
   color: vars.color.danger,
+});
+
+/** First media of the post, at the height of where it shows. */
+export const mediaRecipe = recipe({
+  base: { borderRadius: vars.radius.md },
+  variants: {
+    size: {
+      editor: { height: PREVIEW_MEDIA_HEIGHTS.editor },
+      mobile: { height: PREVIEW_MEDIA_HEIGHTS.mobile },
+      desktop: { height: PREVIEW_MEDIA_HEIGHTS.desktop },
+    } satisfies Record<PreviewMediaSize, object>,
+  },
 });
 
 /** "J’aime", "Commenter" and "Partager", under a line. */

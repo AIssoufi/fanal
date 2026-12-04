@@ -4,7 +4,7 @@ import type { ComposeMode } from './types';
 export const COMPOSE_DRAFT_STORAGE_KEY = 'fanal-compose-draft';
 
 /** Version of the stored draft: a stored draft of another version is dropped. */
-export const COMPOSE_DRAFT_STORAGE_VERSION = 3;
+export const COMPOSE_DRAFT_STORAGE_VERSION = 4;
 
 /** Mode of a draft that opens, the one the Main mockup shows. */
 export const DEFAULT_COMPOSE_MODE: ComposeMode = 'schedule';

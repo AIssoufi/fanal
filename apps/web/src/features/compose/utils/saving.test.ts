@@ -17,6 +17,7 @@ const NEW_DRAFT: ComposeDraft = {
   body: 'Nos suspensions arrivent jeudi.',
   thread: [],
   accountIds: [MOCK_SOCIAL_ACCOUNTS.x],
+  mediaIds: [],
   mode: 'schedule',
   scheduledDate: '',
   scheduledTime: '09:00',
@@ -39,6 +40,7 @@ describe('toDraftValues', () => {
       body: NEW_DRAFT.body,
       thread: [],
       account_ids: [MOCK_SOCIAL_ACCOUNTS.x],
+      media_ids: [],
       scheduled_at: '2026-12-10T08:30:00.000Z',
       repeat_rule: 'daily',
     });
@@ -57,11 +59,13 @@ describe('toDraftValues', () => {
     ).toBeNull();
   });
 
-  it('copies the accounts and the thread, so that a later change leaves the request alone', () => {
-    const draft = { ...NEW_DRAFT, thread: ['Réponse 1', 'Réponse 2'] };
+  it('copies the accounts, the media and the thread, so that a later change leaves the request alone', () => {
+    const draft = { ...NEW_DRAFT, thread: ['Réponse 1', 'Réponse 2'], mediaIds: ['oven', 'lamp'] };
     const values = toDraftValues({ draft, timeZone: TIME_ZONE });
 
     expect(values.account_ids).not.toBe(draft.accountIds);
+    expect(values.media_ids).toEqual(['oven', 'lamp']);
+    expect(values.media_ids).not.toBe(draft.mediaIds);
     expect(values.thread).toEqual(['Réponse 1', 'Réponse 2']);
     expect(values.thread).not.toBe(draft.thread);
   });

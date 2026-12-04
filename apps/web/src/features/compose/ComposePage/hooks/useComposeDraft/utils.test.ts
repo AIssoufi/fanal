@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PostStatus } from '../../../../../api/types';
+import { MOCK_MEDIA_SEEDS } from '../../../../../mocks/media/constants';
 import { MOCK_POST_SEEDS } from '../../../../../mocks/posts/constants';
+import type { MockPostSeed } from '../../../../../mocks/posts/types';
 import { toMockPost } from '../../../../../mocks/posts/utils';
 import type { ComposeDraft } from '../../../store/types';
 import { fitsNewPost, isDraftOfScreen, isEditablePost, toResumedPost } from './utils';
@@ -13,6 +15,7 @@ const NEW_DRAFT: ComposeDraft = {
   body: 'Texte',
   thread: [],
   accountIds: [],
+  mediaIds: [],
   mode: 'schedule',
   scheduledDate: '',
   scheduledTime: '09:00',
@@ -84,6 +87,18 @@ describe('toResumedPost', () => {
       thread: [],
       accountIds: post.targets.map(({ account_id: accountId }) => accountId),
     });
+  });
+
+  it('keeps the media of the post, in their order', () => {
+    const [lamp, oven] = MOCK_MEDIA_SEEDS;
+    const seed = { ...MOCK_POST_SEEDS[3], mediaIds: [oven?.id ?? '', lamp?.id ?? ''] };
+    const post = toMockPost({ seed: seed as MockPostSeed, now: Date.now() });
+
+    expect(toResumedPost({ post, timeZone: 'Europe/Paris' }).mediaIds).toEqual([
+      oven?.id,
+      lamp?.id,
+    ]);
+    expect(toResumedPost({ post: mockPost(3), timeZone: 'Europe/Paris' }).mediaIds).toEqual([]);
   });
 
   it('keeps a copy of the thread of the post, in its order', () => {

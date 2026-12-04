@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { sessionStore } from '../../../api/session/store';
 import { DEMO_ACCOUNT } from '../../../mocks/auth/constants';
 import { problemResponse } from '../../../mocks/auth/responses';
+import { MOCK_MEDIA_SEEDS } from '../../../mocks/media/constants';
+import { mockMediaState } from '../../../mocks/media/state';
 import { MOCK_POST_PROBLEMS, MOCK_POST_SEEDS } from '../../../mocks/posts/constants';
 import { mockPostsState } from '../../../mocks/posts/state';
 import { server } from '../../../mocks/server';
@@ -367,6 +369,72 @@ describe('ComposePage', () => {
 
     expect(screen.queryByText('Choisissez au moins un compte.')).toBeNull();
     expect(contentBox()).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('adds media of the library to a draft, describes them, then saves them', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    const postId = NEW_YEAR?.id ?? '';
+    const [lamp, oven] = MOCK_MEDIA_SEEDS;
+    await renderApp({ path: `/publier/${postId}` });
+    await findAccountChips();
+
+    await user.click(screen.getByRole('button', { name: 'Ajouter une image ou une vidéo' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ajouter un média' });
+    await user.click(await within(dialog).findByRole('button', { name: /^Le four de l’atelier/u }));
+    await user.click(within(dialog).getByRole('button', { name: /^Suspension Opaline/u }));
+    await user.type(
+      within(dialog).getByRole('textbox', {
+        name: 'Description de l’image pour les personnes malvoyantes · Le four de l’atelier',
+      }),
+      'Le four de l’atelier, allumé',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Ajouter 2 médias' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const tiles = screen.getAllByRole('img', {
+      name: /^(Le four de l’atelier|Suspension Opaline)$/u,
+    });
+    expect(tiles.map((tile) => tile.getAttribute('aria-label'))).toEqual([
+      'Le four de l’atelier',
+      'Suspension Opaline',
+    ]);
+    expect(
+      within(screen.getByRole('article')).getByRole('img', {
+        name: 'Le four de l’atelier, allumé',
+      }),
+    ).toBeInTheDocument();
+    expect(mockMediaState.altTexts.get(oven?.id ?? '')).toBe('Le four de l’atelier, allumé');
+    await waitFor(
+      () => {
+        expect(mockPostsState.savedPosts.get(postId)?.mediaIds).toEqual([oven?.id, lamp?.id]);
+      },
+      { timeout: AUTOSAVE_WAIT_MS },
+    );
+    expect(await findAxeViolations(screen.getByRole('main'))).toEqual([]);
+  });
+
+  it('tells an image without description under the media, and focuses the media button', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    await findAccountChips();
+    await user.click(chipOf('LinkedIn'));
+    await user.type(contentBox(), 'Le four de l’atelier.');
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2030-12-10' } });
+
+    await user.click(screen.getByRole('button', { name: 'Ajouter un média' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ajouter un média' });
+    await user.click(await within(dialog).findByRole('button', { name: /^Le four de l’atelier/u }));
+    await user.click(within(dialog).getByRole('button', { name: 'Ajouter le média' }));
+    await user.click(primaryButton('Programmer'));
+
+    const mediaButton = screen.getByRole('button', { name: 'Ajouter une image ou une vidéo' });
+    expect(mediaButton).toHaveFocus();
+    expect(mediaButton).toHaveAccessibleDescription(
+      'Décrivez chaque image pour les personnes malvoyantes.',
+    );
+    expect(screen.queryByRole('dialog', { name: 'Publication programmée' })).toBeNull();
   });
 
   it('edits the thread of a draft in the "Créer un fil" dialog, then saves it', async () => {

@@ -50,7 +50,7 @@ export interface ToResumedPostParams {
 
 /**
  * Gives what the editor resumes of a saved post: its text and its thread, its accounts, its
- * planned date on the clock of the user and its repetition.
+ * media in their order, its planned date on the clock of the user and its repetition.
  *
  * @param params The post and the time zone of the user.
  * @returns The post to resume; without a planned date, an empty day at the default time.
@@ -62,6 +62,7 @@ export function toResumedPost({ post, timeZone }: ToResumedPostParams): ResumedP
     body: post.body,
     thread: [...post.thread],
     accountIds: post.targets.map(({ account_id: accountId }) => accountId),
+    mediaIds: post.media.map(({ id }) => id),
     scheduledDate: planned?.date ?? '',
     scheduledTime: planned?.time ?? DEFAULT_SCHEDULED_TIME,
     repeat: post.repeat_rule === 'daily',

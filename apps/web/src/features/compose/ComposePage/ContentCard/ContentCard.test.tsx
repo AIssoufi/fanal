@@ -3,8 +3,28 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { MediaResponse } from '../../../../api/types';
 import { findAxeViolations } from '../../../../test/axe';
 import { ContentCard, type ContentCardProps } from './ContentCard';
+
+/**
+ * Gives media of the tests, photos named after their ids.
+ *
+ * @param ids Ids of the media.
+ * @returns The media, in the order of the ids.
+ */
+function buildMedia(ids: readonly string[]): MediaResponse[] {
+  return ids.map((id) => ({
+    id,
+    name: id,
+    kind: 'image',
+    mime_type: 'image/jpeg',
+    size: 1024,
+    alt_text: null,
+    url: `https://example.test/${id}.jpg`,
+    created_at: '2026-12-02T09:00:00Z',
+  }));
+}
 
 /** A link longer than the 23 characters that X counts for it. */
 const LINK = 'https://maisonlumen.fr/suspensions/opaline-en-verre-souffle';
@@ -124,6 +144,65 @@ describe('ContentCard', () => {
     expect(screen.getByRole('textbox', { name: 'Contenu' })).not.toHaveAttribute(
       'aria-describedby',
     );
+  });
+
+  it('shows the media under the text, with the buttons that open the library', async () => {
+    const onAddMedia = vi.fn();
+    render(<ContentCard media={buildMedia(['four', 'lampe'])} onAddMedia={onAddMedia} />);
+
+    expect(screen.getAllByRole('img').map((tile) => tile.getAttribute('aria-label'))).toEqual([
+      'four',
+      'lampe',
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter un média' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une image ou une vidéo' }));
+    expect(onAddMedia).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers no more media once the post shows 4, nor without a way to add one', () => {
+    const { rerender } = render(
+      <ContentCard media={buildMedia(['a', 'b', 'c', 'd'])} onAddMedia={vi.fn()} />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Ajouter un média' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ajouter une image ou une vidéo' })).toBeEnabled();
+
+    rerender(<ContentCard media={buildMedia(['a'])} />);
+    expect(screen.queryByRole('button', { name: 'Ajouter un média' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ajouter une image ou une vidéo' })).toBeNull();
+  });
+
+  it('shows the media of a locked text without a way to add one', () => {
+    render(<ContentCard readOnly media={buildMedia(['four'])} onAddMedia={vi.fn()} />);
+
+    expect(screen.getByRole('img', { name: 'four' })).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('tells what the media lack, and describes the media button with it', () => {
+    render(
+      <ContentCard
+        media={buildMedia(['four'])}
+        onAddMedia={vi.fn()}
+        mediaButtonId="medias"
+        mediaError="Décrivez chaque image pour les personnes malvoyantes."
+      />,
+    );
+
+    const button = screen.getByRole('button', { name: 'Ajouter une image ou une vidéo' });
+    expect(button).toHaveAttribute('id', 'medias');
+    expect(button).toHaveAccessibleDescription(
+      'Décrivez chaque image pour les personnes malvoyantes.',
+    );
+    expect(screen.getByRole('textbox', { name: 'Contenu' })).toBeValid();
+  });
+
+  it('describes nothing for a blank media error', () => {
+    render(<ContentCard onAddMedia={vi.fn()} mediaError=" " />);
+
+    expect(
+      screen.getByRole('button', { name: 'Ajouter une image ou une vidéo' }),
+    ).not.toHaveAttribute('aria-describedby');
   });
 
   it('has no accessibility violation', async () => {

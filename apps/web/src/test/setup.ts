@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 import { sessionStore } from '../api/session/store';
 import { composeDraftStore } from '../features/compose/store/composeDraftStore';
 import { resetMockAuth } from '../mocks/auth/state';
+import { resetMockMedia } from '../mocks/media/state';
 import { resetMockPosts } from '../mocks/posts/state';
 import { server } from '../mocks/server';
 
@@ -29,6 +30,7 @@ afterEach(() => {
   sessionStorage.clear();
   resetMockAuth();
   resetMockPosts();
+  resetMockMedia();
 });
 
 afterAll(() => {

@@ -36,6 +36,7 @@ export const dialogRecipe = recipe({
       sm: { width: DIALOG_WIDTHS.sm },
       md: {},
       lg: { width: DIALOG_WIDTHS.lg },
+      xl: { width: DIALOG_WIDTHS.xl },
     } satisfies Record<DialogSize, object>,
   },
 });

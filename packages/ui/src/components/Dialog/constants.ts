@@ -1,11 +1,15 @@
-/** Sizes of a dialog: `sm` for a short question, `md` for a form, `lg` for a long form. */
-export const DIALOG_SIZES = ['sm', 'md', 'lg'] as const;
+/**
+ * Sizes of a dialog: `sm` for a short question, `md` for a form, `lg` for a long form, `xl` for a
+ * grid to choose from.
+ */
+export const DIALOG_SIZES = ['sm', 'md', 'lg', 'xl'] as const;
 
 /**
  * Width of each dialog size, from the mockups (480 px for "Supprimer le brouillon", 560 px for
- * "Publication programmée", 640 px for "Créer un fil"). The tokens have no layout widths.
+ * "Publication programmée", 640 px for "Créer un fil", 860 px for "Ajouter un média"). The tokens
+ * have no layout widths.
  */
-export const DIALOG_WIDTHS = { sm: '480px', md: '560px', lg: '640px' } as const;
+export const DIALOG_WIDTHS = { sm: '480px', md: '560px', lg: '640px', xl: '860px' } as const;
 
 /**
  * Opacity of the veil over the page behind a dialog, in the navigation color. The mockups show
