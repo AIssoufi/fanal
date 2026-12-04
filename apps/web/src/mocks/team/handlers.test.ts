@@ -189,7 +189,12 @@ describe('teamHandlers', () => {
       ...DEMO_ACCOUNT,
       id: 'nina',
       email: 'nina@atelier-nord.fr',
-      workspace: { id: 'atelier-nord', name: 'Atelier Nord', role: 'admin' },
+      workspace: {
+        id: 'atelier-nord',
+        name: 'Atelier Nord',
+        role: 'admin',
+        requires_review: false,
+      },
     });
 
     expect(
@@ -318,6 +323,7 @@ describe('teamHandlers, links of the invitations', () => {
       id: DEMO_ACCOUNT.workspace.id,
       name: 'Maison Lumen',
       role: 'editor',
+      requires_review: true,
     });
     expect(
       findMockAccount({ state: mockAuthState, email: LEA_EMAIL, password: NEW_PASSWORD }),

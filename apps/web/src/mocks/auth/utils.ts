@@ -276,6 +276,7 @@ export function toMockAccount(body: unknown): MockAccount {
       id: crypto.randomUUID(),
       name: stripBlanks(readText({ members, field: 'workspace_name' })),
       role: 'admin',
+      requires_review: false,
     },
   };
 }

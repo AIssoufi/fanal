@@ -380,6 +380,12 @@ def check_consistency(now: datetime) -> None:
         assert post.created_at < post.updated_at <= now, where
         if post.approved_at is not None:
             assert post.created_at < post.approved_at < post.updated_at, where
+            assert post.submitted_at is not None, where
+            assert post.created_at < post.submitted_at < post.approved_at, where
+        if post.status is PostStatus.PENDING_REVIEW:
+            assert post.submitted_at == post.updated_at, where
+        was_reviewed = post.approved_at is not None or post.status is PostStatus.PENDING_REVIEW
+        assert (post.submitted_at is not None) is was_reviewed, where
         is_out = post.status in {PostStatus.PUBLISHED, PostStatus.FAILED}
         is_planned = post.status in {PostStatus.SCHEDULED, PostStatus.PENDING_REVIEW}
         if is_out or is_planned:

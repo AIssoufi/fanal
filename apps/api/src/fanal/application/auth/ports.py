@@ -57,6 +57,9 @@ class SessionIdentity:
     workspace_id: uuid.UUID
     workspace_name: str
     role: Role
+    requires_review: bool = False
+    """Whether the posts of the user go through a review before they go out: an editor's, when an
+    admin asked for it."""
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,579 @@
+"""Tests of the reviews of the posts, on in-memory doubles: submitting a post, approving it or
+asking for changes, and reading its history."""
+
+from datetime import datetime, timedelta
+
+import pytest
+
+from fanal.application.emails.messages import (
+    SEND_EMAIL_JOB,
+    changes_requested_payload,
+    post_approved_payload,
+)
+from fanal.application.posts.approve_post import approve_post
+from fanal.application.posts.errors import (
+    BlankReviewCommentError,
+    PostNotFoundError,
+    PostNotPendingReviewError,
+    PostNotReadyError,
+    PostNotSubmittableError,
+    ReviewNotRequiredError,
+    ReviewRequiredError,
+    RoleNotAllowedError,
+)
+from fanal.application.posts.get_post_history import get_post_history
+from fanal.application.posts.ports import PostAuthor, PostEvent
+from fanal.application.posts.publish_post_now import publish_post_now
+from fanal.application.posts.request_post_changes import request_post_changes
+from fanal.application.posts.schedule_post import schedule_post
+from fanal.application.posts.submit_post import submit_post
+from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB
+from fanal.domain.posts import PostEventKind, PostStatus
+from fanal.domain.publishing import PublishingIssue, PublishingIssueCode
+from fanal.domain.social_accounts import Network
+from fanal.domain.workspaces import Role
+from tests.application.auth.fakes import START, FakeUser
+from tests.application.posts.fakes import FakePost, FakePostServices, caller_of, workspace_of
+
+pytestmark = pytest.mark.anyio
+
+TOMORROW = START + timedelta(days=1)
+"""A planned date ahead of the clock of the doubles."""
+
+HUGO_EMAIL = "hugo@maisonlumen.fr"
+"""Address of Hugo Martin, editor of Maison Lumen whose posts go through a review."""
+
+COMMENT = "Ajoutez le prix des suspensions."
+"""What Camille Roux asks Hugo Martin to change."""
+
+NOT_SUBMITTABLE = [
+    status
+    for status in PostStatus
+    if status not in {PostStatus.DRAFT, PostStatus.CHANGES_REQUESTED}
+]
+"""Statuses of the posts that cannot be submitted."""
+
+NOT_PENDING = [status for status in PostStatus if status is not PostStatus.PENDING_REVIEW]
+"""Statuses of the posts that wait for no review."""
+
+
+@pytest.fixture
+def hugo(fakes: FakePostServices, camille: FakeUser) -> FakeUser:
+    """Hugo Martin, editor of Maison Lumen whose posts go through a review."""
+    return fakes.add_member(
+        email=HUGO_EMAIL, workspace_id=workspace_of(camille), role=Role.EDITOR, requires_review=True
+    )
+
+
+def ready_post(
+    fakes: FakePostServices,
+    owner: FakeUser,
+    *,
+    status: PostStatus = PostStatus.DRAFT,
+    body: str = "Nos nouvelles suspensions arrivent jeudi.",
+    scheduled_at: datetime | None = TOMORROW,
+) -> FakePost:
+    """Save a post of the workspace of `owner` that may go out, on Facebook and X."""
+    workspace_id = workspace_of(owner)
+    accounts = [
+        fakes.posts.add_account(workspace_id=workspace_id, network=network)
+        for network in (Network.FACEBOOK, Network.X)
+    ]
+    return fakes.posts.add_post(
+        workspace_id=workspace_id,
+        author=owner,
+        title="Nouvelles suspensions",
+        body=body,
+        status=status,
+        scheduled_at=scheduled_at,
+        accounts=accounts,
+        updated_at=START - timedelta(days=2),
+    )
+
+
+async def submitted_post(fakes: FakePostServices, hugo: FakeUser) -> FakePost:
+    """Save a post of Hugo Martin, then submit it, an hour before the clock goes on."""
+    post = ready_post(fakes, hugo)
+    await submit_post(caller=caller_of(hugo), post_id=post.id, services=fakes.services)
+    fakes.auth.clock.advance(timedelta(hours=1))
+    return post
+
+
+def member(user: FakeUser) -> PostAuthor:
+    """Return a user of the doubles as the member of an event."""
+    return PostAuthor(id=user.id, name=user.name)
+
+
+def sent_emails(fakes: FakePostServices) -> list[dict[str, object]]:
+    """Return the payloads of the e-mails queued, in their order."""
+    return [job.payload for job in fakes.auth.jobs.jobs if job.kind == SEND_EMAIL_JOB]
+
+
+# Submitting
+
+
+@pytest.mark.parametrize("status", [PostStatus.DRAFT, PostStatus.CHANGES_REQUESTED])
+async def test_submits_a_post_of_an_editor_whose_posts_go_through_a_review(
+    fakes: FakePostServices, hugo: FakeUser, status: PostStatus
+) -> None:
+    post = ready_post(fakes, hugo, status=status)
+    fakes.auth.clock.advance(timedelta(minutes=5))
+
+    submitted = await submit_post(caller=caller_of(hugo), post_id=post.id, services=fakes.services)
+
+    assert submitted.status is PostStatus.PENDING_REVIEW
+    assert submitted.scheduled_at == TOMORROW
+    assert submitted.updated_at == START + timedelta(minutes=5)
+    assert post.events == [
+        PostEvent(
+            kind=PostEventKind.SUBMITTED, member=member(hugo), at=START + timedelta(minutes=5)
+        )
+    ]
+    assert fakes.posts.locked == [post.id]
+    assert fakes.auth.jobs.jobs == []
+    assert fakes.auth.unit_of_work.commits == 1
+
+
+@pytest.mark.parametrize(
+    ("role", "requires_review"),
+    [(Role.EDITOR, False), (Role.ADMIN, True), (Role.ADMIN, False)],
+)
+async def test_refuses_a_submission_that_no_review_needs(
+    fakes: FakePostServices, camille: FakeUser, role: Role, requires_review: bool
+) -> None:
+    author = fakes.add_member(
+        email="lea@maisonlumen.fr",
+        workspace_id=workspace_of(camille),
+        role=role,
+        requires_review=requires_review,
+    )
+    post = ready_post(fakes, author)
+
+    with pytest.raises(ReviewNotRequiredError):
+        await submit_post(caller=caller_of(author), post_id=post.id, services=fakes.services)
+
+    assert post.status is PostStatus.DRAFT
+    assert post.events == []
+    assert fakes.auth.unit_of_work.commits == 0
+
+
+async def test_refuses_a_submission_of_a_viewer(fakes: FakePostServices, camille: FakeUser) -> None:
+    viewer = fakes.add_member(
+        email="ines@maisonlumen.fr", workspace_id=workspace_of(camille), role=Role.VIEWER
+    )
+    post = ready_post(fakes, camille)
+
+    with pytest.raises(RoleNotAllowedError):
+        await submit_post(caller=caller_of(viewer), post_id=post.id, services=fakes.services)
+
+    assert post.status is PostStatus.DRAFT
+
+
+@pytest.mark.parametrize("status", NOT_SUBMITTABLE)
+async def test_refuses_to_submit_a_post_that_left_the_drafts(
+    fakes: FakePostServices, hugo: FakeUser, status: PostStatus
+) -> None:
+    post = ready_post(fakes, hugo, status=status)
+
+    with pytest.raises(PostNotSubmittableError) as raised:
+        await submit_post(caller=caller_of(hugo), post_id=post.id, services=fakes.services)
+
+    assert raised.value.status is status
+    assert post.status is status
+    assert post.events == []
+
+
+@pytest.mark.parametrize(
+    ("body", "scheduled_at", "issues"),
+    [
+        ("", TOMORROW, [PublishingIssue(PublishingIssueCode.NO_TEXT, message_index=0)]),
+        ("Texte", None, [PublishingIssue(PublishingIssueCode.NO_DATE)]),
+        ("Texte", START, [PublishingIssue(PublishingIssueCode.PAST_DATE)]),
+        ("Texte", START - timedelta(minutes=1), [PublishingIssue(PublishingIssueCode.PAST_DATE)]),
+    ],
+)
+async def test_refuses_to_submit_a_post_that_cannot_go_out(
+    fakes: FakePostServices,
+    hugo: FakeUser,
+    body: str,
+    scheduled_at: datetime | None,
+    issues: list[PublishingIssue],
+) -> None:
+    post = ready_post(fakes, hugo, body=body, scheduled_at=scheduled_at)
+
+    with pytest.raises(PostNotReadyError) as raised:
+        await submit_post(caller=caller_of(hugo), post_id=post.id, services=fakes.services)
+
+    assert list(raised.value.issues) == issues
+    assert post.status is PostStatus.DRAFT
+    assert post.events == []
+    assert fakes.auth.unit_of_work.commits == 0
+
+
+async def test_submits_a_post_planned_a_minute_ahead(
+    fakes: FakePostServices, hugo: FakeUser
+) -> None:
+    post = ready_post(fakes, hugo, scheduled_at=START + timedelta(minutes=1))
+
+    submitted = await submit_post(caller=caller_of(hugo), post_id=post.id, services=fakes.services)
+
+    assert submitted.status is PostStatus.PENDING_REVIEW
+
+
+async def test_finds_no_post_of_another_workspace_to_submit(
+    fakes: FakePostServices, hugo: FakeUser
+) -> None:
+    stranger = fakes.auth.accounts.add_user(email="nina@atelier-nord.fr")
+    post = ready_post(fakes, stranger)
+
+    with pytest.raises(PostNotFoundError):
+        await submit_post(caller=caller_of(hugo), post_id=post.id, services=fakes.services)
+
+    assert post.status is PostStatus.DRAFT
+
+
+@pytest.mark.parametrize("action", [schedule_post, publish_post_now], ids=["schedule", "now"])
+async def test_refuses_to_schedule_a_post_of_an_editor_whose_posts_go_through_a_review(
+    fakes: FakePostServices, hugo: FakeUser, action: object
+) -> None:
+    post = ready_post(fakes, hugo)
+
+    with pytest.raises(ReviewRequiredError):
+        await action(caller=caller_of(hugo), post_id=post.id, services=fakes.services)  # type: ignore[operator]
+
+    assert post.status is PostStatus.DRAFT
+    assert fakes.auth.jobs.jobs == []
+
+
+async def test_schedules_a_post_of_an_editor_without_a_review(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    editor = fakes.add_member(
+        email="lea@maisonlumen.fr", workspace_id=workspace_of(camille), role=Role.EDITOR
+    )
+    post = ready_post(fakes, editor)
+
+    scheduled = await schedule_post(
+        caller=caller_of(editor), post_id=post.id, services=fakes.services
+    )
+
+    assert scheduled.status is PostStatus.SCHEDULED
+
+
+# Approving
+
+
+async def test_approves_a_submitted_post_which_is_scheduled_and_tells_its_author(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await submitted_post(fakes, hugo)
+
+    approved = await approve_post(
+        caller=caller_of(camille), post_id=post.id, services=fakes.services
+    )
+
+    assert approved.status is PostStatus.SCHEDULED
+    assert approved.scheduled_at == TOMORROW
+    assert post.events[-1] == PostEvent(
+        kind=PostEventKind.APPROVED, member=member(camille), at=START + timedelta(hours=1)
+    )
+    publish_jobs = [job for job in fakes.auth.jobs.jobs if job.kind == PUBLISH_TARGET_JOB]
+    assert [job.run_at for job in publish_jobs] == [TOMORROW, TOMORROW]
+    assert sent_emails(fakes) == [
+        post_approved_payload(
+            to=HUGO_EMAIL,
+            name="Hugo Martin",
+            reviewer="Camille Roux",
+            post_id=post.id,
+            post_name="Nouvelles suspensions",
+        )
+    ]
+    assert {job.workspace_id for job in fakes.auth.jobs.jobs} == {workspace_of(camille)}
+    assert fakes.auth.unit_of_work.commits == 2
+
+
+@pytest.mark.parametrize("role", [Role.EDITOR, Role.VIEWER])
+async def test_refuses_a_review_of_a_member_who_is_not_an_admin(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser, role: Role
+) -> None:
+    post = await submitted_post(fakes, hugo)
+    other = fakes.add_member(
+        email="lea@maisonlumen.fr", workspace_id=workspace_of(camille), role=role
+    )
+
+    with pytest.raises(RoleNotAllowedError):
+        await approve_post(caller=caller_of(other), post_id=post.id, services=fakes.services)
+    with pytest.raises(RoleNotAllowedError):
+        await request_post_changes(
+            caller=caller_of(other), post_id=post.id, comment=COMMENT, services=fakes.services
+        )
+
+    assert post.status is PostStatus.PENDING_REVIEW
+    assert [event.kind for event in post.events] == [PostEventKind.SUBMITTED]
+
+
+@pytest.mark.parametrize("status", NOT_PENDING)
+async def test_refuses_to_review_a_post_that_waits_for_none(
+    fakes: FakePostServices, camille: FakeUser, status: PostStatus
+) -> None:
+    post = ready_post(fakes, camille, status=status)
+
+    with pytest.raises(PostNotPendingReviewError) as approving:
+        await approve_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+    with pytest.raises(PostNotPendingReviewError) as asking:
+        await request_post_changes(
+            caller=caller_of(camille), post_id=post.id, comment=COMMENT, services=fakes.services
+        )
+
+    assert approving.value.status is status
+    assert asking.value.status is status
+    assert post.status is status
+    assert post.events == []
+
+
+async def test_refuses_to_approve_a_post_whose_date_passed_meanwhile(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await submitted_post(fakes, hugo)
+    fakes.auth.clock.advance(timedelta(days=1))
+
+    with pytest.raises(PostNotReadyError) as raised:
+        await approve_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert list(raised.value.issues) == [PublishingIssue(PublishingIssueCode.PAST_DATE)]
+    assert post.status is PostStatus.PENDING_REVIEW
+    assert [event.kind for event in post.events] == [PostEventKind.SUBMITTED]
+    assert fakes.auth.jobs.jobs == []
+
+
+async def test_finds_no_post_of_another_workspace_to_review(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    stranger = fakes.auth.accounts.add_user(email="nina@atelier-nord.fr")
+    post = ready_post(fakes, stranger, status=PostStatus.PENDING_REVIEW)
+
+    with pytest.raises(PostNotFoundError):
+        await approve_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+    with pytest.raises(PostNotFoundError):
+        await request_post_changes(
+            caller=caller_of(camille), post_id=post.id, comment=COMMENT, services=fakes.services
+        )
+
+    assert post.status is PostStatus.PENDING_REVIEW
+
+
+async def test_tells_the_member_who_submitted_last_rather_than_the_author(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    lea = fakes.add_member(
+        email="lea@maisonlumen.fr",
+        workspace_id=workspace_of(camille),
+        role=Role.EDITOR,
+        name="Léa Moreau",
+        requires_review=True,
+    )
+    post = await submitted_post(fakes, hugo)
+    await request_post_changes(
+        caller=caller_of(camille), post_id=post.id, comment=COMMENT, services=fakes.services
+    )
+    await submit_post(caller=caller_of(lea), post_id=post.id, services=fakes.services)
+
+    await approve_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert [(payload["template"], payload["to"]) for payload in sent_emails(fakes)] == [
+        ("changes_requested", HUGO_EMAIL),
+        ("post_approved", "lea@maisonlumen.fr"),
+    ]
+
+
+async def test_tells_the_author_of_a_post_submitted_without_a_trace(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = ready_post(fakes, hugo, status=PostStatus.PENDING_REVIEW)
+
+    await request_post_changes(
+        caller=caller_of(camille), post_id=post.id, comment=COMMENT, services=fakes.services
+    )
+
+    assert [payload["to"] for payload in sent_emails(fakes)] == [HUGO_EMAIL]
+
+
+async def test_tells_nobody_who_left_or_who_decides_themselves(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    left = await submitted_post(fakes, hugo)
+    hugo.workspaces.clear()
+    own = ready_post(fakes, camille, status=PostStatus.PENDING_REVIEW)
+    own_sent_back = ready_post(fakes, camille, status=PostStatus.PENDING_REVIEW)
+    orphan = ready_post(fakes, camille, status=PostStatus.PENDING_REVIEW)
+    orphan.author = None
+
+    await approve_post(caller=caller_of(camille), post_id=left.id, services=fakes.services)
+    await approve_post(caller=caller_of(camille), post_id=own.id, services=fakes.services)
+    await request_post_changes(
+        caller=caller_of(camille),
+        post_id=own_sent_back.id,
+        comment=COMMENT,
+        services=fakes.services,
+    )
+    await request_post_changes(
+        caller=caller_of(camille), post_id=orphan.id, comment=COMMENT, services=fakes.services
+    )
+
+    assert sent_emails(fakes) == []
+    assert [post.status for post in (left, own, own_sent_back, orphan)] == [
+        PostStatus.SCHEDULED,
+        PostStatus.SCHEDULED,
+        PostStatus.CHANGES_REQUESTED,
+        PostStatus.CHANGES_REQUESTED,
+    ]
+
+
+@pytest.mark.parametrize("decide", ["approve", "request-changes"])
+async def test_tells_nobody_who_moved_to_another_workspace(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser, decide: str
+) -> None:
+    post = await submitted_post(fakes, hugo)
+    stranger = fakes.auth.accounts.add_user(email="nina@atelier-nord.fr", workspace="Atelier Nord")
+    hugo.workspaces[:] = stranger.workspaces
+
+    if decide == "approve":
+        await approve_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+    else:
+        await request_post_changes(
+            caller=caller_of(camille), post_id=post.id, comment=COMMENT, services=fakes.services
+        )
+
+    assert sent_emails(fakes) == []
+
+
+async def test_tells_nobody_whose_account_is_gone(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await submitted_post(fakes, hugo)
+    del fakes.auth.accounts.users[HUGO_EMAIL]
+
+    await approve_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert sent_emails(fakes) == []
+
+
+# Asking for changes
+
+
+async def test_sends_a_submitted_post_back_with_the_comment_of_the_admin(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await submitted_post(fakes, hugo)
+
+    sent_back = await request_post_changes(
+        caller=caller_of(camille),
+        post_id=post.id,
+        comment=f"  {COMMENT}\n",
+        services=fakes.services,
+    )
+
+    assert sent_back.status is PostStatus.CHANGES_REQUESTED
+    assert sent_back.updated_at == START + timedelta(hours=1)
+    assert post.events[-1] == PostEvent(
+        kind=PostEventKind.CHANGES_REQUESTED,
+        member=member(camille),
+        at=START + timedelta(hours=1),
+        comment=COMMENT,
+    )
+    assert sent_emails(fakes) == [
+        changes_requested_payload(
+            to=HUGO_EMAIL,
+            name="Hugo Martin",
+            reviewer="Camille Roux",
+            post_id=post.id,
+            post_name="Nouvelles suspensions",
+            comment=COMMENT,
+        )
+    ]
+    assert [job.kind for job in fakes.auth.jobs.jobs] == [SEND_EMAIL_JOB]
+    assert fakes.auth.unit_of_work.commits == 2
+
+
+@pytest.mark.parametrize("comment", ["", "   ", "\n\t"])
+async def test_refuses_a_request_of_changes_without_a_comment(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser, comment: str
+) -> None:
+    post = await submitted_post(fakes, hugo)
+
+    with pytest.raises(BlankReviewCommentError):
+        await request_post_changes(
+            caller=caller_of(camille), post_id=post.id, comment=comment, services=fakes.services
+        )
+
+    assert post.status is PostStatus.PENDING_REVIEW
+    assert [event.kind for event in post.events] == [PostEventKind.SUBMITTED]
+    assert sent_emails(fakes) == []
+
+
+async def test_lets_the_author_submit_again_once_changes_were_asked(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await submitted_post(fakes, hugo)
+    await request_post_changes(
+        caller=caller_of(camille), post_id=post.id, comment=COMMENT, services=fakes.services
+    )
+
+    submitted = await submit_post(caller=caller_of(hugo), post_id=post.id, services=fakes.services)
+
+    assert submitted.status is PostStatus.PENDING_REVIEW
+
+
+# History
+
+
+async def test_tells_the_history_of_a_post_the_latest_event_first(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await submitted_post(fakes, hugo)
+    await request_post_changes(
+        caller=caller_of(camille), post_id=post.id, comment=COMMENT, services=fakes.services
+    )
+    viewer = fakes.add_member(
+        email="ines@maisonlumen.fr", workspace_id=workspace_of(camille), role=Role.VIEWER
+    )
+
+    history = await get_post_history(
+        caller=caller_of(viewer), post_id=post.id, services=fakes.services
+    )
+
+    assert history == [
+        PostEvent(
+            kind=PostEventKind.CHANGES_REQUESTED,
+            member=member(camille),
+            at=START + timedelta(hours=1),
+            comment=COMMENT,
+        ),
+        PostEvent(kind=PostEventKind.SUBMITTED, member=member(hugo), at=START),
+        PostEvent(kind=PostEventKind.CREATED, member=member(hugo), at=START - timedelta(days=2)),
+    ]
+
+
+async def test_tells_the_history_of_a_draft_and_of_a_post_without_author(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    post = ready_post(fakes, camille)
+    post.author = None
+
+    history = await get_post_history(
+        caller=caller_of(camille), post_id=post.id, services=fakes.services
+    )
+
+    assert history == [
+        PostEvent(kind=PostEventKind.CREATED, member=None, at=START - timedelta(days=2))
+    ]
+
+
+async def test_finds_no_history_of_a_post_of_another_workspace(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    stranger = fakes.auth.accounts.add_user(email="nina@atelier-nord.fr")
+    post = ready_post(fakes, stranger)
+
+    with pytest.raises(PostNotFoundError):
+        await get_post_history(caller=caller_of(camille), post_id=post.id, services=fakes.services)

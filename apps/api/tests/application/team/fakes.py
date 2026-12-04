@@ -96,12 +96,16 @@ class InMemoryTeam:
     def set_review(
         self, *, workspace_id: uuid.UUID, user_id: uuid.UUID, requires_review: bool
     ) -> None:
-        """Record whether the posts of a member go through a review."""
+        """Record whether the posts of a member go through a review, which their session tells
+        when the workspace is their first."""
         key = (workspace_id, user_id)
         if requires_review:
             self.reviews.add(key)
         else:
             self.reviews.discard(key)
+        user = self.accounts.by_id(user_id)
+        if user is not None and user.workspaces and user.workspaces[0][0] == workspace_id:
+            user.requires_review = requires_review
 
     def workspace_name(self, workspace_id: uuid.UUID) -> str:
         """Return the name of a workspace, from one of its members."""

@@ -81,7 +81,7 @@ Architecture en couches :
 | Ressource | Routes principales | Écrans |
 | --- | --- | --- |
 | auth | POST /auth/signup, /auth/login, /auth/refresh, /auth/logout, /auth/password-reset, /auth/password-reset/check, /auth/password-reset/confirm | Connexion, Créer un compte, Mot de passe oublié |
-| posts | GET et POST /posts, PATCH et DELETE /posts/{id}, POST /posts/{id}/schedule, /publish-now, /submit, /approve, /request-changes | Nouvelle publication, Créer un fil, Brouillons, Relire |
+| posts | GET et POST /posts, PATCH et DELETE /posts/{id}, POST /posts/{id}/schedule, /publish-now, /submit, /approve, /request-changes, GET /posts/{id}/history | Nouvelle publication, Créer un fil, Brouillons, Relire |
 | calendar | GET /calendar?from=&to=&networks= | Calendrier mois et semaine |
 | media | POST /media/upload-url, GET /media, PATCH /media/{id} | Ajouter un média |
 | accounts | GET /accounts, POST /accounts/connect/{network}, GET /accounts/callback/{network}, PATCH /accounts/{id}, POST /accounts/{id}/reconnect, DELETE /accounts/{id} | Comptes, Connecter, Reconnecter, Paramètres d’un compte |
@@ -117,6 +117,7 @@ Postgres chez Neon (offre gratuite : 1 Go et 100 heures de calcul par mois par p
 | thread_items | Messages suivants d’un fil | post_id, position, body |
 | post_targets | Une publication sur un compte | post_id, social_account_id, status, external_id, published_at, last_error, attempts, first_attempt_at, last_attempt_at |
 | media, post_media | Fichiers et leur ordre | name, r2_key, mime_type, size, alt_text, position |
+| submissions | Soumissions d’une publication aux admins, pour son historique | post_id, submitter_id, created_at |
 | reviews | Décisions de relecture | post_id, reviewer_id, decision, comment |
 | jobs | File de tâches | kind, payload, run_at, status, attempts, locked_at, last_error |
 | stats_daily | Chiffres par jour et par cible | post_target_id, day, impressions, interactions |

@@ -271,7 +271,7 @@ export interface paths {
         put?: never;
         /**
          * Schedule a post
-         * @description Schedules a draft for its planned date, on each of its accounts; it keeps its repetition. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). A date that is not ahead also answers 422. Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         * @description Schedules a draft for its planned date, on each of its accounts; it keeps its repetition. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). A date that is not ahead also answers 422. Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. An editor whose posts go through a review (`requires_review` of the session) gets 403 `review-required`: they submit the post instead. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
          */
         post: operations["schedule_posts_item_posts__post_id__schedule_post"];
         delete?: never;
@@ -291,7 +291,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a post now
-         * @description Schedules a draft for the time of the request, on each of its accounts, so that the queue sends it at once; its planned date becomes that time. Until the queue runs, the post stays scheduled. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         * @description Schedules a draft for the time of the request, on each of its accounts, so that the queue sends it at once; its planned date becomes that time. Until the queue runs, the post stays scheduled. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. An editor whose posts go through a review (`requires_review` of the session) gets 403 `review-required`: they submit the post instead. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
          */
         post: operations["publish_posts_item_now_posts__post_id__publish_now_post"];
         delete?: never;
@@ -334,6 +334,86 @@ export interface paths {
          * @description Sends a failed post again as it is, on the accounts where it failed: their targets are pending again and go out at the next run of the queue, while the published ones are never sent again. The post is scheduled until the queue settles it, and keeps its date. Only a failed post with a failed account left goes out again: any other answers 409 `post-not-retryable`. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
          */
         post: operations["retry_posts_item_posts__post_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posts/{post_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit a post for a review
+         * @description Sends a draft, or a post sent back by a review, to the admins of the workspace: it waits for a review (`pending_review`), and nobody changes it meanwhile. Only an editor whose posts go through a review (`requires_review` of the session) submits: anyone else gets 409 `review-not-required`, and schedules or publishes the post instead. Any other post answers 409 `post-not-submittable`. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). A date that is not ahead also answers 422. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         */
+        post: operations["submit_posts_item_posts__post_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posts/{post_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a submitted post
+         * @description Approves a post that waits for a review and schedules it for its planned date, on each of its accounts. The member who submitted it receives an e-mail. The post is checked again: The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). A date passed meanwhile also answers 422; ask for changes then. Only a post that waits for a review (`pending_review`) is decided: any other answers 409 `post-not-pending-review`. Admins only: an editor or a viewer gets 403 `role-not-allowed`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         */
+        post: operations["approve_posts_item_posts__post_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posts/{post_id}/request-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for changes on a submitted post
+         * @description Sends a post that waits for a review back to the drafts of its team (`changes_requested`), with a comment that the member who submitted it receives by e-mail; they change it, then submit it again. A blank comment answers 422 `blank_comment`. Only a post that waits for a review (`pending_review`) is decided: any other answers 409 `post-not-pending-review`. Admins only: an editor or a viewer gets 403 `role-not-allowed`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         */
+        post: operations["request_changes_posts_item_posts__post_id__request_changes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posts/{post_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the history of a post
+         * @description Returns what happened to a post, the latest event first: the decisions of its reviews, with their comments, and its submissions, then the writing of its draft. Every member reads it, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         */
+        get: operations["get_posts_item_history_posts__post_id__history_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -642,6 +722,18 @@ export interface components {
          * @enum {string}
          */
         AccountStatus: "connected" | "expired";
+        /**
+         * ChangesRequest
+         * @description What an admin asks the author of a submitted post to change.
+         */
+        ChangesRequest: {
+            /**
+             * Comment
+             * @description What to change, sent to the member who submitted the post; a blank comment answers 422 `blank_comment`.
+             * @example Ajoutez le prix des suspensions et la teinte de la photo.
+             */
+            comment: string;
+        };
         /**
          * HashtagListResponse
          * @description Hashtags of the team, the most used first, then in alphabetical order.
@@ -1114,6 +1206,42 @@ export interface components {
             media_ids?: string[];
         };
         /**
+         * PostEventKind
+         * @description What happened to a post, as its history tells it.
+         * @enum {string}
+         */
+        PostEventKind: "created" | "submitted" | "approved" | "changes_requested";
+        /**
+         * PostEventResponse
+         * @description Something that happened to a post.
+         */
+        PostEventResponse: {
+            /** @description `created`: a member wrote the draft; `submitted`: an editor sent it to the admins; `approved`: an admin approved and scheduled it; `changes_requested`: an admin sent it back, with a comment. */
+            kind: components["schemas"]["PostEventKind"];
+            /** @description Member who did it, or null once they deleted their account. */
+            member: components["schemas"]["PostAuthorResponse"] | null;
+            /**
+             * At
+             * Format: date-time
+             * @example 2026-12-02T16:42:00Z
+             */
+            at: string;
+            /**
+             * Comment
+             * @description Comment of a request of changes; null for the other events.
+             * @example Ajoutez le prix des suspensions et la teinte de la photo.
+             */
+            comment: string | null;
+        };
+        /**
+         * PostHistoryResponse
+         * @description History of a post, the latest event first, down to the writing of its draft.
+         */
+        PostHistoryResponse: {
+            /** Items */
+            items: components["schemas"]["PostEventResponse"][];
+        };
+        /**
          * PostListResponse
          * @description Posts of the workspace that the filters keep, in the order asked.
          */
@@ -1475,6 +1603,12 @@ export interface components {
              */
             name: string;
             role: components["schemas"]["Role"];
+            /**
+             * Requires Review
+             * @description Whether the posts of the user go through a review: they submit a post (`POST /posts/{post_id}/submit`) instead of scheduling or publishing it. Only an editor's do, when an admin asked for it.
+             * @example false
+             */
+            requires_review: boolean;
         };
         /**
          * SignUpRequest
@@ -2801,6 +2935,296 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    submit_posts_item_posts__post_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post, waiting for a review. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    approve_posts_item_posts__post_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post, scheduled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    request_changes_posts_item_posts__post_id__request_changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangesRequest"];
+            };
+        };
+        responses: {
+            /** @description The post, sent back to its author. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_posts_item_history_posts__post_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The events of the post. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostHistoryResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

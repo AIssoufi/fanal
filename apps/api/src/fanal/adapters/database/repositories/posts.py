@@ -14,7 +14,9 @@ from fanal.adapters.database.models import (
     Post,
     PostMedia,
     PostTarget,
+    Review,
     SocialAccount,
+    Submission,
     ThreadItem,
     User,
 )
@@ -25,13 +27,28 @@ from fanal.application.posts.ports import (
     NewPost,
     PostAuthor,
     PostChanges,
+    PostEvent,
     PostFilters,
     StoredPost,
     StoredTarget,
 )
 from fanal.domain.hashtags import HASHTAG_MARK
-from fanal.domain.posts import PostSort, PostStatus, TargetStatus
+from fanal.domain.posts import PostEventKind, PostSort, PostStatus, ReviewDecision, TargetStatus
 from fanal.domain.social_accounts import Network
+
+REVIEW_EVENT_KINDS = {
+    ReviewDecision.APPROVED: PostEventKind.APPROVED,
+    ReviewDecision.CHANGES_REQUESTED: PostEventKind.CHANGES_REQUESTED,
+}
+"""Event of the history that each decision of a review tells."""
+
+
+def event_member(*, member_id: uuid.UUID | None, name: str | None) -> PostAuthor | None:
+    """Return the member of an event of a history, or none once they deleted their account."""
+    if member_id is None or name is None:
+        return None
+    return PostAuthor(id=member_id, name=name)
+
 
 LIKE_ESCAPE = "\\"
 """Character that makes a wildcard of a LIKE pattern match itself."""
@@ -248,6 +265,80 @@ class SqlPostRepository:
             .returning(PostTarget.social_account_id)
         )
         return list(rows)
+
+    async def save_submission(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, submitter_id: uuid.UUID, now: datetime
+    ) -> None:
+        """Keep that a member submitted a post of a workspace at `now`; its status changes apart."""
+        self._session.add(
+            Submission(
+                workspace_id=workspace_id,
+                post_id=post_id,
+                submitter_id=submitter_id,
+                created_at=now,
+            )
+        )
+        await self._session.flush()
+
+    async def save_review(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        post_id: uuid.UUID,
+        reviewer_id: uuid.UUID,
+        decision: ReviewDecision,
+        comment: str | None,
+        now: datetime,
+    ) -> None:
+        """Keep the decision of an admin on a post of a workspace, taken at `now`; its status
+        changes apart."""
+        self._session.add(
+            Review(
+                workspace_id=workspace_id,
+                post_id=post_id,
+                reviewer_id=reviewer_id,
+                decision=decision,
+                comment=comment,
+                created_at=now,
+            )
+        )
+        await self._session.flush()
+
+    async def list_review_events(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID
+    ) -> list[PostEvent]:
+        """Return the submissions of a post of a workspace and the decisions of its reviews,
+        oldest first, each with the name of its member, none for a member who left."""
+        submissions = await self._session.execute(
+            select(Submission.submitter_id, User.name, Submission.created_at)
+            .outerjoin(User, User.id == Submission.submitter_id)
+            .where(Submission.post_id == post_id, Submission.workspace_id == workspace_id)
+        )
+        reviews = await self._session.execute(
+            select(
+                Review.reviewer_id, User.name, Review.created_at, Review.decision, Review.comment
+            )
+            .outerjoin(User, User.id == Review.reviewer_id)
+            .where(Review.post_id == post_id, Review.workspace_id == workspace_id)
+        )
+        events = [
+            PostEvent(
+                kind=PostEventKind.SUBMITTED,
+                member=event_member(member_id=row.submitter_id, name=row.name),
+                at=row.created_at,
+            )
+            for row in submissions
+        ]
+        events.extend(
+            PostEvent(
+                kind=REVIEW_EVENT_KINDS[row.decision],
+                member=event_member(member_id=row.reviewer_id, name=row.name),
+                at=row.created_at,
+                comment=row.comment,
+            )
+            for row in reviews
+        )
+        return sorted(events, key=lambda event: event.at)
 
     async def delete(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> None:
         """Delete a post of a workspace; the database deletes its thread, its targets, its media

@@ -37,6 +37,10 @@ DRAFTING_TIME = timedelta(days=2)
 APPROVAL_DELAY = timedelta(days=1)
 """Time between the creation of a post and its approval by an admin."""
 
+SUBMISSION_DELAY = timedelta(hours=2)
+"""Time between the creation of an approved post and its submission to the admins, before its
+approval."""
+
 LAST_TRY_DELAY = timedelta(minutes=21)
 """Time between the slot of a failed post and its last try: "5 tentatives entre 10 h 00 et
 10 h 21" in the PublishFailed mockup."""
@@ -92,6 +96,9 @@ class PlannedPost:
     updated_at: datetime
     approved_at: datetime | None
     """Time an admin approved it; none when it was not reviewed."""
+    submitted_at: datetime | None
+    """Time its author submitted it to the admins: its last change while it waits for a review,
+    before its approval once approved; none when it went through no review."""
     targets: tuple[PlannedTarget, ...]
 
 
@@ -195,6 +202,9 @@ def plan_post(*, post: DemoPost, now: datetime, needs_review: bool) -> PlannedPo
     updated_at = last_change(post=post, status=status, scheduled_at=scheduled_at, now=now)
     created_at = updated_at - DRAFTING_TIME
     was_approved = needs_review and status in APPROVED_STATUSES
+    submitted_at = updated_at if status is PostStatus.PENDING_REVIEW else None
+    if was_approved:
+        submitted_at = created_at + SUBMISSION_DELAY
     texts = (post.body, *post.thread)
     if scheduled_at is not None:
         day = french_date(scheduled_at.astimezone(DEMO_TIMEZONE).date())
@@ -210,6 +220,7 @@ def plan_post(*, post: DemoPost, now: datetime, needs_review: bool) -> PlannedPo
         created_at=created_at,
         updated_at=updated_at,
         approved_at=created_at + APPROVAL_DELAY if was_approved else None,
+        submitted_at=submitted_at,
         targets=plan_targets(post=post, status=status, scheduled_at=scheduled_at),
     )
 

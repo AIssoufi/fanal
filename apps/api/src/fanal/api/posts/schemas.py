@@ -10,8 +10,10 @@ from fanal.api.media.schemas import EXAMPLE_MEDIA_ID, MediaResponse
 from fanal.domain.media import POST_MEDIA_MAX_COUNT
 from fanal.domain.posts import (
     BODY_MAX_LENGTH,
+    REVIEW_COMMENT_MAX_LENGTH,
     THREAD_MAX_COUNT,
     TITLE_MAX_LENGTH,
+    PostEventKind,
     PostStatus,
     RepeatRule,
     TargetStatus,
@@ -228,6 +230,49 @@ class PostListResponse(BaseModel):
     """Posts of the workspace that the filters keep, in the order asked."""
 
     items: list[PostResponse]
+
+
+EXAMPLE_COMMENT = "Ajoutez le prix des suspensions et la teinte de la photo."
+EXAMPLE_SUBMITTED_AT = datetime(2026, 12, 2, 16, 42, tzinfo=UTC)
+
+
+class ChangesRequest(BaseModel):
+    """What an admin asks the author of a submitted post to change."""
+
+    comment: str = Field(
+        max_length=REVIEW_COMMENT_MAX_LENGTH,
+        description=(
+            "What to change, sent to the member who submitted the post; a blank comment "
+            "answers 422 `blank_comment`."
+        ),
+        examples=[EXAMPLE_COMMENT],
+    )
+
+
+class PostEventResponse(BaseModel):
+    """Something that happened to a post."""
+
+    kind: PostEventKind = Field(
+        description=(
+            "`created`: a member wrote the draft; `submitted`: an editor sent it to the admins; "
+            "`approved`: an admin approved and scheduled it; `changes_requested`: an admin sent "
+            "it back, with a comment."
+        )
+    )
+    member: PostAuthorResponse | None = Field(
+        description="Member who did it, or null once they deleted their account."
+    )
+    at: datetime = Field(examples=[EXAMPLE_SUBMITTED_AT])
+    comment: str | None = Field(
+        description="Comment of a request of changes; null for the other events.",
+        examples=[EXAMPLE_COMMENT],
+    )
+
+
+class PostHistoryResponse(BaseModel):
+    """History of a post, the latest event first, down to the writing of its draft."""
+
+    items: list[PostEventResponse]
 
 
 class PostCreateRequest(BaseModel):

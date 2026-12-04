@@ -1,5 +1,5 @@
 """Routes of the posts of the workspace of the signed-in user: listing, reading, writing,
-changing, deleting and scheduling them."""
+changing, deleting, scheduling and reviewing them."""
 
 import uuid
 from http import HTTPStatus
@@ -13,8 +13,11 @@ from fanal.api.media.router import media_response
 from fanal.api.posts.dependencies import Services
 from fanal.api.posts.schemas import (
     QUERY_MAX_LENGTH,
+    ChangesRequest,
     PostAuthorResponse,
     PostCreateRequest,
+    PostEventResponse,
+    PostHistoryResponse,
     PostListResponse,
     PostResponse,
     PostTargetResponse,
@@ -22,14 +25,25 @@ from fanal.api.posts.schemas import (
 )
 from fanal.api.problems import problem_responses
 from fanal.application.media.ports import MediaStorage
+from fanal.application.posts.approve_post import approve_post
 from fanal.application.posts.create_post import create_post
 from fanal.application.posts.delete_post import delete_post
 from fanal.application.posts.get_post import get_post
+from fanal.application.posts.get_post_history import get_post_history
 from fanal.application.posts.list_posts import list_posts
-from fanal.application.posts.ports import KEEP, NewPost, PostChanges, PostFilters, StoredPost
+from fanal.application.posts.ports import (
+    KEEP,
+    NewPost,
+    PostChanges,
+    PostEvent,
+    PostFilters,
+    StoredPost,
+)
 from fanal.application.posts.publish_post_now import publish_post_now
+from fanal.application.posts.request_post_changes import request_post_changes
 from fanal.application.posts.retry_post import retry_post
 from fanal.application.posts.schedule_post import schedule_post
+from fanal.application.posts.submit_post import submit_post
 from fanal.application.posts.unschedule_post import unschedule_post
 from fanal.application.posts.update_post import update_post
 from fanal.domain.posts import PostSort, PostStatus
@@ -45,6 +59,21 @@ SIGNED_IN_DESCRIPTION = (
 
 WRITERS_DESCRIPTION = "Admins and editors only: a viewer gets 403."
 """Who may change the posts, for the descriptions of the routes that do."""
+
+PUBLISHERS_DESCRIPTION = (
+    "An editor whose posts go through a review (`requires_review` of the session) gets 403 "
+    "`review-required`: they submit the post instead."
+)
+"""Who may schedule or publish a post without a review, for the descriptions of those routes."""
+
+REVIEWERS_DESCRIPTION = "Admins only: an editor or a viewer gets 403 `role-not-allowed`."
+"""Who reviews the submitted posts, for the descriptions of the routes of the reviews."""
+
+PENDING_DESCRIPTION = (
+    "Only a post that waits for a review (`pending_review`) is decided: any other answers 409 "
+    "`post-not-pending-review`."
+)
+"""Which posts a review decides, for the descriptions of the routes of the reviews."""
 
 EDITABLE_DESCRIPTION = (
     "Only a draft or a post sent back by a review can change: any other answers 409."
@@ -293,7 +322,8 @@ async def delete_posts_item(post_id: uuid.UUID, caller: Caller, services: Servic
     description=(
         "Schedules a draft for its planned date, on each of its accounts; it keeps its "
         f"repetition. {READY_DESCRIPTION} A date that is not ahead also answers 422. "
-        f"{SCHEDULABLE_DESCRIPTION} {WRITERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
+        f"{SCHEDULABLE_DESCRIPTION} {WRITERS_DESCRIPTION} "
+        f"{PUBLISHERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
     ),
     response_description="The post, scheduled.",
     responses=problem_responses(
@@ -320,7 +350,8 @@ async def schedule_posts_item(
         "Schedules a draft for the time of the request, on each of its accounts, so that the "
         "queue sends it at once; its planned date becomes that time. Until the queue runs, the "
         f"post stays scheduled. {READY_DESCRIPTION} {SCHEDULABLE_DESCRIPTION} "
-        f"{WRITERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
+        f"{WRITERS_DESCRIPTION} "
+        f"{PUBLISHERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
     ),
     response_description="The post, scheduled for now.",
     responses=problem_responses(
@@ -397,3 +428,129 @@ async def retry_posts_item(
     """Send a failed post of the workspace of the caller again as it is."""
     post = await retry_post(caller=caller, post_id=post_id, services=services)
     return post_response(post, storage)
+
+
+def event_response(event: PostEvent) -> PostEventResponse:
+    """Return the body of an event of the history of a post."""
+    member = event.member
+    return PostEventResponse(
+        kind=event.kind,
+        member=None if member is None else PostAuthorResponse(id=member.id, name=member.name),
+        at=event.at,
+        comment=event.comment,
+    )
+
+
+@router.post(
+    "/{post_id}/submit",
+    summary="Submit a post for a review",
+    description=(
+        "Sends a draft, or a post sent back by a review, to the admins of the workspace: it "
+        "waits for a review (`pending_review`), and nobody changes it meanwhile. Only an editor "
+        "whose posts go through a review (`requires_review` of the session) submits: anyone "
+        "else gets 409 `review-not-required`, and schedules or publishes the post instead. Any "
+        "other post answers 409 `post-not-submittable`. "
+        f"{READY_DESCRIPTION} A date that is not ahead also answers 422. "
+        f"{WRITERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
+    ),
+    response_description="The post, waiting for a review.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def submit_posts_item(
+    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+) -> PostResponse:
+    """Submit a post of the workspace of the caller to its admins."""
+    post = await submit_post(caller=caller, post_id=post_id, services=services)
+    return post_response(post, storage)
+
+
+@router.post(
+    "/{post_id}/approve",
+    summary="Approve a submitted post",
+    description=(
+        "Approves a post that waits for a review and schedules it for its planned date, on each "
+        "of its accounts. The member who submitted it receives an e-mail. The post is checked "
+        f"again: {READY_DESCRIPTION} A date passed meanwhile also answers 422; ask for changes "
+        f"then. {PENDING_DESCRIPTION} {REVIEWERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
+    ),
+    response_description="The post, scheduled.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def approve_posts_item(
+    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+) -> PostResponse:
+    """Approve a submitted post of the workspace of the caller, which schedules it."""
+    post = await approve_post(caller=caller, post_id=post_id, services=services)
+    return post_response(post, storage)
+
+
+@router.post(
+    "/{post_id}/request-changes",
+    summary="Ask for changes on a submitted post",
+    description=(
+        "Sends a post that waits for a review back to the drafts of its team "
+        "(`changes_requested`), with a comment that the member who submitted it receives by "
+        "e-mail; they change it, then submit it again. A blank comment answers 422 "
+        f"`blank_comment`. {PENDING_DESCRIPTION} {REVIEWERS_DESCRIPTION} "
+        f"{SIGNED_IN_DESCRIPTION}"
+    ),
+    response_description="The post, sent back to its author.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def request_changes_posts_item(
+    post_id: uuid.UUID,
+    body: ChangesRequest,
+    caller: Caller,
+    services: Services,
+    storage: Storage,
+) -> PostResponse:
+    """Send a submitted post of the workspace of the caller back to its author."""
+    post = await request_post_changes(
+        caller=caller, post_id=post_id, comment=body.comment, services=services
+    )
+    return post_response(post, storage)
+
+
+@router.get(
+    "/{post_id}/history",
+    summary="Read the history of a post",
+    description=(
+        "Returns what happened to a post, the latest event first: the decisions of its reviews, "
+        "with their comments, and its submissions, then the writing of its draft. Every member "
+        f"reads it, viewers included. {SIGNED_IN_DESCRIPTION}"
+    ),
+    response_description="The events of the post.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def get_posts_item_history(
+    post_id: uuid.UUID, caller: Caller, services: Services
+) -> PostHistoryResponse:
+    """Return the history of a post of the workspace of the caller."""
+    events = await get_post_history(caller=caller, post_id=post_id, services=services)
+    return PostHistoryResponse(items=[event_response(event) for event in events])

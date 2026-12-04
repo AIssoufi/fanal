@@ -357,10 +357,29 @@ Maquette : aucune, la maquette Accounts ne montre que la pastille du rôle.
 - [ ] Changement de rôle d'un membre par un admin (`PATCH /members/{user_id}`, prêt au T15a) : liste déroulante à la place de la pastille, ou plus tard, à décider par Adam.
 
 ### T16 Validation des publications
+Statut : en cours, découpé en trois sous-étapes ; T16a fait
+Maquette : Review. Doc : `docs/posts.md`, « Reviews ».
+- [ ] Un editor avec validation requise soumet au lieu de programmer ; un admin approuve ou demande des modifications avec commentaire. (API au T16a, soumission dans l'éditeur au T16b, décision sur l'écran Review au T16c.)
+- [ ] Liste des publications à valider, badge dans la navigation, e-mail à l'auteur. (E-mails au T16a, liste et badge au T16c.)
+
+#### T16a API de la validation
+Statut : fait
+- [x] `POST /posts/{id}/submit`, `POST /posts/{id}/approve`, `POST /posts/{id}/request-changes` avec un commentaire ; e-mail de la décision au membre qui a soumis. (Voir `docs/posts.md`, « Reviews ». La liste des publications à valider existait : `GET /posts?status=pending_review`. Tests des cas d'usage, des routes et du parcours entier sur Postgres, isolation des espaces comprise.)
+- [x] Historique d'une publication pour l'écran Review : `GET /posts/{id}/history` ; `requires_review` dans l'espace de la session. (Migration : table `submissions`, qui garde chaque soumission, son membre et son heure ; la démo soumet les publications de Hugo, pour « Hugo Martin a soumis la publication ».)
+- Choix à valider par Adam : une table `submissions` et la route `GET /posts/{id}/history` rejoignent les tables et les routes de `docs/architecture.md` ; seul un rédacteur avec validation requise soumet, un admin ou un rédacteur sans validation reçoit 409 `review-not-required` ; ce rédacteur reçoit 403 `review-required` sur `schedule` et `publish-now` ; la soumission vérifie la publication comme la programmation, date à venir comprise, pour qu'un admin ne valide que ce qui peut partir ; la validation la vérifie de nouveau et refuse une date passée entre-temps (422 `past_date`), l'admin demande alors des modifications ; le commentaire est obligatoire et tient en 2 000 caractères ; l'e-mail de la décision part au dernier membre qui a soumis, ou à défaut à l'auteur, sauf s'il est l'admin qui décide ou a quitté l'espace ; aucun e-mail aux admins à la soumission, la liste et le badge du T16c les préviennent ; tous les membres lisent l'historique, lecteurs compris ; « Réessayer tel quel » et « Annuler la programmation » restent permis à ce rédacteur, une publication renvoyée aux brouillons repassant par la soumission. Textes absents des maquettes, à valider par Adam : les deux e-mails, objets « Votre publication est validée » et « Des modifications sont demandées sur votre publication », textes dans `docs/posts.md`.
+
+#### T16b Soumission dans l'éditeur
 Statut : à faire
-Maquette : Review.
-- [ ] Un editor avec validation requise soumet au lieu de programmer ; un admin approuve ou demande des modifications avec commentaire.
-- [ ] Liste des publications à valider, badge dans la navigation, e-mail à l'auteur.
+Maquette : aucune pour le bouton, l'éditeur de la maquette Main ne montrant que « Programmer ».
+- [ ] Un rédacteur avec validation requise soumet sa publication (`POST /posts/{id}/submit`) à la place de la programmer ; l'éditeur lit `requires_review` dans la session. Le libellé du bouton et sa confirmation sont à valider par Adam.
+- [ ] Une publication renvoyée par une relecture affiche le commentaire de l'admin dans l'éditeur, puis se soumet de nouveau.
+
+#### T16c Écran Review et publications à valider
+Statut : à faire
+Maquette : Review (`/validation`), Dashboard et navigation (« Publications à valider », « À valider »).
+- [ ] Écran `/validation` : publication soumise, aperçu par réseau, « Valider et programmer », « Demander des modifications » avec « Commentaire pour Hugo », historique (`GET /posts/{id}/history`).
+- [ ] Liste des publications à valider et badge dans la navigation, pour les admins (`GET /posts?status=pending_review`).
+- [ ] « Annuler ma décision » de la maquette : demande une route de l'API, à ajouter ici ou à retirer, à décider par Adam.
 
 ### T17 Comptes réseaux
 Statut : à faire

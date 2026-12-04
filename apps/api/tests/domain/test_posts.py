@@ -17,6 +17,7 @@ from fanal.domain.posts import (
     is_editable,
     next_daily_date,
     next_status,
+    normalize_review_comment,
     normalize_thread,
     normalize_title,
     settled_action,
@@ -324,3 +325,16 @@ def test_reads_a_date_of_another_offset_in_its_time_zone() -> None:
     next_date = next_daily_date(scheduled_at=in_new_york, now=TEN_IN_PARIS, time_zone=PARIS)
 
     assert next_date == TEN_IN_PARIS + timedelta(days=1)
+
+
+@pytest.mark.parametrize(
+    ("comment", "stored"),
+    [
+        ("  Ajoutez le prix. ", "Ajoutez le prix."),
+        ("Ligne 1\nLigne 2", "Ligne 1\nLigne 2"),
+        ("\t\n", None),
+        ("", None),
+    ],
+)
+def test_stores_a_review_comment_without_its_blanks(comment: str, stored: str | None) -> None:
+    assert normalize_review_comment(comment) == stored

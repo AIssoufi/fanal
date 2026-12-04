@@ -25,6 +25,7 @@ from fanal.adapters.database.models import (
     PostTarget,
     Review,
     SocialAccount,
+    Submission,
     ThreadItem,
     User,
     Workspace,
@@ -79,9 +80,9 @@ def post_rows(
     planned: PlannedPost,
     users: Mapping[str, User],
     accounts: Mapping[Network, SocialAccount],
-) -> tuple[Post, list[ThreadItem | PostTarget | Review]]:
+) -> tuple[Post, list[ThreadItem | PostTarget | Submission | Review]]:
     """Return the row of a planned post, then the rows that refer to it: the next messages of
-    its thread, its targets and its approval."""
+    its thread, its targets, its submission and its approval."""
     post = Post(
         id=demo_id("post", planned.key),
         workspace_id=DEMO_WORKSPACE_ID,
@@ -93,7 +94,7 @@ def post_rows(
         created_at=planned.created_at,
         updated_at=planned.updated_at,
     )
-    children: list[ThreadItem | PostTarget | Review] = [
+    children: list[ThreadItem | PostTarget | Submission | Review] = [
         ThreadItem(
             id=demo_id("thread", planned.key, str(position)),
             workspace_id=DEMO_WORKSPACE_ID,
@@ -118,6 +119,16 @@ def post_rows(
                 last_error=target.last_error,
                 created_at=planned.created_at,
                 updated_at=planned.updated_at,
+            )
+        )
+    if planned.submitted_at is not None:
+        children.append(
+            Submission(
+                id=demo_id("submission", planned.key),
+                workspace_id=DEMO_WORKSPACE_ID,
+                post_id=post.id,
+                submitter_id=users[planned.author].id,
+                created_at=planned.submitted_at,
             )
         )
     if planned.approved_at is not None:

@@ -7,14 +7,19 @@ from fastapi.responses import JSONResponse
 
 from fanal.api.problems import ProblemError, ValidationIssue, problem_response
 from fanal.application.posts.errors import (
+    BlankReviewCommentError,
     InvalidPeriodError,
     PostError,
     PostNotEditableError,
     PostNotFoundError,
+    PostNotPendingReviewError,
     PostNotReadyError,
     PostNotRetryableError,
     PostNotSchedulableError,
+    PostNotSubmittableError,
     PostNotUnschedulableError,
+    ReviewNotRequiredError,
+    ReviewRequiredError,
     RoleNotAllowedError,
     UnknownAccountsError,
     UnknownMediaError,
@@ -40,6 +45,9 @@ MEDIA_IDS_FIELD = "media_ids"
 PERIOD_END_FIELD = "query.to"
 """Parameter of the end of the period of `GET /calendar`, named as the validation of the
 requests names a parameter of the query."""
+
+COMMENT_FIELD = "comment"
+"""Field of the comment of a request of changes."""
 
 MEDIA_FIELD = "media"
 """Field of the media of a post, followed by the rank of a media from 0."""
@@ -110,6 +118,44 @@ def problem_for(error: PostError) -> ProblemError:
                 code="role-not-allowed",
                 title="Role not allowed",
                 detail=str(error),
+            )
+        case ReviewRequiredError():
+            return ProblemError(
+                status=HTTPStatus.FORBIDDEN,
+                code="review-required",
+                title="Review required",
+                detail=str(error),
+            )
+        case ReviewNotRequiredError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="review-not-required",
+                title="Review not required",
+                detail=str(error),
+            )
+        case PostNotSubmittableError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="post-not-submittable",
+                title="Post cannot be submitted",
+                detail=str(error),
+            )
+        case PostNotPendingReviewError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="post-not-pending-review",
+                title="Post waits for no review",
+                detail=str(error),
+            )
+        case BlankReviewCommentError():
+            return ProblemError(
+                status=HTTPStatus.UNPROCESSABLE_CONTENT,
+                code="invalid-request",
+                title="Invalid request",
+                detail="Some values break the rules of the API.",
+                errors=[
+                    ValidationIssue(field=COMMENT_FIELD, code="blank_comment", message=str(error))
+                ],
             )
         case PostNotSchedulableError():
             return ProblemError(

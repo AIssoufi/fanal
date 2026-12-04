@@ -17,6 +17,7 @@ from fanal.adapters.database.models.posts import (
     PostMedia,
     PostTarget,
     Review,
+    Submission,
     ThreadItem,
 )
 from fanal.adapters.database.models.social import SocialAccount
@@ -35,6 +36,7 @@ __all__ = [
     "Review",
     "SocialAccount",
     "StatsDaily",
+    "Submission",
     "ThreadItem",
     "User",
     "Workspace",
