@@ -320,6 +320,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/media/upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for an upload address
+         * @description Adds a media to the library of the workspace, named after its file, and returns the signed address where the browser sends the file, straight to the storage: a `PUT` with the headers given, before `expires_at`, 15 minutes later. The address is signed for the type and the size given: a file of another type or size is refused there. Only JPEG, PNG, WebP and GIF images up to 10 MiB, and MP4 and QuickTime videos up to 200 MiB, are taken: any other file answers 422, on `mime_type` or `size`. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The media are those of the workspace of the user: a media of another workspace answers 404.
+         */
+        post: operations["post_upload_url_media_upload_url_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the media
+         * @description Returns the library of the workspace: its images and videos, the last uploaded first, with the address of each file. Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The media are those of the workspace of the user: a media of another workspace answers 404.
+         */
+        get: operations["get_media_media_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Describe a media
+         * @description Changes the description of a media for the people who cannot see it, which the networks that allow it give to the screen readers. The description loses its surrounding blanks; a blank one or null clears it. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The media are those of the workspace of the user: a media of another workspace answers 404.
+         */
+        patch: operations["patch_media_media__media_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -413,6 +473,81 @@ export interface components {
              * @default false
              */
             remember: boolean;
+        };
+        /**
+         * MediaKind
+         * @description Kind of a media, which tells how the networks show it.
+         * @enum {string}
+         */
+        MediaKind: "image" | "video";
+        /**
+         * MediaListResponse
+         * @description Media of the library of the workspace, the last uploaded first.
+         */
+        MediaListResponse: {
+            /** Items */
+            items: components["schemas"]["MediaResponse"][];
+        };
+        /**
+         * MediaResponse
+         * @description Image or video of the library of the workspace.
+         */
+        MediaResponse: {
+            /**
+             * Id
+             * Format: uuid
+             * @example 5b8e2c4a-7f1d-4e3b-9a6c-2d4f8e1b7c3a
+             */
+            id: string;
+            /**
+             * Name
+             * @description Name that the library shows, from the name of the uploaded file.
+             * @example Suspension Opaline
+             */
+            name: string;
+            /** @example image */
+            kind: components["schemas"]["MediaKind"];
+            /**
+             * Mime Type
+             * @example image/jpeg
+             */
+            mime_type: string;
+            /**
+             * Size
+             * @description Size of the file, in bytes.
+             * @example 2457600
+             */
+            size: number;
+            /**
+             * Alt Text
+             * @description Description of the image for the people who cannot see it; null until it is written.
+             * @example Suspension en verre soufflé ambré allumée au dessus d’une table en bois
+             */
+            alt_text: string | null;
+            /**
+             * Url
+             * @description Address where the file is read, once the browser has sent it.
+             * @example https://api.fanal.issoufi.fr/media/files/0d6f6b8e-3c1a-4f2b-9e5d-7a8b9c0d1e2f/5b8e2c4a-7f1d-4e3b-9a6c-2d4f8e1b7c3a.jpg
+             */
+            url: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the upload was asked for, in UTC.
+             */
+            created_at: string;
+        };
+        /**
+         * MediaUpdateRequest
+         * @description New description of a media.
+         */
+        MediaUpdateRequest: {
+            /**
+             * Alt Text
+             * @description Description of the image for the people who cannot see it, read by the screen readers on the networks that allow it. Blank or null clears it.
+             * @example Suspension en verre soufflé ambré allumée au dessus d’une table en bois
+             */
+            alt_text: string | null;
         };
         /**
          * Network
@@ -934,6 +1069,72 @@ export interface components {
          * @enum {string}
          */
         TargetStatus: "pending" | "published" | "failed";
+        /**
+         * UploadTargetResponse
+         * @description Where and how the browser sends the file, straight to the storage.
+         */
+        UploadTargetResponse: {
+            /**
+             * Url
+             * @description Signed address of the sending, valid until `expires_at`.
+             * @example https://api.fanal.issoufi.fr/media/files/0d6f6b8e-3c1a-4f2b-9e5d-7a8b9c0d1e2f/5b8e2c4a-7f1d-4e3b-9a6c-2d4f8e1b7c3a.jpg?expires=1764759600&signature=3f9a
+             */
+            url: string;
+            /**
+             * Method
+             * @description HTTP method of the sending.
+             * @example PUT
+             */
+            method: string;
+            /**
+             * Headers
+             * @description Headers that the sending must carry, as given: the signature covers them.
+             * @example {
+             *       "Content-Type": "image/jpeg"
+             *     }
+             */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * Expires At
+             * Format: date-time
+             * @description End of the validity of the address, in UTC.
+             */
+            expires_at: string;
+        };
+        /**
+         * UploadUrlRequest
+         * @description File that the browser of the user is about to send.
+         */
+        UploadUrlRequest: {
+            /**
+             * File Name
+             * @description Name of the file on the computer of the user: the media takes it, without its folders and its extension.
+             * @example Suspension Opaline.jpg
+             */
+            file_name: string;
+            /**
+             * Mime Type
+             * @description Type of the file: `image/jpeg`, `image/png`, `image/webp` or `image/gif` up to 10 MiB, `video/mp4` or `video/quicktime` up to 200 MiB.
+             * @example image/jpeg
+             */
+            mime_type: string;
+            /**
+             * Size
+             * @description Size of the file, in bytes.
+             * @example 2457600
+             */
+            size: number;
+        };
+        /**
+         * UploadUrlResponse
+         * @description Media written in the library, and where to send its file.
+         */
+        UploadUrlResponse: {
+            media: components["schemas"]["MediaResponse"];
+            upload: components["schemas"]["UploadTargetResponse"];
+        };
         /**
          * ValidationIssue
          * @description One invalid value of a request.
@@ -2060,6 +2261,184 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_upload_url_media_upload_url_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadUrlRequest"];
+            };
+        };
+        responses: {
+            /** @description The new media, and where to send its file. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadUrlResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_media_media_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The media of the workspace. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patch_media_media__media_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The media, changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
             /** @description Service Unavailable */

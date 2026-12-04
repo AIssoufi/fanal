@@ -9,6 +9,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from fanal.adapters.storage.local import LocalMediaFiles
 from fanal.api.problems import ProblemError
 from fanal.application.auth.ports import AccessTokens, Clock, PasswordHasher
 
@@ -22,6 +23,8 @@ class AppResources:
     passwords: PasswordHasher
     access_tokens: AccessTokens
     clock: Clock
+    media_files: LocalMediaFiles
+    """Files of the media, on the disk until the R2 storage comes."""
 
 
 def get_resources(request: Request) -> AppResources:
