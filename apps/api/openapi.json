@@ -2720,7 +2720,78 @@
             "$ref": "#/components/schemas/TargetStatus",
             "description": "How the publishing went on this account: `pending` until it is sent.",
             "examples": [
-              "pending"
+              "failed"
+            ]
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At",
+            "description": "When the post went out on this account, in UTC; none until then.",
+            "examples": [
+              null
+            ]
+          },
+          "network_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network Answer",
+            "description": "Last answer of the network to a try that failed, kept until the post goes out on this account; none otherwise, and for an error of Fanal.",
+            "examples": [
+              "X a refusé la publication : ce texte est identique à un post récent du compte. Modifiez quelques mots avant de republier."
+            ]
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "description": "Tries of the publishing on this account since the post last went out, or was sent again: 5 at most before it fails.",
+            "examples": [
+              5
+            ]
+          },
+          "first_attempt_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Attempt At",
+            "description": "When the first of these tries started, in UTC; none before it.",
+            "examples": [
+              "2026-12-05T09:00:00Z"
+            ]
+          },
+          "last_attempt_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Attempt At",
+            "description": "When the last of these tries started, in UTC; none before the first.",
+            "examples": [
+              "2026-12-05T09:36:00Z"
             ]
           }
         },
@@ -2730,7 +2801,12 @@
           "network",
           "display_name",
           "handle",
-          "status"
+          "status",
+          "published_at",
+          "network_answer",
+          "attempts",
+          "first_attempt_at",
+          "last_attempt_at"
         ],
         "title": "PostTargetResponse",
         "description": "Social account that a post goes out on."

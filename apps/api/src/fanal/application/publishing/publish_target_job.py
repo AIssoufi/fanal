@@ -58,7 +58,8 @@ async def publish_target_job(*, job: StoredJob, services: DispatchServices) -> J
 
     A target already published, a post no longer scheduled or gone, are skipped. A try that
     fails is tried again after 1, 5, then 15 minutes, 5 times in all; the target keeps the
-    answer of the network meanwhile, and fails with its post after the last try. Once every
+    answer of the network meanwhile, and fails with its post after the last try. The target
+    counts each try, with the time of the first and of the last. Once every
     target is settled, the post is published, or failed when one target failed; a daily post
     once published is scheduled again for the next day, and the author of a failed one gets an
     e-mail.
@@ -77,6 +78,7 @@ async def publish_target_job(*, job: StoredJob, services: DispatchServices) -> J
     if target is None or not is_publishable(target):
         await services.jobs.mark_done(job_id=job.id, payload=job.payload)
         return JobOutcome.SKIPPED
+    tried_at = services.clock.now()
     try:
         published = await services.publisher.publish(to_request(target))
     except Exception as error:
@@ -90,13 +92,16 @@ async def publish_target_job(*, job: StoredJob, services: DispatchServices) -> J
         )
         is_final = outcome is JobOutcome.FAILED
         await services.publishing.save_failure(
-            target_id=target.id, answer=answer, is_final=is_final
+            target_id=target.id, answer=answer, is_final=is_final, tried_at=tried_at
         )
         if is_final:
             await settle_post(target=target, services=services)
         return outcome
     await services.publishing.save_published(
-        target_id=target.id, external_id=published.external_id, published_at=services.clock.now()
+        target_id=target.id,
+        external_id=published.external_id,
+        published_at=services.clock.now(),
+        tried_at=tried_at,
     )
     await services.jobs.mark_done(job_id=job.id, payload=job.payload)
     await settle_post(target=target, services=services)

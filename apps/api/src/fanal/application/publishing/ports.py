@@ -136,16 +136,23 @@ class PublishingRepository(Protocol):
         ...
 
     async def save_published(
-        self, *, target_id: uuid.UUID, external_id: str, published_at: datetime
+        self,
+        *,
+        target_id: uuid.UUID,
+        external_id: str,
+        published_at: datetime,
+        tried_at: datetime,
     ) -> None:
-        """Record that a target is published, with its id on the network."""
+        """Record that a target is published, with its id on the network, and count the try
+        that started at `tried_at`."""
         ...
 
     async def save_failure(
-        self, *, target_id: uuid.UUID, answer: str | None, is_final: bool
+        self, *, target_id: uuid.UUID, answer: str | None, is_final: bool, tried_at: datetime
     ) -> None:
-        """Record the answer of the network to a try that failed; a final failure makes the
-        target failed, otherwise it stays pending for its next try."""
+        """Record the answer of the network to a try that failed, and count the try that started
+        at `tried_at`; a final failure makes the target failed, otherwise it stays pending for
+        its next try."""
         ...
 
     async def list_target_statuses(self, post_id: uuid.UUID) -> list[TargetStatus]:

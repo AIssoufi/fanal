@@ -37,6 +37,15 @@ class FakeTarget:
     external_id: str | None = None
     published_at: datetime | None = None
     last_error: str | None = None
+    attempts: int = 0
+    first_attempt_at: datetime | None = None
+    last_attempt_at: datetime | None = None
+
+    def count_try(self, tried_at: datetime) -> None:
+        """Count one more try, started at `tried_at`."""
+        self.attempts += 1
+        self.first_attempt_at = self.first_attempt_at or tried_at
+        self.last_attempt_at = tried_at
 
 
 @dataclass
@@ -129,18 +138,25 @@ class InMemoryPublishing:
         )
 
     async def save_published(
-        self, *, target_id: uuid.UUID, external_id: str, published_at: datetime
+        self,
+        *,
+        target_id: uuid.UUID,
+        external_id: str,
+        published_at: datetime,
+        tried_at: datetime,
     ) -> None:
         target = self._by_id(target_id)
         target.status, target.external_id = TargetStatus.PUBLISHED, external_id
         target.published_at, target.last_error = published_at, None
+        target.count_try(tried_at)
 
     async def save_failure(
-        self, *, target_id: uuid.UUID, answer: str | None, is_final: bool
+        self, *, target_id: uuid.UUID, answer: str | None, is_final: bool, tried_at: datetime
     ) -> None:
         target = self._by_id(target_id)
         target.status = TargetStatus.FAILED if is_final else TargetStatus.PENDING
         target.last_error = answer
+        target.count_try(tried_at)
 
     async def list_target_statuses(self, post_id: uuid.UUID) -> list[TargetStatus]:
         return [target.status for target in self.targets if target.key.post_id == post_id]

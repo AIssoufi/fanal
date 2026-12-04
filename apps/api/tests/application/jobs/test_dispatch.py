@@ -110,6 +110,11 @@ async def test_publishes_every_target_then_the_post(doubles: Doubles) -> None:
         assert target.status is TargetStatus.PUBLISHED
         assert target.external_id == f"ext-{target.id}"
         assert target.published_at == START
+        assert (target.attempts, target.first_attempt_at, target.last_attempt_at) == (
+            1,
+            START,
+            START,
+        )
     post = doubles.publishing.post_of(x)
     assert (post.status, post.updated_at) == (PostStatus.PUBLISHED, START)
     assert {job.status for job in doubles.jobs.jobs} == {JobStatus.DONE}
@@ -145,6 +150,12 @@ async def test_tries_a_refused_target_again_until_it_goes_out(doubles: Doubles) 
     assert await doubles.dispatch() == DispatchReport(done=1)
     assert (target.status, target.last_error) == (TargetStatus.PUBLISHED, None)
     assert (job.status, job.attempts) == (JobStatus.DONE, 3)
+    assert (target.attempts, target.first_attempt_at, target.last_attempt_at) == (
+        3,
+        START,
+        START + timedelta(minutes=6),
+    )
+    assert target.published_at == START + timedelta(minutes=6)
     assert doubles.publishing.post_of(target).status is PostStatus.PUBLISHED
 
 
@@ -163,6 +174,12 @@ async def test_fails_a_target_and_its_post_after_the_fifth_try(doubles: Doubles)
     assert len(doubles.publisher.requests) == 6
     assert facebook.status is TargetStatus.PUBLISHED
     assert (x.status, x.last_error) == (TargetStatus.FAILED, "x a refusé la publication.")
+    assert (x.attempts, x.first_attempt_at, x.last_attempt_at) == (
+        5,
+        START,
+        START + timedelta(minutes=36),
+    )
+    assert (facebook.attempts, x.published_at) == (1, None)
     x_job = doubles.jobs.jobs[1]
     assert (x_job.status, x_job.attempts) == (JobStatus.FAILED, 5)
     assert x_job.last_error == "PublishError: x a refusé la publication."
@@ -189,7 +206,7 @@ async def test_keeps_no_answer_for_an_error_of_fanal(doubles: Doubles) -> None:
 
     assert await doubles.dispatch() == DispatchReport(retried=1)
 
-    assert (target.status, target.last_error) == (TargetStatus.PENDING, None)
+    assert (target.status, target.last_error, target.attempts) == (TargetStatus.PENDING, None, 1)
     assert doubles.jobs.jobs[0].last_error == "RuntimeError: Bug of a connector"
 
 

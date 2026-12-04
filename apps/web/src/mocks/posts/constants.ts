@@ -12,6 +12,16 @@ export const MOCK_WORKSPACE_ID = DEMO_ACCOUNT.workspace.id;
 /** Camille Roux, the account of the mocks, author of the two other drafts. */
 export const CAMILLE = { id: DEMO_ACCOUNT.id, name: DEMO_ACCOUNT.name } as const;
 
+/** How the publishing went on an account of a post of the mocks: not yet tried. */
+export const MOCK_UNTRIED_TARGET = {
+  status: 'pending',
+  published_at: null,
+  network_answer: null,
+  attempts: 0,
+  first_attempt_at: null,
+  last_attempt_at: null,
+} as const;
+
 /** Statuses that a post goes back to the drafts from, as `unschedule` of the API allows. */
 export const UNSCHEDULABLE_STATUSES: readonly PostStatus[] = ['scheduled', 'failed'];
 

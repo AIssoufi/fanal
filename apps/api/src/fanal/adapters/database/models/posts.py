@@ -106,6 +106,11 @@ class PostTarget(IdMixin, TimestampsMixin, WorkspaceMixin, Base):
     """Id of the post on the network, once published."""
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_error: Mapped[str | None] = mapped_column(Text)
+    """Last answer of the network to a try that failed, kept until the target is published."""
+    attempts: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    """Tries of its publishing since the post last went out, or was sent again."""
+    first_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Media(IdMixin, CreatedAtMixin, WorkspaceMixin, Base):

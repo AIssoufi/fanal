@@ -34,6 +34,13 @@ class StoredTarget:
     handle: str
     """Handle of the account on the network, such as "@maisonlumen"."""
     status: TargetStatus
+    published_at: datetime | None = None
+    network_answer: str | None = None
+    """Last answer of the network to a try that failed, kept until the target is published."""
+    attempts: int = 0
+    """Tries since the post last went out, or was sent again."""
+    first_attempt_at: datetime | None = None
+    last_attempt_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -191,9 +198,9 @@ class PostRepository(Protocol):
     async def reset_failed_targets(
         self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, now: datetime
     ) -> list[uuid.UUID]:
-        """Make the failed targets of a post pending again and return their accounts. Each keeps
-        the last answer of its network until it is published; the published targets stay as
-        they are."""
+        """Make the failed targets of a post pending again and return their accounts, and start
+        the tries of every target not yet published over. Each keeps the last answer of its
+        network until it is published; the published targets stay as they are."""
         ...
 
 

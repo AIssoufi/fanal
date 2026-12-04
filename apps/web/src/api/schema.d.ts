@@ -914,9 +914,39 @@ export interface components {
             handle: string;
             /**
              * @description How the publishing went on this account: `pending` until it is sent.
-             * @example pending
+             * @example failed
              */
             status: components["schemas"]["TargetStatus"];
+            /**
+             * Published At
+             * @description When the post went out on this account, in UTC; none until then.
+             * @example null
+             */
+            published_at: string | null;
+            /**
+             * Network Answer
+             * @description Last answer of the network to a try that failed, kept until the post goes out on this account; none otherwise, and for an error of Fanal.
+             * @example X a refusé la publication : ce texte est identique à un post récent du compte. Modifiez quelques mots avant de republier.
+             */
+            network_answer: string | null;
+            /**
+             * Attempts
+             * @description Tries of the publishing on this account since the post last went out, or was sent again: 5 at most before it fails.
+             * @example 5
+             */
+            attempts: number;
+            /**
+             * First Attempt At
+             * @description When the first of these tries started, in UTC; none before it.
+             * @example 2026-12-05T09:00:00Z
+             */
+            first_attempt_at: string | null;
+            /**
+             * Last Attempt At
+             * @description When the last of these tries started, in UTC; none before the first.
+             * @example 2026-12-05T09:36:00Z
+             */
+            last_attempt_at: string | null;
         };
         /**
          * PostUpdateRequest

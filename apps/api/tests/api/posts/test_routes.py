@@ -56,6 +56,11 @@ def test_lists_the_posts_with_their_thread_and_accounts(
                         "display_name": "Maison Lumen",
                         "handle": "@maisonlumen",
                         "status": "pending",
+                        "published_at": None,
+                        "network_answer": None,
+                        "attempts": 0,
+                        "first_attempt_at": None,
+                        "last_attempt_at": None,
                     }
                 ],
                 "media": [],
