@@ -1,4 +1,10 @@
-import type { Network, PostStatus, RepeatRule } from '../../api/types';
+import type { Network, PostStatus, PostTargetResponse, RepeatRule } from '../../api/types';
+
+/** How the publishing went on an account of a post of the mocks, without its account. */
+export type MockTargetSeed = Omit<
+  PostTargetResponse,
+  'account_id' | 'network' | 'display_name' | 'handle'
+>;
 
 /** Post of the mocks, from which each request builds the answer of the API. */
 export interface MockPostSeed {
@@ -28,6 +34,8 @@ export interface MockPostSeed {
   repeatRule?: RepeatRule | null;
   /** Ids of the media of the library that the post shows, in their order; none by default. */
   mediaIds?: readonly string[];
+  /** How the publishing went on each network, when it was tried; not yet tried by default. */
+  targets?: Partial<Record<Network, MockTargetSeed>>;
 }
 
 /** State of the mocks of the `/posts` routes: the posts that a test or a user wrote or deleted. */

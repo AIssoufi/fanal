@@ -4,7 +4,8 @@ import type { ProblemIssue } from '../../api/types';
 import { countCharacters } from '../../features/compose/utils/characterCount';
 import { mockMediaState } from '../media/state';
 import { findMockMedia } from '../media/utils';
-import type { MockPostSeed } from './types';
+import { MOCK_UNTRIED_TARGET } from './constants';
+import type { MockPostSeed, MockTargetSeed } from './types';
 
 /** Parameters of {@link findMockSendingIssues}. */
 export interface FindMockSendingIssuesParams {
@@ -84,15 +85,102 @@ export interface UnscheduleMockPostParams {
   now: number;
 }
 
+/** Parameters of {@link mapMockTargets}. */
+interface MapMockTargetsParams {
+  /** Post whose targets change. */
+  post: MockPostSeed;
+  /** Gives the new state of a target, from its current one. */
+  change: (target: MockTargetSeed) => MockTargetSeed;
+}
+
+/**
+ * Changes how the publishing went on each network of a post, a target not yet tried included.
+ *
+ * @param params The post and the change.
+ * @returns The targets of the post, by network.
+ */
+function mapMockTargets({ post, change }: MapMockTargetsParams): MockPostSeed['targets'] {
+  return Object.fromEntries(
+    post.networks.map((network) => [
+      network,
+      change(post.targets?.[network] ?? MOCK_UNTRIED_TARGET),
+    ]),
+  );
+}
+
+/**
+ * Gives a target not yet published back its first try, as a new round of the API does: a failed
+ * one is pending again, with the answer of its network. A published one stays as it is.
+ *
+ * @param target How the publishing went on the account.
+ * @returns The target, ready to be tried again.
+ */
+function restartMockTarget(target: MockTargetSeed): MockTargetSeed {
+  if (target.status === 'published') {
+    return target;
+  }
+  return {
+    ...target,
+    status: 'pending',
+    attempts: 0,
+    first_attempt_at: null,
+    last_attempt_at: null,
+  };
+}
+
 /**
  * Gives the post back in the drafts, as `unschedule` of the API does: it keeps its date and its
- * accounts.
+ * accounts, and the accounts not yet published start their tries over.
  *
  * @param params The post and the time of the request.
  * @returns The draft, dated from the request.
  */
 export function unscheduleMockPost({ post, now }: UnscheduleMockPostParams): MockPostSeed {
-  return { ...post, status: 'draft', changedAt: now };
+  return {
+    ...post,
+    status: 'draft',
+    changedAt: now,
+    targets: mapMockTargets({ post, change: restartMockTarget }),
+  };
+}
+
+/** Parameters of {@link retryMockPost}. */
+export interface RetryMockPostParams {
+  /** Failed post. */
+  post: MockPostSeed;
+  /** Time of the request, in milliseconds since 1970. */
+  now: number;
+}
+
+/**
+ * Gives the failed post once sent again. Unlike the API, which schedules it until the queue
+ * settles it, the mocks publish its failed accounts at once, at their first new try, so that the
+ * failure screen shows « Tout est en ligne ».
+ *
+ * @param params The post and the time of the request.
+ * @returns The published post, dated from the request.
+ */
+export function retryMockPost({ post, now }: RetryMockPostParams): MockPostSeed {
+  const at = new Date(now).toISOString();
+  return {
+    ...post,
+    status: 'published',
+    changedAt: now,
+    targets: mapMockTargets({
+      post,
+      change: (target) =>
+        target.status === 'published'
+          ? target
+          : {
+              status: 'published',
+              published_at: at,
+              network_answer: null,
+              attempts: 1,
+              first_attempt_at: at,
+              last_attempt_at: at,
+            },
+    }),
+  };
 }
 
 /**

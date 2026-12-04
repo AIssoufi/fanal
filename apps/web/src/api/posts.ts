@@ -226,6 +226,23 @@ export async function unschedulePost(postId: string): Promise<PostResponse> {
 }
 
 /**
+ * Sends a failed post again as it is (`POST /posts/{post_id}/retry`), as « Réessayer tel quel »
+ * does: its failed accounts get 5 new tries, at once, and the published ones are never sent
+ * again. The post is scheduled until the queue settles it.
+ *
+ * @param postId Id of the failed post.
+ * @returns The post, scheduled again.
+ * @throws {ApiError} 403 `role-not-allowed` for a viewer, 404 `post-not-found`, 409
+ *   `post-not-retryable` for a post that has not failed, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function retryPost(postId: string): Promise<PostResponse> {
+  return readApiData<PostResponse>(
+    await apiClient.POST('/posts/{post_id}/retry', { params: { path: { post_id: postId } } }),
+  );
+}
+
+/**
  * Publishes a draft now (`POST /posts/{post_id}/publish-now`): its planned date becomes the time
  * of the request and its status `scheduled`, until the real sending of T13.
  *
