@@ -21,6 +21,9 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Media files of the local storage of the API (MEDIA_FOLDER), in place of R2
+apps/api/uploads/
+
 # Environment files: only the .env.example templates are committed
 .env
 .env.*

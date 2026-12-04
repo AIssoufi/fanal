@@ -28,6 +28,7 @@ from fanal.adapters.database.base import (
     text_enum,
     workspace_foreign_key,
 )
+from fanal.domain.media import MEDIA_NAME_MAX_LENGTH
 from fanal.domain.posts import (
     TITLE_MAX_LENGTH,
     PostStatus,
@@ -113,6 +114,8 @@ class Media(IdMixin, CreatedAtMixin, WorkspaceMixin, Base):
     __tablename__ = "media"
     __table_args__ = (CheckConstraint("size >= 0", name="size_not_negative"),)
 
+    name: Mapped[str] = mapped_column(String(MEDIA_NAME_MAX_LENGTH))
+    """Name that the library shows, from the name of the uploaded file."""
     r2_key: Mapped[str] = mapped_column(String(512), unique=True)
     """Key of the file in the R2 bucket, or on the local disk in development."""
     mime_type: Mapped[str] = mapped_column(String(127))

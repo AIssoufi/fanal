@@ -15,11 +15,15 @@ from fanal.adapters.database.engine import create_database_engine, create_sessio
 from fanal.adapters.error_tracking import start_error_tracking
 from fanal.adapters.security.access_tokens import JwtAccessTokens
 from fanal.adapters.security.passwords import Argon2PasswordHasher
+from fanal.adapters.storage.local import LocalMediaFiles
 from fanal.api.accounts.router import router as accounts_router
 from fanal.api.auth.errors import RETRY_AFTER_HEADER, install_auth_error_handler
 from fanal.api.auth.router import router as auth_router
 from fanal.api.dependencies import AppResources
 from fanal.api.health import router as health_router
+from fanal.api.media.errors import install_media_error_handler
+from fanal.api.media.files import router as media_files_router
+from fanal.api.media.router import router as media_router
 from fanal.api.posts.errors import install_post_error_handler
 from fanal.api.posts.router import router as posts_router
 from fanal.api.problems import install_problem_handlers, use_problem_media_type
@@ -76,11 +80,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=api_version,
         lifespan=lifespan,
     )
+    secret = read_jwt_secret(settings)
     app.state.resources = AppResources(
         database_sessions=create_session_factory(engine) if engine is not None else None,
         passwords=Argon2PasswordHasher(),
-        access_tokens=JwtAccessTokens(secret=read_jwt_secret(settings)),
+        access_tokens=JwtAccessTokens(secret=secret),
         clock=SystemClock(),
+        media_files=LocalMediaFiles(folder=settings.media_folder, secret=secret),
     )
     # The web app calls the API from another origin: only the listed origins may read its answers.
     # It reads `Retry-After` to tell how long to wait after a 429, a header browsers hide unless
@@ -96,11 +102,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_problem_handlers(app)
     install_auth_error_handler(app)
     install_post_error_handler(app)
+    install_media_error_handler(app)
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(profile_router)
     app.include_router(posts_router)
     app.include_router(accounts_router)
+    app.include_router(media_router)
+    app.include_router(media_files_router)
     document_problems(app)
     return app
 

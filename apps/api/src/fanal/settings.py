@@ -4,6 +4,7 @@ Each field reads the environment variable of the same name in capitals, such as 
 `.env.example` lists them with local values.
 """
 
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import Field, SecretStr, field_validator
@@ -20,6 +21,9 @@ JWT_SECRET_MIN_LENGTH = 32
 
 LOCAL_WEB_APP_URL = "http://localhost:5173"
 """Address of the web app on a developer's machine, served by `pnpm dev`."""
+
+DEFAULT_MEDIA_FOLDER = Path("uploads")
+"""Folder of the media files on a developer's machine, in the folder the API starts in."""
 
 
 class Settings(BaseSettings):
@@ -65,6 +69,15 @@ class Settings(BaseSettings):
         description=(
             "Address of the web app, where the links of the e-mails lead, such as "
             "`https://fanal.issoufi.fr`. The web app of a developer's machine by default."
+        ),
+    )
+
+    media_folder: Path = Field(
+        default=DEFAULT_MEDIA_FOLDER,
+        description=(
+            "Folder where the API keeps the files of the media on a developer's machine, in "
+            "place of R2, such as `uploads`: relative to the folder the API starts in, created "
+            "at the first upload."
         ),
     )
 

@@ -1369,6 +1369,239 @@
           }
         ]
       }
+    },
+    "/media/upload-url": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Ask for an upload address",
+        "description": "Adds a media to the library of the workspace, named after its file, and returns the signed address where the browser sends the file, straight to the storage: a `PUT` with the headers given, before `expires_at`, 15 minutes later. The address is signed for the type and the size given: a file of another type or size is refused there. Only JPEG, PNG, WebP and GIF images up to 10 MiB, and MP4 and QuickTime videos up to 200 MiB, are taken: any other file answers 422, on `mime_type` or `size`. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The media are those of the workspace of the user: a media of another workspace answers 404.",
+        "operationId": "post_upload_url_media_upload_url_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadUrlRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The new media, and where to send its file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadUrlResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ]
+      }
+    },
+    "/media": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "List the media",
+        "description": "Returns the library of the workspace: its images and videos, the last uploaded first, with the address of each file. Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The media are those of the workspace of the user: a media of another workspace answers 404.",
+        "operationId": "get_media_media_get",
+        "responses": {
+          "200": {
+            "description": "The media of the workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ]
+      }
+    },
+    "/media/{media_id}": {
+      "patch": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Describe a media",
+        "description": "Changes the description of a media for the people who cannot see it, which the networks that allow it give to the screen readers. The description loses its surrounding blanks; a blank one or null clears it. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The media are those of the workspace of the user: a media of another workspace answers 404.",
+        "operationId": "patch_media_media__media_id__patch",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Media Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The media, changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1513,6 +1746,141 @@
             "remember": true
           }
         ]
+      },
+      "MediaKind": {
+        "type": "string",
+        "enum": [
+          "image",
+          "video"
+        ],
+        "title": "MediaKind",
+        "description": "Kind of a media, which tells how the networks show it."
+      },
+      "MediaListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MediaResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "MediaListResponse",
+        "description": "Media of the library of the workspace, the last uploaded first."
+      },
+      "MediaResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "examples": [
+              "5b8e2c4a-7f1d-4e3b-9a6c-2d4f8e1b7c3a"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Name that the library shows, from the name of the uploaded file.",
+            "examples": [
+              "Suspension Opaline"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MediaKind",
+            "examples": [
+              "image"
+            ]
+          },
+          "mime_type": {
+            "type": "string",
+            "title": "Mime Type",
+            "examples": [
+              "image/jpeg"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "Size of the file, in bytes.",
+            "examples": [
+              2457600
+            ]
+          },
+          "alt_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text",
+            "description": "Description of the image for the people who cannot see it; null until it is written.",
+            "examples": [
+              "Suspension en verre soufflé ambré allumée au dessus d’une table en bois"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Address where the file is read, once the browser has sent it.",
+            "examples": [
+              "https://api.fanal.issoufi.fr/media/files/0d6f6b8e-3c1a-4f2b-9e5d-7a8b9c0d1e2f/5b8e2c4a-7f1d-4e3b-9a6c-2d4f8e1b7c3a.jpg"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the upload was asked for, in UTC."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "mime_type",
+          "size",
+          "alt_text",
+          "url",
+          "created_at"
+        ],
+        "title": "MediaResponse",
+        "description": "Image or video of the library of the workspace."
+      },
+      "MediaUpdateRequest": {
+        "properties": {
+          "alt_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text",
+            "description": "Description of the image for the people who cannot see it, read by the screen readers on the networks that allow it. Blank or null clears it.",
+            "examples": [
+              "Suspension en verre soufflé ambré allumée au dessus d’une table en bois"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "alt_text"
+        ],
+        "title": "MediaUpdateRequest",
+        "description": "New description of a media."
       },
       "Network": {
         "type": "string",
@@ -2502,6 +2870,112 @@
         ],
         "title": "TargetStatus",
         "description": "Status of a post on one social account."
+      },
+      "UploadTargetResponse": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Signed address of the sending, valid until `expires_at`.",
+            "examples": [
+              "https://api.fanal.issoufi.fr/media/files/0d6f6b8e-3c1a-4f2b-9e5d-7a8b9c0d1e2f/5b8e2c4a-7f1d-4e3b-9a6c-2d4f8e1b7c3a.jpg?expires=1764759600&signature=3f9a"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "title": "Method",
+            "description": "HTTP method of the sending.",
+            "examples": [
+              "PUT"
+            ]
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Headers",
+            "description": "Headers that the sending must carry, as given: the signature covers them.",
+            "examples": [
+              {
+                "Content-Type": "image/jpeg"
+              }
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "End of the validity of the address, in UTC."
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "method",
+          "headers",
+          "expires_at"
+        ],
+        "title": "UploadTargetResponse",
+        "description": "Where and how the browser sends the file, straight to the storage."
+      },
+      "UploadUrlRequest": {
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "File Name",
+            "description": "Name of the file on the computer of the user: the media takes it, without its folders and its extension.",
+            "examples": [
+              "Suspension Opaline.jpg"
+            ]
+          },
+          "mime_type": {
+            "type": "string",
+            "maxLength": 127,
+            "minLength": 1,
+            "title": "Mime Type",
+            "description": "Type of the file: `image/jpeg`, `image/png`, `image/webp` or `image/gif` up to 10 MiB, `video/mp4` or `video/quicktime` up to 200 MiB.",
+            "examples": [
+              "image/jpeg"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Size",
+            "description": "Size of the file, in bytes.",
+            "examples": [
+              2457600
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_name",
+          "mime_type",
+          "size"
+        ],
+        "title": "UploadUrlRequest",
+        "description": "File that the browser of the user is about to send."
+      },
+      "UploadUrlResponse": {
+        "properties": {
+          "media": {
+            "$ref": "#/components/schemas/MediaResponse"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadTargetResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "media",
+          "upload"
+        ],
+        "title": "UploadUrlResponse",
+        "description": "Media written in the library, and where to send its file."
       },
       "ValidationIssue": {
         "properties": {

@@ -223,11 +223,28 @@ Statut : fait
 - [x] Réordonnancement au clavier possible. (« Monter » et « Descendre » sur chaque message, le focus reste sur le message déplacé ; un ajout met le focus dans la nouvelle réponse, un retrait dans le message d'avant. Choix et écarts à valider par Adam : textes « Monter » et « Descendre », noms accessibles « Monter : Réponse 1 » et « Retirer : Réponse 1 », absents de la maquette ; le texte de la publication se déplace aussi, et le premier message s'appelle toujours « Message principal » ; sans fil, la carte affiche le conseil de la maquette « Sur X, un texte long passe mieux découpé en fil. » et le bouton « Créer un fil », et la fenêtre s'ouvre avec une « Réponse 1 » vide ; singuliers « 1 message dans le fil » et pluriel « 2 messages trop longs pour X », écrits par moi ; les messages vides sont retirés à l'insertion ; les compteurs comptent pour X (280) quels que soient les comptes, comme la maquette ; la maquette Main écrit 112 et 131 pour des textes qui comptent 110 et 129, l'écran donne le vrai compte ; pastilles de 32 px au lieu de 28 et 30 ; un post verrouillé sans fil n'a pas de carte.)
 
 ### T12 Médias
-Statut : à faire
+Statut : en cours, découpé en quatre sous-étapes : les trois premières se font sans compte en ligne, la dernière attend le compte Cloudflare de `docs/setup-comptes.md` ; T12a fait
 Maquette : MediaPicker. Architecture : envoi direct vers R2.
-- [ ] `POST /media/upload-url` renvoie une URL signée ; contrôle du type et de la taille.
-- [ ] En local, un adaptateur de stockage sur disque remplace R2.
-- [ ] Bibliothèque de médias, ajout à une publication, ordre, texte alternatif obligatoire pour les images.
+
+#### T12a API des médias et stockage local
+Statut : fait
+- [x] `POST /media/upload-url` renvoie une URL signée ; contrôle du type et de la taille. (Voir `docs/media.md`. Le média entre dans la bibliothèque, nommé d'après son fichier, et la réponse donne l'adresse `PUT` signée pour son type et sa taille, valable 15 minutes. Choix à valider par Adam : images JPEG, PNG, WebP et GIF jusqu'à 10 Mio, vidéos MP4 et QuickTime jusqu'à 200 Mio ; le média est écrit dès la signature, donc un envoi qui échoue laisse un média sans fichier tant qu'aucune route ne supprime les médias ; un lecteur voit la bibliothèque sans pouvoir importer ni décrire.)
+- [x] En local, un adaptateur de stockage sur disque remplace R2. (Fichiers dans `MEDIA_FOLDER`, `apps/api/uploads` par défaut, ignoré par git. L'API reçoit l'envoi sur `PUT /media/files/{clé}` et sert le fichier sur `GET /media/files/{clé}`, hors du document OpenAPI ; signature dérivée de `JWT_SECRET`. À valider par Adam : la lecture d'un fichier ne demande pas de jeton, comme un bucket R2 public, la clé tirée au hasard faisant office de secret.)
+- [x] Bibliothèque `GET /media`, le dernier importé en premier, et texte alternatif `PATCH /media/{id}`, 1000 caractères au plus comme sur X, vide ou `null` pour l'effacer. (Migration `media.name` : le nom de la bibliothèque de la maquette, absent du schéma de l'architecture, complété.)
+
+#### T12b Médias d'une publication
+Statut : à faire
+- [ ] `POST /posts` et `PATCH /posts/{id}` écrivent les médias d'une publication dans leur ordre (`post_media`), jusqu'à 4, et la publication les renvoie.
+- [ ] Une image sans texte alternatif bloque la programmation.
+
+#### T12c Fenêtre « Ajouter un média »
+Statut : à faire
+- [ ] Bibliothèque de médias, import depuis l'ordinateur, ajout à une publication, ordre, texte alternatif obligatoire pour les images.
+
+#### T12d Stockage R2
+Statut : à faire
+Prérequis : compte Cloudflare, bucket `fanal-media` et clés de `docs/setup-comptes.md`, accord d'Adam.
+- [ ] Adaptateur R2 en ligne : URL signée de R2, lecture publique des fichiers ; le disque reste en local et en CI.
 
 ### T13 File de tâches, répartiteur et Simulateur
 Statut : à faire

@@ -116,7 +116,7 @@ Postgres chez Neon (offre gratuite : 1 Go et 100 heures de calcul par mois par p
 | posts | Une publication | workspace_id, author_id, title, body, status, scheduled_at, repeat_rule |
 | thread_items | Messages suivants d’un fil | post_id, position, body |
 | post_targets | Une publication sur un compte | post_id, social_account_id, status, external_id, published_at, last_error |
-| media, post_media | Fichiers et leur ordre | r2_key, mime_type, size, alt_text, position |
+| media, post_media | Fichiers et leur ordre | name, r2_key, mime_type, size, alt_text, position |
 | reviews | Décisions de relecture | post_id, reviewer_id, decision, comment |
 | jobs | File de tâches | kind, payload, run_at, status, attempts, locked_at, last_error |
 | stats_daily | Chiffres par jour et par cible | post_target_id, day, impressions, interactions |

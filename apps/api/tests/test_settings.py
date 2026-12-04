@@ -7,7 +7,14 @@ from pydantic import ValidationError
 
 from fanal.settings import Settings
 
-VARIABLES = ("DATABASE_URL", "SENTRY_DSN", "SENTRY_ENVIRONMENT", "CORS_ORIGINS", "WEB_APP_URL")
+VARIABLES = (
+    "DATABASE_URL",
+    "SENTRY_DSN",
+    "SENTRY_ENVIRONMENT",
+    "CORS_ORIGINS",
+    "WEB_APP_URL",
+    "MEDIA_FOLDER",
+)
 """Environment variables that the settings read."""
 
 DSN = "https://public-key@o1.ingest.sentry.io/1"
@@ -31,6 +38,7 @@ def test_defaults_without_any_variable() -> None:
     assert settings.sentry_environment == "development"
     assert settings.cors_origins == []
     assert settings.web_app_url == "http://localhost:5173"
+    assert settings.media_folder == Path("uploads")
 
 
 def test_reads_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -39,6 +47,7 @@ def test_reads_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SENTRY_ENVIRONMENT", "production")
     monkeypatch.setenv("CORS_ORIGINS", "https://fanal.issoufi.fr")
     monkeypatch.setenv("WEB_APP_URL", "https://fanal.issoufi.fr")
+    monkeypatch.setenv("MEDIA_FOLDER", "/var/lib/fanal/media")
 
     settings = Settings(_env_file=None)
 
@@ -47,6 +56,7 @@ def test_reads_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.sentry_environment == "production"
     assert settings.cors_origins == ["https://fanal.issoufi.fr"]
     assert settings.web_app_url == "https://fanal.issoufi.fr"
+    assert settings.media_folder == Path("/var/lib/fanal/media")
 
 
 @pytest.mark.parametrize("value", ["https://fanal.issoufi.fr/", " https://fanal.issoufi.fr// "])
