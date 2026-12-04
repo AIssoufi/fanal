@@ -12,7 +12,7 @@ from fanal.domain.jobs import JobStatus
 from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
 from fanal.domain.social_accounts import Network
 from tests.application.auth.fakes import START
-from tests.application.jobs.fakes import Doubles
+from tests.application.jobs.fakes import WEB_APP_URL, Doubles
 from tests.application.publishing.fakes import WORKSPACE_ID
 
 pytestmark = pytest.mark.anyio
@@ -157,7 +157,8 @@ async def test_fails_a_target_and_its_post_after_the_fifth_try(doubles: Doubles)
         doubles.clock.advance(timedelta(minutes=delay))
         assert await doubles.dispatch() == DispatchReport(retried=1)
     doubles.clock.advance(timedelta(minutes=15))
-    assert await doubles.dispatch() == DispatchReport(failed=1)
+    # The failure queues the e-mail to the author, due at once: the same run sends it.
+    assert await doubles.dispatch() == DispatchReport(done=1, failed=1)
 
     assert len(doubles.publisher.requests) == 6
     assert facebook.status is TargetStatus.PUBLISHED
@@ -167,9 +168,19 @@ async def test_fails_a_target_and_its_post_after_the_fifth_try(doubles: Doubles)
     assert x_job.last_error == "PublishError: x a refusé la publication."
     post = doubles.publishing.post_of(x)
     assert (post.status, post.updated_at) == (PostStatus.FAILED, START + timedelta(minutes=36))
+    [email] = doubles.sender.sent
+    assert (email.to, email.subject) == (
+        "camille@maisonlumen.fr",
+        "Votre publication n’est pas partie sur X",
+    )
+    assert "Fanal n’a pas pu publier « Arrivage du jeudi » sur X, malgré 5 tentatives." in (
+        email.text
+    )
+    assert f"{WEB_APP_URL}/publier/{post.id}" in email.text
 
     doubles.clock.advance(timedelta(hours=1))
     assert await doubles.dispatch() == DispatchReport()
+    assert len(doubles.sender.sent) == 1
 
 
 async def test_keeps_no_answer_for_an_error_of_fanal(doubles: Doubles) -> None:
@@ -414,3 +425,53 @@ async def test_does_not_repeat_a_daily_post_without_a_date(doubles: Doubles) -> 
     assert await doubles.dispatch() == DispatchReport(done=1)
 
     assert len(doubles.publishing.posts) == 1
+
+
+async def fail_everywhere(doubles: Doubles) -> None:
+    """Refuse every try of every network, until the posts of the doubles fail."""
+    doubles.publisher.refusing = set(Network)
+    for delay in (0, 1, 5, 15, 15):
+        doubles.clock.advance(timedelta(minutes=delay))
+        await doubles.dispatch()
+
+
+async def test_names_every_network_that_refused_the_post_in_their_order(
+    doubles: Doubles,
+) -> None:
+    await doubles.schedule(Network.X, Network.FACEBOOK, Network.LINKEDIN)
+    doubles.publishing.posts[0].title = None
+    doubles.publishing.posts[
+        0
+    ].body = "Nos nouvelles suspensions en verre soufflé arrivent jeudi en boutique."
+
+    await fail_everywhere(doubles)
+
+    [email] = doubles.sender.sent
+    assert email.subject == "Votre publication n’est pas partie sur Facebook, LinkedIn et X"
+    assert "« Nos nouvelles suspensions en verre soufflé… »" in email.text
+    assert [job.payload for job in doubles.jobs.jobs if job.kind == "send_email"] == [
+        {"template": "publish_failed"}
+    ]
+
+
+async def test_tells_nobody_once_the_author_is_gone(doubles: Doubles) -> None:
+    await doubles.schedule()
+    doubles.publishing.posts[0].author_email = None
+
+    await fail_everywhere(doubles)
+
+    assert doubles.publishing.posts[0].status is PostStatus.FAILED
+    assert doubles.sender.sent == []
+    assert [job.kind for job in doubles.jobs.jobs] == [PUBLISH_TARGET_JOB]
+
+
+async def test_tells_nobody_of_a_published_post(doubles: Doubles) -> None:
+    await doubles.schedule(Network.FACEBOOK, Network.X)
+    doubles.publisher.refusals_left = 4
+
+    for delay in (0, 1, 5, 15):
+        doubles.clock.advance(timedelta(minutes=delay))
+        await doubles.dispatch()
+
+    assert doubles.publishing.posts[0].status is PostStatus.PUBLISHED
+    assert doubles.sender.sent == []

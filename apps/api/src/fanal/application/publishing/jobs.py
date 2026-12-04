@@ -18,6 +18,11 @@ def publish_target_payload(*, post_id: uuid.UUID, account_id: uuid.UUID) -> JobP
     return {POST_ID_KEY: str(post_id), ACCOUNT_ID_KEY: str(account_id)}
 
 
+def post_jobs_matching(post_id: uuid.UUID) -> JobPayload:
+    """Return the values that the payload of every `publish_target` job of a post holds."""
+    return {POST_ID_KEY: str(post_id)}
+
+
 def read_target_key(*, payload: JobPayload, workspace_id: uuid.UUID | None) -> TargetKey:
     """Return the target that a `publish_target` job names.
 

@@ -374,6 +374,20 @@ class InMemoryJobs:
             )
         )
 
+    async def cancel_queued(
+        self, *, kind: str, workspace_id: uuid.UUID, matching: JobPayload
+    ) -> None:
+        self.jobs = [
+            job
+            for job in self.jobs
+            if not (
+                job.kind == kind
+                and job.workspace_id == workspace_id
+                and job.status is JobStatus.QUEUED
+                and matching.items() <= job.payload.items()
+            )
+        ]
+
     async def take_next_due(self, *, kinds: Collection[str], now: datetime) -> StoredJob | None:
         due = [
             job

@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from fanal.adapters.database.models import Job
@@ -31,6 +31,27 @@ class SqlJobs:
         await self._session.execute(
             insert(Job).values(kind=kind, payload=payload, run_at=run_at, workspace_id=workspace_id)
         )
+
+    async def cancel_queued(
+        self, *, kind: str, workspace_id: uuid.UUID, matching: JobPayload
+    ) -> None:
+        """Remove the queued jobs of a kind and a workspace whose payload holds the values of
+        `matching`.
+
+        A job that a dispatcher holds is skipped rather than waited for: the dispatcher locks the
+        job before the post, and the caller holds the post, so waiting could lock both forever.
+        """
+        held = (
+            select(Job.id)
+            .where(
+                Job.kind == kind,
+                Job.workspace_id == workspace_id,
+                Job.status == JobStatus.QUEUED,
+                Job.payload.contains(matching),
+            )
+            .with_for_update(skip_locked=True)
+        )
+        await self._session.execute(delete(Job).where(Job.id.in_(held)))
 
     async def take_next_due(self, *, kinds: Collection[str], now: datetime) -> StoredJob | None:
         """Return the oldest queued job of these kinds due at `now`, locked until the end of

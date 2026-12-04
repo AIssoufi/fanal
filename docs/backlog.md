@@ -252,7 +252,7 @@ Prérequis : compte Cloudflare, bucket `fanal-media` et clés de `docs/setup-com
 - [ ] Adaptateur R2 en ligne : URL signée de R2, lecture publique des fichiers ; le disque reste en local et en CI.
 
 ### T13 File de tâches, répartiteur et Simulateur
-Statut : en cours, découpé en trois sous-étapes (une par session) ; T13a et T13b faits
+Statut : en cours, découpé en quatre sous-étapes (une par session) ; T13a, T13b et T13c faits
 Maquettes : Scheduled, Published, PublishFailed. Architecture : « Programmation et connecteurs ».
 
 #### T13a Répartiteur et Simulateur
@@ -267,9 +267,17 @@ Statut : fait
 - [x] `POST /internal/dispatch` protégé (jeton OIDC en production, secret partagé en local). (Voir `docs/queue.md`, « Route ». Jeton de Google vérifié hors ligne avec les clés publiques de Google, gardées une heure : signature RS256, émetteur, audience `SCHEDULER_AUDIENCE`, expiration et compte de service `SCHEDULER_SERVICE_ACCOUNT` à l'e-mail vérifié ; secret `INTERNAL_SECRET` en local ; 401 sinon, avant tout accès à la base ; 503 si les clés de Google sont injoignables. Dépendance : l'extra `crypto` de PyJWT, déjà utilisé, qui apporte `cryptography` pour vérifier RS256. La tâche Cloud Scheduler et les réglages de Cloud Run sont ajoutés au T05c.)
 - [x] Répétition quotidienne : la réussite crée la publication du lendemain. (Voir `docs/queue.md`, « Daily posts ». Une fois publiée, la publication quotidienne crée sa copie programmée le lendemain à la même heure dans le fuseau de son auteur, changements d'heure compris, avec ses tâches. Choix à valider par Adam : une publication en échec ne revient pas tant qu'elle n'est pas publiée ; une publication publiée en retard revient au premier jour à venir, sans rattraper les jours passés ; la copie part sans nouvelle validation, son contenu étant celui déjà approuvé ; la publication publiée garde sa répétition, la copie la porte pour la suite ; une série ne peut être arrêtée qu'à partir du T13c, avec « Annuler la programmation » sur la publication suivante.)
 
-#### T13c Écrans de confirmation et d'échec
-Statut : à faire
-- [ ] Écrans de confirmation et d'échec avec relance manuelle (« Annuler la programmation », « Reprogrammer », « Réessayer tel quel »), e-mail à l'auteur quand une cible échoue.
+#### T13c Annulation, relance et e-mail d'échec (API)
+Statut : fait (sorti de l'ancien T13c, trop gros pour une session)
+- [x] `POST /posts/{id}/unschedule` : une publication programmée, ou en échec pour « Modifier pour X », repasse en brouillon ; ses tâches en attente sont retirées de la file. (Voir `docs/posts.md`, « Back to the drafts ». 409 `post-not-unschedulable` pour tout autre statut. Une tâche qu'un répartiteur exécute à ce moment est sautée plutôt qu'attendue, et trouve ensuite un brouillon. Les cibles en échec redeviennent en attente avec la dernière réponse du réseau, les cibles publiées le restent : reprogrammée, la publication ne part que là où elle a échoué. Annuler la publication suivante d'une série quotidienne arrête la série. Choix à valider par Adam : la publication garde sa date, ses comptes et sa répétition ; tout rédacteur de l'équipe peut annuler la publication d'un autre, comme il peut la programmer.)
+- [x] `POST /posts/{id}/retry` (« Réessayer tel quel ») : les cibles en échec d'une publication en échec repartent tout de suite, les cibles publiées ne sont jamais renvoyées. (Une tâche par cible en échec, due tout de suite, pour 5 nouveaux essais ; la publication repasse à « programmée » et garde sa date. 409 `post-not-retryable` pour une publication qui n'a pas échoué, ou dont aucun compte en échec ne reste. Choix à valider par Adam : le contenu n'est pas revérifié, puisqu'il est parti tel quel sur les autres comptes ; la relance n'est pas limitée en nombre ; une cible relancée garde la réponse du réseau jusqu'à sa publication.)
+- [x] E-mail à l'auteur quand une publication échoue, avec le lien vers son écran d'échec. (Voir `docs/queue.md`, « Failed posts ». Une tâche `send_email` mise en file dans la transaction qui fait échouer la publication, donc un e-mail par échec ; aucun quand l'auteur a supprimé son compte. Lien `<WEB_APP_URL>/publier/<id>`, la page que le T13d complétera de l'écran d'échec. Écrit dans les logs jusqu'au T05c. Textes absents des maquettes, à valider par Adam : objet « Votre publication n’est pas partie sur X » (plusieurs réseaux : « sur Facebook et X ») ; texte « Bonjour Camille Roux, / Fanal n’a pas pu publier « Arrivage du jeudi » sur X, malgré 5 tentatives. / Pour lire la réponse du réseau et réessayer, ouvrez ce lien : <lien> / Fanal » ; une publication sans titre est nommée par ses 50 premiers caractères, coupés entre deux mots et suivis de « … ».)
+
+#### T13d Écrans de confirmation et d'échec
+Statut : à faire (sorti de l'ancien T13c)
+Maquettes : Scheduled, PublishFailed.
+- [ ] Écran « Publication programmée » : « Annuler la programmation », puis « Remise en brouillon » avec « Reprogrammer » et « Voir les brouillons ».
+- [ ] Écran d'échec (PublishFailed) sur une publication en échec : réponse du réseau, tentatives, « Réessayer tel quel » et « Modifier pour X ».
 
 ### T14 Calendrier
 Statut : à faire

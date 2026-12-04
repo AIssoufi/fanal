@@ -39,6 +39,14 @@ class JobQueue(Protocol):
         e-mail; the jobs of a workspace leave with it."""
         ...
 
+    async def cancel_queued(
+        self, *, kind: str, workspace_id: uuid.UUID, matching: JobPayload
+    ) -> None:
+        """Remove the queued jobs of a kind and a workspace whose payload holds the values of
+        `matching`, such as the jobs of one post. A job that a dispatcher runs at that moment
+        stays: it finds the change once it runs."""
+        ...
+
 
 class JobOutcome(StrEnum):
     """What running a job did, as the dispatcher counts it."""

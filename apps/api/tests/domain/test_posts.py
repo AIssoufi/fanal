@@ -65,6 +65,7 @@ def test_every_status_has_its_transitions() -> None:
         (PostStatus.SCHEDULED, PostAction.PUBLISH, PostStatus.PUBLISHED),
         (PostStatus.SCHEDULED, PostAction.FAIL, PostStatus.FAILED),
         (PostStatus.FAILED, PostAction.RETRY, PostStatus.SCHEDULED),
+        (PostStatus.FAILED, PostAction.UNSCHEDULE, PostStatus.DRAFT),
     ],
 )
 def test_moves_a_post_to_the_status_of_the_action(
@@ -74,7 +75,7 @@ def test_moves_a_post_to_the_status_of_the_action(
 
 
 def test_lists_every_permitted_move() -> None:
-    assert len(ALLOWED) == 9
+    assert len(ALLOWED) == 10
 
 
 @pytest.mark.parametrize(("status", "action"), REFUSED)
@@ -110,7 +111,7 @@ def test_refuses_to_schedule_a_post_waiting_for_its_review() -> None:
         (PostStatus.PENDING_REVIEW, {PostAction.APPROVE, PostAction.REQUEST_CHANGES}),
         (PostStatus.CHANGES_REQUESTED, {PostAction.SUBMIT}),
         (PostStatus.SCHEDULED, {PostAction.UNSCHEDULE, PostAction.PUBLISH, PostAction.FAIL}),
-        (PostStatus.FAILED, {PostAction.RETRY}),
+        (PostStatus.FAILED, {PostAction.RETRY, PostAction.UNSCHEDULE}),
         (PostStatus.PUBLISHED, set()),
     ],
 )

@@ -56,6 +56,8 @@ class FakePost:
     thread: list[str] = field(default_factory=list)
     repeat_rule: RepeatRule | None = None
     media_ids: list[uuid.UUID] = field(default_factory=list)
+    target_statuses: dict[uuid.UUID, TargetStatus] = field(default_factory=dict)
+    """Status of the target of each account, pending when missing."""
 
 
 def holds(text: str | None, query: str) -> bool:
@@ -167,7 +169,7 @@ class InMemoryPosts:
                     network=account.network,
                     display_name=account.display_name,
                     handle=account.handle,
-                    status=TargetStatus.PENDING,
+                    status=post.target_statuses.get(account.id, TargetStatus.PENDING),
                 )
                 for account in (accounts[account_id] for account_id in post.account_ids)
             ),
@@ -307,6 +309,29 @@ class InMemoryPosts:
         post.status = PostStatus.SCHEDULED
         post.scheduled_at = scheduled_at
         post.updated_at = now
+
+    async def save_status(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, status: PostStatus, now: datetime
+    ) -> None:
+        post = self.by_id(post_id)
+        assert post is not None
+        assert post.workspace_id == workspace_id
+        post.status, post.updated_at = status, now
+
+    async def reset_failed_targets(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, now: datetime
+    ) -> list[uuid.UUID]:
+        post = self.by_id(post_id)
+        assert post is not None
+        assert post.workspace_id == workspace_id
+        failed = [
+            account_id
+            for account_id in post.account_ids
+            if post.target_statuses.get(account_id) is TargetStatus.FAILED
+        ]
+        for account_id in failed:
+            post.target_statuses[account_id] = TargetStatus.PENDING
+        return failed
 
     async def list_for_workspace(self, workspace_id: uuid.UUID) -> list[StoredSocialAccount]:
         found = [

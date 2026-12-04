@@ -1,11 +1,14 @@
 """Tests of the routes of the posts and of the social accounts on Postgres: a whole draft
-cycle, its scheduling, its publishing by the dispatcher and the repetition of a daily post, and
-the isolation of the workspaces, which no post nor account crosses."""
+cycle, its scheduling, its publishing by the dispatcher, the repetition of a daily post, the
+return of a post to the drafts and its failure, and the isolation of the workspaces, which no
+post nor account crosses."""
 
+import logging
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from http import HTTPStatus
 from typing import Any
 
@@ -37,7 +40,12 @@ from fanal.adapters.publishers.simulator import SIMULATED_REFUSAL, SimulatorPubl
 from fanal.adapters.security.passwords import Argon2PasswordHasher
 from fanal.application.jobs.dispatch import DispatchReport, dispatch_due_jobs
 from fanal.application.jobs.services import DispatchServices
-from fanal.application.publishing.ports import PublishedPost, Publisher, PublishRequest
+from fanal.application.publishing.ports import (
+    PublishedPost,
+    Publisher,
+    PublishError,
+    PublishRequest,
+)
 from fanal.domain.jobs import JobStatus
 from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
 from fanal.domain.social_accounts import Network
@@ -616,3 +624,173 @@ def test_repeats_a_daily_post_at_the_time_of_its_author(
 
     assert report == DispatchReport(done=1)
     assert [post.scheduled_at for post in posts_by_date(db)] == [MARCH_13_2027, expected]
+
+
+@dataclass
+class RefusingPublisher:
+    """Connector that refuses the networks of `refusing`, publishes on the others, and keeps
+    each request."""
+
+    refusing: set[Network]
+    requests: list[PublishRequest] = field(default_factory=list)
+
+    async def publish(self, request: PublishRequest) -> PublishedPost:
+        self.requests.append(request)
+        if request.network in self.refusing:
+            raise PublishError(f"{request.network.value} a refusé la publication.")
+        return PublishedPost(external_id=f"ok-{request.idempotency_key}")
+
+
+TRY_TIMES = [START + timedelta(minutes=minutes) for minutes in (0, 1, 6, 21, 36)]
+"""Times of the five tries of a target that its network keeps refusing."""
+
+AFTER_THE_TRIES = TRY_TIMES[-1] + timedelta(minutes=5)
+"""A time after the last try, when the team acts on the failure."""
+
+X_REFUSAL = "x a refusé la publication."
+"""Answer of X in `RefusingPublisher`."""
+
+
+def add_facebook(db: Session, member: Member) -> uuid.UUID:
+    """Connect a Facebook account to the workspace of a member, and return its id."""
+    account = SocialAccount(
+        workspace_id=member.workspace_id,
+        network=Network.FACEBOOK,
+        display_name="Maison Lumen",
+        handle="maisonlumen",
+    )
+    db.add(account)
+    db.commit()
+    return account.id
+
+
+def dispatch_at_each_try(*, engine: Engine, publisher: Publisher) -> list[DispatchReport]:
+    """Run the dispatcher at the time of each of the five tries."""
+    return [
+        anyio.run(partial(dispatch_once, engine=engine, publisher=publisher, now=now))
+        for now in TRY_TIMES
+    ]
+
+
+def test_cancels_a_scheduled_post_and_its_queued_jobs(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    ines = sign_up(client, db, email="ines@atelier-morel.fr", workspace="Atelier Morel")
+    cancelled = publish_now(client, camille, camille.account_id)
+    kept = publish_now(client, camille, camille.account_id)
+
+    for route in ("unschedule", "retry"):
+        hidden = client.post(f"/posts/{cancelled}/{route}", headers=ines.headers)
+        assert_problem(hidden, status=HTTPStatus.NOT_FOUND, code="post-not-found")
+    response = client.post(f"/posts/{cancelled}/unschedule", headers=camille.headers)
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()["status"] == "draft"
+    assert [job.payload["post_id"] for job in db.scalars(select(Job))] == [kept]
+
+    report = anyio.run(lambda: dispatch_once(engine=posts_engine, publisher=SimulatorPublisher()))
+
+    assert report == DispatchReport(done=1)
+    db.expire_all()
+    rows = db.execute(select(Post.id, Post.status)).all()
+    assert {row.id: row.status for row in rows} == {
+        uuid.UUID(cancelled): PostStatus.DRAFT,
+        uuid.UUID(kept): PostStatus.PUBLISHED,
+    }
+    again = client.post(f"/posts/{kept}/unschedule", headers=camille.headers)
+    assert_problem(again, status=HTTPStatus.CONFLICT, code="post-not-unschedulable")
+
+
+def test_tells_the_author_then_sends_again_where_it_failed(
+    client: TestClient, db: Session, posts_engine: Engine, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="fanal.adapters.email.logging_sender")
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    facebook_id = add_facebook(db, camille)
+    post_id = publish_now(
+        client, camille, camille.account_id, facebook_id, title="Arrivage du jeudi"
+    )
+    publisher = RefusingPublisher(refusing={Network.X})
+
+    reports = dispatch_at_each_try(engine=posts_engine, publisher=publisher)
+
+    assert reports[0] == DispatchReport(done=1, retried=1)
+    assert reports[-1] == DispatchReport(done=1, failed=1)
+    assert db.scalars(select(Post.status)).one() is PostStatus.FAILED
+    email = db.scalars(select(Job).where(Job.kind == "send_email")).one()
+    assert (email.status, email.workspace_id, email.payload) == (
+        JobStatus.DONE,
+        camille.workspace_id,
+        {"template": "publish_failed"},
+    )
+    assert "Subject: Votre publication n’est pas partie sur X" in caplog.text
+    assert "publier « Arrivage du jeudi » sur X, malgré 5 tentatives." in caplog.text
+    assert f"http://localhost:5173/publier/{post_id}" in caplog.text
+
+    response = client.post(f"/posts/{post_id}/retry", headers=camille.headers)
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()["status"] == "scheduled"
+    db.expire_all()
+    targets = db.execute(
+        select(PostTarget.social_account_id, PostTarget.status, PostTarget.last_error)
+    )
+    assert {account: (status, error) for account, status, error in targets} == {
+        facebook_id: (TargetStatus.PUBLISHED, None),
+        camille.account_id: (TargetStatus.PENDING, X_REFUSAL),
+    }
+    queued = db.scalars(select(Job).where(Job.status == JobStatus.QUEUED)).one()
+    assert (queued.payload, queued.run_at, queued.workspace_id) == (
+        {"post_id": post_id, "account_id": str(camille.account_id)},
+        START,
+        camille.workspace_id,
+    )
+
+    publisher.refusing.clear()
+    report = anyio.run(
+        partial(dispatch_once, engine=posts_engine, publisher=publisher, now=AFTER_THE_TRIES)
+    )
+
+    assert report == DispatchReport(done=1)
+    db.expire_all()
+    assert db.scalars(select(Post.status)).one() is PostStatus.PUBLISHED
+    assert [request.network for request in publisher.requests].count(Network.FACEBOOK) == 1
+    assert len(db.scalars(select(Job).where(Job.kind == "send_email")).all()) == 1
+
+
+def test_changes_a_failed_post_then_sends_it_where_it_failed(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    facebook_id = add_facebook(db, camille)
+    post_id = publish_now(client, camille, camille.account_id, facebook_id)
+    dispatch_at_each_try(engine=posts_engine, publisher=RefusingPublisher(refusing={Network.X}))
+
+    draft = client.post(f"/posts/{post_id}/unschedule", headers=camille.headers)
+    changed = client.patch(
+        f"/posts/{post_id}",
+        json={"body": "Nos suspensions arrivent vendredi."},
+        headers=camille.headers,
+    )
+    sent = client.post(f"/posts/{post_id}/publish-now", headers=camille.headers)
+
+    assert draft.json()["status"] == "draft"
+    assert sorted(target["status"] for target in draft.json()["targets"]) == [
+        "pending",
+        "published",
+    ]
+    assert changed.status_code == HTTPStatus.OK
+    assert sent.status_code == HTTPStatus.OK
+    publisher = RefusingPublisher(refusing=set())
+
+    report = anyio.run(
+        partial(dispatch_once, engine=posts_engine, publisher=publisher, now=AFTER_THE_TRIES)
+    )
+
+    assert report == DispatchReport(done=1, skipped=1)
+    assert [(request.network, request.body) for request in publisher.requests] == [
+        (Network.X, "Nos suspensions arrivent vendredi.")
+    ]
+    db.expire_all()
+    assert db.scalars(select(Post.status)).one() is PostStatus.PUBLISHED

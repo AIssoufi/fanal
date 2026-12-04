@@ -1,14 +1,15 @@
 """Tests of the queue of jobs on the migrated database: which job is due, how it is settled, and
 how two dispatchers share the queue."""
 
+import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import Engine, select, text
+from sqlalchemy import Engine, delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
-from fanal.adapters.database.models import Job
+from fanal.adapters.database.models import Job, Workspace
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.domain.jobs import JobStatus
 
@@ -32,6 +33,20 @@ async def engine(migrated_engine: Engine) -> AsyncIterator[AsyncEngine]:
     async with async_engine.begin() as connection:
         await connection.execute(text("TRUNCATE jobs"))
     await async_engine.dispose()
+
+
+@pytest.fixture
+async def workspace_id(engine: AsyncEngine) -> AsyncIterator[uuid.UUID]:
+    """Workspace of the jobs of the tests, deleted after the test with its jobs."""
+    async with AsyncSession(engine) as session:
+        workspace = Workspace(name="Maison Lumen")
+        session.add(workspace)
+        await session.flush()
+        created_id = workspace.id
+        await session.commit()
+    yield created_id
+    async with engine.begin() as connection:
+        await connection.execute(delete(Workspace).where(Workspace.id == created_id))
 
 
 async def enqueue(engine: AsyncEngine, *jobs: tuple[str, dict[str, str], datetime]) -> None:
@@ -126,3 +141,85 @@ async def test_skips_a_job_that_another_dispatcher_holds(engine: AsyncEngine) ->
         assert held is not None
         assert taken is not None
         assert (held.payload, taken.payload) == ({"n": "first"}, {"n": "second"})
+
+
+PUBLISH_KINDS = {"publish_target"}
+"""Kinds of jobs that publish a post."""
+
+POST_A = {"post_id": "a"}
+"""What the payloads of the jobs of the post `a` hold."""
+
+
+async def enqueue_in(
+    engine: AsyncEngine, *jobs: tuple[str, dict[str, str], uuid.UUID | None]
+) -> None:
+    """Add and commit jobs due now: kind, payload and workspace."""
+    async with AsyncSession(engine) as session:
+        queue = SqlJobs(session)
+        for kind, payload, workspace in jobs:
+            await queue.enqueue(kind=kind, payload=payload, run_at=NOW, workspace_id=workspace)
+        await session.commit()
+
+
+async def payloads_left(engine: AsyncEngine) -> list[dict[str, str]]:
+    """Return the payloads of the jobs left, ordered by post then account."""
+    async with AsyncSession(engine) as session:
+        payloads = await session.scalars(select(Job.payload))
+        return sorted(payloads, key=lambda payload: (payload["post_id"], payload["account_id"]))
+
+
+async def test_cancels_the_queued_jobs_of_a_post(
+    engine: AsyncEngine, workspace_id: uuid.UUID
+) -> None:
+    await enqueue_in(
+        engine,
+        ("publish_target", {"post_id": "a", "account_id": "1"}, workspace_id),
+        ("publish_target", {"post_id": "a", "account_id": "2"}, workspace_id),
+        ("publish_target", {"post_id": "a", "account_id": "done"}, workspace_id),
+        ("publish_target", {"post_id": "b", "account_id": "1"}, workspace_id),
+        ("send_email", {"post_id": "a", "account_id": "other kind"}, workspace_id),
+        ("publish_target", {"post_id": "a", "account_id": "no workspace"}, None),
+    )
+    async with engine.begin() as connection:
+        await connection.execute(
+            update(Job)
+            .where(Job.payload["account_id"].astext == "done")
+            .values(status=JobStatus.DONE)
+        )
+
+    async with AsyncSession(engine) as session:
+        await SqlJobs(session).cancel_queued(
+            kind="publish_target", workspace_id=workspace_id, matching=POST_A
+        )
+        await session.commit()
+
+    assert await payloads_left(engine) == [
+        {"post_id": "a", "account_id": "done"},
+        {"post_id": "a", "account_id": "no workspace"},
+        {"post_id": "a", "account_id": "other kind"},
+        {"post_id": "b", "account_id": "1"},
+    ]
+
+
+async def test_skips_a_job_that_a_dispatcher_holds_rather_than_wait(
+    engine: AsyncEngine, workspace_id: uuid.UUID
+) -> None:
+    await enqueue_in(
+        engine,
+        ("publish_target", {"post_id": "a", "account_id": "held"}, workspace_id),
+        ("publish_target", {"post_id": "a", "account_id": "free"}, workspace_id),
+    )
+
+    async with AsyncSession(engine) as dispatcher, AsyncSession(engine) as team:
+        held = await SqlJobs(dispatcher).take_next_due(kinds=PUBLISH_KINDS, now=NOW)
+        assert held is not None
+        # A wait for the lock fails the test at once instead of hanging it.
+        await team.execute(text("SET LOCAL lock_timeout = '1s'"))
+        await SqlJobs(team).cancel_queued(
+            kind="publish_target", workspace_id=workspace_id, matching=POST_A
+        )
+        await team.commit()
+        await dispatcher.rollback()
+
+    assert held.payload["account_id"] in {"held", "free"}
+    assert await payloads_left(engine) == [held.payload]

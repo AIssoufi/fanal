@@ -108,6 +108,21 @@ class RepeatedPost:
     account_ids: tuple[uuid.UUID, ...]
 
 
+@dataclass(frozen=True)
+class FailureNotice:
+    """What the author of a failed post is told, and where."""
+
+    workspace_id: uuid.UUID
+    email: str
+    """Address of the author."""
+    name: str
+    """Name of the author."""
+    title: str | None
+    body: str
+    networks: tuple[Network, ...]
+    """Networks that refused the post, in their order."""
+
+
 class PublishingRepository(Protocol):
     """Targets and posts, as the dispatcher reads and settles them."""
 
@@ -141,6 +156,11 @@ class PublishingRepository(Protocol):
         self, *, post_id: uuid.UUID, status: PostStatus, now: datetime
     ) -> None:
         """Change the status of a post, changed at `now`."""
+        ...
+
+    async def find_failure_notice(self, post_id: uuid.UUID) -> FailureNotice | None:
+        """Return what the author of a failed post is told, or none once they deleted their
+        account."""
         ...
 
     async def find_repetition(self, post_id: uuid.UUID) -> Repetition | None:

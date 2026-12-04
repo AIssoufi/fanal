@@ -5,6 +5,7 @@ import logging
 from fanal.application.jobs.failures import describe_error, settle_failure
 from fanal.application.jobs.ports import JobOutcome, StoredJob
 from fanal.application.jobs.services import DispatchServices
+from fanal.application.publishing.failure_notice import notify_author
 from fanal.application.publishing.jobs import read_target_key
 from fanal.application.publishing.ports import (
     PublishError,
@@ -36,8 +37,8 @@ def is_publishable(target: TargetToPublish) -> bool:
 
 
 async def settle_post(*, target: TargetToPublish, services: DispatchServices) -> None:
-    """Publish or fail the post of a target once every target of the post is settled, and
-    schedule the next post of a daily post once published."""
+    """Publish or fail the post of a target once every target of the post is settled; then
+    schedule the next post of a daily post once published, or tell the author of a failed one."""
     statuses = await services.publishing.list_target_statuses(target.post_id)
     action = settled_action(statuses)
     if action is None:
@@ -48,6 +49,8 @@ async def settle_post(*, target: TargetToPublish, services: DispatchServices) ->
     )
     if status is PostStatus.PUBLISHED:
         await schedule_next_post(post_id=target.post_id, services=services)
+    if status is PostStatus.FAILED:
+        await notify_author(post_id=target.post_id, services=services)
 
 
 async def publish_target_job(*, job: StoredJob, services: DispatchServices) -> JobOutcome:
@@ -57,7 +60,8 @@ async def publish_target_job(*, job: StoredJob, services: DispatchServices) -> J
     fails is tried again after 1, 5, then 15 minutes, 5 times in all; the target keeps the
     answer of the network meanwhile, and fails with its post after the last try. Once every
     target is settled, the post is published, or failed when one target failed; a daily post
-    once published is scheduled again for the next day.
+    once published is scheduled again for the next day, and the author of a failed one gets an
+    e-mail.
 
     Returns:
         `DONE` once published, `SKIPPED` when nothing was left to do, `RETRIED` or `FAILED`

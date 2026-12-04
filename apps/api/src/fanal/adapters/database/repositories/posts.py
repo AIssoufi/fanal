@@ -29,7 +29,7 @@ from fanal.application.posts.ports import (
     StoredPost,
     StoredTarget,
 )
-from fanal.domain.posts import PostSort, PostStatus
+from fanal.domain.posts import PostSort, PostStatus, TargetStatus
 from fanal.domain.social_accounts import Network
 
 LIKE_ESCAPE = "\\"
@@ -198,6 +198,34 @@ class SqlPostRepository:
             .where(Post.id == post_id, Post.workspace_id == workspace_id)
             .values(status=PostStatus.SCHEDULED, scheduled_at=scheduled_at, updated_at=now)
         )
+
+    async def save_status(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, status: PostStatus, now: datetime
+    ) -> None:
+        """Change the status of a post of a workspace, changed at `now`."""
+        await self._session.execute(
+            update(Post)
+            .where(Post.id == post_id, Post.workspace_id == workspace_id)
+            .values(status=status, updated_at=now)
+        )
+
+    async def reset_failed_targets(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, now: datetime
+    ) -> list[uuid.UUID]:
+        """Make the failed targets of a post pending again and return their accounts. Each keeps
+        the last answer of its network until it is published; the published targets stay as
+        they are."""
+        rows = await self._session.scalars(
+            update(PostTarget)
+            .where(
+                PostTarget.post_id == post_id,
+                PostTarget.workspace_id == workspace_id,
+                PostTarget.status == TargetStatus.FAILED,
+            )
+            .values(status=TargetStatus.PENDING, updated_at=now)
+            .returning(PostTarget.social_account_id)
+        )
+        return list(rows)
 
     async def delete(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> None:
         """Delete a post of a workspace; the database deletes its thread, its targets, its media

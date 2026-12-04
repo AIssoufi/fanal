@@ -11,7 +11,9 @@ from fanal.application.posts.errors import (
     PostNotEditableError,
     PostNotFoundError,
     PostNotReadyError,
+    PostNotRetryableError,
     PostNotSchedulableError,
+    PostNotUnschedulableError,
     RoleNotAllowedError,
     UnknownAccountsError,
     UnknownMediaError,
@@ -109,6 +111,20 @@ def problem_for(error: PostError) -> ProblemError:
                 status=HTTPStatus.CONFLICT,
                 code="post-not-schedulable",
                 title="Post cannot be scheduled",
+                detail=str(error),
+            )
+        case PostNotUnschedulableError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="post-not-unschedulable",
+                title="Post cannot go back to the drafts",
+                detail=str(error),
+            )
+        case PostNotRetryableError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="post-not-retryable",
+                title="Post cannot be sent again",
                 detail=str(error),
             )
         case PostNotReadyError():
