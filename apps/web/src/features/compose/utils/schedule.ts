@@ -7,7 +7,7 @@ import {
   SCHEDULE_DAY_FORMAT,
   TIME_DIGITS,
 } from '../constants/schedule';
-import { PREVIEW_WHEN, SUMMARY_TEXTS } from '../constants/texts';
+import { FULL_PREVIEW_TEXTS, PREVIEW_WHEN, SUMMARY_TEXTS } from '../constants/texts';
 import type { ComposeMode } from '../store/types';
 
 /**
@@ -138,6 +138,63 @@ export function getPreviewWhen({ mode, date, time }: GetPreviewWhenParams): stri
   return `${shortDay} ${SUMMARY_TEXTS.hour} ${hour}`;
 }
 
+/** Parameters of {@link formatClockMoment}. */
+export interface FormatClockMomentParams {
+  /** Day of the "Date" field, `YYYY-MM-DD`, possibly empty or malformed. */
+  date: string;
+  /** Time of the "Heure" field, `HH:MM`, possibly empty or malformed. */
+  time: string;
+}
+
+/**
+ * Writes a day and a time of the clock of the user as a moment, capitalized, as the Scheduled
+ * and FullPreview mockups do.
+ *
+ * @param params The day and the time.
+ * @returns "Jeudi 10 décembre à 09 h 30", or `undefined` without a valid day and time.
+ * @example formatClockMoment({ date: '2026-12-10', time: '09:30' })
+ */
+export function formatClockMoment({ date, time }: FormatClockMomentParams): string | undefined {
+  const day = formatScheduleDay(date);
+  const hour = formatScheduleHour(time);
+  if (day === undefined || hour === undefined) {
+    return undefined;
+  }
+  const capitalized = day.charAt(0).toLocaleUpperCase(APP_LOCALE) + day.slice(1);
+  return `${capitalized} ${SUMMARY_TEXTS.hour} ${hour}`;
+}
+
+/** Parameters of {@link getFullPreviewSubtitle}. */
+export interface GetFullPreviewSubtitleParams {
+  /** Mode of "Programmation". */
+  mode: ComposeMode;
+  /** Day of the "Date" field. */
+  date: string;
+  /** Time of the "Heure" field. */
+  time: string;
+  /** Accounts the post goes out on. */
+  accountCount: number;
+}
+
+/**
+ * Writes the line under the title of the full preview, as the FullPreview mockup does: the
+ * planned date of a scheduled post, then its accounts. Another mode, or a post without a full
+ * date, shows the accounts alone.
+ *
+ * @param params The mode, the planned day and time, and the count of the accounts.
+ * @returns "Jeudi 10 décembre à 09 h 30 · 3 comptes", or "3 comptes".
+ */
+export function getFullPreviewSubtitle({
+  mode,
+  date,
+  time,
+  accountCount,
+}: GetFullPreviewSubtitleParams): string {
+  const accounts = formatAccountCount(accountCount);
+  const moment = mode === 'schedule' ? formatClockMoment({ date, time }) : undefined;
+  return moment ? `${moment}${FULL_PREVIEW_TEXTS.separator}${accounts}` : accounts;
+}
+
 /** Parameters of {@link formatScheduledMoment}. */
 export interface FormatScheduledMomentParams {
   /** Planned date of the API, in UTC, possibly missing or malformed. */
@@ -159,11 +216,5 @@ export function formatScheduledMoment({
   timeZone,
 }: FormatScheduledMomentParams): string | undefined {
   const zoned = toZonedDateTime({ value, timeZone });
-  const day = zoned ? formatScheduleDay(zoned.date) : undefined;
-  const hour = zoned ? formatScheduleHour(zoned.time) : undefined;
-  if (day === undefined || hour === undefined) {
-    return undefined;
-  }
-  const capitalized = day.charAt(0).toLocaleUpperCase(APP_LOCALE) + day.slice(1);
-  return `${capitalized} ${SUMMARY_TEXTS.hour} ${hour}`;
+  return zoned ? formatClockMoment(zoned) : undefined;
 }

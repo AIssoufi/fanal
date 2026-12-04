@@ -365,4 +365,85 @@ describe('ComposePage', () => {
     expect(screen.queryByText('Choisissez au moins un compte.')).toBeNull();
     expect(contentBox()).not.toHaveAttribute('aria-invalid', 'true');
   });
+
+  it('opens the full preview, then goes back to the editor', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+    const openButton = screen.getByRole('button', { name: 'Aperçu plein écran' });
+
+    await user.click(openButton);
+
+    const preview = screen.getByRole('dialog', { name: 'Aperçu' });
+    expect(
+      within(preview).getByText('Jeudi 31 décembre à 16 h 00 · 4 comptes'),
+    ).toBeInTheDocument();
+    expect(within(preview).getAllByRole('region')).toHaveLength(4);
+    expect(within(preview).getByRole('button', { name: 'Programmer' })).toBeEnabled();
+
+    await user.click(within(preview).getByRole('button', { name: 'Retour à l’édition' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+  });
+
+  it('schedules the post from the full preview', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2030-12-10' } });
+    await user.click(screen.getByRole('button', { name: 'Aperçu plein écran' }));
+    const preview = screen.getByRole('dialog', { name: 'Aperçu' });
+    expect(
+      within(preview).getByText('Mardi 10 décembre à 16 h 00 · 4 comptes'),
+    ).toBeInTheDocument();
+
+    await user.click(within(preview).getByRole('button', { name: 'Programmer' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Publication programmée' })).toBeVisible();
+    expect(screen.queryByRole('dialog', { name: 'Aperçu' })).toBeNull();
+  });
+
+  it('goes back to the editor from the full preview to tell what the post lacks', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    const [firstChip] = await findAccountChips();
+    await user.click(screen.getByRole('button', { name: 'Aperçu plein écran' }));
+
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Aperçu' })).getByRole('button', {
+        name: 'Programmer',
+      }),
+    );
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Publier sur' })).toHaveAccessibleDescription(
+      'Choisissez au moins un compte.',
+    );
+    expect(firstChip).toHaveFocus();
+  });
+
+  it('lets a viewer open the full preview without its action', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    sessionStore.getState().openSession({
+      response: buildSessionResponse({ workspace: { ...DEMO_ACCOUNT.workspace, role: 'viewer' } }),
+    });
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Aperçu plein écran' }));
+
+    const preview = screen.getByRole('dialog', { name: 'Aperçu' });
+    expect(within(preview).queryByRole('button', { name: 'Programmer' })).toBeNull();
+  });
 });

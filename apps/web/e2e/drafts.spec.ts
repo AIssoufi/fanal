@@ -163,6 +163,17 @@ test('lists, searches, sorts and deletes the drafts, then writes one in the edit
   await expect(page.getByRole('textbox', { name: 'Contenu' })).toHaveValue(EDITOR_TEXT);
 
   const pageHeader = page.getByRole('main').locator('header');
+  await pageHeader.getByRole('button', { name: 'Aperçu plein écran' }).click();
+  const preview = page.getByRole('dialog', { name: 'Aperçu' });
+  await expect(preview.getByText('aucun compte')).toBeVisible();
+  await expect(
+    preview.getByText('Sélectionnez au moins un compte pour voir l’aperçu.'),
+  ).toBeVisible();
+  expect(await findAxeViolations(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeHidden();
+  await expect(pageHeader.getByRole('button', { name: 'Aperçu plein écran' })).toBeFocused();
+
   await pageHeader.getByRole('button', { name: 'Programmer' }).click();
   await expect(page.getByRole('group', { name: 'Publier sur' })).toHaveAccessibleDescription(
     'Choisissez au moins un compte.',

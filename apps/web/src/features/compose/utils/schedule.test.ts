@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatAccountCount,
+  formatClockMoment,
   formatScheduleDay,
   formatScheduledMoment,
   formatScheduleHour,
+  getFullPreviewSubtitle,
   getPreviewWhen,
   getScheduleSummary,
 } from './schedule';
@@ -118,5 +120,51 @@ describe('formatScheduledMoment', () => {
 
   it.each([null, undefined, '', 'demain'])('writes nothing for %s', (value) => {
     expect(formatScheduledMoment({ value, timeZone: 'Europe/Paris' })).toBeUndefined();
+  });
+});
+
+describe('formatClockMoment', () => {
+  it('writes a day and a time as a moment, capitalized', () => {
+    expect(formatClockMoment({ date: '2026-12-10', time: '09:30' })).toBe(
+      'Jeudi 10 décembre à 09 h 30',
+    );
+    expect(formatClockMoment({ date: '2027-01-01', time: '00:00' })).toBe(
+      'Vendredi 1er janvier à 00 h 00',
+    );
+  });
+
+  it('writes nothing without a valid day and time', () => {
+    expect(formatClockMoment({ date: '', time: '09:30' })).toBeUndefined();
+    expect(formatClockMoment({ date: '2026-02-30', time: '09:30' })).toBeUndefined();
+    expect(formatClockMoment({ date: '2026-12-10', time: '' })).toBeUndefined();
+    expect(formatClockMoment({ date: '2026-12-10', time: '24:00' })).toBeUndefined();
+  });
+});
+
+describe('getFullPreviewSubtitle', () => {
+  it('writes the planned date of a scheduled post, then its accounts', () => {
+    expect(
+      getFullPreviewSubtitle({
+        mode: 'schedule',
+        date: '2026-12-10',
+        time: '09:30',
+        accountCount: 3,
+      }),
+    ).toBe('Jeudi 10 décembre à 09 h 30 · 3 comptes');
+  });
+
+  it('writes the accounts alone without a full date', () => {
+    expect(
+      getFullPreviewSubtitle({ mode: 'schedule', date: '', time: '09:30', accountCount: 1 }),
+    ).toBe('1 compte');
+  });
+
+  it('writes the accounts alone in the other modes', () => {
+    expect(
+      getFullPreviewSubtitle({ mode: 'now', date: '2026-12-10', time: '09:30', accountCount: 0 }),
+    ).toBe('aucun compte');
+    expect(
+      getFullPreviewSubtitle({ mode: 'draft', date: '2026-12-10', time: '09:30', accountCount: 2 }),
+    ).toBe('2 comptes');
   });
 });

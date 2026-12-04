@@ -15,6 +15,36 @@ export const COMPOSE_TEXTS = {
   tip: 'Sur X, un texte long passe mieux découpé en fil. Utilisez « Modifier le fil » pour répartir le message en plusieurs parties.',
 } as const;
 
+/** Texts of the full preview, word for word from the FullPreview mockup. */
+export const FULL_PREVIEW_TEXTS = {
+  /** Button of the editor that opens it (Main mockup). */
+  open: 'Aperçu plein écran',
+  back: 'Retour à l’édition',
+  title: 'Aperçu',
+  /** Accessible name of the choice of the device, absent from the mockup (à valider par Adam). */
+  devicesLabel: 'Affichage',
+  more: '… voir plus',
+  /** Between the planned date and the count of the accounts, under the title. */
+  separator: ' · ',
+} as const;
+
+/** Devices of the full preview, in the order of the FullPreview mockup. */
+export const DEVICE_OPTIONS = [
+  { value: 'desktop', label: 'Ordinateur' },
+  { value: 'mobile', label: 'Mobile' },
+] as const;
+
+/**
+ * Notes under the post of a network in the full preview, from the FullPreview mockup. The mockup
+ * writes none for YouTube and TikTok; on X, the sentence of the thread comes with T11.
+ */
+export const NETWORK_NOTES = {
+  facebook: 'Sur mobile, Facebook coupe les textes longs après quelques lignes.',
+  linkedin:
+    'LinkedIn n’affiche que les 3 premières lignes : la première phrase doit donner envie de lire la suite.',
+  xFits: 'Le texte tient dans la limite de X.',
+} as const;
+
 /** Toasts of the saving of a draft, word for word from the SystemFeedback mockup. */
 export const DRAFT_TOASTS = {
   saved: 'Brouillon enregistré',

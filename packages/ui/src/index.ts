@@ -19,6 +19,10 @@ export { CardStat, type CardStatProps } from './components/Card/CardStat/CardSta
 export type { CardHeadingLevel, CardTone } from './components/Card/types';
 export { DIALOG_SIZES } from './components/Dialog/constants';
 export { Dialog, type DialogProps } from './components/Dialog/Dialog';
+export {
+  useModalDialog,
+  type UseModalDialogParams,
+} from './components/Dialog/hooks/useModalDialog/useModalDialog';
 export type { DialogSize } from './components/Dialog/types';
 export { Field, type FieldProps } from './components/Field/Field';
 export { control as fieldControlClass } from './components/Field/Field.css';
