@@ -11,7 +11,12 @@ import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
 import { useToast } from '../../../hooks/useToast/useToast';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
-import { COMPOSE_TEXTS, DRAFT_TOASTS, PRIMARY_LABELS } from '../constants/texts';
+import {
+  COMPOSE_TEXTS,
+  DRAFT_TOASTS,
+  FULL_PREVIEW_TEXTS,
+  PRIMARY_LABELS,
+} from '../constants/texts';
 import { composeDraftStore } from '../store/composeDraftStore';
 import { DEFAULT_COMPOSE_MODE } from '../store/constants';
 import { getChosenAccounts, getNetworksOf } from '../utils/accounts';
@@ -19,6 +24,7 @@ import { getPreviewWhen } from '../utils/schedule';
 import { AccountsCard } from './AccountsCard/AccountsCard';
 import * as styles from './ComposePage.css';
 import { ContentCard } from './ContentCard/ContentCard';
+import { FullPreview } from './FullPreview/FullPreview';
 import { useAutosaveDraft } from './hooks/useAutosaveDraft/useAutosaveDraft';
 import { useComposeDraft } from './hooks/useComposeDraft/useComposeDraft';
 import { useFocusFirstIssue } from './hooks/useFocusFirstIssue/useFocusFirstIssue';
@@ -36,11 +42,11 @@ import { SentDialog } from './SentDialog/SentDialog';
  * post. The text left unsaved survives a change of screen on this tab. The primary button
  * follows the mode of "Programmation": "Programmer" and "Publier maintenant" check what the post
  * lacks, tell it under the fields, then send it and open the dialog of the Scheduled or Published
- * mockup; "Enregistrer le brouillon" saves it at once and opens the drafts. Viewers, and a post
- * that left the drafts, read it without changing it.
+ * mockup; "Enregistrer le brouillon" saves it at once and opens the drafts. "Aperçu plein écran"
+ * opens the posts of each network over the whole window, with the same primary action. Viewers,
+ * and a post that left the drafts, read it without changing it.
  *
- * The full-screen preview, the thread, the media and the tools of the text come with the next
- * tickets (T10e, T11, T14, T10d).
+ * The thread, the media and the tools of the text come with the next tickets (T11, T14, T10d).
  */
 export function ComposePage() {
   useDocumentTitle(PAGES.compose.documentTitle);
@@ -57,6 +63,7 @@ export function ComposePage() {
     [accountsId, contentId, dateId],
   );
   const [isLeaving, setIsLeaving] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const { draft, isEditable, isMissing } = useComposeDraft({ postId });
   const { data } = useQuery({ ...accountsQueryOptions(), enabled: hasSession });
   const { saveNow } = useAutosaveDraft({
@@ -109,17 +116,32 @@ export function ComposePage() {
     void publish({ mode, networks });
   }
 
+  /** Goes back to the editor, then does what the primary button of the mode says. */
+  function runPrimaryActionFromPreview() {
+    setIsPreviewOpen(false);
+    runPrimaryAction();
+  }
+
   return (
     <div className={styles.page}>
       <PageHeader
         eyebrow={COMPOSE_TEXTS.eyebrow}
         title={COMPOSE_TEXTS.title}
         actions={
-          isEditable && (
-            <Button variant="primary" disabled={isBusy} onClick={runPrimaryAction}>
-              {PRIMARY_LABELS[mode]}
+          <>
+            <Button
+              onClick={() => {
+                setIsPreviewOpen(true);
+              }}
+            >
+              {FULL_PREVIEW_TEXTS.open}
             </Button>
-          )
+            {isEditable && (
+              <Button variant="primary" disabled={isBusy} onClick={runPrimaryAction}>
+                {PRIMARY_LABELS[mode]}
+              </Button>
+            )}
+          </>
         }
       />
       <div className={styles.columns}>
@@ -168,6 +190,20 @@ export function ComposePage() {
           </Card>
         </aside>
       </div>
+      <FullPreview
+        open={isPreviewOpen}
+        onClose={() => {
+          setIsPreviewOpen(false);
+        }}
+        body={body}
+        accounts={chosenAccounts}
+        mode={mode}
+        date={scheduledDate}
+        time={scheduledTime}
+        primaryLabel={isEditable ? PRIMARY_LABELS[mode] : undefined}
+        primaryDisabled={isBusy}
+        onPrimary={runPrimaryActionFromPreview}
+      />
       <SentDialog post={sent?.post} mode={sent?.mode} timeZone={timeZone} onClose={dismissSent} />
     </div>
   );
