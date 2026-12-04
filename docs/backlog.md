@@ -253,7 +253,7 @@ Prérequis : compte Cloudflare, bucket `fanal-media` et clés de `docs/setup-com
 - [ ] Adaptateur R2 en ligne : URL signée de R2, lecture publique des fichiers ; le disque reste en local et en CI.
 
 ### T13 File de tâches, répartiteur et Simulateur
-Statut : en cours, découpé en six sous-étapes (une par session) ; T13a à T13e faits, T13f à faire
+Statut : fait, découpé en six sous-étapes (une par session)
 Maquettes : Scheduled, Published, PublishFailed. Architecture : « Programmation et connecteurs ».
 
 #### T13a Répartiteur et Simulateur
@@ -285,9 +285,9 @@ Maquette : PublishFailed.
 - [x] L'API donne, pour chaque cible, la réponse du réseau, l'heure de publication, le nombre d'essais et les heures du premier et du dernier (« 5 tentatives entre 10 h 00 et 10 h 21 ») ; aujourd'hui `PostTargetResponse` n'en donne aucune. (Voir `docs/posts.md`, « How it went on each account », et `docs/queue.md`, « Tries ». Migration `14d3570225f4` : `attempts`, `first_attempt_at` et `last_attempt_at` sur `post_targets`, comptés par le répartiteur à chaque essai, au moment où il prend la tâche ; `PostTargetResponse` gagne `published_at`, `network_answer`, `attempts`, `first_attempt_at` et `last_attempt_at`. Choix à valider par Adam : « Réessayer tel quel » et la remise en brouillon remettent les essais à zéro, la réponse du réseau restant jusqu'à la publication ; une cible essayée avant la migration garde 0 essai. Avec les délais du T13a, le 5e essai part 36 minutes après le premier, et non 21 comme dans la maquette.)
 
 #### T13f Écran d'échec
-Statut : à faire (sorti du T13d)
+Statut : fait (sorti du T13d)
 Maquette : PublishFailed.
-- [ ] Écran d'échec (PublishFailed) sur une publication en échec : réponse du réseau, tentatives, « Réessayer tel quel » et « Modifier pour X ».
+- [x] Écran d'échec (PublishFailed) sur une publication en échec : réponse du réseau, tentatives, « Réessayer tel quel » et « Modifier pour X ». (Voir `docs/posts.md`, « Failure screen ». Le lien de l'e-mail, `/publier/<id>`, ouvre le dialogue par-dessus l'éditeur ; « Réessayer tel quel » appelle `retry` et suit la publication jusqu'à « Tout est en ligne » ; « Modifier pour X » appelle `unschedule` et rend la publication modifiable dans l'éditeur ; fermer le dialogue ouvre le tableau de bord. Les mocks gagnent la publication en échec de la maquette et la route `retry`, qui publie tout de suite. Le libellé d'un compte X passe par son identifiant, « X · @maisonlumen », dans ce dialogue et dans « Publication envoyée », comme les maquettes Published et PublishFailed. Écarts à valider par Adam : le fond #FDF6F3 de la ligne en échec prend `surfaceMuted` et la bordure #F1C9B8 de la réponse `dangerTint` ; la publication en échec des mocks reprend le titre de la publication programmée « Ouverture du week-end », comme la maquette. Textes absents des maquettes, à valider par Adam : le pluriel « Échec sur 2 réseaux » ; « 1 tentative à 10 h 00 » ; « Nouvel essai en cours », en badge et sous le compte, pendant le nouvel essai ; « Impossible de relancer la publication. Réessayez dans un instant. », « Cette publication ne peut plus être relancée telle quelle : elle n’est plus en échec. », « Impossible de remettre la publication en brouillon. Réessayez dans un instant. », « Cette publication ne peut plus être modifiée : elle n’est plus en échec. ».)
 
 ### T14 Calendrier
 Statut : à faire
