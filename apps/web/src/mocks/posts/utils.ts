@@ -5,6 +5,7 @@ import { findMockMedia } from '../media/utils';
 import {
   EDITABLE_STATUSES,
   MOCK_POST_SEEDS,
+  MOCK_UNTRIED_TARGET,
   MOCK_WORKSPACE_ID,
   UNSCHEDULABLE_STATUSES,
 } from './constants';
@@ -69,7 +70,7 @@ export function toMockPost({ seed, now }: ToMockPostParams): PostResponse {
       account_id: MOCK_SOCIAL_ACCOUNTS[network],
       network,
       ...MOCK_ACCOUNT_NAMES[network],
-      status: 'pending' as const,
+      ...MOCK_UNTRIED_TARGET,
     })),
     media: (seed.mediaIds ?? []).flatMap((mediaId) => {
       const media = findMockMedia({ mediaId, state: mockMediaState });

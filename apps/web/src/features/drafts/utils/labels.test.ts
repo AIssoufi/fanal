@@ -25,6 +25,11 @@ function targetsOn(...networks: string[]): PostResponse['targets'] {
     display_name: 'Maison Lumen',
     handle: '@maisonlumen',
     status: 'pending',
+    published_at: null,
+    network_answer: null,
+    attempts: 0,
+    first_attempt_at: null,
+    last_attempt_at: null,
   }));
 }
 

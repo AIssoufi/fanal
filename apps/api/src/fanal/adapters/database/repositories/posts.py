@@ -231,17 +231,20 @@ class SqlPostRepository:
     async def reset_failed_targets(
         self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, now: datetime
     ) -> list[uuid.UUID]:
-        """Make the failed targets of a post pending again and return their accounts. Each keeps
-        the last answer of its network until it is published; the published targets stay as
-        they are."""
+        """Make the failed targets of a post pending again and return their accounts, and start
+        the tries of every target not yet published over. Each keeps the last answer of its
+        network until it is published; the published targets stay as they are."""
+        of_the_post = (PostTarget.post_id == post_id, PostTarget.workspace_id == workspace_id)
+        no_tries = {"attempts": 0, "first_attempt_at": None, "last_attempt_at": None}
+        await self._session.execute(
+            update(PostTarget)
+            .where(*of_the_post, PostTarget.status == TargetStatus.PENDING)
+            .values(**no_tries)
+        )
         rows = await self._session.scalars(
             update(PostTarget)
-            .where(
-                PostTarget.post_id == post_id,
-                PostTarget.workspace_id == workspace_id,
-                PostTarget.status == TargetStatus.FAILED,
-            )
-            .values(status=TargetStatus.PENDING, updated_at=now)
+            .where(*of_the_post, PostTarget.status == TargetStatus.FAILED)
+            .values(status=TargetStatus.PENDING, updated_at=now, **no_tries)
             .returning(PostTarget.social_account_id)
         )
         return list(rows)
@@ -348,12 +351,10 @@ class SqlPostRepository:
         return media
 
     async def _read_targets(self, post_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[StoredTarget]]:
-        """Return the targets of the posts, with the name of their accounts."""
+        """Return the targets of the posts, with the name of their accounts and their tries."""
         statement = (
             select(
-                PostTarget.post_id,
-                PostTarget.social_account_id,
-                PostTarget.status,
+                PostTarget,
                 SocialAccount.network,
                 SocialAccount.display_name,
                 SocialAccount.handle,
@@ -362,21 +363,19 @@ class SqlPostRepository:
             .where(PostTarget.post_id.in_(post_ids))
         )
         targets: dict[uuid.UUID, list[StoredTarget]] = defaultdict(list)
-        for (
-            post_id,
-            account_id,
-            status,
-            network,
-            display_name,
-            handle,
-        ) in await self._session.execute(statement):
-            targets[post_id].append(
+        for target, network, display_name, handle in await self._session.execute(statement):
+            targets[target.post_id].append(
                 StoredTarget(
-                    account_id=account_id,
+                    account_id=target.social_account_id,
                     network=network,
                     display_name=display_name,
                     handle=handle,
-                    status=status,
+                    status=target.status,
+                    published_at=target.published_at,
+                    network_answer=target.last_error,
+                    attempts=target.attempts,
+                    first_attempt_at=target.first_attempt_at,
+                    last_attempt_at=target.last_attempt_at,
                 )
             )
         return targets

@@ -89,6 +89,11 @@ def post_response(post: StoredPost, storage: MediaStorage) -> PostResponse:
                 display_name=target.display_name,
                 handle=target.handle,
                 status=target.status,
+                published_at=target.published_at,
+                network_answer=target.network_answer,
+                attempts=target.attempts,
+                first_attempt_at=target.first_attempt_at,
+                last_attempt_at=target.last_attempt_at,
             )
             for target in post.targets
         ],

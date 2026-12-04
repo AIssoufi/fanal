@@ -4,7 +4,7 @@ daily posts."""
 import uuid
 from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from fanal.adapters.database.models import (
@@ -26,6 +26,16 @@ from fanal.application.publishing.ports import (
 )
 from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
 from fanal.domain.social_accounts import Network
+
+
+def _count_try(tried_at: datetime) -> dict[str, object]:
+    """Return the values that count one more try of a target, started at `tried_at`: the first
+    try of a round keeps its time."""
+    return {
+        "attempts": PostTarget.attempts + 1,
+        "first_attempt_at": func.coalesce(PostTarget.first_attempt_at, tried_at),
+        "last_attempt_at": tried_at,
+    }
 
 
 class SqlPublishing:
@@ -79,9 +89,15 @@ class SqlPublishing:
         )
 
     async def save_published(
-        self, *, target_id: uuid.UUID, external_id: str, published_at: datetime
+        self,
+        *,
+        target_id: uuid.UUID,
+        external_id: str,
+        published_at: datetime,
+        tried_at: datetime,
     ) -> None:
-        """Record that a target is published, with its id on the network."""
+        """Record that a target is published, with its id on the network, and count the try
+        that started at `tried_at`."""
         await self._session.execute(
             update(PostTarget)
             .where(PostTarget.id == target_id)
@@ -91,19 +107,21 @@ class SqlPublishing:
                 published_at=published_at,
                 last_error=None,
                 updated_at=published_at,
+                **_count_try(tried_at),
             )
         )
 
     async def save_failure(
-        self, *, target_id: uuid.UUID, answer: str | None, is_final: bool
+        self, *, target_id: uuid.UUID, answer: str | None, is_final: bool, tried_at: datetime
     ) -> None:
-        """Record the answer of the network to a try that failed; a final failure makes the
-        target failed, otherwise it stays pending for its next try."""
+        """Record the answer of the network to a try that failed, and count the try that started
+        at `tried_at`; a final failure makes the target failed, otherwise it stays pending for
+        its next try."""
         status = TargetStatus.FAILED if is_final else TargetStatus.PENDING
         await self._session.execute(
             update(PostTarget)
             .where(PostTarget.id == target_id)
-            .values(status=status, last_error=answer)
+            .values(status=status, last_error=answer, **_count_try(tried_at))
         )
 
     async def list_target_statuses(self, post_id: uuid.UUID) -> list[TargetStatus]:

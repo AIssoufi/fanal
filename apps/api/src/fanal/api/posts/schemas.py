@@ -32,6 +32,8 @@ EXAMPLE_BODY = "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier."
 EXAMPLE_REPLY = "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne."
 EXAMPLE_SCHEDULED_AT = datetime(2026, 12, 4, 16, 30, tzinfo=UTC)
 EXAMPLE_UPDATED_AT = datetime(2026, 12, 3, 8, 15, tzinfo=UTC)
+EXAMPLE_FIRST_ATTEMPT_AT = datetime(2026, 12, 5, 9, 0, tzinfo=UTC)
+EXAMPLE_LAST_ATTEMPT_AT = datetime(2026, 12, 5, 9, 36, tzinfo=UTC)
 
 
 def to_utc(value: datetime) -> datetime:
@@ -152,7 +154,36 @@ class PostTargetResponse(BaseModel):
     handle: str = Field(description="Handle of the account.", examples=["@maisonlumen"])
     status: TargetStatus = Field(
         description="How the publishing went on this account: `pending` until it is sent.",
-        examples=[TargetStatus.PENDING],
+        examples=[TargetStatus.FAILED],
+    )
+    published_at: datetime | None = Field(
+        description="When the post went out on this account, in UTC; none until then.",
+        examples=[None],
+    )
+    network_answer: str | None = Field(
+        description=(
+            "Last answer of the network to a try that failed, kept until the post goes out on "
+            "this account; none otherwise, and for an error of Fanal."
+        ),
+        examples=[
+            "X a refusé la publication : ce texte est identique à un post récent du compte. "
+            "Modifiez quelques mots avant de republier."
+        ],
+    )
+    attempts: int = Field(
+        description=(
+            "Tries of the publishing on this account since the post last went out, or was sent "
+            "again: 5 at most before it fails."
+        ),
+        examples=[5],
+    )
+    first_attempt_at: datetime | None = Field(
+        description="When the first of these tries started, in UTC; none before it.",
+        examples=[EXAMPLE_FIRST_ATTEMPT_AT],
+    )
+    last_attempt_at: datetime | None = Field(
+        description="When the last of these tries started, in UTC; none before the first.",
+        examples=[EXAMPLE_LAST_ATTEMPT_AT],
     )
 
 

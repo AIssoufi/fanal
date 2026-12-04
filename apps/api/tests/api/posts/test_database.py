@@ -673,6 +673,27 @@ def add_facebook(db: Session, member: Member) -> uuid.UUID:
     return account.id
 
 
+TargetTries = tuple[str, str, datetime | None, str | None, int, datetime | None, datetime | None]
+"""Network, status, time of publication, answer of the network, tries, first and last try."""
+
+
+def tries_of(target: dict[str, Any]) -> TargetTries:
+    """Return how the publishing went on a target of a post that the API answers."""
+
+    def moment(value: str | None) -> datetime | None:
+        return None if value is None else datetime.fromisoformat(value)
+
+    return (
+        target["network"],
+        target["status"],
+        moment(target["published_at"]),
+        target["network_answer"],
+        target["attempts"],
+        moment(target["first_attempt_at"]),
+        moment(target["last_attempt_at"]),
+    )
+
+
 def dispatch_at_each_try(*, engine: Engine, publisher: Publisher) -> list[DispatchReport]:
     """Run the dispatcher at the time of each of the five tries."""
     return [
@@ -736,11 +757,20 @@ def test_tells_the_author_then_sends_again_where_it_failed(
     assert "Subject: Votre publication n’est pas partie sur X" in caplog.text
     assert "publier « Arrivage du jeudi » sur X, malgré 5 tentatives." in caplog.text
     assert f"http://localhost:5173/publier/{post_id}" in caplog.text
+    failed = client.get(f"/posts/{post_id}", headers=camille.headers).json()
+    assert [tries_of(target) for target in failed["targets"]] == [
+        ("facebook", "published", START, None, 1, START, START),
+        ("x", "failed", None, X_REFUSAL, 5, TRY_TIMES[0], TRY_TIMES[-1]),
+    ]
 
     response = client.post(f"/posts/{post_id}/retry", headers=camille.headers)
 
     assert response.status_code == HTTPStatus.OK
     assert response.json()["status"] == "scheduled"
+    assert [tries_of(target) for target in response.json()["targets"]] == [
+        ("facebook", "published", START, None, 1, START, START),
+        ("x", "pending", None, X_REFUSAL, 0, None, None),
+    ]
     db.expire_all()
     targets = db.execute(
         select(PostTarget.social_account_id, PostTarget.status, PostTarget.last_error)
@@ -766,6 +796,38 @@ def test_tells_the_author_then_sends_again_where_it_failed(
     assert db.scalars(select(Post.status)).one() is PostStatus.PUBLISHED
     assert [request.network for request in publisher.requests].count(Network.FACEBOOK) == 1
     assert len(db.scalars(select(Job).where(Job.kind == "send_email")).all()) == 1
+    published = client.get(f"/posts/{post_id}", headers=camille.headers).json()
+    assert tries_of(published["targets"][1]) == (
+        "x",
+        "published",
+        AFTER_THE_TRIES,
+        None,
+        1,
+        AFTER_THE_TRIES,
+        AFTER_THE_TRIES,
+    )
+
+
+def test_starts_the_tries_over_when_a_post_goes_back_to_the_drafts(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    facebook_id = add_facebook(db, camille)
+    post_id = publish_now(client, camille, camille.account_id, facebook_id)
+    publisher = RefusingPublisher(refusing={Network.X})
+    anyio.run(partial(dispatch_once, engine=posts_engine, publisher=publisher, now=START))
+    tried = client.get(f"/posts/{post_id}", headers=camille.headers).json()
+
+    draft = client.post(f"/posts/{post_id}/unschedule", headers=camille.headers).json()
+
+    assert [tries_of(target) for target in tried["targets"]] == [
+        ("facebook", "published", START, None, 1, START, START),
+        ("x", "pending", None, X_REFUSAL, 1, START, START),
+    ]
+    assert [tries_of(target) for target in draft["targets"]] == [
+        ("facebook", "published", START, None, 1, START, START),
+        ("x", "pending", None, X_REFUSAL, 0, None, None),
+    ]
 
 
 def test_changes_a_failed_post_then_sends_it_where_it_failed(
@@ -785,9 +847,9 @@ def test_changes_a_failed_post_then_sends_it_where_it_failed(
     sent = client.post(f"/posts/{post_id}/publish-now", headers=camille.headers)
 
     assert draft.json()["status"] == "draft"
-    assert sorted(target["status"] for target in draft.json()["targets"]) == [
-        "pending",
-        "published",
+    assert [tries_of(target)[:5] for target in draft.json()["targets"]] == [
+        ("facebook", "published", START, None, 1),
+        ("x", "pending", None, X_REFUSAL, 0),
     ]
     assert changed.status_code == HTTPStatus.OK
     assert sent.status_code == HTTPStatus.OK
