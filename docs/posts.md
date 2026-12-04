@@ -1,6 +1,6 @@
 # Posts
 
-A post is written once for several social accounts of a workspace. The API lists, reads, writes, changes, deletes and schedules the posts of the workspace of the signed-in user, and lists its social accounts; reviews and the sending itself come with the next tickets (T12, T13).
+A post is written once for several social accounts of a workspace. The API lists, reads, writes, changes, deletes and schedules the posts of the workspace of the signed-in user, and lists its social accounts; reviews and the sending itself come with the next tickets (T16, T13).
 
 ## Routes
 
@@ -112,15 +112,23 @@ the network shown and when the post goes out.
   primary action of the mode closes the preview, then runs as in the editor. The post itself is
   `PreviewPost`, shared with the preview card.
 
-The toolbar of the text comes with T10d, the thread with T11, the media with T14, and « Annuler la
-programmation » with the queue of T13.
+- **Toolbar of the text** (`TextToolbar`, in `ContentCard`): « Insérer un emoji » opens the twelve
+  frequent emojis of the mockup, « Insérer un lien » a field for the address of a link, with the
+  note on how X counts links. The choice is inserted at the cursor, in place of the selection,
+  separated by a space from a word that touches it (`insertToken`); the focus then goes back to
+  the text, after the token (`useTextInsertion`). Escape and « Annuler » close a panel and give the
+  focus back to its button. Bold, italic and underline stay disabled until their behavior is
+  decided, and a locked text shows no toolbar.
 
-| Part       | Files                                                                                                                                                                                                                                                                                                                                  |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client     | `api/posts.ts`: `listPosts`, `postsQueryOptions`, `draftsQueryOptions`, `deletePost`, `getPost`, `postQueryOptions`, `isMissingPostError`, `createPost`, `updatePost`, `schedulePost`, `publishPostNow`; `api/accounts.ts`: `listAccounts`, `accountsQueryOptions`                                                                     |
-| Editor     | `features/compose/`: `ComposePage/` with its cards, `PreviewPost`, `FullPreview`, `SentDialog`, `useComposeDraft`, `useAutosaveDraft`, `usePublishPost` and `useFocusFirstIssue`; the store in `store/`, texts in `constants/texts.ts`, counting, saving, scheduling, checks and notes in `utils/`; time zones in `utils/timeZones.ts` |
-| Drafts     | `features/drafts/DraftsPage/`: toolbar, card, delete dialog, `useDraftFilters`, `useDeleteDraft`                                                                                                                                                                                                                                       |
-| Texts      | `features/drafts/constants/texts.ts`, dates and labels in `features/drafts/utils/`                                                                                                                                                                                                                                                     |
-| Navigation | `components/AppLayout/hooks/useDraftCount/`                                                                                                                                                                                                                                                                                            |
-| Mocks      | `mocks/posts/`: the four drafts of the Drafts mockup and a scheduled post, with the `GET`, `POST`, `PATCH` and `DELETE` routes, `schedule` and `publish-now` (`sending.ts`); `mocks/accounts/`: the five accounts of the Main mockup                                                                                                   |
-| Journey    | `e2e/drafts.spec.ts`, on the real API: the drafts, then a draft written in the editor, refused by « Programmer » without an account                                                                                                                                                                                                    |
+The hashtags and the mentions come with T10f, the thread with T11, the media with T12, and
+« Annuler la programmation » with the queue of T13.
+
+| Part       | Files                                                                                                                                                                                                                                                                                                                                                            |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client     | `api/posts.ts`: `listPosts`, `postsQueryOptions`, `draftsQueryOptions`, `deletePost`, `getPost`, `postQueryOptions`, `isMissingPostError`, `createPost`, `updatePost`, `schedulePost`, `publishPostNow`; `api/accounts.ts`: `listAccounts`, `accountsQueryOptions`                                                                                               |
+| Editor     | `features/compose/`: `ComposePage/` with its cards, `TextToolbar`, `PreviewPost`, `FullPreview`, `SentDialog`, `useComposeDraft`, `useAutosaveDraft`, `usePublishPost` and `useFocusFirstIssue`; the store in `store/`, texts in `constants/texts.ts`, counting, insertion, saving, scheduling, checks and notes in `utils/`; time zones in `utils/timeZones.ts` |
+| Drafts     | `features/drafts/DraftsPage/`: toolbar, card, delete dialog, `useDraftFilters`, `useDeleteDraft`                                                                                                                                                                                                                                                                 |
+| Texts      | `features/drafts/constants/texts.ts`, dates and labels in `features/drafts/utils/`                                                                                                                                                                                                                                                                               |
+| Navigation | `components/AppLayout/hooks/useDraftCount/`                                                                                                                                                                                                                                                                                                                      |
+| Mocks      | `mocks/posts/`: the four drafts of the Drafts mockup and a scheduled post, with the `GET`, `POST`, `PATCH` and `DELETE` routes, `schedule` and `publish-now` (`sending.ts`); `mocks/accounts/`: the five accounts of the Main mockup                                                                                                                             |
+| Journey    | `e2e/drafts.spec.ts`, on the real API: the drafts, then a draft written in the editor, refused by « Programmer » without an account                                                                                                                                                                                                                              |
