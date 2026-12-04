@@ -2,8 +2,8 @@
 
 `uv run fanal seed` writes the demo workspace, Maison Lumen, to the database of `DATABASE_URL`,
 replacing the previous one. `uv run fanal recreate-database` empties the database of the
-end-to-end journeys of the web app. `uv run fanal dispatch` sends the e-mails whose jobs are due;
-the ticket T13 makes it run the other jobs too.
+end-to-end journeys of the web app. `uv run fanal dispatch` runs the jobs that are due: it
+publishes the scheduled posts through the Simulator and sends the e-mails.
 """
 
 import argparse
@@ -12,7 +12,7 @@ import logging
 import re
 import sys
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from psycopg.errors import UndefinedColumn, UndefinedTable
 from sqlalchemy import create_engine, make_url, text
@@ -25,13 +25,13 @@ from fanal.adapters.database.demo.planning import require_time_zone
 from fanal.adapters.database.demo.seed import seed_demo
 from fanal.adapters.database.engine import create_database_engine, create_session_factory
 from fanal.adapters.database.repositories.jobs import SqlJobs
+from fanal.adapters.database.repositories.publishing import SqlPublishing
 from fanal.adapters.email.logging_sender import LoggingEmailSender
-from fanal.application.emails.ports import EmailSender, EmailServices
-from fanal.application.emails.send_due_emails import (
-    DISPATCH_BATCH_SIZE,
-    EmailReport,
-    send_due_emails,
-)
+from fanal.adapters.publishers.simulator import SimulatorPublisher
+from fanal.application.emails.ports import EmailSender
+from fanal.application.jobs.dispatch import DISPATCH_BATCH_SIZE, DispatchReport, dispatch_due_jobs
+from fanal.application.jobs.services import DispatchServices
+from fanal.application.publishing.ports import Publisher
 from fanal.settings import Settings
 
 EXIT_SUCCESS = 0
@@ -50,7 +50,8 @@ with `_e2e`, so that it never empties the database of a developer nor of product
 the name is safe to write in SQL as is."""
 
 LOG_FORMAT = "%(levelname)s %(name)s: %(message)s"
-"""Format of the logs of `dispatch`, which hold the e-mails on a developer's machine."""
+"""Format of the logs of `dispatch`, which hold the e-mails on a developer's machine and the
+refusals of the Simulator."""
 
 MAINTENANCE_DATABASE = "postgres"
 """Database of every Postgres server, which `recreate-database` connects to while it drops and
@@ -100,12 +101,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands.add_parser(
         "dispatch",
-        help="send the e-mails whose jobs are due",
+        help="run the jobs that are due",
         description=(
-            f"Send the e-mails whose jobs are due in the database of DATABASE_URL, "
-            f"{DISPATCH_BATCH_SIZE} at most, by writing them in the logs: the delivery by Resend "
-            "comes with the ticket T05c, the other jobs with the ticket T13. Exits with 1 when "
-            "an e-mail fails."
+            f"Run the jobs that are due in the database of DATABASE_URL, {DISPATCH_BATCH_SIZE} "
+            "at most: publish the scheduled posts through the Simulator, and send the e-mails by "
+            "writing them in the logs, until Resend comes with the ticket T05c. A job that fails "
+            "is tried again after 1, 5, then 15 minutes. Exits with 1 when a job fails for good."
         ),
     )
     return parser
@@ -192,33 +193,66 @@ def recreate_database(*, settings: Settings) -> int:
     return EXIT_SUCCESS
 
 
-async def send_emails(*, database_url: str, web_app_url: str, sender: EmailSender) -> EmailReport:
-    """Send the e-mails whose jobs are due in a database, then close its connections."""
+def simulator_of(settings: Settings) -> SimulatorPublisher:
+    """Return the Simulator with the latency and the share of refusals of the settings."""
+    return SimulatorPublisher(
+        latency=timedelta(milliseconds=settings.simulator_latency_ms),
+        failure_rate=settings.simulator_failure_rate,
+    )
+
+
+async def run_due_jobs(
+    *, database_url: str, web_app_url: str, sender: EmailSender, publisher: Publisher
+) -> DispatchReport:
+    """Run the jobs that are due in a database, then close its connections."""
     engine = create_database_engine(database_url)
     try:
         async with create_session_factory(engine)() as session:
-            services = EmailServices(
+            services = DispatchServices(
                 jobs=SqlJobs(session),
+                publishing=SqlPublishing(session),
+                publisher=publisher,
                 sender=sender,
                 clock=SystemClock(),
                 unit_of_work=session,
                 web_app_url=web_app_url,
             )
-            return await send_due_emails(services=services)
+            return await dispatch_due_jobs(services=services)
     finally:
         await engine.dispose()
 
 
-def dispatch(*, settings: Settings, sender: EmailSender | None = None) -> int:
-    """Send the e-mails whose jobs are due in the database of the settings, and report it.
+def describe_report(report: DispatchReport) -> str:
+    """Return the line that `dispatch` prints once done.
+
+    Example:
+        "Ran 3 jobs: 2 done, 0 skipped, 1 to try again, 0 failed."
+    """
+    total = report.done + report.skipped + report.retried + report.failed
+    return (
+        f"Ran {total} jobs: {report.done} done, {report.skipped} skipped, "
+        f"{report.retried} to try again, {report.failed} failed."
+    )
+
+
+def dispatch(
+    *,
+    settings: Settings,
+    sender: EmailSender | None = None,
+    publisher: Publisher | None = None,
+) -> int:
+    """Run the jobs that are due in the database of the settings, and report it.
 
     Args:
-        settings: Settings of the API, with the database and the address of the web app.
+        settings: Settings of the API, with the database, the address of the web app and the
+            behavior of the Simulator.
         sender: Delivers the e-mails; the logs by default.
+        publisher: Publishes the posts; the Simulator of the settings by default.
 
     Returns:
-        The exit code: 0 once every due e-mail is sent; 1 when one failed, without a database,
-        when it cannot be reached, or when its migrations are not all applied.
+        The exit code: 0 once every due job ran or waits for its next try; 1 when one failed for
+        good, without a database, when it cannot be reached, or when its migrations are not all
+        applied.
     """
     if not settings.database_url:
         print(
@@ -229,10 +263,11 @@ def dispatch(*, settings: Settings, sender: EmailSender | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     try:
         report = asyncio.run(
-            send_emails(
+            run_due_jobs(
                 database_url=settings.database_url,
                 web_app_url=settings.web_app_url,
                 sender=sender or LoggingEmailSender(),
+                publisher=publisher or simulator_of(settings),
             )
         )
     except OperationalError as error:
@@ -246,7 +281,7 @@ def dispatch(*, settings: Settings, sender: EmailSender | None = None) -> int:
             file=sys.stderr,
         )
         return EXIT_FAILURE
-    print(f"Sent {report.sent} e-mails, {report.failed} failed.")
+    print(describe_report(report))
     return EXIT_FAILURE if report.failed else EXIT_SUCCESS
 
 

@@ -87,6 +87,31 @@ async def test_settles_jobs_that_ran_or_failed(engine: AsyncEngine) -> None:
     assert rows[failed.id].last_error == "TimeoutError: no answer"
 
 
+async def test_queues_a_failed_try_again_for_later(engine: AsyncEngine) -> None:
+    await enqueue(engine, ("send_email", {"n": "1"}, NOW - timedelta(minutes=1)))
+    later = NOW + timedelta(minutes=5)
+
+    async with AsyncSession(engine) as session:
+        queue = SqlJobs(session)
+        job = await queue.take_next_due(kinds=EMAIL_KINDS, now=NOW)
+        assert job is not None
+        assert job.workspace_id is None
+        await queue.retry(job_id=job.id, run_at=later, error="TimeoutError: no answer")
+        assert await queue.take_next_due(kinds=EMAIL_KINDS, now=NOW) is None
+        await session.commit()
+
+        again = await queue.take_next_due(kinds=EMAIL_KINDS, now=later)
+        row = await session.get(Job, job.id, populate_existing=True)
+    assert again is not None
+    assert (again.id, again.attempts, again.payload) == (job.id, 1, {"n": "1"})
+    assert row is not None
+    assert (row.status, row.run_at, row.last_error) == (
+        JobStatus.QUEUED,
+        later,
+        "TimeoutError: no answer",
+    )
+
+
 async def test_skips_a_job_that_another_dispatcher_holds(engine: AsyncEngine) -> None:
     await enqueue(
         engine,

@@ -5,7 +5,7 @@ schedules it, or asks for changes. A scheduled post is published by the dispatch
 after its last try, and a failed post can be scheduled again. A published post is final.
 """
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from enum import StrEnum
 
 TITLE_MAX_LENGTH = 120
@@ -151,6 +151,23 @@ class TargetStatus(StrEnum):
     PENDING = "pending"
     PUBLISHED = "published"
     FAILED = "failed"
+
+
+def settled_action(statuses: Collection[TargetStatus]) -> PostAction | None:
+    """Return what the dispatcher does to a scheduled post once the statuses of its targets are
+    known: publish it when every target is published, fail it when every target is settled and
+    one failed, nothing while a target is still pending or when the post has none.
+
+    Example:
+        `settled_action([TargetStatus.PUBLISHED, TargetStatus.FAILED])` gives `PostAction.FAIL`:
+        the post failed on one network, as the PublishFailed mockup shows it.
+    """
+    is_settled = bool(statuses) and TargetStatus.PENDING not in statuses
+    if not is_settled:
+        return None
+    if all(status is TargetStatus.PUBLISHED for status in statuses):
+        return PostAction.PUBLISH
+    return PostAction.FAIL
 
 
 class ReviewDecision(StrEnum):

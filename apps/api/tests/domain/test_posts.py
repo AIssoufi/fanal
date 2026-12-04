@@ -9,11 +9,13 @@ from fanal.domain.posts import (
     PostAction,
     PostStatus,
     PostTransitionError,
+    TargetStatus,
     allowed_actions,
     is_editable,
     next_status,
     normalize_thread,
     normalize_title,
+    settled_action,
 )
 
 ALLOWED = [
@@ -199,3 +201,33 @@ def test_stores_a_thread_without_its_blank_messages(
     thread: list[str] | tuple[str, ...], stored: tuple[str, ...]
 ) -> None:
     assert normalize_thread(thread) == stored
+
+
+PUBLISHED = TargetStatus.PUBLISHED
+FAILED = TargetStatus.FAILED
+PENDING = TargetStatus.PENDING
+
+
+@pytest.mark.parametrize(
+    ("statuses", "action"),
+    [
+        ([PUBLISHED], PostAction.PUBLISH),
+        ([PUBLISHED, PUBLISHED, PUBLISHED], PostAction.PUBLISH),
+        ([FAILED], PostAction.FAIL),
+        ([PUBLISHED, FAILED], PostAction.FAIL),
+        ([FAILED, FAILED], PostAction.FAIL),
+    ],
+)
+def test_settles_a_post_once_every_target_is_settled(
+    statuses: list[TargetStatus], action: PostAction
+) -> None:
+    assert settled_action(statuses) is action
+
+
+@pytest.mark.parametrize(
+    "statuses", [[], [PENDING], [PUBLISHED, PENDING], [FAILED, PENDING, PUBLISHED]]
+)
+def test_waits_while_a_target_is_pending_or_without_targets(
+    statuses: list[TargetStatus],
+) -> None:
+    assert settled_action(statuses) is None

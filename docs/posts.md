@@ -1,6 +1,6 @@
 # Posts
 
-A post is written once for several social accounts of a workspace. The API lists, reads, writes, changes, deletes and schedules the posts of the workspace of the signed-in user, and lists its social accounts; reviews and the sending itself come with the next tickets (T16, T13).
+A post is written once for several social accounts of a workspace. The API lists, reads, writes, changes, deletes and schedules the posts of the workspace of the signed-in user, and lists its social accounts; the queue of jobs publishes the scheduled posts ([Queue of jobs](queue.md)); reviews come with T16.
 
 ## Routes
 
@@ -35,7 +35,7 @@ The answer is `{"items": [...]}`, without pages for now: the object leaves room 
 - **Which posts change**: only a draft (`draft`) or a post sent back by a review (`changes_requested`); any other answers 409 `post-not-editable`. The row of the post is locked (`SELECT … FOR UPDATE`) while it changes, so two changes run one after the other.
 - **Values**: a title of 120 characters at most once trimmed, none when blank; a body of 63,206 characters at most, the limit of Facebook, since the limit of each network applies when the post is scheduled; a planned date with its offset, answered in UTC, which a draft keeps without being scheduled; 50 accounts at most, each counted once; a repetition, `daily` or none (`repeat_rule`); a thread (`thread`) of 24 next messages at most after the body, 25 messages in all, each as long as a body, in their order, without the blank ones, which are dropped; media of the library of the workspace (`media_ids`), 4 at most, each counted once, in their order, where a media of another workspace answers 422 `unknown_media` on `media_ids`.
 - **Changes**: in `PATCH`, a field left out keeps its value; a null `title`, `scheduled_at` or `repeat_rule` is cleared, while a null `body`, `account_ids`, `thread` or `media_ids` is kept. New accounts replace those of the post: the targets of the accounts kept stay as they are. A new thread replaces every old message, in its order, and an empty one makes the post a single one. New media replace the old ones, in their order, and an empty list leaves the post without.
-- **Scheduling**: only a draft goes out through `schedule` or `publish-now`, whoever wrote it; any other post answers 409 `post-not-schedulable`, a post sent back by a review included, and admins and editors schedule without a review. The post needs a text, an account, texts that fit the limit of each network of its accounts, and a description for each of its images (a video needs none); `schedule` also needs a planned date ahead of now. Otherwise 422 `invalid-request` lists every issue, in this order: `no_text` on `body`, `no_account` on `account_ids`, `too_long` on `body` or `thread.<rank>` once per network, `no_alt_text` on `media.<rank>` (from 0) for each image without description, then `no_date` or `past_date` on `scheduled_at`. `publish-now` sets the planned date to now and the status to `scheduled`: the queue of T13 sends it. The status of the accounts is not checked yet: an expired account fails at sending (T13).
+- **Scheduling**: only a draft goes out through `schedule` or `publish-now`, whoever wrote it; any other post answers 409 `post-not-schedulable`, a post sent back by a review included, and admins and editors schedule without a review. The post needs a text, an account, texts that fit the limit of each network of its accounts, and a description for each of its images (a video needs none); `schedule` also needs a planned date ahead of now. Otherwise 422 `invalid-request` lists every issue, in this order: `no_text` on `body`, `no_account` on `account_ids`, `too_long` on `body` or `thread.<rank>` once per network, `no_alt_text` on `media.<rank>` (from 0) for each image without description, then `no_date` or `past_date` on `scheduled_at`. Both queue one `publish_target` job per account, due at the planned date ([Queue of jobs](queue.md)); `publish-now` sets the planned date to now and the status to `scheduled`, so that the next run of the dispatcher sends it. The status of the accounts is not checked yet: an expired account will fail at sending (T17).
 - **Limits of the networks** (`domain/networks.py`, from the Main mockup): Facebook 63,206 characters, LinkedIn 3,000, YouTube 5,000, TikTok 2,200, X 280. A character is a code point, so an emoji of two code points counts 2. On X, each `http://` or `https://` link counts 23 characters, up to the next blank; a bare `maisonlumen.fr` counts in full.
 - **Accounts**: `GET /accounts` lists the accounts of the workspace for every member, in the order of the networks then by name, with their status (`connected`, `expired`) and without their tokens.
 - **Deletion**: the database deletes the thread, the targets, the media links and the reviews of the post with it (`ON DELETE CASCADE`); the media stay in the library of the workspace.
@@ -96,8 +96,8 @@ the network shown and when the post goes out.
   failure shows a toast with « Réessayer ». Once sent, the draft in progress is forgotten: a new
   post starts afresh, a saved one shows read-only as it left the drafts. The dialog of the
   Scheduled or Published mockup follows (`SentDialog`), with « Voir dans le calendrier » or
-  « Voir les statistiques », and « Nouvelle publication ». Until T13, « Publier maintenant » only
-  schedules the post for the time of the request.
+  « Voir les statistiques », and « Nouvelle publication ». « Publier maintenant » schedules the
+  post for the time of the request: the next run of the dispatcher sends it.
 - **« Enregistrer le brouillon »**, the button of the draft mode, saves at once, then opens the
   drafts with the toast « Brouillon enregistré ».
 - **Resuming**: `/publier/$postId` loads the post and the accounts before it shows. An address
@@ -132,8 +132,7 @@ the network shown and when the post goes out.
   on X that the thread goes out right after the text. A locked post shows its thread without the
   button, and no card without one.
 
-The hashtags and the mentions come with T10f, the media with T12, and « Annuler la programmation »
-with the queue of T13.
+The hashtags and the mentions come with T10f, and « Annuler la programmation » with T13c.
 
 | Part       | Files                                                                                                                                                                                                                                                                                                                                                            |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

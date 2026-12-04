@@ -347,6 +347,7 @@ class FakePostServices:
         return PostServices(
             posts=self.posts,
             members=self.auth.accounts,
+            jobs=self.auth.jobs,
             clock=self.auth.clock,
             unit_of_work=self.auth.unit_of_work,
         )

@@ -4,9 +4,11 @@ crosses."""
 
 import uuid
 from collections.abc import Iterator
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
 from http import HTTPStatus
 
+import anyio
 import pytest
 from alembic import command
 from argon2.profiles import CHEAPEST
@@ -14,9 +16,26 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, delete, select, text
 from sqlalchemy.orm import Session
 
-from fanal.adapters.database.models import Media, Membership, Post, SocialAccount, User
+from fanal.adapters.database.engine import create_database_engine, create_session_factory
+from fanal.adapters.database.models import (
+    Job,
+    Media,
+    Membership,
+    Post,
+    PostTarget,
+    SocialAccount,
+    User,
+)
+from fanal.adapters.database.repositories.jobs import SqlJobs
+from fanal.adapters.database.repositories.publishing import SqlPublishing
+from fanal.adapters.email.logging_sender import LoggingEmailSender
+from fanal.adapters.publishers.simulator import SIMULATED_REFUSAL, SimulatorPublisher
 from fanal.adapters.security.passwords import Argon2PasswordHasher
-from fanal.domain.posts import PostStatus
+from fanal.application.jobs.dispatch import DispatchReport, dispatch_due_jobs
+from fanal.application.jobs.services import DispatchServices
+from fanal.application.publishing.ports import PublishedPost, Publisher, PublishRequest
+from fanal.domain.jobs import JobStatus
+from fanal.domain.posts import PostStatus, TargetStatus
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 from fanal.main import create_app
@@ -282,3 +301,171 @@ def test_sends_a_post_once_its_images_are_described(client: TestClient, db: Sess
     ]
     assert scheduled.status_code == HTTPStatus.OK
     assert scheduled.json()["media"][0]["alt_text"] == "Suspension ambrée"
+
+
+HOLD_SECONDS = 0.3
+"""Time that `SlowPublisher` keeps its job, so that a second dispatcher runs meanwhile."""
+
+
+@dataclass
+class SlowPublisher:
+    """Connector that takes its time, holding the locks of its job, and counts its calls."""
+
+    requests: list[PublishRequest] = field(default_factory=list)
+
+    async def publish(self, request: PublishRequest) -> PublishedPost:
+        self.requests.append(request)
+        await anyio.sleep(HOLD_SECONDS)
+        return PublishedPost(external_id=f"slow-{request.idempotency_key}")
+
+
+async def dispatch_once(
+    *, engine: Engine, publisher: Publisher, now: datetime = START
+) -> DispatchReport:
+    """Run the dispatcher once on the test database, at `now`, in its own connection."""
+    async_engine = create_database_engine(engine.url.render_as_string(hide_password=False))
+    try:
+        async with create_session_factory(async_engine)() as session:
+            services = DispatchServices(
+                jobs=SqlJobs(session),
+                publishing=SqlPublishing(session),
+                publisher=publisher,
+                sender=LoggingEmailSender(),
+                clock=FixedClock(current=now),
+                unit_of_work=session,
+                web_app_url="http://localhost:5173",
+            )
+            return await dispatch_due_jobs(services=services)
+    finally:
+        await async_engine.dispose()
+
+
+async def dispatch_twice_at_once(*, engine: Engine, publisher: Publisher) -> list[DispatchReport]:
+    """Run two dispatchers at the same time, as two runs of Cloud Scheduler that overlap."""
+    reports: list[DispatchReport] = []
+
+    async def run() -> None:
+        reports.append(await dispatch_once(engine=engine, publisher=publisher))
+
+    async with anyio.create_task_group() as group:
+        group.start_soon(run)
+        group.start_soon(run)
+    return reports
+
+
+def publish_now(client: TestClient, member: Member, *account_ids: uuid.UUID) -> str:
+    """Write a post with a thread on these accounts and publish it now; return its id."""
+    post_id: str = client.post(
+        "/posts",
+        json={
+            "body": "Nos suspensions arrivent jeudi.",
+            "account_ids": [str(account_id) for account_id in account_ids],
+            "thread": ["Étape 2"],
+        },
+        headers=member.headers,
+    ).json()["id"]
+    response = client.post(f"/posts/{post_id}/publish-now", headers=member.headers)
+    assert response.status_code == HTTPStatus.OK
+    return post_id
+
+
+def test_queues_and_publishes_each_target_of_a_post(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    post_id = publish_now(client, camille, camille.account_id)
+    job = db.scalars(select(Job)).one()
+    assert (job.kind, job.workspace_id, job.run_at, job.status) == (
+        "publish_target",
+        camille.workspace_id,
+        START,
+        JobStatus.QUEUED,
+    )
+    assert job.payload == {"post_id": post_id, "account_id": str(camille.account_id)}
+
+    report = anyio.run(lambda: dispatch_once(engine=posts_engine, publisher=SimulatorPublisher()))
+
+    assert report == DispatchReport(done=1)
+    db.expire_all()
+    target = db.scalars(select(PostTarget)).one()
+    assert target.status is TargetStatus.PUBLISHED
+    assert target.external_id is not None
+    assert target.external_id.startswith("sim-x-")
+    assert target.published_at == START
+    assert db.scalars(select(Post.status)).one() is PostStatus.PUBLISHED
+    assert db.scalars(select(Job.status)).one() is JobStatus.DONE
+    read = client.get(f"/posts/{post_id}", headers=camille.headers).json()
+    assert (read["status"], read["targets"][0]["status"]) == ("published", "published")
+
+
+def test_tries_a_refused_target_again_a_minute_later(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    publish_now(client, camille, camille.account_id)
+    refusing = SimulatorPublisher(failure_rate=1.0)
+
+    refused = anyio.run(lambda: dispatch_once(engine=posts_engine, publisher=refusing))
+
+    assert refused == DispatchReport(retried=1)
+    target = db.scalars(select(PostTarget)).one()
+    assert (target.status, target.last_error) == (TargetStatus.PENDING, SIMULATED_REFUSAL)
+    job = db.scalars(select(Job)).one()
+    assert (job.status, job.attempts, job.run_at) == (
+        JobStatus.QUEUED,
+        1,
+        START + timedelta(minutes=1),
+    )
+
+    later = START + timedelta(minutes=1)
+    retried = anyio.run(
+        lambda: dispatch_once(engine=posts_engine, publisher=SimulatorPublisher(), now=later)
+    )
+
+    assert retried == DispatchReport(done=1)
+    db.expire_all()
+    target = db.scalars(select(PostTarget)).one()
+    assert (target.status, target.last_error) == (TargetStatus.PUBLISHED, None)
+    assert db.scalars(select(Post.status)).one() is PostStatus.PUBLISHED
+
+
+def test_two_dispatchers_at_once_publish_a_target_once(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    publish_now(client, camille, camille.account_id)
+    publisher = SlowPublisher()
+
+    reports = anyio.run(lambda: dispatch_twice_at_once(engine=posts_engine, publisher=publisher))
+
+    assert sorted(reports, key=lambda report: report.done) == [
+        DispatchReport(),
+        DispatchReport(done=1),
+    ]
+    assert len(publisher.requests) == 1
+    assert db.scalars(select(Post.status)).one() is PostStatus.PUBLISHED
+
+
+def test_two_dispatchers_settle_a_post_whose_targets_they_share(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    linkedin = SocialAccount(
+        workspace_id=camille.workspace_id,
+        network=Network.LINKEDIN,
+        display_name="Maison Lumen",
+        handle="maison-lumen",
+    )
+    db.add(linkedin)
+    db.commit()
+    publish_now(client, camille, camille.account_id, linkedin.id)
+    publisher = SlowPublisher()
+
+    reports = anyio.run(lambda: dispatch_twice_at_once(engine=posts_engine, publisher=publisher))
+
+    # Each dispatcher takes one target; the second waits for the post that the first holds,
+    # then sees both targets published and publishes the post.
+    assert reports == [DispatchReport(done=1), DispatchReport(done=1)]
+    assert len(publisher.requests) == 2
+    assert set(db.scalars(select(PostTarget.status)).all()) == {TargetStatus.PUBLISHED}
+    assert db.scalars(select(Post.status)).one() is PostStatus.PUBLISHED

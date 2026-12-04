@@ -8,6 +8,7 @@ from enum import Enum
 from typing import Final, Protocol
 
 from fanal.application.auth.ports import Clock, UnitOfWork
+from fanal.application.jobs.ports import JobQueue
 from fanal.application.media.ports import StoredMedia
 from fanal.application.members import MemberDirectory
 from fanal.domain.posts import PostSort, PostStatus, RepeatRule, TargetStatus
@@ -182,5 +183,7 @@ class PostServices:
 
     posts: PostRepository
     members: MemberDirectory
+    jobs: JobQueue
+    """Queue of the jobs that publish a scheduled post."""
     clock: Clock
     unit_of_work: UnitOfWork

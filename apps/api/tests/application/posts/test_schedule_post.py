@@ -17,12 +17,13 @@ from fanal.application.posts.errors import (
 from fanal.application.posts.ports import PostServices, StoredPost
 from fanal.application.posts.publish_post_now import publish_post_now
 from fanal.application.posts.schedule_post import schedule_post
+from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target_payload
 from fanal.domain.networks import TEXT_LIMITS
 from fanal.domain.posts import PostStatus, RepeatRule
 from fanal.domain.publishing import PublishingIssue, PublishingIssueCode
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
-from tests.application.auth.fakes import START, FakeUser
+from tests.application.auth.fakes import START, FakeJob, FakeUser
 from tests.application.posts.fakes import FakePost, FakePostServices, caller_of, workspace_of
 
 pytestmark = pytest.mark.anyio
@@ -45,6 +46,11 @@ async def run(
 ) -> StoredPost:
     """Run an action on a post, as its route does."""
     return await action(caller=caller, post_id=post_id, services=services)
+
+
+def queued_targets(jobs: list[FakeJob]) -> list[tuple[str, dict[str, object], datetime]]:
+    """Return the kind, the payload and the time of each queued job, in their order."""
+    return [(job.kind, job.payload, job.run_at) for job in jobs]
 
 
 def ready_draft(
@@ -92,6 +98,15 @@ async def test_schedules_a_draft_for_its_planned_date(
     assert scheduled.repeat_rule is RepeatRule.DAILY
     assert scheduled.updated_at == START + timedelta(minutes=5)
     assert fakes.posts.locked == [post.id]
+    assert queued_targets(fakes.auth.jobs.jobs) == [
+        (
+            PUBLISH_TARGET_JOB,
+            publish_target_payload(post_id=post.id, account_id=target.account_id),
+            TOMORROW,
+        )
+        for target in scheduled.targets
+    ]
+    assert {job.workspace_id for job in fakes.auth.jobs.jobs} == {workspace_of(camille)}
     assert fakes.auth.unit_of_work.commits == 1
 
 
@@ -108,6 +123,7 @@ async def test_publishes_a_draft_now_whatever_its_planned_date(
     assert published.status is PostStatus.SCHEDULED
     assert published.scheduled_at == START + timedelta(minutes=5)
     assert published.repeat_rule is RepeatRule.DAILY
+    assert [job.run_at for job in fakes.auth.jobs.jobs] == [START + timedelta(minutes=5)] * 2
     assert fakes.auth.unit_of_work.commits == 1
 
 
@@ -196,6 +212,7 @@ async def test_tells_everything_an_empty_draft_lacks(
     codes = [issue.code for issue in refused.value.issues]
     assert codes[:2] == [PublishingIssueCode.NO_TEXT, PublishingIssueCode.NO_ACCOUNT]
     assert post.status is PostStatus.DRAFT
+    assert fakes.auth.jobs.jobs == []
     assert fakes.auth.unit_of_work.commits == 0
 
 

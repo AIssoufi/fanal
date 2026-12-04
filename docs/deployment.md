@@ -75,7 +75,7 @@ The API signs the access tokens with `JWT_SECRET`, which Cloud Run reads from th
 
 ## E-mails
 
-The links of the e-mails, such as a password reset link, lead to `WEB_APP_URL`, which production sets to `https://fanal.issoufi.fr` (T05c); it is `http://localhost:5173` by default. The e-mails leave through the queue of jobs, which `uv run fanal dispatch` empties. For now it writes them in the logs, links included: production must not send any before Resend is plugged in (T05c), or its logs would hold the links of the users.
+The links of the e-mails, such as a password reset link, lead to `WEB_APP_URL`, which production sets to `https://fanal.issoufi.fr` (T05c); it is `http://localhost:5173` by default. The e-mails leave through the queue of jobs ([Queue of jobs](queue.md)), which `uv run fanal dispatch` empties. For now it writes them in the logs, links included: production must not send any before Resend is plugged in (T05c), or its logs would hold the links of the users.
 
 ## Cross-origin requests
 

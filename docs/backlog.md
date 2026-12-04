@@ -251,14 +251,24 @@ Prérequis : compte Cloudflare, bucket `fanal-media` et clés de `docs/setup-com
 - [ ] Adaptateur R2 en ligne : URL signée de R2, lecture publique des fichiers ; le disque reste en local et en CI.
 
 ### T13 File de tâches, répartiteur et Simulateur
-Statut : à faire
+Statut : en cours, découpé en trois sous-étapes (une par session) ; T13a fait
 Maquettes : Scheduled, Published, PublishFailed. Architecture : « Programmation et connecteurs ».
-- [ ] Table `jobs`, prise des tâches dues avec `FOR UPDATE SKIP LOCKED`, nouvelles tentatives à 1, 5 et 15 minutes, échec définitif après 5 essais.
-- [ ] Interface `Publisher` et connecteur Simulateur (latence et échec aléatoire réglables, identifiant externe fictif).
-- [ ] `POST /internal/dispatch` protégé (jeton OIDC en production, secret partagé en local) ; commande locale `uv run fanal dispatch` pour tester.
-- [ ] Programmer, publier maintenant, répétition quotidienne ; clé d'idempotence par cible.
-- [ ] Écrans de confirmation et d'échec avec relance manuelle.
-- [ ] Tests : double appel du répartiteur sans double publication, reprise après échec.
+
+#### T13a Répartiteur et Simulateur
+Statut : fait
+- [x] Table `jobs`, prise des tâches dues avec `FOR UPDATE SKIP LOCKED`, nouvelles tentatives à 1, 5 et 15 minutes, échec définitif après 5 essais. (Voir `docs/queue.md`. Le répartiteur prend 20 tâches au plus par passage, une transaction par tâche ; une tâche illisible échoue tout de suite. Choix à valider par Adam : la 4e nouvelle tentative attend encore 15 minutes, soit 5 essais en 36 minutes, alors que la maquette PublishFailed écrit « 5 tentatives entre 10 h 00 et 10 h 21 » ; les e-mails suivent les mêmes nouvelles tentatives, alors qu'un échec d'envoi était définitif.)
+- [x] Interface `Publisher` et connecteur Simulateur (latence et échec aléatoire réglables, identifiant externe fictif). (`SIMULATOR_LATENCY_MS` et `SIMULATOR_FAILURE_RATE`, 0 par défaut ; identifiant `sim-<réseau>-…` tiré de la clé d'idempotence, le même à chaque essai. À valider par Adam : la réponse d'un refus simulé, « Refus simulé : le réseau n’a pas accepté la publication. Fanal réessaie. », que l'écran d'échec affichera au T13c.)
+- [x] Programmer et publier maintenant créent une tâche par cible ; clé d'idempotence par cible ; commande locale `uv run fanal dispatch` pour tester. (Une cible publiée n'est jamais renvoyée, une publication supprimée ou repassée en brouillon est sautée. La publication passe à « publiée » quand toutes ses cibles le sont, à « en échec » quand toutes sont réglées et qu'une a échoué. Le jeu de démo crée les tâches de ses publications programmées. Choix à valider par Adam : un compte expiré n'est pas encore refusé à l'envoi, le Simulateur publie partout jusqu'au T17.)
+- [x] Tests : double appel du répartiteur sans double publication, reprise après échec. (Sur Postgres : deux répartiteurs en même temps publient une cible une seule fois, et règlent ensemble une publication à deux cibles grâce au verrou de la publication ; une cible refusée repart une minute plus tard.)
+
+#### T13b Route du répartiteur et répétition
+Statut : à faire
+- [ ] `POST /internal/dispatch` protégé (jeton OIDC en production, secret partagé en local).
+- [ ] Répétition quotidienne : la réussite crée la publication du lendemain.
+
+#### T13c Écrans de confirmation et d'échec
+Statut : à faire
+- [ ] Écrans de confirmation et d'échec avec relance manuelle (« Annuler la programmation », « Reprogrammer », « Réessayer tel quel »), e-mail à l'auteur quand une cible échoue.
 
 ### T14 Calendrier
 Statut : à faire

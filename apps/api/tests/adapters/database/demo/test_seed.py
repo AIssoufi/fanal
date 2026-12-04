@@ -18,6 +18,7 @@ from fanal.adapters.database.demo.seed import (
     seed_demo,
 )
 from fanal.adapters.database.models import (
+    Job,
     Membership,
     Post,
     PostTarget,
@@ -104,6 +105,31 @@ def test_writes_the_demo_workspace(session: Session) -> None:
     assert workspace is not None
     assert workspace.name == "Maison Lumen"
     assert {model: count_demo_rows(session, model) for model in ROW_COUNTS} == ROW_COUNTS
+
+
+@pytest.mark.parametrize("now", [MOCKUP_DAY, NEXT_MONDAY])
+def test_queues_each_target_of_a_scheduled_post_at_its_date(
+    session: Session, now: datetime
+) -> None:
+    seed_demo(session, now=MOCKUP_DAY)
+    seed_demo(session, now=now)
+
+    jobs = session.scalars(select(Job).where(Job.workspace_id == DEMO_WORKSPACE_ID)).all()
+    expected = session.execute(
+        select(PostTarget.post_id, PostTarget.social_account_id, Post.scheduled_at)
+        .join(Post, Post.id == PostTarget.post_id)
+        .where(
+            Post.workspace_id == DEMO_WORKSPACE_ID,
+            Post.status == PostStatus.SCHEDULED,
+            PostTarget.status == TargetStatus.PENDING,
+        )
+    ).all()
+
+    assert expected
+    assert {job.kind for job in jobs} == {"publish_target"}
+    assert sorted(
+        (job.payload["post_id"], job.payload["account_id"], job.run_at) for job in jobs
+    ) == sorted((str(post_id), str(account_id), at) for post_id, account_id, at in expected)
 
 
 def test_writes_the_team_of_the_accounts_mockup(session: Session) -> None:

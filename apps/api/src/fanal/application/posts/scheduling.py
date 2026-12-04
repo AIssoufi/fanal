@@ -7,6 +7,7 @@ from datetime import datetime
 from fanal.application.posts.errors import PostNotFoundError, PostNotSchedulableError
 from fanal.application.posts.list_posts import read_saved_post
 from fanal.application.posts.ports import PostServices, StoredPost
+from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target_payload
 from fanal.domain.posts import PostAction, allowed_actions
 from fanal.domain.publishing import PublishingIssue, alt_text_issues, content_issues
 
@@ -42,20 +43,28 @@ def post_content_issues(post: StoredPost) -> list[PublishingIssue]:
 async def save_schedule(
     *,
     workspace_id: uuid.UUID,
-    post_id: uuid.UUID,
+    post: StoredPost,
     scheduled_at: datetime,
     services: PostServices,
 ) -> StoredPost:
-    """Schedule a checked post for `scheduled_at`, commit, and return it.
+    """Schedule a checked post for `scheduled_at`, queue one `publish_target` job per target,
+    due at that time, commit, and return the post.
 
     Raises:
         PostNotFoundError: When the post is gone once scheduled, deleted meanwhile.
     """
     await services.posts.schedule(
         workspace_id=workspace_id,
-        post_id=post_id,
+        post_id=post.id,
         scheduled_at=scheduled_at,
         now=services.clock.now(),
     )
+    for target in post.targets:
+        await services.jobs.enqueue(
+            kind=PUBLISH_TARGET_JOB,
+            payload=publish_target_payload(post_id=post.id, account_id=target.account_id),
+            run_at=scheduled_at,
+            workspace_id=workspace_id,
+        )
     await services.unit_of_work.commit()
-    return await read_saved_post(workspace_id=workspace_id, post_id=post_id, services=services)
+    return await read_saved_post(workspace_id=workspace_id, post_id=post.id, services=services)

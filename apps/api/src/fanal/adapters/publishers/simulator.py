@@ -1,0 +1,65 @@
+"""Simulator: publishes on every network without calling any, the connector of the demo."""
+
+import secrets
+import uuid
+from collections.abc import Awaitable, Callable
+from datetime import timedelta
+
+import anyio
+
+from fanal.application.publishing.ports import PublishedPost, PublishError, PublishRequest
+
+SIMULATOR_NAMESPACE = uuid.UUID("5f0c7a2e-3b1d-4e8a-9c6f-2d4b8e1a7c30")
+"""Namespace of the ids of the posts of the Simulator, derived from the idempotency keys."""
+
+EXTERNAL_ID_LENGTH = 16
+"""Hexadecimal digits of the id of a post of the Simulator, after its prefix."""
+
+SYSTEM_RANDOM = secrets.SystemRandom()
+"""Source of the draws of the Simulator, which decide the refused tries."""
+
+SIMULATED_REFUSAL = "Refus simulé : le réseau n’a pas accepté la publication. Fanal réessaie."
+"""Answer of the Simulator to a try that it refuses, which the failure screen shows (T13c)."""
+
+
+class SimulatorPublisher:
+    """Publishes a post after a wait, or refuses a share of the tries, as the settings say.
+
+    The id of each post derives from its idempotency key: the same target always gets the same
+    id, as a network that already took a post answers it again instead of publishing it twice.
+    """
+
+    def __init__(
+        self,
+        *,
+        latency: timedelta = timedelta(0),
+        failure_rate: float = 0.0,
+        draw: Callable[[], float] = SYSTEM_RANDOM.random,
+        sleep: Callable[[float], Awaitable[None]] = anyio.sleep,
+    ) -> None:
+        """Set how the Simulator behaves.
+
+        Args:
+            latency: Time that each try takes.
+            failure_rate: Share of the tries refused, from 0 to 1.
+            draw: Draws a number from 0 included to 1 excluded; a try is refused when the number
+                is below `failure_rate`.
+            sleep: Waits a number of seconds.
+        """
+        self._latency = latency
+        self._failure_rate = failure_rate
+        self._draw = draw
+        self._sleep = sleep
+
+    async def publish(self, request: PublishRequest) -> PublishedPost:
+        """Wait the latency, then publish the post, or refuse it.
+
+        Raises:
+            PublishError: For the share of the tries that the settings refuse.
+        """
+        if self._latency > timedelta(0):
+            await self._sleep(self._latency.total_seconds())
+        if self._draw() < self._failure_rate:
+            raise PublishError(SIMULATED_REFUSAL)
+        digest = uuid.uuid5(SIMULATOR_NAMESPACE, str(request.idempotency_key)).hex
+        return PublishedPost(external_id=f"sim-{request.network}-{digest[:EXTERNAL_ID_LENGTH]}")

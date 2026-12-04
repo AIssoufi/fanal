@@ -19,9 +19,18 @@ class SqlJobs:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def enqueue(self, *, kind: str, payload: JobPayload, run_at: datetime) -> None:
-        """Add a job, due from `run_at`."""
-        await self._session.execute(insert(Job).values(kind=kind, payload=payload, run_at=run_at))
+    async def enqueue(
+        self,
+        *,
+        kind: str,
+        payload: JobPayload,
+        run_at: datetime,
+        workspace_id: uuid.UUID | None = None,
+    ) -> None:
+        """Add a job, due from `run_at`, of a workspace or of none."""
+        await self._session.execute(
+            insert(Job).values(kind=kind, payload=payload, run_at=run_at, workspace_id=workspace_id)
+        )
 
     async def take_next_due(self, *, kinds: Collection[str], now: datetime) -> StoredJob | None:
         """Return the oldest queued job of these kinds due at `now`, locked until the end of
@@ -31,7 +40,7 @@ class SqlJobs:
         """
         row = (
             await self._session.execute(
-                select(Job.id, Job.kind, Job.payload, Job.attempts)
+                select(Job.id, Job.kind, Job.payload, Job.attempts, Job.workspace_id)
                 .where(
                     Job.status == JobStatus.QUEUED,
                     Job.kind.in_(kinds),
@@ -44,7 +53,13 @@ class SqlJobs:
         ).one_or_none()
         if row is None:
             return None
-        return StoredJob(id=row.id, kind=row.kind, payload=row.payload, attempts=row.attempts)
+        return StoredJob(
+            id=row.id,
+            kind=row.kind,
+            payload=row.payload,
+            attempts=row.attempts,
+            workspace_id=row.workspace_id,
+        )
 
     async def mark_done(self, *, job_id: uuid.UUID, payload: JobPayload) -> None:
         """Record that a job ran, keeping only `payload` of what it held."""
@@ -52,6 +67,19 @@ class SqlJobs:
             update(Job)
             .where(Job.id == job_id)
             .values(status=JobStatus.DONE, attempts=Job.attempts + 1, payload=payload)
+        )
+
+    async def retry(self, *, job_id: uuid.UUID, run_at: datetime, error: str) -> None:
+        """Record that a try of a job failed, with the reason, and queue it again for `run_at`."""
+        await self._session.execute(
+            update(Job)
+            .where(Job.id == job_id)
+            .values(
+                status=JobStatus.QUEUED,
+                attempts=Job.attempts + 1,
+                run_at=run_at,
+                last_error=error,
+            )
         )
 
     async def mark_failed(self, *, job_id: uuid.UUID, error: str) -> None:

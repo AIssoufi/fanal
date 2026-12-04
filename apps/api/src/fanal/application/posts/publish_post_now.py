@@ -18,9 +18,9 @@ async def publish_post_now(
 ) -> StoredPost:
     """Schedule a draft of the workspace of the caller for now, and return it.
 
-    Its planned date becomes the time of the request, so that the queue sends it at once from
-    T13 on; until then it stays scheduled. A repetition comes back each day at that time.
-    Nothing changes when something is missing.
+    Its planned date becomes the time of the request, so that its jobs, one per account, are due
+    at once: the next run of the dispatcher sends it. A repetition comes back each day at that
+    time. Nothing changes when something is missing.
 
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
@@ -40,7 +40,7 @@ async def publish_post_now(
         raise PostNotReadyError(issues)
     return await save_schedule(
         workspace_id=member.workspace_id,
-        post_id=post_id,
+        post=post,
         scheduled_at=services.clock.now(),
         services=services,
     )

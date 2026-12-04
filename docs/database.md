@@ -19,7 +19,7 @@ Postgres 16: a Docker container on a developer's machine (`docker compose up -d 
 - **Names**: constraints and indexes follow the convention of `base.py` (`pk_posts`, `fk_posts_author_id_users`, `uq_users_email`, `ck_posts_post_status`, `ix_posts_author_id`), so that a migration can name the one it changes.
 - **E-mail addresses** are stored in lowercase, which a `CHECK` constraint enforces: the unique constraint then ignores the case.
 - **Positions** of thread messages and media count from 1 and are unique per post, checked at the end of the transaction, so that reordering can swap two of them.
-- **Publishing**: the id of a post target is the idempotency key of its publishing (T13).
+- **Publishing**: the id of a post target is the idempotency key of its publishing ([Queue of jobs](queue.md)).
 
 ## Post statuses
 
@@ -67,7 +67,7 @@ Run from `apps/api`, with `DATABASE_URL` in `apps/api/.env` or the environment:
 | `planning.py` | Dates and statuses of the posts, from the time of the seed, without the database |
 | `seed.py`     | `seed_demo(session, now=…)`: deletes the previous demo, then writes the new one  |
 
-- **Content**: 3 members, 5 simulated social accounts (without tokens) and 30 posts, taken from the mockups: Camille Roux (admin), Hugo Martin (editor whose posts need a review) and Paul Garnier (viewer, the only one no mockup shows). The posts of the four weeks before are made up in their tone, so that the statistics of the mockups add up. The users have no password until sign-in comes (T07). No media, jobs or statistics yet: they come with T12, T13 and T19.
+- **Content**: 3 members, 5 simulated social accounts (without tokens) and 30 posts, taken from the mockups: Camille Roux (admin), Hugo Martin (editor whose posts need a review) and Paul Garnier (viewer, the only one no mockup shows). The posts of the four weeks before are made up in their tone, so that the statistics of the mockups add up. The users have no password until sign-in comes (T07). Each target of a scheduled post gets its `publish_target` job, due at the date of the post, which the dispatcher runs once due ([Queue of jobs](queue.md)). No media or statistics yet: they come with T12 and T19.
 - **Dates**: each post has a week, counted from the Monday of the week of the seed, a weekday and a time of Paris. Seeded on Thursday 3 December 2026, the "today" of the mockups (`--now 2026-12-03T08:00+01:00`), the demo shows their dates; on another day, it keeps their shape: a Saturday post stays on a Saturday, and the current week still holds today's posts. The texts of the season, such as "Bonne année 2027", stay those of December.
 - **Statuses**: 4 drafts, 2 posts waiting for a review and 1 failed post (published on Facebook, refused by X) whatever the day; a planned post is published once its time has passed, and scheduled before. The posts of Hugo out of the drafts carry the approval of Camille. A draft keeps its accounts as pending targets.
 - **Replacing**: the rows have fixed ids (UUID version 5 from the keys of the catalog), so that a link to a demo post works after a reset. In the transaction of the caller, the seed deletes the demo workspace, whose rows go with it, and the demo users, by id or by e-mail address: the demo owns the addresses `@maisonlumen.fr` it uses. Nothing else in the database changes. The nightly reset of the demo (T21) will run the same function.

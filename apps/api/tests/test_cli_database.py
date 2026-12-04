@@ -127,7 +127,7 @@ def test_writes_the_due_e_mails_in_the_logs(
     exit_code = main(["dispatch"], settings=settings.model_copy(update={"database_url": url}))
 
     assert exit_code == 0
-    assert capsys.readouterr().out == "Sent 1 e-mails, 0 failed.\n"
+    assert capsys.readouterr().out == "Ran 1 jobs: 1 done, 0 skipped, 0 to try again, 0 failed.\n"
     [record] = caplog.records
     assert f"/mot-de-passe-oublie?jeton={TOKEN}" in record.getMessage()
     with jobs_engine.connect() as connection:
@@ -143,7 +143,7 @@ def test_exits_with_1_when_an_e_mail_fails(
     exit_code = main(["dispatch"], settings=settings.model_copy(update={"database_url": url}))
 
     assert exit_code == 1
-    assert capsys.readouterr().out == "Sent 0 e-mails, 1 failed.\n"
+    assert capsys.readouterr().out == "Ran 1 jobs: 0 done, 0 skipped, 0 to try again, 1 failed.\n"
     with jobs_engine.connect() as connection:
         assert connection.scalar(select(Job.status)) == JobStatus.FAILED
 

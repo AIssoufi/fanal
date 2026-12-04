@@ -347,6 +347,7 @@ class FakeJob:
     status: JobStatus = JobStatus.QUEUED
     attempts: int = 0
     last_error: str | None = None
+    workspace_id: uuid.UUID | None = None
 
 
 @dataclass
@@ -355,8 +356,23 @@ class InMemoryJobs:
 
     jobs: list[FakeJob] = field(default_factory=list)
 
-    async def enqueue(self, *, kind: str, payload: JobPayload, run_at: datetime) -> None:
-        self.jobs.append(FakeJob(id=uuid.uuid4(), kind=kind, payload=payload, run_at=run_at))
+    async def enqueue(
+        self,
+        *,
+        kind: str,
+        payload: JobPayload,
+        run_at: datetime,
+        workspace_id: uuid.UUID | None = None,
+    ) -> None:
+        self.jobs.append(
+            FakeJob(
+                id=uuid.uuid4(),
+                kind=kind,
+                payload=payload,
+                run_at=run_at,
+                workspace_id=workspace_id,
+            )
+        )
 
     async def take_next_due(self, *, kinds: Collection[str], now: datetime) -> StoredJob | None:
         due = [
@@ -367,7 +383,13 @@ class InMemoryJobs:
         job = min(due, key=lambda job: job.run_at, default=None)
         if job is None:
             return None
-        return StoredJob(id=job.id, kind=job.kind, payload=dict(job.payload), attempts=job.attempts)
+        return StoredJob(
+            id=job.id,
+            kind=job.kind,
+            payload=dict(job.payload),
+            attempts=job.attempts,
+            workspace_id=job.workspace_id,
+        )
 
     async def mark_done(self, *, job_id: uuid.UUID, payload: JobPayload) -> None:
         job = self.by_id(job_id)
@@ -376,6 +398,10 @@ class InMemoryJobs:
     async def mark_failed(self, *, job_id: uuid.UUID, error: str) -> None:
         job = self.by_id(job_id)
         job.status, job.attempts, job.last_error = JobStatus.FAILED, job.attempts + 1, error
+
+    async def retry(self, *, job_id: uuid.UUID, run_at: datetime, error: str) -> None:
+        job = self.by_id(job_id)
+        job.attempts, job.run_at, job.last_error = job.attempts + 1, run_at, error
 
     def by_id(self, job_id: uuid.UUID) -> FakeJob:
         """Return the job of an id."""
