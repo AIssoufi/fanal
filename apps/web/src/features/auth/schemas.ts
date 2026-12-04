@@ -42,19 +42,31 @@ function checkedText<Issue extends string>({ findIssue, messages }: CheckedTextP
 }
 
 /**
+ * Schema of the address of an existing account, in the sign-in form and in the request for a
+ * password reset link: complete, and without its surrounding blanks once valid.
+ */
+const knownEmailSchema = checkedText({
+  findIssue: findLoginEmailIssue,
+  messages: LOGIN_EMAIL_ISSUE_MESSAGES,
+}).transform(stripBlanks);
+
+/**
  * Sign-in form: a complete address and a password. It gives the body of `POST /auth/login`,
  * the address without its surrounding blanks.
  */
 export const loginSchema = z.object({
-  email: checkedText({
-    findIssue: findLoginEmailIssue,
-    messages: LOGIN_EMAIL_ISSUE_MESSAGES,
-  }).transform(stripBlanks),
+  email: knownEmailSchema,
   password: checkedText({
     findIssue: findLoginPasswordIssue,
     messages: LOGIN_PASSWORD_ISSUE_MESSAGES,
   }),
   remember: z.boolean(),
+});
+
+/** Schema of a new password, with the rules of the API. */
+const newPasswordSchema = checkedText({
+  findIssue: findNewPasswordIssue,
+  messages: NEW_PASSWORD_ISSUE_MESSAGES,
 });
 
 /** Schema of a name of the sign-up form: the user's or the workspace's. */
@@ -73,10 +85,7 @@ export const signupSchema = z.object({
     findIssue: findNewEmailIssue,
     messages: NEW_EMAIL_ISSUE_MESSAGES,
   }).transform(stripBlanks),
-  password: checkedText({
-    findIssue: findNewPasswordIssue,
-    messages: NEW_PASSWORD_ISSUE_MESSAGES,
-  }),
+  password: newPasswordSchema,
   workspaceName: nameSchema,
   terms: z.boolean().refine((isAccepted) => isAccepted, {
     error: AUTH_MESSAGES.termsNotAccepted,
@@ -85,3 +94,31 @@ export const signupSchema = z.object({
 
 /** Values that the sign-up form gives once valid, before they become the body of the API. */
 export type SignupFormOutput = z.output<typeof signupSchema>;
+
+/**
+ * Form that asks for a password reset link: a complete address, sent without its surrounding
+ * blanks.
+ */
+export const resetRequestSchema = z.object({ email: knownEmailSchema });
+
+/** Values that the form of a password reset link gives once valid: the body of the API. */
+export type ResetRequestFormOutput = z.output<typeof resetRequestSchema>;
+
+/**
+ * Form that chooses a new password with a reset link: a password with the rules of the API, and
+ * its confirmation, which must repeat it.
+ */
+export const resetPasswordSchema = z
+  .object({ password: newPasswordSchema, confirmation: z.string() })
+  .superRefine(({ password, confirmation }, context) => {
+    if (confirmation !== password) {
+      context.addIssue({
+        code: 'custom',
+        path: ['confirmation'],
+        message: AUTH_MESSAGES.passwordsDiffer,
+      });
+    }
+  });
+
+/** Values that the form of a new password gives once valid. */
+export type ResetPasswordFormOutput = z.output<typeof resetPasswordSchema>;

@@ -36,3 +36,6 @@ export const RETRY_AFTER_SECONDS = /^\d+$/;
 
 /** Key of the health check in the query cache. */
 export const HEALTH_QUERY_KEY = ['health'] as const;
+
+/** Start of the key of a password reset link in the query cache, before its token. */
+export const PASSWORD_RESET_LINK_QUERY_KEY = 'password-reset-link';

@@ -1,6 +1,17 @@
+import { queryOptions } from '@tanstack/react-query';
+
 import { authClient } from './authClient';
-import type { LoginRequest, SessionResponse, SignUpRequest } from './types';
-import { readApiData } from './utils';
+import { PASSWORD_RESET_LINK_QUERY_KEY } from './constants';
+import type {
+  LoginRequest,
+  PasswordResetAccount,
+  PasswordResetConfirmRequest,
+  PasswordResetLink,
+  PasswordResetRequest,
+  SessionResponse,
+  SignUpRequest,
+} from './types';
+import { ensureApiSuccess, readApiData } from './utils';
 
 /**
  * Signs a user in (`POST /auth/login`): the API puts the refresh token in its cookie and answers
@@ -37,4 +48,60 @@ export async function signUp(body: SignUpRequest): Promise<SessionResponse> {
  */
 export async function refreshSession(): Promise<SessionResponse> {
   return readApiData<SessionResponse>(await authClient.POST('/auth/refresh'));
+}
+
+/**
+ * Asks for a password reset link (`POST /auth/password-reset`). The API answers the same whether
+ * the address has an account or not, and sends the link by e-mail when it has one.
+ *
+ * @param body Address of the account.
+ * @throws {ApiError} 422 for an incomplete address, or 429 after too many requests.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function requestPasswordReset(body: PasswordResetRequest): Promise<void> {
+  ensureApiSuccess(await authClient.POST('/auth/password-reset', { body }));
+}
+
+/**
+ * Reads the account of a password reset link (`POST /auth/password-reset/check`), without using
+ * the link, so that the page of the link names the account.
+ *
+ * @param body Token of the link, from the `jeton` parameter of the page.
+ * @returns The address of the account.
+ * @throws {ApiError} 400 `invalid-reset-link` for a link unknown, used, replaced or expired.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function checkPasswordResetLink(
+  body: PasswordResetLink,
+): Promise<PasswordResetAccount> {
+  return readApiData<PasswordResetAccount>(
+    await authClient.POST('/auth/password-reset/check', { body }),
+  );
+}
+
+/**
+ * Query of the account of a password reset link, which the page of the link reads once: the
+ * address of a link never changes, so it stays fresh.
+ *
+ * @param token Token of the link, from the `jeton` parameter of the page.
+ * @returns The options of the query, for `useQuery`.
+ */
+export function passwordResetLinkQueryOptions(token: string) {
+  return queryOptions({
+    queryKey: [PASSWORD_RESET_LINK_QUERY_KEY, token] as const,
+    queryFn: () => checkPasswordResetLink({ token }),
+    staleTime: Infinity,
+  });
+}
+
+/**
+ * Chooses a new password with a password reset link (`POST /auth/password-reset/confirm`). The API
+ * then closes every session of the account: the user signs in again.
+ *
+ * @param body Token of the link and the new password.
+ * @throws {ApiError} 400 `invalid-reset-link`, or 422 for a password that breaks a rule.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function confirmPasswordReset(body: PasswordResetConfirmRequest): Promise<void> {
+  ensureApiSuccess(await authClient.POST('/auth/password-reset/confirm', { body }));
 }

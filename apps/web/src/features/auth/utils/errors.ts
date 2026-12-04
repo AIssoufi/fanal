@@ -87,7 +87,7 @@ function toFieldErrors<Field extends string>({
 }
 
 /** Parameters of {@link getSubmitErrors}. */
-interface GetSubmitErrorsParams<Field extends string> {
+export interface GetSubmitErrorsParams<Field extends string> {
   /** Error of the request, of any kind. */
   error: unknown;
   /** How the form shows the refusals of each field of the body. */
@@ -97,14 +97,14 @@ interface GetSubmitErrorsParams<Field extends string> {
 }
 
 /**
- * Turns the error of a sign-in or a sign-up into the errors to show: the refused fields of a 422,
- * the wait of a 429, the message of a problem of this form, or else that the server does not
+ * Turns the error of a form of the `/auth` routes into the errors to show: the refused fields of a
+ * 422, the wait of a 429, the message of a problem of this form, or else that the server does not
  * answer (lost network, 5xx).
  *
  * @param params The error and how the form shows it.
  * @returns The errors, one at least.
  */
-function getSubmitErrors<Field extends string>({
+export function getSubmitErrors<Field extends string>({
   error,
   apiFields,
   problemErrors,

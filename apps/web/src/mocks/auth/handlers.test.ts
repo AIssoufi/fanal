@@ -191,3 +191,165 @@ describe('POST /auth/logout of the mocks', () => {
     await expect(send({ route: '/auth/logout' })).resolves.toMatchObject({ status: 204 });
   });
 });
+
+/**
+ * Asks the mocks for a password reset link of the demo account, and gives its token: the last
+ * one the mocks numbered.
+ *
+ * @returns The token of the link.
+ */
+async function requestDemoLink(): Promise<string> {
+  await send({ route: '/auth/password-reset', body: { email: DEMO_ACCOUNT.email } });
+  return `mock-reset-${String(mockAuthState.tokenCount)}`;
+}
+
+describe('POST /auth/password-reset of the mocks', () => {
+  it('answers 202 without a body, and replaces the link of the demo account', async () => {
+    const answer = await send({
+      route: '/auth/password-reset',
+      body: { email: ' Camille@MaisonLumen.FR ' },
+    });
+
+    expect(answer).toEqual({ status: 202, type: null, body: undefined });
+    expect(mockAuthState.resetLinks.get('mock-reset-1')?.status).toBe('active');
+    expect(mockAuthState.resetLinks.get('mock-reset-demo')?.status).toBe('replaced');
+  });
+
+  it('answers the same for an address without an account, and hands nothing out', async () => {
+    const answer = await send({
+      route: '/auth/password-reset',
+      body: { email: 'personne@maisonlumen.fr' },
+    });
+
+    expect(answer).toEqual({ status: 202, type: null, body: undefined });
+    expect([...mockAuthState.resetLinks.keys()]).toEqual(['mock-reset-demo']);
+  });
+
+  it('refuses an incomplete address as the API does', async () => {
+    const { status, type, body } = await send({
+      route: '/auth/password-reset',
+      body: { email: 'camille@maisonlumen' },
+    });
+
+    expect(status).toBe(422);
+    expect(type).toBe('application/problem+json');
+    expect(body).toMatchObject({ errors: [{ field: 'email', code: 'incomplete_email' }] });
+  });
+
+  it('refuses a request without a body', async () => {
+    const { status, body } = await send({ route: '/auth/password-reset' });
+
+    expect(status).toBe(422);
+    expect(body).toMatchObject({ errors: [{ field: 'email', code: 'missing' }] });
+  });
+});
+
+describe('POST /auth/password-reset/check of the mocks', () => {
+  it('knows the link of the demo account from the start', async () => {
+    const { status, body } = await send({
+      route: '/auth/password-reset/check',
+      body: { token: 'mock-reset-demo' },
+    });
+
+    expect(status).toBe(200);
+    expect(body).toEqual({ email: 'camille@maisonlumen.fr' });
+  });
+
+  it('gives the address of the account of a link, which still works after', async () => {
+    const token = await requestDemoLink();
+
+    const first = await send({ route: '/auth/password-reset/check', body: { token } });
+    const second = await send({ route: '/auth/password-reset/check', body: { token } });
+
+    expect(first).toMatchObject({ status: 200, body: { email: 'camille@maisonlumen.fr' } });
+    expect(second.status).toBe(200);
+  });
+
+  it('refuses an unknown link with a 400', async () => {
+    const { status, type, body } = await send({
+      route: '/auth/password-reset/check',
+      body: { token: 'mock-reset-9' },
+    });
+
+    expect(status).toBe(400);
+    expect(type).toBe('application/problem+json');
+    expect(body).toMatchObject({ type: 'https://fanal.issoufi.fr/problems/invalid-reset-link' });
+  });
+
+  it('refuses a link replaced by a newer request', async () => {
+    const token = await requestDemoLink();
+    await requestDemoLink();
+
+    const { status } = await send({ route: '/auth/password-reset/check', body: { token } });
+
+    expect(status).toBe(400);
+  });
+
+  it('refuses an empty token with a 422', async () => {
+    const { status, body } = await send({
+      route: '/auth/password-reset/check',
+      body: { token: '' },
+    });
+
+    expect(status).toBe(422);
+    expect(body).toMatchObject({ errors: [{ field: 'token', code: 'string_too_short' }] });
+  });
+});
+
+describe('POST /auth/password-reset/confirm of the mocks', () => {
+  it('changes the password, which then signs in, and the link serves once', async () => {
+    const token = await requestDemoLink();
+
+    const confirm = await send({
+      route: '/auth/password-reset/confirm',
+      body: { token, password: 'Phare2027' },
+    });
+    const again = await send({
+      route: '/auth/password-reset/confirm',
+      body: { token, password: 'Phare2028' },
+    });
+    const oldLogin = await send({ route: '/auth/login', body: DEMO_LOGIN });
+    const newLogin = await send({
+      route: '/auth/login',
+      body: { ...DEMO_LOGIN, password: 'Phare2027' },
+    });
+
+    expect(confirm).toEqual({ status: 204, type: null, body: undefined });
+    expect(again.status).toBe(400);
+    expect(oldLogin.status).toBe(401);
+    expect(newLogin.status).toBe(200);
+  });
+
+  it('closes the session of the cookie', async () => {
+    await send({ route: '/auth/login', body: DEMO_LOGIN });
+    const token = await requestDemoLink();
+
+    await send({ route: '/auth/password-reset/confirm', body: { token, password: 'Phare2027' } });
+    const renewal = await send({ route: '/auth/refresh' });
+
+    expect(renewal.status).toBe(401);
+  });
+
+  it('refuses a password that breaks a rule, and keeps the link', async () => {
+    const token = await requestDemoLink();
+
+    const { status, body } = await send({
+      route: '/auth/password-reset/confirm',
+      body: { token, password: 'phare2027' },
+    });
+
+    expect(status).toBe(422);
+    expect(body).toMatchObject({ errors: [{ field: 'password', code: 'password_rules' }] });
+    expect(mockAuthState.resetLinks.get(token)?.status).toBe('active');
+  });
+
+  it('refuses an unknown link with a 400', async () => {
+    const { status, body } = await send({
+      route: '/auth/password-reset/confirm',
+      body: { token: 'mock-reset-9', password: 'Phare2027' },
+    });
+
+    expect(status).toBe(400);
+    expect(body).toMatchObject({ type: 'https://fanal.issoufi.fr/problems/invalid-reset-link' });
+  });
+});

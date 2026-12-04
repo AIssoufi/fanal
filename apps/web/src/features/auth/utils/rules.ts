@@ -17,6 +17,7 @@ import type {
   NewEmailIssue,
   NewPasswordIssue,
   PasswordCheck,
+  PasswordRuleState,
 } from '../types';
 
 /**
@@ -159,4 +160,44 @@ export function findLoginPasswordIssue(password: string): LoginPasswordIssue | u
     return 'string_too_short';
   }
   return length > PASSWORD_MAX_LENGTH ? 'string_too_long' : undefined;
+}
+
+/**
+ * Tells how the line of the password rules under a new password looks, as in the ForgotPassword
+ * mockup: grey while nothing is typed, green once the password follows every rule of the API,
+ * red otherwise.
+ *
+ * @param password New password as typed.
+ * @returns The state of the line.
+ * @example getPasswordRuleState('Lanterne2026') // "met"
+ */
+export function getPasswordRuleState(password: string): PasswordRuleState {
+  if (password === '') {
+    return 'empty';
+  }
+  return findNewPasswordIssue(password) === undefined ? 'met' : 'unmet';
+}
+
+/** Parameters of {@link isConfirmationMismatch}. */
+export interface IsConfirmationMismatchParams {
+  /** New password as typed. */
+  password: string;
+  /** Its confirmation as typed. */
+  confirmation: string;
+}
+
+/**
+ * Tells whether to warn that the confirmation differs from the new password, as the
+ * ForgotPassword mockup does as soon as the confirmation holds a character.
+ *
+ * @param params The new password and its confirmation.
+ * @returns Whether the confirmation is typed and differs, blanks and case included.
+ * @example isConfirmationMismatch({ password: 'Lanterne2026', confirmation: 'Lanterne' }) // true
+ */
+export function isConfirmationMismatch({
+  password,
+  confirmation,
+}: IsConfirmationMismatchParams): boolean {
+  const isTyped = confirmation !== '';
+  return isTyped && confirmation !== password;
 }

@@ -36,10 +36,34 @@ export const MOCK_PROBLEMS = {
   },
   emailTaken: { status: 409, code: 'email-taken', title: 'E-mail address already used' },
   invalidSession: { status: 401, code: 'invalid-session', title: 'Session closed' },
+  invalidResetLink: {
+    status: 400,
+    code: 'invalid-reset-link',
+    title: 'Invalid password reset link',
+  },
 } as const;
+
+/** Start of the tokens of the password reset links of the mocks, followed by a number. */
+export const MOCK_RESET_TOKEN_PREFIX = 'mock-reset-';
+
+/**
+ * Most characters of the token of a password reset link that the API reads, as
+ * `RESET_TOKEN_MAX_LENGTH` of `fanal/api/auth/schemas.py`.
+ */
+export const RESET_TOKEN_MAX_LENGTH = 64;
+
+/**
+ * Token of the password reset link of the demo account, which works each time the mocks start:
+ * in development, `/mot-de-passe-oublie?jeton=mock-reset-demo` opens the new password of Camille
+ * Roux. The links that the mocks hand out die with the page, and opening a link reloads it.
+ */
+export const DEMO_RESET_TOKEN = 'mock-reset-demo';
 
 /** Status of a session that opened with a sign-up. */
 export const CREATED_STATUS = 201;
+
+/** Status of a request for a password reset link, which answers no body. */
+export const ACCEPTED_STATUS = 202;
 
 /** Status of a sign-out, which answers no body. */
 export const NO_CONTENT_STATUS = 204;

@@ -10,6 +10,7 @@ import {
 } from '../../features/auth/utils/rules';
 import {
   DEMO_ACCOUNT,
+  DEMO_RESET_TOKEN,
   MOCK_ACCESS_TOKEN_LIFETIME_SECONDS,
   MOCK_ACCESS_TOKEN_PREFIX,
   MOCK_REFRESH_TOKEN_PREFIX,
@@ -17,7 +18,8 @@ import {
 import type { MockAccount, MockAuthState } from './types';
 
 /**
- * Creates the state of the mocks as they start: the demo account alone, and no cookie.
+ * Creates the state of the mocks as they start: the demo account alone, with its password reset
+ * link (`DEMO_RESET_TOKEN`), and no cookie.
  *
  * @returns A new state.
  */
@@ -25,6 +27,7 @@ export function createMockAuthState(): MockAuthState {
   return {
     accounts: [{ ...DEMO_ACCOUNT, workspace: { ...DEMO_ACCOUNT.workspace } }],
     refreshTokens: new Map(),
+    resetLinks: new Map([[DEMO_RESET_TOKEN, { accountId: DEMO_ACCOUNT.id, status: 'active' }]]),
     cookie: undefined,
     tokenCount: 0,
   };
@@ -42,7 +45,7 @@ export function readBodyMembers(body: unknown): Record<string, unknown> {
 }
 
 /** Parameters of {@link findTextIssues}. */
-interface FindTextIssuesParams {
+export interface FindTextIssuesParams {
   /** Members of the body. */
   members: Record<string, unknown>;
   /** Rule check of each text field of the body, by its name. */
@@ -56,7 +59,7 @@ interface FindTextIssuesParams {
  * @param params The members of the body and the rules of each field.
  * @returns Each refused field with the code of its rule, as the `errors` of a 422.
  */
-function findTextIssues({ members, rules }: FindTextIssuesParams): ProblemIssue[] {
+export function findTextIssues({ members, rules }: FindTextIssuesParams): ProblemIssue[] {
   return Object.entries(rules).flatMap(([field, findIssue]): ProblemIssue[] => {
     const value = members[field];
     if (value === undefined) {
@@ -152,7 +155,7 @@ export function openMockSession({
 }
 
 /** Parameters of {@link closeEverySession}. */
-interface CloseEverySessionParams {
+export interface CloseEverySessionParams {
   /** State of the mocks. */
   state: MockAuthState;
   /** Id of the account whose sessions close. */
@@ -164,7 +167,7 @@ interface CloseEverySessionParams {
  *
  * @param params The state and the account.
  */
-function closeEverySession({ state, accountId }: CloseEverySessionParams): void {
+export function closeEverySession({ state, accountId }: CloseEverySessionParams): void {
   state.refreshTokens.forEach((token) => {
     if (token.accountId === accountId) {
       token.status = 'closed';

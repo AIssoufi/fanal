@@ -25,3 +25,12 @@ export interface LoginSearch {
    */
   retour?: string;
 }
+
+/** Search parameters of the password reset page. */
+export interface ForgotPasswordSearch {
+  /**
+   * Token of the password reset link that opened the page, from the e-mail; without it, the page
+   * asks for a link.
+   */
+  jeton?: string;
+}
