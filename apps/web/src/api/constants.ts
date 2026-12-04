@@ -90,6 +90,9 @@ export const MEDIA_QUERY_KEY = ['media'] as const;
 /** Key of the query of the members of the workspace. */
 export const MEMBERS_QUERY_KEY = ['members'] as const;
 
+/** First part of the key of the query of an invitation, before the token of its link. */
+export const INVITATION_QUERY_KEY = 'invitation';
+
 /** Statuses of the posts of the Drafts screen and of the count of the sidebar. */
 export const DRAFT_STATUSES = ['draft'] as const;
 

@@ -2,12 +2,20 @@ import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '../../api/ApiError';
 import { getProblemCode } from '../../api/problems';
-import { inviteMember, listMembers, updateMember } from '../../api/team';
+import {
+  acceptInvitation,
+  inviteMember,
+  listMembers,
+  readInvitation,
+  updateMember,
+} from '../../api/team';
 import type { Role } from '../../api/types';
 import { openTestSession } from '../../test/session';
 import { DEMO_ACCOUNT } from '../auth/constants';
 import { mockAuthState } from '../auth/state';
+import { findMockAccount } from '../auth/utils';
 import { HUGO } from '../posts/constants';
+import { DEMO_INVITATION } from './constants';
 import { mockTeamState } from './state';
 
 /** Address of Léa, whom the InviteMember mockup invites. */
@@ -191,7 +199,7 @@ describe('teamHandlers', () => {
         inviteMember({ email: 'nina@atelier-nord.fr', role: 'viewer', requires_review: false }),
       ),
     ).toBe('member-elsewhere');
-    expect(mockTeamState.invitations).toEqual([]);
+    expect(mockTeamState.invitations.map(({ token }) => token)).toEqual([DEMO_INVITATION.token]);
   });
 
   it.each([
@@ -210,6 +218,159 @@ describe('teamHandlers', () => {
     const error: unknown = await inviteMember(body as never).catch((caught: unknown) => caught);
 
     expect(error).toMatchObject({ status: 422, problem: { errors } });
-    expect(mockTeamState.invitations).toEqual([]);
+    expect(mockTeamState.invitations.map(({ token }) => token)).toEqual([DEMO_INVITATION.token]);
+  });
+});
+
+/**
+ * Adds a pending invitation of an address that has an account, to Maison Lumen or another
+ * workspace.
+ *
+ * @param params The address and the workspace of the invitation.
+ * @returns The token of its link.
+ */
+function inviteAccount({ email, workspaceId }: { email: string; workspaceId: string }): string {
+  const token = 'mock-invitation-account';
+  mockTeamState.invitations.push({
+    workspaceId,
+    email,
+    role: 'viewer',
+    requiresReview: false,
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    token,
+    workspaceName: 'Maison Lumen',
+    invitedBy: null,
+    isAccepted: false,
+  });
+  return token;
+}
+
+/** Password of a new account that follows the rules of the sign-up. */
+const NEW_PASSWORD = 'Verrerie2026';
+
+describe('teamHandlers, links of the invitations', () => {
+  it('tells the invitation of the demo without a session', async () => {
+    expect(await readInvitation(DEMO_INVITATION.token)).toEqual({
+      email: LEA_EMAIL,
+      workspace_name: 'Maison Lumen',
+      invited_by: 'Camille Roux',
+      role: 'editor',
+      has_account: false,
+    });
+  });
+
+  it('tells an invitation sent by an admin, through the token of its link', async () => {
+    openTestSession();
+    await inviteMember({ email: 'paul@maisonlumen.fr', role: 'viewer', requires_review: false });
+    const token = mockTeamState.invitations.at(-1)?.token ?? '';
+
+    expect(await readInvitation(token)).toMatchObject({
+      email: 'paul@maisonlumen.fr',
+      role: 'viewer',
+      invited_by: 'Camille Roux',
+    });
+  });
+
+  it('answers 404 for a link unknown, replaced, accepted or expired', async () => {
+    openTestSession();
+    await inviteMember({ email: LEA_EMAIL, role: 'viewer', requires_review: false });
+    const expiredToken = inviteAccount({ email: 'paul@maisonlumen.fr', workspaceId: 'x' });
+    const expired = mockTeamState.invitations.at(-1);
+    if (expired) {
+      expired.expiresAt = new Date(Date.now()).toISOString();
+    }
+
+    expect(await problemOf(readInvitation('mock-invitation-unknown'))).toBe('invitation-not-found');
+    expect(await problemOf(readInvitation(DEMO_INVITATION.token))).toBe('invitation-not-found');
+    expect(await problemOf(readInvitation(expiredToken))).toBe('invitation-not-found');
+  });
+
+  it('refuses a token over 64 characters with 422, and reads one of 64', async () => {
+    const error: unknown = await readInvitation('a'.repeat(65)).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      status: 422,
+      problem: { errors: [{ field: 'token', code: 'string_too_long' }] },
+    });
+    expect(await problemOf(readInvitation('a'.repeat(64)))).toBe('invitation-not-found');
+    expect(
+      await problemOf(acceptInvitation({ token: 'a'.repeat(65), body: { password: 'x' } })),
+    ).toBe('invalid-request');
+  });
+
+  it('creates the account of Léa in Maison Lumen, opens her session, then closes the link', async () => {
+    const session = await acceptInvitation({
+      token: DEMO_INVITATION.token,
+      body: { name: '  Léa Moreau ', password: NEW_PASSWORD },
+    });
+
+    expect(session.user).toMatchObject({ email: LEA_EMAIL, name: 'Léa Moreau' });
+    expect(session.workspace).toEqual({
+      id: DEMO_ACCOUNT.workspace.id,
+      name: 'Maison Lumen',
+      role: 'editor',
+    });
+    expect(
+      findMockAccount({ state: mockAuthState, email: LEA_EMAIL, password: NEW_PASSWORD }),
+    ).toBeDefined();
+    openTestSession();
+    const { items } = await listMembers();
+    expect(items.map(({ name, role, requires_review }) => [name, role, requires_review])).toEqual([
+      ['Camille Roux', 'admin', false],
+      ['Hugo Martin', 'editor', true],
+      ['Léa Moreau', 'editor', true],
+    ]);
+    expect(await problemOf(readInvitation(DEMO_INVITATION.token))).toBe('invitation-not-found');
+    expect(
+      await problemOf(
+        acceptInvitation({
+          token: DEMO_INVITATION.token,
+          body: { name: 'Léa Moreau', password: NEW_PASSWORD },
+        }),
+      ),
+    ).toBe('invitation-not-found');
+  });
+
+  it.each([
+    [{ password: NEW_PASSWORD }, [{ field: 'name', code: 'blank_name' }]],
+    [{ name: '   ', password: NEW_PASSWORD }, [{ field: 'name', code: 'blank_name' }]],
+    [{ name: 'Léa Moreau', password: 'verrerie' }, [{ field: 'password', code: 'password_rules' }]],
+    [{ name: 'Léa Moreau' }, [{ field: 'password', code: 'missing' }]],
+    [{ name: 7, password: NEW_PASSWORD }, [{ field: 'name', code: 'string_type' }]],
+  ])('refuses the new account %j, and keeps the link', async (body, errors) => {
+    const error: unknown = await acceptInvitation({
+      token: DEMO_INVITATION.token,
+      body: body as never,
+    }).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({ status: 422, problem: { errors } });
+    expect(await readInvitation(DEMO_INVITATION.token)).toMatchObject({ email: LEA_EMAIL });
+  });
+
+  it('asks the password alone of an address with an account, and refuses a wrong one', async () => {
+    const token = inviteAccount({ email: DEMO_ACCOUNT.email, workspaceId: 'atelier-nord' });
+
+    expect(await readInvitation(token)).toMatchObject({ has_account: true, invited_by: null });
+    const error: unknown = await acceptInvitation({ token, body: {} as never }).catch(
+      (caught: unknown) => caught,
+    );
+    expect(error).toMatchObject({
+      status: 422,
+      problem: { errors: [{ field: 'password', code: 'missing' }] },
+    });
+    expect(await problemOf(acceptInvitation({ token, body: { password: 'Inconnu2026' } }))).toBe(
+      'invalid-credentials',
+    );
+  });
+
+  it.each([
+    ['another workspace', 'atelier-nord', 'member-elsewhere'],
+    ['the workspace', DEMO_ACCOUNT.workspace.id, 'already-member'],
+  ])('refuses an account of %s once its password is right', async (_case, workspaceId, code) => {
+    const token = inviteAccount({ email: DEMO_ACCOUNT.email, workspaceId });
+
+    expect(
+      await problemOf(acceptInvitation({ token, body: { password: DEMO_ACCOUNT.password } })),
+    ).toBe(code);
   });
 });

@@ -217,12 +217,16 @@ describe('findInvitationConflict', () => {
 });
 
 describe('addMockInvitation', () => {
-  it('saves the invitation for 7 days and drops the review of a role without one', () => {
+  /** Maison Lumen, as the session of Camille Roux gives it. */
+  const MAISON_LUMEN = { id: CAMILLE.workspaceId, name: 'Maison Lumen' };
+
+  it('saves the invitation for 7 days with a new link, and drops the review of a viewer', () => {
     const state = buildState();
 
     const sent = addMockInvitation({
       state,
-      workspaceId: CAMILLE.workspaceId,
+      workspace: MAISON_LUMEN,
+      invitedBy: 'Camille Roux',
       request: { email: 'lea@maisonlumen.fr', role: 'viewer', requiresReview: true },
       now: NOW,
     });
@@ -240,21 +244,42 @@ describe('addMockInvitation', () => {
         role: 'viewer',
         requiresReview: false,
         expiresAt: '2026-12-10T08:00:00.000Z',
+        token: expect.stringMatching(/^mock-invitation-[0-9a-f-]{36}$/) as unknown,
+        workspaceName: 'Maison Lumen',
+        invitedBy: 'Camille Roux',
+        isAccepted: false,
       },
     ]);
   });
 
-  it('keeps the invitations of the address to another workspace', () => {
+  it('replaces the pending invitation of the address to the workspace, with another link', () => {
     const state = buildState();
     const request = { email: 'lea@maisonlumen.fr', role: 'editor', requiresReview: true } as const;
+    const params = { state, invitedBy: 'Camille Roux', request, now: NOW };
 
-    addMockInvitation({ state, workspaceId: 'atelier-nord', request, now: NOW });
-    addMockInvitation({ state, workspaceId: CAMILLE.workspaceId, request, now: NOW });
-    addMockInvitation({ state, workspaceId: CAMILLE.workspaceId, request, now: NOW });
+    addMockInvitation({ ...params, workspace: { id: 'atelier-nord', name: 'Atelier Nord' } });
+    addMockInvitation({ ...params, workspace: MAISON_LUMEN });
+    const firstToken = state.invitations[1]?.token;
+    addMockInvitation({ ...params, workspace: MAISON_LUMEN });
 
     expect(state.invitations.map(({ workspaceId }) => workspaceId)).toEqual([
       'atelier-nord',
       CAMILLE.workspaceId,
     ]);
+    expect(state.invitations[1]?.token).not.toBe(firstToken);
+  });
+
+  it('keeps an accepted invitation of the address, as a trace', () => {
+    const state = buildState();
+    const request = { email: 'lea@maisonlumen.fr', role: 'editor', requiresReview: true } as const;
+    const params = { state, workspace: MAISON_LUMEN, invitedBy: 'Camille Roux', request, now: NOW };
+    addMockInvitation(params);
+    state.invitations.forEach((invitation) => {
+      invitation.isAccepted = true;
+    });
+
+    addMockInvitation(params);
+
+    expect(state.invitations.map(({ isAccepted }) => isAccepted)).toEqual([true, false]);
   });
 });

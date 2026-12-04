@@ -3,9 +3,17 @@ import { http, HttpResponse } from 'msw/http';
 import { CREATED_STATUS, MOCK_PROBLEMS } from '../auth/constants';
 import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
+import { findMockAccount, openMockSession } from '../auth/utils';
 import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
 import { MOCK_TEAM_PROBLEMS } from './constants';
+import {
+  acceptMockInvitation,
+  findAcceptIssues,
+  findInvitationTokenIssues,
+  findOpenMockInvitation,
+  toInvitationPreview,
+} from './invitations';
 import { mockTeamState } from './state';
 import {
   addMockInvitation,
@@ -29,7 +37,8 @@ const CONFLICT_PROBLEMS = {
  * Maison Lumen holds the team of the Accounts mockup, any other workspace the account that calls
  * alone. A missing or unknown token answers 401; only an admin changes a member or invites one,
  * the workspace keeps an admin, and an account works in one workspace only. The invitations send
- * no e-mail.
+ * no e-mail: their link opens `/invitation?jeton=` with the token kept in the state, as the one
+ * of the demo, `mock-invitation-demo`.
  */
 export const teamHandlers = [
   http.get(apiUrl('/members'), ({ request }) => {
@@ -111,10 +120,60 @@ export const teamHandlers = [
     }
     const invitation = addMockInvitation({
       state: mockTeamState,
-      workspaceId: workspace.id,
+      workspace,
+      invitedBy: caller.account.name,
       request: reading.request,
       now,
     });
     return HttpResponse.json(invitation, { status: CREATED_STATUS });
+  }),
+
+  http.get(apiUrl('/invitations/{token}'), ({ params }) => {
+    const token = String(params.token);
+    const errors = findInvitationTokenIssues(token);
+    if (errors.length > 0) {
+      return problemResponse({ problem: MOCK_TEAM_PROBLEMS.invalidRequest, errors });
+    }
+    const invitation = findOpenMockInvitation({ state: mockTeamState, token, now: Date.now() });
+    if (!invitation) {
+      return problemResponse({ problem: MOCK_TEAM_PROBLEMS.invitationNotFound });
+    }
+    return HttpResponse.json(toInvitationPreview({ invitation, authState: mockAuthState }));
+  }),
+
+  http.post(apiUrl('/invitations/{token}/accept'), async ({ request, params }) => {
+    const token = String(params.token);
+    const tokenErrors = findInvitationTokenIssues(token);
+    if (tokenErrors.length > 0) {
+      return problemResponse({ problem: MOCK_TEAM_PROBLEMS.invalidRequest, errors: tokenErrors });
+    }
+    const now = Date.now();
+    const invitation = findOpenMockInvitation({ state: mockTeamState, token, now });
+    if (!invitation) {
+      return problemResponse({ problem: MOCK_TEAM_PROBLEMS.invitationNotFound });
+    }
+    const body = await readJson(request);
+    const hasAccount =
+      findMockAccount({ state: mockAuthState, email: invitation.email }) !== undefined;
+    const errors = findAcceptIssues({ body, hasAccount });
+    if (errors.length > 0) {
+      return problemResponse({ problem: MOCK_TEAM_PROBLEMS.invalidRequest, errors });
+    }
+    const acceptance = acceptMockInvitation({
+      teamState: mockTeamState,
+      authState: mockAuthState,
+      invitation,
+      body,
+      now,
+    });
+    if (acceptance.problem) {
+      return problemResponse({ problem: acceptance.problem });
+    }
+    const session = openMockSession({
+      state: mockAuthState,
+      account: acceptance.account,
+      persistent: false,
+    });
+    return HttpResponse.json(session);
   }),
 ];

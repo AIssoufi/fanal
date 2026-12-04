@@ -18,6 +18,14 @@ export interface MockInvitation {
   requiresReview: boolean;
   /** End of the validity of the link, in ISO 8601, UTC. */
   expiresAt: string;
+  /** Token of the link of the e-mail, which opens `/invitation?jeton=`. */
+  token: string;
+  /** Name of the workspace, which the page of the link shows. */
+  workspaceName: string;
+  /** Name of the admin who invites, or `null` once their account is gone. */
+  invitedBy: string | null;
+  /** Whether the person accepted: the link then serves no more. */
+  isAccepted: boolean;
 }
 
 /** State of the mocks of the team routes. */
