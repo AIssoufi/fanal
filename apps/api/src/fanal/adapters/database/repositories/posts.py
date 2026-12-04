@@ -1,0 +1,307 @@
+"""Posts of the workspaces, with their threads and their targets, in Postgres."""
+
+import uuid
+from collections import defaultdict
+from collections.abc import Collection, Sequence
+from datetime import datetime
+
+from sqlalchemy import Row, Select, delete, exists, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import ColumnElement
+
+from fanal.adapters.database.models import Post, PostTarget, SocialAccount, ThreadItem, User
+from fanal.application.posts.ports import (
+    KEEP,
+    NewPost,
+    PostAuthor,
+    PostChanges,
+    PostFilters,
+    StoredPost,
+    StoredTarget,
+)
+from fanal.domain.posts import PostSort, PostStatus
+from fanal.domain.social_accounts import Network
+
+LIKE_ESCAPE = "\\"
+"""Character that makes a wildcard of a LIKE pattern match itself."""
+
+LIKE_WILDCARDS = ("%", "_")
+"""Characters that LIKE reads as wildcards."""
+
+NETWORK_ORDER = {network: index for index, network in enumerate(Network)}
+"""Rank of each network in the order of the design system, which the targets follow."""
+
+
+def contains_pattern(text: str) -> str:
+    """Return the LIKE pattern of the values that hold `text`, its wildcards matching themselves.
+
+    Example:
+        `contains_pattern("100 %")` gives `"%100 \\%%"`.
+    """
+    escaped = text.replace(LIKE_ESCAPE, LIKE_ESCAPE * 2)
+    for wildcard in LIKE_WILDCARDS:
+        escaped = escaped.replace(wildcard, LIKE_ESCAPE + wildcard)
+    return f"%{escaped}%"
+
+
+def target_order(target: StoredTarget) -> tuple[int, str]:
+    """Return the sort key of a target: its network, then the name of its account."""
+    return (NETWORK_ORDER[target.network], target.display_name)
+
+
+class SqlPostRepository:
+    """Posts, threads and targets, read and written in the session of a request."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def search(self, *, workspace_id: uuid.UUID, filters: PostFilters) -> list[StoredPost]:
+        """Return the posts of a workspace that the filters keep, in their order."""
+        statement = self._select_posts(workspace_id).where(*self._conditions(filters))
+        if filters.sort is PostSort.SCHEDULED:
+            statement = statement.order_by(Post.scheduled_at.asc().nulls_last())
+        statement = statement.order_by(Post.updated_at.desc(), Post.id)
+        rows = (await self._session.execute(statement)).all()
+        return await self._complete(rows)
+
+    async def find(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> StoredPost | None:
+        """Return a post of a workspace, or none when the workspace has no post of this id."""
+        statement = self._select_posts(workspace_id).where(Post.id == post_id)
+        rows = (await self._session.execute(statement)).all()
+        posts = await self._complete(rows)
+        return posts[0] if posts else None
+
+    async def find_status_for_update(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID
+    ) -> PostStatus | None:
+        """Return the status of a post of a workspace, its row locked until the end of the
+        transaction; none when the workspace has no such post."""
+        statement = (
+            select(Post.status)
+            .where(Post.id == post_id, Post.workspace_id == workspace_id)
+            .with_for_update()
+        )
+        status: PostStatus | None = await self._session.scalar(statement)
+        return status
+
+    async def find_account_ids(
+        self, *, workspace_id: uuid.UUID, account_ids: Collection[uuid.UUID]
+    ) -> frozenset[uuid.UUID]:
+        """Return the ids among `account_ids` of the social accounts of the workspace."""
+        statement = select(SocialAccount.id).where(
+            SocialAccount.workspace_id == workspace_id, SocialAccount.id.in_(account_ids)
+        )
+        return frozenset(await self._session.scalars(statement))
+
+    async def create(
+        self, *, workspace_id: uuid.UUID, author_id: uuid.UUID, post: NewPost, now: datetime
+    ) -> uuid.UUID:
+        """Save a new draft written at `now`, with one target per account, and return its id."""
+        saved = Post(
+            workspace_id=workspace_id,
+            author_id=author_id,
+            title=post.title,
+            body=post.body,
+            status=PostStatus.DRAFT,
+            scheduled_at=post.scheduled_at,
+            created_at=now,
+            updated_at=now,
+        )
+        self._session.add(saved)
+        await self._session.flush()
+        self._add_targets(
+            workspace_id=workspace_id, post_id=saved.id, account_ids=post.account_ids, now=now
+        )
+        await self._session.flush()
+        return saved.id
+
+    async def update(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, changes: PostChanges, now: datetime
+    ) -> None:
+        """Apply the changes to a post of a workspace, changed at `now`.
+
+        New accounts replace the targets: the targets of the accounts kept stay as they are.
+        """
+        post = await self._session.scalar(
+            select(Post).where(Post.id == post_id, Post.workspace_id == workspace_id)
+        )
+        if post is None:
+            return
+        if changes.title is not KEEP:
+            post.title = changes.title
+        if changes.body is not KEEP:
+            post.body = changes.body
+        if changes.scheduled_at is not KEEP:
+            post.scheduled_at = changes.scheduled_at
+        if changes.account_ids is not KEEP:
+            await self._replace_targets(
+                workspace_id=workspace_id,
+                post_id=post_id,
+                account_ids=changes.account_ids,
+                now=now,
+            )
+        post.updated_at = now
+        await self._session.flush()
+
+    async def delete(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> None:
+        """Delete a post of a workspace; the database deletes its thread, its targets, its media
+        links and its reviews with it."""
+        await self._session.execute(
+            delete(Post).where(Post.id == post_id, Post.workspace_id == workspace_id)
+        )
+
+    @staticmethod
+    def _select_posts(workspace_id: uuid.UUID) -> Select[Post, str]:
+        """Return the query of the posts of a workspace with the name of their author, none for
+        a post whose author left."""
+        return (
+            select(Post, User.name)
+            .outerjoin(User, User.id == Post.author_id)
+            .where(Post.workspace_id == workspace_id)
+        )
+
+    @staticmethod
+    def _conditions(filters: PostFilters) -> list[ColumnElement[bool]]:
+        """Return the conditions that a post must meet to be kept by the filters."""
+        conditions: list[ColumnElement[bool]] = []
+        if filters.statuses:
+            conditions.append(Post.status.in_(filters.statuses))
+        if filters.network is not None:
+            on_network = (
+                select(PostTarget.id)
+                .join(SocialAccount, SocialAccount.id == PostTarget.social_account_id)
+                .where(PostTarget.post_id == Post.id, SocialAccount.network == filters.network)
+            )
+            conditions.append(exists(on_network))
+        if filters.query is not None:
+            pattern = contains_pattern(filters.query)
+            in_thread = select(ThreadItem.id).where(
+                ThreadItem.post_id == Post.id,
+                ThreadItem.body.ilike(pattern, escape=LIKE_ESCAPE),
+            )
+            conditions.append(
+                or_(
+                    Post.title.ilike(pattern, escape=LIKE_ESCAPE),
+                    Post.body.ilike(pattern, escape=LIKE_ESCAPE),
+                    exists(in_thread),
+                )
+            )
+        return conditions
+
+    async def _complete(self, rows: Sequence[Row[Post, str]]) -> list[StoredPost]:
+        """Return the posts of the rows, with their threads and their targets, in their order."""
+        post_ids = [post.id for post, _ in rows]
+        if not post_ids:
+            return []
+        threads = await self._read_threads(post_ids)
+        targets = await self._read_targets(post_ids)
+        return [
+            StoredPost(
+                id=post.id,
+                title=post.title,
+                body=post.body,
+                status=post.status,
+                scheduled_at=post.scheduled_at,
+                repeat_rule=post.repeat_rule,
+                author=(
+                    None
+                    if post.author_id is None
+                    else PostAuthor(id=post.author_id, name=author_name)
+                ),
+                thread=tuple(threads[post.id]),
+                targets=tuple(sorted(targets[post.id], key=target_order)),
+                created_at=post.created_at,
+                updated_at=post.updated_at,
+            )
+            for post, author_name in rows
+        ]
+
+    async def _read_threads(self, post_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
+        """Return the next messages of the threads of the posts, in their order."""
+        statement = (
+            select(ThreadItem.post_id, ThreadItem.body)
+            .where(ThreadItem.post_id.in_(post_ids))
+            .order_by(ThreadItem.post_id, ThreadItem.position)
+        )
+        threads: dict[uuid.UUID, list[str]] = defaultdict(list)
+        for post_id, body in await self._session.execute(statement):
+            threads[post_id].append(body)
+        return threads
+
+    async def _read_targets(self, post_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[StoredTarget]]:
+        """Return the targets of the posts, with the name of their accounts."""
+        statement = (
+            select(
+                PostTarget.post_id,
+                PostTarget.social_account_id,
+                PostTarget.status,
+                SocialAccount.network,
+                SocialAccount.display_name,
+                SocialAccount.handle,
+            )
+            .join(SocialAccount, SocialAccount.id == PostTarget.social_account_id)
+            .where(PostTarget.post_id.in_(post_ids))
+        )
+        targets: dict[uuid.UUID, list[StoredTarget]] = defaultdict(list)
+        for (
+            post_id,
+            account_id,
+            status,
+            network,
+            display_name,
+            handle,
+        ) in await self._session.execute(statement):
+            targets[post_id].append(
+                StoredTarget(
+                    account_id=account_id,
+                    network=network,
+                    display_name=display_name,
+                    handle=handle,
+                    status=status,
+                )
+            )
+        return targets
+
+    def _add_targets(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        post_id: uuid.UUID,
+        account_ids: Collection[uuid.UUID],
+        now: datetime,
+    ) -> None:
+        """Add a pending target of the post on each account."""
+        self._session.add_all(
+            PostTarget(
+                workspace_id=workspace_id,
+                post_id=post_id,
+                social_account_id=account_id,
+                created_at=now,
+                updated_at=now,
+            )
+            for account_id in account_ids
+        )
+
+    async def _replace_targets(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        post_id: uuid.UUID,
+        account_ids: tuple[uuid.UUID, ...],
+        now: datetime,
+    ) -> None:
+        """Make the accounts the targets of the post: drop the others, add the missing ones."""
+        await self._session.execute(
+            delete(PostTarget).where(
+                PostTarget.post_id == post_id,
+                PostTarget.workspace_id == workspace_id,
+                PostTarget.social_account_id.not_in(account_ids),
+            )
+        )
+        kept = set(
+            await self._session.scalars(
+                select(PostTarget.social_account_id).where(PostTarget.post_id == post_id)
+            )
+        )
+        missing = [account_id for account_id in account_ids if account_id not in kept]
+        self._add_targets(workspace_id=workspace_id, post_id=post_id, account_ids=missing, now=now)

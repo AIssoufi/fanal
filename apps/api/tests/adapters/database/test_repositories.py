@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import Engine, select
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from fanal.adapters.database.models import Membership, User, Workspace
 from fanal.adapters.database.repositories.accounts import SqlAccountRepository
@@ -19,6 +19,7 @@ from fanal.application.auth.errors import EmailTakenError
 from fanal.application.auth.ports import ProfileChanges, StoredPasswordReset, StoredProfile
 from fanal.domain.attempts import AttemptKind
 from fanal.domain.workspaces import Role
+from tests.adapters.database.utils import rolled_back_session
 
 pytestmark = [pytest.mark.database, pytest.mark.anyio]
 
@@ -38,15 +39,8 @@ STRONGER_HASH = "$argon2id$stronger"
 @pytest.fixture
 async def session(migrated_engine: Engine) -> AsyncIterator[AsyncSession]:
     """Async session inside a transaction rolled back after the test."""
-    engine = create_async_engine(migrated_engine.url.render_as_string(hide_password=False))
-    async with engine.connect() as connection:
-        transaction = await connection.begin()
-        async with AsyncSession(
-            bind=connection, join_transaction_mode="create_savepoint"
-        ) as test_session:
-            yield test_session
-        await transaction.rollback()
-    await engine.dispose()
+    async with rolled_back_session(migrated_engine) as test_session:
+        yield test_session
 
 
 async def add_user(session: AsyncSession, *, email: str = EMAIL) -> User:
