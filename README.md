@@ -69,6 +69,7 @@ See [Getting started](docs/getting-started.md) for the prerequisites and the con
 | [Authentication](docs/authentication.md)                  | English  |
 | [Posts](docs/posts.md)                                    | English  |
 | [Media](docs/media.md)                                    | English  |
+| [Team](docs/team.md)                                      | English  |
 | [Queue of jobs](docs/queue.md)                            | English  |
 | [Architecture](docs/architecture.md)                      | French   |
 | [Architecture decisions](docs/adr/README.md)              | French   |

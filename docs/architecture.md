@@ -85,7 +85,7 @@ Architecture en couches :
 | calendar | GET /calendar?from=&to=&networks= | Calendrier mois et semaine |
 | media | POST /media/upload-url, GET /media, PATCH /media/{id} | Ajouter un média |
 | accounts | GET /accounts, POST /accounts/connect/{network}, GET /accounts/callback/{network}, PATCH /accounts/{id}, POST /accounts/{id}/reconnect, DELETE /accounts/{id} | Comptes, Connecter, Reconnecter, Paramètres d’un compte |
-| team | GET /members, POST /invitations, POST /invitations/{token}/accept, PATCH /members/{id} | Comptes et équipe, Inviter un membre |
+| team | GET /members, PATCH /members/{id}, POST /invitations, GET /invitations/{token}, POST /invitations/{token}/accept | Comptes et équipe, Inviter un membre |
 | stats | GET /stats?period=7d, 30d ou 90d | Statistiques, Tableau de bord |
 | me | GET et PATCH /me, POST /me/password | Mon profil |
 | internal | POST /internal/dispatch, POST /internal/demo-reset | Appelés par Cloud Scheduler |
