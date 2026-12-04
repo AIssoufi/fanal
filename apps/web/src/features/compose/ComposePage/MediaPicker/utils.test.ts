@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MediaResponse } from '../../../../api/types';
-import { getAltTextChanges, replaceLibraryMedia } from './utils';
+import { addLibraryMedia, getAltTextChanges, replaceLibraryMedia } from './utils';
 
 /**
  * Gives a media of the tests.
@@ -55,6 +55,29 @@ describe('getAltTextChanges', () => {
     ).toEqual([]);
     expect(getAltTextChanges({ media: [lamp, oven], altTexts: {} })).toEqual([]);
     expect(getAltTextChanges({ media: [], altTexts: { lamp: 'Lampe' } })).toEqual([]);
+  });
+});
+
+describe('addLibraryMedia', () => {
+  const lamp = buildMedia();
+  const oven = buildMedia({ id: 'oven' });
+  const video = buildMedia({ id: 'video', kind: 'video' });
+
+  it('puts the media uploaded first, the last one first', () => {
+    expect(addLibraryMedia({ library: { items: [lamp] }, added: [oven, video] })).toEqual({
+      items: [video, oven, lamp],
+    });
+  });
+
+  it('repeats no media, and keeps the library without upload', () => {
+    expect(addLibraryMedia({ library: { items: [oven, lamp] }, added: [oven] })).toEqual({
+      items: [oven, lamp],
+    });
+    expect(addLibraryMedia({ library: { items: [lamp] }, added: [] })).toEqual({ items: [lamp] });
+  });
+
+  it('starts a library before it was read', () => {
+    expect(addLibraryMedia({ library: undefined, added: [oven] })).toEqual({ items: [oven] });
   });
 });
 

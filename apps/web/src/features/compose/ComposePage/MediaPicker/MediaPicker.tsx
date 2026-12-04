@@ -1,5 +1,6 @@
-import { Button, Dialog, TextField } from '@fanal/ui';
+import { Button, Dialog, SegmentedControl, TextField } from '@fanal/ui';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { mediaQueryOptions } from '../../../../api/media';
 import type { MediaResponse } from '../../../../api/types';
@@ -13,9 +14,13 @@ import {
   getAltTextLabel,
   getDraftMedia,
 } from '../../utils/media';
+import { MEDIA_PICKER_TABS } from './constants';
 import { useMediaPicker } from './hooks/useMediaPicker/useMediaPicker';
+import { useMediaUpload } from './hooks/useMediaUpload/useMediaUpload';
 import { MediaOption } from './MediaOption/MediaOption';
 import * as styles from './MediaPicker.css';
+import type { MediaPickerTab } from './types';
+import { UploadZone } from './UploadZone/UploadZone';
 
 /** Props of {@link MediaPicker}. */
 export interface MediaPickerProps {
@@ -49,14 +54,15 @@ const NO_MEDIA: readonly string[] = [];
 const NO_LIBRARY: readonly MediaResponse[] = [];
 
 /**
- * "Ajouter un média" dialog of the editor, from the MediaPicker mockup: the library of the
- * workspace, where the user chooses up to 4 media, numbered in the order of the post, then a
- * description for each image chosen. The footer tells how many media are chosen; "Ajouter le
- * média" saves the descriptions and gives the media to the post. The media of the post are chosen
- * when it opens, so leaving one out removes it from the post. A library that cannot be read shows
- * its message with "Réessayer" in the dialog, never the server error page.
- *
- * The "Importer" tab comes with T12d.
+ * "Ajouter un média" dialog of the editor, from the MediaPicker mockup, with two tabs.
+ * "Bibliothèque" shows the library of the workspace, where the user chooses up to 4 media,
+ * numbered in the order of the post, then a description for each image chosen. "Importer" sends
+ * images and videos of the computer to the library, dropped or picked: the ones that joined it
+ * are chosen after the others, and the dialog goes back to the library. The footer tells how many
+ * media are chosen; "Ajouter le média" saves the descriptions and gives the media to the post.
+ * The media of the post are chosen when it opens, so leaving one out removes it from the post. A
+ * library that cannot be read shows its message with "Réessayer" in the dialog, never the server
+ * error page.
  */
 export function MediaPicker({
   open = false,
@@ -72,12 +78,38 @@ export function MediaPicker({
   });
   const library = data?.items ?? NO_LIBRARY;
   const picker = useMediaPicker({ open, initialIds: selectedIds, library, onAdd });
+  const [tab, setTab] = useState<MediaPickerTab>('library');
+  const [wasOpen, setWasOpen] = useState(open);
+  const uploader = useMediaUpload({
+    open,
+    onUploaded: (media) => {
+      picker.choose(media.map(({ id }) => id));
+    },
+  });
+  const isLibraryTab = tab === 'library';
+
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setTab('library');
+    }
+  }
+
+  /** Sends the files, then goes back to the library when all of them joined it. */
+  async function uploadFiles(files: File[]) {
+    const hasJoined = await uploader.upload(files);
+    if (hasJoined) {
+      setTab('library');
+    }
+  }
   const chosenImages = getDraftMedia({ library, mediaIds: picker.selectedIds }).filter(
     ({ kind }) => kind === 'image',
   );
   const isFull = picker.selectedIds.length >= POST_MEDIA_MAX_COUNT;
-  const hasFailedToLoad = isError && !data;
-  const isEmpty = data !== undefined && library.length === 0;
+  const showsLoadFailure = isLibraryTab && isError && !data;
+  const showsEmptyLibrary = isLibraryTab && data !== undefined && library.length === 0;
+  const showsLibrary = isLibraryTab && library.length > 0;
+  const showsAltTexts = isLibraryTab && chosenImages.length > 0;
 
   return (
     <Dialog
@@ -101,15 +133,29 @@ export function MediaPicker({
     >
       {open && (
         <div className={styles.content}>
-          <p className={styles.intro}>{MEDIA_PICKER_TEXTS.intro}</p>
-          {hasFailedToLoad && (
+          <SegmentedControl
+            label={MEDIA_PICKER_TEXTS.title}
+            options={MEDIA_PICKER_TABS}
+            value={tab}
+            onChange={setTab}
+            className={styles.tabs}
+          />
+          {!isLibraryTab && (
+            <UploadZone
+              busy={uploader.isUploading}
+              errors={uploader.errors}
+              onFiles={(files) => void uploadFiles(files)}
+            />
+          )}
+          {isLibraryTab && <p className={styles.intro}>{MEDIA_PICKER_TEXTS.intro}</p>}
+          {showsLoadFailure && (
             <div className={styles.notice}>
               <p className={styles.noticeText}>{MEDIA_PICKER_TEXTS.loadFailed}</p>
               <Button onClick={() => void refetch()}>{MEDIA_PICKER_TEXTS.retry}</Button>
             </div>
           )}
-          {isEmpty && <p className={styles.noticeText}>{MEDIA_PICKER_TEXTS.empty}</p>}
-          {library.length > 0 && (
+          {showsEmptyLibrary && <p className={styles.noticeText}>{MEDIA_PICKER_TEXTS.empty}</p>}
+          {showsLibrary && (
             <ul className={styles.grid}>
               {library.map((media) => {
                 const index = picker.selectedIds.indexOf(media.id);
@@ -130,7 +176,7 @@ export function MediaPicker({
               })}
             </ul>
           )}
-          {chosenImages.length > 0 && (
+          {showsAltTexts && (
             <div className={styles.altTexts}>
               {chosenImages.map((media) => (
                 <TextField

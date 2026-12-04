@@ -1,6 +1,6 @@
 # Media
 
-A media is an image or a video of the library of a workspace, which its posts can show. The browser sends each file straight to the storage, at an address that the API signs, as the architecture asks for R2. Until R2 is plugged in (T12e), the API keeps the files on its own disk and plays the part of the storage. A post shows up to 4 media of the library, in their order ([Posts](posts.md#rules)), which the « Ajouter un média » dialog of the editor chooses ([Editor](#editor)); its « Importer » tab comes with T12d.
+A media is an image or a video of the library of a workspace, which its posts can show. The browser sends each file straight to the storage, at an address that the API signs, as the architecture asks for R2. Until R2 is plugged in (T12e), the API keeps the files on its own disk and plays the part of the storage. A post shows up to 4 media of the library, in their order ([Posts](posts.md#rules)), which the « Ajouter un média » dialog of the editor chooses or uploads ([Editor](#editor)).
 
 ## Routes
 
@@ -40,9 +40,11 @@ The media joins the library as soon as the address is signed: a sending that fai
 
 The « Ajouter une image ou une vidéo » button of the toolbar, and « Ajouter un média » under the text, open the « Ajouter un média » dialog (`apps/web/src/features/compose/ComposePage/MediaPicker`). It reads `GET /media` and shows the library, the media of the post already chosen and numbered in their order. Choosing a media puts it after the others, up to 4; leaving one out removes it from the post. Each image chosen gets a field for its description, filled with the one of the library. « Ajouter le média » saves each description that changed with `PATCH /media/{id}`, then gives the media to the draft, which the autosave sends as `media_ids`.
 
+The « Importer » tab of the dialog sends files of the computer to the library, dropped on its zone or picked with « Parcourir les fichiers », which offers the types of the table above. The editor checks each file as the API does, then uploads it ([Upload](#upload)): `apps/web/src/api/media.ts` asks `POST /media/upload-url` through the typed client, then sends the file with `fetch`, the one call outside the typed client, since the storage stays out of the OpenAPI document. The media that joined the library go first in it and are chosen after the others, up to 4, and the dialog goes back to « Bibliothèque » to describe them. A refused file keeps the dialog on « Importer », with a message that names it: another type, an empty or too large file, or a sending that failed.
+
 The media follow the text of the post, and the first one shows in the previews. « Programmer » and « Publier maintenant » check the descriptions as the API does: an image without one stops the sending, with a message under the media, and the focus goes to the media button of the toolbar.
 
-In development, the mocks of `/media` hold the eight media of the MediaPicker mockup, drawn as striped pictures with their names (`apps/web/src/mocks/media`).
+In development, the mocks of `/media` hold the eight media of the MediaPicker mockup, drawn as striped pictures with their names (`apps/web/src/mocks/media`). They take uploads too: `POST /media/upload-url` checks the file as the API does and signs an address under `/media/files`, where a `PUT` answers 204 and keeps nothing; the new media joins the library until the page reloads.
 
 ## Local storage
 

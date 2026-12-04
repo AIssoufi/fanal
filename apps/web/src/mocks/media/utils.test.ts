@@ -17,7 +17,7 @@ import type { MockMediaState } from './types';
  * @returns The state.
  */
 function stateWith(altTexts: [string, string | null][] = []): MockMediaState {
-  return { altTexts: new Map(altTexts) };
+  return { altTexts: new Map(altTexts), uploaded: [] };
 }
 
 /** The photo of the Opaline lamp, described in the seeds. */

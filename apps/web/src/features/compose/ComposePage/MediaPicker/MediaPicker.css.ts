@@ -12,6 +12,11 @@ export const content = style({
   gap: vars.space[4],
 });
 
+/** "Bibliothèque" and "Importer", on the left above the tab. */
+export const tabs = style({
+  alignSelf: 'flex-start',
+});
+
 /** "Images et vidéos déjà utilisées par l’équipe…", and the notices of the library. */
 export const intro = style({
   ...vars.text.label,

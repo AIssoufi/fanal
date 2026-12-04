@@ -1,6 +1,7 @@
 import type { Network, ProblemIssue, RepeatRule } from '../../api/types';
 import { MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
-import { MOCK_MEDIA_SEEDS } from '../media/constants';
+import { mockMediaState } from '../media/state';
+import { findMockMedia } from '../media/utils';
 import type { MockPostSeed } from './types';
 
 /** Networks in the order of the design system, which the accounts of a post follow. */
@@ -116,7 +117,8 @@ export function readMockPostValues(body: unknown): MockPostValuesResult {
   }
   if (Array.isArray(body.media_ids)) {
     const mediaIds = [...new Set<unknown>(body.media_ids)];
-    const isKnownMedia = (mediaId: unknown) => MOCK_MEDIA_SEEDS.some(({ id }) => id === mediaId);
+    const isKnownMedia = (mediaId: unknown) =>
+      findMockMedia({ mediaId, state: mockMediaState }) !== undefined;
     if (!mediaIds.every(isKnownMedia)) {
       return { issues: [{ field: MEDIA_IDS_FIELD, code: 'unknown_media' }] };
     }

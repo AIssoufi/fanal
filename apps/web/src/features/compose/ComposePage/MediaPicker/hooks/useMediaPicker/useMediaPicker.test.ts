@@ -15,7 +15,7 @@ import { useMediaPicker, type UseMediaPickerParams } from './useMediaPicker';
 
 /** Library of the mocks, as the API answers it. */
 const LIBRARY: MediaResponse[] = MOCK_MEDIA_SEEDS.map((seed) =>
-  toMockMedia({ seed, state: { altTexts: new Map() } }),
+  toMockMedia({ seed, state: { altTexts: new Map(), uploaded: [] } }),
 );
 
 /** The photo of the lamp, described, and the one of the oven, not described. */
@@ -44,6 +44,16 @@ describe('useMediaPicker', () => {
 
     expect(result.current.selectedIds).toEqual([OVEN.id, LAMP.id]);
     expect(result.current).toMatchObject({ isAdding: false, hasFailed: false });
+  });
+
+  it('chooses media after the others while room is left', () => {
+    const { result } = renderPicker({ initialIds: [OVEN.id] });
+
+    act(() => {
+      result.current.choose([LAMP.id, OVEN.id, 'a', 'b', 'c']);
+    });
+
+    expect(result.current.selectedIds).toEqual([OVEN.id, LAMP.id, 'a', 'b']);
   });
 
   it('gives the description typed, or the one of the library', () => {
