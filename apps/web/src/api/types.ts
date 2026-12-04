@@ -90,6 +90,24 @@ export type UploadTargetResponse = components['schemas']['UploadTargetResponse']
 /** Media added to the library, with where its file goes, as `POST /media/upload-url` answers. */
 export type UploadUrlResponse = components['schemas']['UploadUrlResponse'];
 
+/** Role of a member in their workspace: admin, editor or viewer. */
+export type Role = components['schemas']['Role'];
+
+/** Member of the workspace, with their role and whether their posts go through a review. */
+export type MemberResponse = components['schemas']['MemberResponse'];
+
+/** Members of the workspace, in the order they joined it, as `GET /members` answers. */
+export type MemberListResponse = components['schemas']['MemberListResponse'];
+
+/** What an admin changes of a member, `PATCH /members/{user_id}`; a field left out stays. */
+export type MemberUpdateRequest = components['schemas']['MemberUpdateRequest'];
+
+/** Invitation to send, `POST /invitations`: the address, the role and the review. */
+export type InvitationRequest = components['schemas']['InvitationRequest'];
+
+/** Invitation sent, with the end of the validity of its link. */
+export type InvitationResponse = components['schemas']['InvitationResponse'];
+
 /** One value of a request that the API refused, from the `errors` of a 422 problem. */
 export interface ProblemIssue {
   /** Field of the body, such as `password`. */
