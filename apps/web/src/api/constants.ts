@@ -9,6 +9,9 @@ export const TRAILING_SLASHES = /\/+$/;
 /** Status of the answer to a resource that does not exist, such as a post of another workspace. */
 export const NOT_FOUND_STATUS = 404;
 
+/** Status of the answer to a change that the state of a post refuses, such as a post gone out. */
+export const CONFLICT_STATUS = 409;
+
 /** Status of the answer to a request that the API refuses, such as a post id that is no UUID. */
 export const UNPROCESSABLE_STATUS = 422;
 

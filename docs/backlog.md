@@ -253,7 +253,7 @@ Prérequis : compte Cloudflare, bucket `fanal-media` et clés de `docs/setup-com
 - [ ] Adaptateur R2 en ligne : URL signée de R2, lecture publique des fichiers ; le disque reste en local et en CI.
 
 ### T13 File de tâches, répartiteur et Simulateur
-Statut : en cours, découpé en quatre sous-étapes (une par session) ; T13a, T13b et T13c faits
+Statut : en cours, découpé en cinq sous-étapes (une par session) ; T13a à T13d faits, T13e à faire
 Maquettes : Scheduled, Published, PublishFailed. Architecture : « Programmation et connecteurs ».
 
 #### T13a Répartiteur et Simulateur
@@ -274,10 +274,15 @@ Statut : fait (sorti de l'ancien T13c, trop gros pour une session)
 - [x] `POST /posts/{id}/retry` (« Réessayer tel quel ») : les cibles en échec d'une publication en échec repartent tout de suite, les cibles publiées ne sont jamais renvoyées. (Une tâche par cible en échec, due tout de suite, pour 5 nouveaux essais ; la publication repasse à « programmée » et garde sa date. 409 `post-not-retryable` pour une publication qui n'a pas échoué, ou dont aucun compte en échec ne reste. Choix à valider par Adam : le contenu n'est pas revérifié, puisqu'il est parti tel quel sur les autres comptes ; la relance n'est pas limitée en nombre ; une cible relancée garde la réponse du réseau jusqu'à sa publication.)
 - [x] E-mail à l'auteur quand une publication échoue, avec le lien vers son écran d'échec. (Voir `docs/queue.md`, « Failed posts ». Une tâche `send_email` mise en file dans la transaction qui fait échouer la publication, donc un e-mail par échec ; aucun quand l'auteur a supprimé son compte. Lien `<WEB_APP_URL>/publier/<id>`, la page que le T13d complétera de l'écran d'échec. Écrit dans les logs jusqu'au T05c. Textes absents des maquettes, à valider par Adam : objet « Votre publication n’est pas partie sur X » (plusieurs réseaux : « sur Facebook et X ») ; texte « Bonjour Camille Roux, / Fanal n’a pas pu publier « Arrivage du jeudi » sur X, malgré 5 tentatives. / Pour lire la réponse du réseau et réessayer, ouvrez ce lien : <lien> / Fanal » ; une publication sans titre est nommée par ses 50 premiers caractères, coupés entre deux mots et suivis de « … ».)
 
-#### T13d Écrans de confirmation et d'échec
-Statut : à faire (sorti de l'ancien T13c)
-Maquettes : Scheduled, PublishFailed.
-- [ ] Écran « Publication programmée » : « Annuler la programmation », puis « Remise en brouillon » avec « Reprogrammer » et « Voir les brouillons ».
+#### T13d Annulation de la programmation (web)
+Statut : fait (sorti de l'ancien T13c ; l'écran d'échec passe au T13e, qui demande d'abord des données à l'API)
+Maquette : Scheduled.
+- [x] Écran « Publication programmée » : « Annuler la programmation », puis « Remise en brouillon » avec « Reprogrammer » et « Voir les brouillons ». (Voir `docs/posts.md`, « Annuler la programmation ». Le bouton, à gauche des actions, appelle `POST /posts/{id}/unschedule` ; le dialogue passe à « Remise en brouillon », avec le crayon, la carte en pointillés et le statut « Brouillon », sans la note sur les refus. « Reprogrammer » reprogramme à la même date ; le bouton garde le focus d'un état à l'autre. Choix à valider par Adam : un échec s'affiche dans le dialogue plutôt qu'en toast, puisque la page derrière est inerte. Textes absents des maquettes : « Impossible d’annuler la programmation. Réessayez dans un instant. », « La programmation ne peut plus être annulée : la publication est peut-être déjà partie. », « Impossible de reprogrammer la publication. Réessayez dans un instant. », « Ce brouillon ne peut plus partir tel quel, par exemple si son heure est passée : ouvrez-le depuis vos brouillons. ».)
+
+#### T13e Écran d'échec
+Statut : à faire (sorti du T13d)
+Maquette : PublishFailed.
+- [ ] L'API donne, pour chaque cible, la réponse du réseau, l'heure de publication, le nombre d'essais et les heures du premier et du dernier (« 5 tentatives entre 10 h 00 et 10 h 21 ») ; aujourd'hui `PostTargetResponse` n'en donne aucune.
 - [ ] Écran d'échec (PublishFailed) sur une publication en échec : réponse du réseau, tentatives, « Réessayer tel quel » et « Modifier pour X ».
 
 ### T14 Calendrier

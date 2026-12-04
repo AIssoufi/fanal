@@ -12,6 +12,9 @@ export const MOCK_WORKSPACE_ID = DEMO_ACCOUNT.workspace.id;
 /** Camille Roux, the account of the mocks, author of the two other drafts. */
 export const CAMILLE = { id: DEMO_ACCOUNT.id, name: DEMO_ACCOUNT.name } as const;
 
+/** Statuses that a post goes back to the drafts from, as `unschedule` of the API allows. */
+export const UNSCHEDULABLE_STATUSES: readonly PostStatus[] = ['scheduled', 'failed'];
+
 /** Statuses that a post may still be deleted in, as `EDITABLE_STATUSES` of the API. */
 export const EDITABLE_STATUSES: readonly PostStatus[] = ['draft', 'changes_requested'];
 
@@ -90,6 +93,11 @@ export const MOCK_POST_PROBLEMS = {
     status: 409,
     code: 'post-not-schedulable',
     title: 'Post not schedulable',
+  },
+  postNotUnschedulable: {
+    status: 409,
+    code: 'post-not-unschedulable',
+    title: 'Post cannot go back to the drafts',
   },
   roleNotAllowed: { status: 403, code: 'role-not-allowed', title: 'Role not allowed' },
 } as const;

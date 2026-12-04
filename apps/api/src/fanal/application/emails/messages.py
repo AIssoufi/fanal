@@ -44,7 +44,7 @@ Fanal
 
 
 POST_PAGE_PATH = "/publier"
-"""Page of the web app of a post, which shows the failure of a failed post (T13d)."""
+"""Page of the web app of a post, which shows the failure of a failed post (T13e)."""
 
 NETWORK_NAMES: dict[Network, str] = {
     Network.FACEBOOK: "Facebook",

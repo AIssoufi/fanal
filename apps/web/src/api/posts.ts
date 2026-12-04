@@ -207,6 +207,25 @@ export async function schedulePost(postId: string): Promise<PostResponse> {
 }
 
 /**
+ * Takes a scheduled post back to the drafts (`POST /posts/{post_id}/unschedule`), as « Annuler la
+ * programmation » does: it keeps its date and its accounts, and leaves the queue.
+ *
+ * @param postId Id of the scheduled post.
+ * @returns The post, back in the drafts.
+ * @throws {ApiError} 403 `role-not-allowed` for a viewer, 404 `post-not-found`, 409
+ *   `post-not-unschedulable` for a post that is neither scheduled nor failed, such as one that
+ *   went out, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function unschedulePost(postId: string): Promise<PostResponse> {
+  return readApiData<PostResponse>(
+    await apiClient.POST('/posts/{post_id}/unschedule', {
+      params: { path: { post_id: postId } },
+    }),
+  );
+}
+
+/**
  * Publishes a draft now (`POST /posts/{post_id}/publish-now`): its planned date becomes the time
  * of the request and its status `scheduled`, until the real sending of T13.
  *

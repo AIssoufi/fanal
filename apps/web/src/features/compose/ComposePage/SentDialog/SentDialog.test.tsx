@@ -1,12 +1,17 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw/http';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { getPost } from '../../../../api/posts';
 import type { PostResponse } from '../../../../api/types';
 import { MOCK_POST_SEEDS } from '../../../../mocks/posts/constants';
 import { toMockPost } from '../../../../mocks/posts/utils';
+import { server } from '../../../../mocks/server';
+import { apiUrl } from '../../../../mocks/utils';
 import { findAxeViolations } from '../../../../test/axe';
 import { renderWithRouter } from '../../../../test/router';
+import { openTestSession } from '../../../../test/session';
 import { SentDialog, type SentDialogProps } from './SentDialog';
 
 /**
@@ -26,6 +31,21 @@ function scheduledPost(): PostResponse {
   };
 }
 
+/** Id of the post "Ouverture du week-end" of the mocks, scheduled on 5 December at 10 h 00. */
+const SCHEDULED_ID = MOCK_POST_SEEDS.find(({ status }) => status === 'scheduled')?.id ?? '';
+
+/**
+ * Signs in on Friday 4 December 2026, the day before it goes out, and reads the scheduled post of
+ * the mocks, which the API may take back to the drafts.
+ *
+ * @returns The post, as the API answers it.
+ */
+async function readScheduledPost(): Promise<PostResponse> {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-04T09:00:00Z') });
+  openTestSession();
+  return getPost(SCHEDULED_ID);
+}
+
 /**
  * Renders the dialog inside a router, so that its links work.
  *
@@ -37,6 +57,10 @@ function renderDialog(props: SentDialogProps = {}) {
 }
 
 describe('SentDialog', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('renders closed without props', async () => {
     await renderDialog();
 
@@ -108,5 +132,79 @@ describe('SentDialog', () => {
 
     expect(onClose).toHaveBeenCalled();
     expect(router.state.location.pathname).toBe('/calendrier');
+  });
+
+  it('offers "Annuler la programmation" for a scheduled post only', async () => {
+    const { unmount } = await renderDialog({ post: scheduledPost(), mode: 'schedule' });
+    expect(screen.getByRole('button', { name: 'Annuler la programmation' })).toBeInTheDocument();
+    unmount();
+
+    await renderDialog({ post: scheduledPost(), mode: 'now' });
+
+    expect(screen.queryByRole('button', { name: 'Annuler la programmation' })).toBeNull();
+  });
+
+  it('takes the post back to the drafts, then schedules it again', async () => {
+    const post = await readScheduledPost();
+    await renderDialog({ post, mode: 'schedule', timeZone: 'Europe/Paris' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler la programmation' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Remise en brouillon' });
+    expect(dialog).toHaveAccessibleDescription(
+      'La programmation est annulée. Votre texte est gardé dans les brouillons, rien n’a été publié.',
+    );
+    expect(within(dialog).getByText('Samedi 5 décembre à 10 h 00')).toBeInTheDocument();
+    expect(within(dialog).getByText('Brouillon')).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(
+        'Une notification vous prévient si un réseau refuse la publication.',
+      ),
+    ).toBeNull();
+    expect(within(dialog).getByRole('link', { name: 'Voir les brouillons' })).toHaveAttribute(
+      'href',
+      '/brouillons',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Reprogrammer' })).toHaveFocus();
+    await expect(getPost(SCHEDULED_ID)).resolves.toMatchObject({ status: 'draft' });
+    expect(await findAxeViolations(dialog)).toEqual([]);
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reprogrammer' }));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Publication programmée' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Programmée')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Annuler la programmation' })).toHaveFocus();
+    await expect(getPost(SCHEDULED_ID)).resolves.toMatchObject({ status: 'scheduled' });
+  });
+
+  it('tells in the dialog why the post could not go back to the drafts', async () => {
+    server.use(
+      http.post(apiUrl('/posts/{post_id}/unschedule'), () =>
+        HttpResponse.json({}, { status: 503 }),
+      ),
+    );
+    const post = await readScheduledPost();
+    await renderDialog({ post, mode: 'schedule' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler la programmation' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Impossible d’annuler la programmation. Réessayez dans un instant.',
+    );
+    expect(screen.getByRole('dialog', { name: 'Publication programmée' })).toBeInTheDocument();
+  });
+
+  it('leaves the published post as it is, from the link "Voir les brouillons"', async () => {
+    const onClose = vi.fn();
+    const post = await readScheduledPost();
+    const { router } = await renderDialog({ post, mode: 'schedule', onClose });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler la programmation' }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Voir les brouillons' }));
+
+    expect(onClose).toHaveBeenCalled();
+    expect(router.state.location.pathname).toBe('/brouillons');
   });
 });

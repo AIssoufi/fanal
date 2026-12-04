@@ -19,6 +19,12 @@ export const mark = style({
   color: vars.color.accent,
 });
 
+/** Pencil of a post back in the drafts, on the sunken surface, in the soft ink (Scheduled mockup). */
+export const draftMark = style({
+  background: vars.color.surfaceSunken,
+  color: vars.color.inkSoft,
+});
+
 /** Card of the scheduled post: its date and status, its networks, the start of its text. */
 export const card = style({
   display: 'flex',
@@ -27,6 +33,12 @@ export const card = style({
   padding: vars.space[4],
   border: `${BORDER_WIDTH} solid ${vars.color.border}`,
   borderRadius: vars.radius.lg,
+});
+
+/** Card of a post back in the drafts, dashed like a draft. */
+export const draftCard = style({
+  borderStyle: 'dashed',
+  borderColor: vars.color.draftBorder,
 });
 
 /** Date of the post on the left, its status on the right. */
@@ -128,4 +140,23 @@ export const online = style({
 /** Links of the actions, drawn as buttons, without the underline of a link. */
 export const action = style({
   textDecoration: 'none',
+});
+
+/**
+ * "Annuler la programmation" or "Reprogrammer", alone on the left of the actions, with the 12 px
+ * of padding of the mockup.
+ */
+export const switchButton = style({
+  marginInlineEnd: 'auto',
+  paddingInline: vars.space[3],
+});
+
+/** Failure of a switch, on the tint of the danger color. */
+export const failure = style({
+  ...vars.text.label,
+  margin: 0,
+  padding: vars.space[3],
+  borderRadius: vars.radius.sm,
+  background: vars.color.dangerTint,
+  color: vars.color.danger,
 });

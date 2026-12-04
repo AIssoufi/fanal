@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MOCK_MEDIA_SEEDS } from '../media/constants';
 import { MOCK_POST_SEEDS } from './constants';
-import { findMockSendingIssues, sendMockPost } from './sending';
+import { findMockSendingIssues, sendMockPost, unscheduleMockPost } from './sending';
 import type { MockPostSeed } from './types';
 
 /** Time of the requests, before the planned dates of the drafts of the mocks. */
@@ -83,6 +83,18 @@ describe('sendMockPost', () => {
       id: LIVE.id,
       status: 'scheduled',
       scheduledAt: '2026-12-17T16:30:00Z',
+      changedAt: NOW,
+    });
+  });
+});
+
+describe('unscheduleMockPost', () => {
+  it('takes a scheduled post back to the drafts, with its date and networks', () => {
+    const scheduled = { ...LIVE, status: 'scheduled' as const };
+
+    expect(unscheduleMockPost({ post: scheduled, now: NOW })).toEqual({
+      ...LIVE,
+      status: 'draft',
       changedAt: NOW,
     });
   });

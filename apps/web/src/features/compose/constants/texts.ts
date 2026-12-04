@@ -258,8 +258,35 @@ export const SCHEDULED_TEXTS = {
   subtitle:
     'Tout est prêt. Fanal publiera automatiquement à l’heure prévue, même si votre ordinateur est éteint.',
   notice: 'Une notification vous prévient si un réseau refuse la publication.',
+  cancel: 'Annuler la programmation',
   calendar: 'Voir dans le calendrier',
   newPost: 'Nouvelle publication',
+} as const;
+
+/**
+ * Texts of the same dialog once « Annuler la programmation » took the post back to the drafts,
+ * word for word from the Scheduled mockup.
+ */
+export const UNSCHEDULED_TEXTS = {
+  title: 'Remise en brouillon',
+  subtitle:
+    'La programmation est annulée. Votre texte est gardé dans les brouillons, rien n’a été publié.',
+  reschedule: 'Reprogrammer',
+  drafts: 'Voir les brouillons',
+  newPost: 'Nouvelle publication',
+} as const;
+
+/**
+ * Messages of a failed « Annuler la programmation » or « Reprogrammer », in the dialog, absent
+ * from the mockups (à valider par Adam). A refusal says why; another failure asks to try again.
+ */
+export const SCHEDULE_SWITCH_FAILURES = {
+  unscheduleFailed: 'Impossible d’annuler la programmation. Réessayez dans un instant.',
+  unscheduleRefused:
+    'La programmation ne peut plus être annulée : la publication est peut-être déjà partie.',
+  rescheduleFailed: 'Impossible de reprogrammer la publication. Réessayez dans un instant.',
+  rescheduleRefused:
+    'Ce brouillon ne peut plus partir tel quel, par exemple si son heure est passée : ouvrez-le depuis vos brouillons.',
 } as const;
 
 /** Texts of the dialog that follows "Publier maintenant", word for word from the Published mockup. */
