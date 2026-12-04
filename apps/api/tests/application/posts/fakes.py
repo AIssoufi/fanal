@@ -227,6 +227,7 @@ class InMemoryPosts:
             created_at=now,
             updated_at=now,
             repeat_rule=post.repeat_rule,
+            thread=list(post.thread),
         )
         self.posts.append(saved)
         return saved.id
@@ -247,6 +248,8 @@ class InMemoryPosts:
             post.account_ids = list(changes.account_ids)
         if changes.repeat_rule is not KEEP:
             post.repeat_rule = changes.repeat_rule
+        if changes.thread is not KEEP:
+            post.thread = list(changes.thread)
         post.updated_at = now
 
     async def schedule(

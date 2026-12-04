@@ -31,6 +31,9 @@ LIKE_WILDCARDS = ("%", "_")
 NETWORK_ORDER = {network: index for index, network in enumerate(Network)}
 """Rank of each network in the order of the design system, which the targets follow."""
 
+FIRST_THREAD_POSITION = 1
+"""Position of the first next message of a thread: the positions count from 1."""
+
 
 def contains_pattern(text: str) -> str:
     """Return the LIKE pattern of the values that hold `text`, its wildcards matching themselves.
@@ -96,7 +99,8 @@ class SqlPostRepository:
     async def create(
         self, *, workspace_id: uuid.UUID, author_id: uuid.UUID, post: NewPost, now: datetime
     ) -> uuid.UUID:
-        """Save a new draft written at `now`, with one target per account, and return its id."""
+        """Save a new draft written at `now`, with its thread and one target per account, and
+        return its id."""
         saved = Post(
             workspace_id=workspace_id,
             author_id=author_id,
@@ -113,6 +117,7 @@ class SqlPostRepository:
         self._add_targets(
             workspace_id=workspace_id, post_id=saved.id, account_ids=post.account_ids, now=now
         )
+        self._add_thread(workspace_id=workspace_id, post_id=saved.id, thread=post.thread)
         await self._session.flush()
         return saved.id
 
@@ -121,7 +126,8 @@ class SqlPostRepository:
     ) -> None:
         """Apply the changes to a post of a workspace, changed at `now`.
 
-        New accounts replace the targets: the targets of the accounts kept stay as they are.
+        New accounts replace the targets: the targets of the accounts kept stay as they are. A
+        new thread replaces every old message.
         """
         post = await self._session.scalar(
             select(Post).where(Post.id == post_id, Post.workspace_id == workspace_id)
@@ -142,6 +148,10 @@ class SqlPostRepository:
                 post_id=post_id,
                 account_ids=changes.account_ids,
                 now=now,
+            )
+        if changes.thread is not KEEP:
+            await self._replace_thread(
+                workspace_id=workspace_id, post_id=post_id, thread=changes.thread
             )
         post.updated_at = now
         await self._session.flush()
@@ -324,3 +334,23 @@ class SqlPostRepository:
         )
         missing = [account_id for account_id in account_ids if account_id not in kept]
         self._add_targets(workspace_id=workspace_id, post_id=post_id, account_ids=missing, now=now)
+
+    def _add_thread(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, thread: tuple[str, ...]
+    ) -> None:
+        """Add the next messages of the thread of a post, in their order."""
+        self._session.add_all(
+            ThreadItem(workspace_id=workspace_id, post_id=post_id, position=position, body=body)
+            for position, body in enumerate(thread, start=FIRST_THREAD_POSITION)
+        )
+
+    async def _replace_thread(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, thread: tuple[str, ...]
+    ) -> None:
+        """Make the messages the thread of the post, in place of its old ones."""
+        await self._session.execute(
+            delete(ThreadItem).where(
+                ThreadItem.post_id == post_id, ThreadItem.workspace_id == workspace_id
+            )
+        )
+        self._add_thread(workspace_id=workspace_id, post_id=post_id, thread=thread)

@@ -241,3 +241,39 @@ async def test_sets_then_clears_the_repetition(
     assert repeated.repeat_rule is RepeatRule.DAILY
     assert kept.repeat_rule is RepeatRule.DAILY
     assert cleared.repeat_rule is None
+
+
+async def test_replaces_keeps_then_removes_the_thread(
+    fakes: FakePostServices, camille: FakeUser, draft: FakePost
+) -> None:
+    caller = caller_of(camille)
+
+    replaced = await update_post(
+        caller=caller,
+        post_id=draft.id,
+        changes=PostChanges(thread=("Réponse 1", "", "Réponse 2")),
+        services=fakes.services,
+    )
+    kept = await update_post(
+        caller=caller,
+        post_id=draft.id,
+        changes=PostChanges(body="Autre texte."),
+        services=fakes.services,
+    )
+    reordered = await update_post(
+        caller=caller,
+        post_id=draft.id,
+        changes=PostChanges(thread=("Réponse 2", "Réponse 1")),
+        services=fakes.services,
+    )
+    removed = await update_post(
+        caller=caller,
+        post_id=draft.id,
+        changes=PostChanges(thread=("   ",)),
+        services=fakes.services,
+    )
+
+    assert replaced.thread == ("Réponse 1", "Réponse 2")
+    assert kept.thread == ("Réponse 1", "Réponse 2")
+    assert reordered.thread == ("Réponse 2", "Réponse 1")
+    assert removed.thread == ()

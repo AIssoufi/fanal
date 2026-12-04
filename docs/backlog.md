@@ -210,8 +210,15 @@ Statut : à faire (sorti du T10d, à valider par Adam)
 - [ ] Hashtags déjà utilisés par l'équipe, avec leur nombre d'usages, et recherche d'un compte à mentionner (données à fournir par l'API). (Les hashtags peuvent se calculer depuis les publications de l'espace ; la source des comptes à mentionner reste à définir, aucun réseau n'étant connecté avant le T17.)
 
 ### T11 Fils de messages
-Statut : à faire
+Statut : en cours, découpé en deux sous-étapes (une par session) ; T11a fait
 Maquette : Thread.
+
+#### T11a Écriture du fil par l'API
+Statut : fait
+- [x] `POST /posts` et `PATCH /posts/{id}` écrivent les messages suivants (`thread`, table `thread_items`) dans leur ordre ; un nouveau fil remplace l'ancien, un fil vide fait une publication simple, `null` garde le fil dans `PATCH`. (24 messages suivants au plus, soit 25 avec le texte, chacun aussi long qu'un texte ; les messages vides sont retirés. La programmation vérifiait déjà chaque message du fil contre la limite de chaque réseau. Choix à valider par Adam : la limite de 25 messages et le retrait des messages vides.)
+
+#### T11b Fenêtre « Créer un fil »
+Statut : à faire
 - [ ] Ajout, suppression et réordonnancement des messages suivants (`thread_items`), compteur par message.
 - [ ] Réordonnancement au clavier possible.
 

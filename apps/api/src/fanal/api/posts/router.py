@@ -92,8 +92,8 @@ def post_response(post: StoredPost) -> PostResponse:
 
 
 def post_changes(body: PostUpdateRequest) -> PostChanges:
-    """Return the changes of a body: a field left out keeps its value, and so do a null body
-    and null accounts, while a null title, date or repetition is cleared."""
+    """Return the changes of a body: a field left out keeps its value, and so do a null body,
+    null accounts and a null thread, while a null title, date or repetition is cleared."""
     given = body.model_fields_set
     return PostChanges(
         title=body.title if "title" in given else KEEP,
@@ -101,6 +101,7 @@ def post_changes(body: PostUpdateRequest) -> PostChanges:
         scheduled_at=body.scheduled_at if "scheduled_at" in given else KEEP,
         account_ids=KEEP if body.account_ids is None else tuple(body.account_ids),
         repeat_rule=body.repeat_rule if "repeat_rule" in given else KEEP,
+        thread=KEEP if body.thread is None else tuple(body.thread),
     )
 
 
@@ -161,8 +162,9 @@ async def get_posts(
     status_code=HTTPStatus.CREATED,
     summary="Write a post",
     description=(
-        "Saves a new draft written by the signed-in user, on the accounts given. Its planned "
-        f"date, if any, is kept without scheduling it. {WRITERS_DESCRIPTION} "
+        "Saves a new draft written by the signed-in user, on the accounts given, with its "
+        "thread if any. Its planned date, if any, is kept without scheduling it. "
+        f"{WRITERS_DESCRIPTION} "
         f"{SIGNED_IN_DESCRIPTION}"
     ),
     response_description="The draft, saved.",
@@ -181,6 +183,7 @@ async def post_posts(body: PostCreateRequest, caller: Caller, services: Services
         scheduled_at=body.scheduled_at,
         account_ids=tuple(body.account_ids),
         repeat_rule=body.repeat_rule,
+        thread=tuple(body.thread),
     )
     return post_response(await create_post(caller=caller, post=post, services=services))
 
@@ -211,7 +214,8 @@ async def get_posts_item(post_id: uuid.UUID, caller: Caller, services: Services)
     summary="Change a post",
     description=(
         "Replaces the values given: a field left out keeps its value, a null title or date is "
-        f"cleared, and new accounts replace those of the post. {EDITABLE_DESCRIPTION} "
+        "cleared, new accounts replace those of the post, and a new thread its old messages. "
+        f"{EDITABLE_DESCRIPTION} "
         f"{WRITERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
     ),
     response_description="The post, changed.",

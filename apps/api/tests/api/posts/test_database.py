@@ -114,6 +114,7 @@ def test_writes_lists_changes_and_deletes_a_draft(client: TestClient, db: Sessio
             "body": "Rendez-vous jeudi.",
             "scheduled_at": "2026-12-04T17:30:00+01:00",
             "account_ids": [str(camille.account_id)],
+            "thread": ["Étape 2", "Étape 3"],
         },
         headers=camille.headers,
     )
@@ -123,7 +124,7 @@ def test_writes_lists_changes_and_deletes_a_draft(client: TestClient, db: Sessio
     )
     changed = client.patch(
         f"/posts/{post_id}",
-        json={"title": None, "account_ids": []},
+        json={"title": None, "account_ids": [], "thread": ["Étape 3"]},
         headers=camille.headers,
     )
     deleted = client.delete(f"/posts/{post_id}", headers=camille.headers)
@@ -131,9 +132,10 @@ def test_writes_lists_changes_and_deletes_a_draft(client: TestClient, db: Sessio
     assert created.status_code == HTTPStatus.CREATED
     assert created.json()["scheduled_at"] == "2026-12-04T16:30:00Z"
     assert created.json()["targets"][0]["handle"] == "@marque"
+    assert created.json()["thread"] == ["Étape 2", "Étape 3"]
     assert [post["id"] for post in listed.json()["items"]] == [post_id]
     assert (changed.json()["title"], changed.json()["targets"]) == (None, [])
-    assert changed.json()["body"] == "Rendez-vous jeudi."
+    assert (changed.json()["body"], changed.json()["thread"]) == ("Rendez-vous jeudi.", ["Étape 3"])
     assert deleted.status_code == HTTPStatus.NO_CONTENT
     assert db.scalars(select(Post)).all() == []
 
@@ -178,7 +180,11 @@ def test_refuses_a_draft_too_long_for_its_network(client: TestClient, db: Sessio
     camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
     post_id = client.post(
         "/posts",
-        json={"body": "a" * 281, "account_ids": [str(camille.account_id)]},
+        json={
+            "body": "a" * 281,
+            "account_ids": [str(camille.account_id)],
+            "thread": ["Étape 2", "b" * 281],
+        },
         headers=camille.headers,
     ).json()["id"]
 
@@ -186,7 +192,8 @@ def test_refuses_a_draft_too_long_for_its_network(client: TestClient, db: Sessio
 
     assert_problem(response, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
     assert [(issue["field"], issue["code"]) for issue in response.json()["errors"]] == [
-        ("body", "too_long")
+        ("body", "too_long"),
+        ("thread.1", "too_long"),
     ]
     assert db.scalars(select(Post.status)).all() == [PostStatus.DRAFT]
 

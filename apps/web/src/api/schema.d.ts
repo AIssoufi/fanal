@@ -223,7 +223,7 @@ export interface paths {
         put?: never;
         /**
          * Write a post
-         * @description Saves a new draft written by the signed-in user, on the accounts given. Its planned date, if any, is kept without scheduling it. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         * @description Saves a new draft written by the signed-in user, on the accounts given, with its thread if any. Its planned date, if any, is kept without scheduling it. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
          */
         post: operations["post_posts_posts_post"];
         delete?: never;
@@ -255,7 +255,7 @@ export interface paths {
         head?: never;
         /**
          * Change a post
-         * @description Replaces the values given: a field left out keeps its value, a null title or date is cleared, and new accounts replace those of the post. Only a draft or a post sent back by a review can change: any other answers 409. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         * @description Replaces the values given: a field left out keeps its value, a null title or date is cleared, new accounts replace those of the post, and a new thread its old messages. Only a draft or a post sent back by a review can change: any other answers 409. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
          */
         patch: operations["patch_post_posts__post_id__patch"];
         trace?: never;
@@ -532,6 +532,9 @@ export interface components {
          *       ],
          *       "body": "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier.",
          *       "scheduled_at": "2026-12-04T17:30:00+01:00",
+         *       "thread": [
+         *         "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne."
+         *       ],
          *       "title": "Live depuis l’atelier"
          *     }
          */
@@ -560,6 +563,14 @@ export interface components {
              * @example daily
              */
             repeat_rule?: components["schemas"]["RepeatRule"] | null;
+            /**
+             * Thread
+             * @description Next messages of a thread, after the body, in their order: up to 24, each as long as a body. Blank messages are dropped; an empty list makes the post a single one. On X the messages go out one after the other; on Facebook and LinkedIn the next ones become comments.
+             * @example [
+             *       "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne."
+             *     ]
+             */
+            thread?: string[];
         };
         /**
          * PostListResponse
@@ -673,8 +684,8 @@ export interface components {
         /**
          * PostUpdateRequest
          * @description New values of a post. A field left out keeps its value; `title`, `scheduled_at` and
-         *     `repeat_rule` set to null are cleared, while `body` and `account_ids` set to null are
-         *     kept.
+         *     `repeat_rule` set to null are cleared, while `body`, `account_ids` and `thread` set to null
+         *     are kept. A new thread replaces every old message.
          * @example {
          *       "title": "Live depuis l’atelier"
          *     }
@@ -683,6 +694,11 @@ export interface components {
          *         "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"
          *       ],
          *       "body": "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier."
+         *     }
+         * @example {
+         *       "thread": [
+         *         "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne."
+         *       ]
          *     }
          */
         PostUpdateRequest: {
@@ -699,6 +715,8 @@ export interface components {
              * @example daily
              */
             repeat_rule?: components["schemas"]["RepeatRule"] | null;
+            /** Thread */
+            thread?: string[] | null;
         };
         /**
          * Problem
