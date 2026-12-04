@@ -29,7 +29,7 @@ from fanal.application.posts.ports import (
     PostFilters,
     StoredPost,
 )
-from fanal.domain.posts import PostSort, PostStatus, ReviewDecision, TargetStatus
+from fanal.domain.posts import PostSort, PostStatus, RepeatRule, ReviewDecision, TargetStatus
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 from tests.adapters.database.utils import rolled_back_session
@@ -105,6 +105,7 @@ async def write(
     scheduled_at: datetime | None = None,
     networks: tuple[Network, ...] = (),
     at: datetime = NOW,
+    repeat_rule: RepeatRule | None = None,
 ) -> uuid.UUID:
     """Save a draft of the admin of a brand, written at `at`, and return its id."""
     return await posts.create(
@@ -115,6 +116,7 @@ async def write(
             body=body,
             scheduled_at=scheduled_at,
             account_ids=tuple(brand.accounts[network] for network in networks),
+            repeat_rule=repeat_rule,
         ),
         now=at,
     )
@@ -318,6 +320,60 @@ async def test_removes_every_target(session: AsyncSession, lumen: Brand) -> None
     assert (await read(posts, lumen, post_id)).targets == ()
 
 
+async def test_saves_changes_then_clears_the_repetition(
+    session: AsyncSession, lumen: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    single = await write(posts, lumen, title="Une fois")
+    daily = await write(posts, lumen, title="Chaque jour", repeat_rule=RepeatRule.DAILY)
+
+    assert (await read(posts, lumen, single)).repeat_rule is None
+    assert (await read(posts, lumen, daily)).repeat_rule is RepeatRule.DAILY
+
+    await posts.update(
+        workspace_id=lumen.workspace_id,
+        post_id=single,
+        changes=PostChanges(repeat_rule=RepeatRule.DAILY),
+        now=NOW,
+    )
+    await posts.update(
+        workspace_id=lumen.workspace_id,
+        post_id=daily,
+        changes=PostChanges(body="Autre texte."),
+        now=NOW,
+    )
+    assert (await read(posts, lumen, single)).repeat_rule is RepeatRule.DAILY
+    assert (await read(posts, lumen, daily)).repeat_rule is RepeatRule.DAILY
+
+    await posts.update(
+        workspace_id=lumen.workspace_id,
+        post_id=daily,
+        changes=PostChanges(repeat_rule=None),
+        now=NOW,
+    )
+    assert (await read(posts, lumen, daily)).repeat_rule is None
+
+
+async def test_schedules_a_post_and_keeps_its_content(session: AsyncSession, lumen: Brand) -> None:
+    posts = SqlPostRepository(session)
+    post_id = await write(posts, lumen, networks=(Network.X,), repeat_rule=RepeatRule.DAILY)
+    planned = NOW + timedelta(days=1)
+    later = NOW + timedelta(minutes=5)
+
+    await posts.schedule(
+        workspace_id=lumen.workspace_id, post_id=post_id, scheduled_at=planned, now=later
+    )
+
+    post = await read(posts, lumen, post_id)
+    assert (post.status, post.scheduled_at, post.updated_at) == (
+        PostStatus.SCHEDULED,
+        planned,
+        later,
+    )
+    assert (post.body, post.repeat_rule) == ("Rendez-vous jeudi.", RepeatRule.DAILY)
+    assert [target.network for target in post.targets] == [Network.X]
+
+
 async def test_locks_the_status_of_a_post(session: AsyncSession, lumen: Brand) -> None:
     posts = SqlPostRepository(session)
     post_id = await write(posts, lumen)
@@ -382,9 +438,11 @@ async def test_keeps_each_workspace_to_itself(
         now=NOW,
     )
     await posts.delete(workspace_id=lumen.workspace_id, post_id=theirs)
+    await posts.schedule(workspace_id=lumen.workspace_id, post_id=theirs, scheduled_at=NOW, now=NOW)
 
     untouched = await read(posts, morel, theirs)
     assert untouched.body == "Rendez-vous jeudi."
+    assert (untouched.status, untouched.scheduled_at) == (PostStatus.DRAFT, None)
     assert (await read(posts, lumen, ours)).title == "Maison Lumen"
 
 

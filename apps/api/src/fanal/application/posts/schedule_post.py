@@ -1,0 +1,50 @@
+"""Scheduling a draft for its planned date."""
+
+import uuid
+
+from fanal.application.auth.ports import AccessClaims
+from fanal.application.posts.errors import PostNotReadyError
+from fanal.application.posts.members import find_writer
+from fanal.application.posts.ports import PostServices, StoredPost
+from fanal.application.posts.scheduling import (
+    find_schedulable_post,
+    post_content_issues,
+    save_schedule,
+)
+from fanal.domain.publishing import date_issue
+
+
+async def schedule_post(
+    *, caller: AccessClaims, post_id: uuid.UUID, services: PostServices
+) -> StoredPost:
+    """Schedule a draft of the workspace of the caller for its planned date, and return it.
+
+    The post goes out at its planned date, on each of its accounts, from T13 on; it keeps its
+    repetition. Nothing changes when something is missing.
+
+    Raises:
+        InvalidAccessTokenError: When the account of the token no longer exists.
+        NoWorkspaceError: When the caller belongs to no workspace.
+        RoleNotAllowedError: When the caller is a viewer.
+        PostNotFoundError: When the workspace has no post of this id.
+        PostNotSchedulableError: When the post is not a draft.
+        PostNotReadyError: When the post has no text, no account, no date ahead, or a text too
+            long for one of its networks.
+    """
+    member = await find_writer(caller=caller, services=services)
+    post = await find_schedulable_post(
+        workspace_id=member.workspace_id, post_id=post_id, services=services
+    )
+    issues = post_content_issues(post)
+    scheduled_at = post.scheduled_at
+    missing_date = date_issue(scheduled_at=scheduled_at, now=services.clock.now())
+    if missing_date is not None:
+        issues.append(missing_date)
+    if scheduled_at is None or issues:
+        raise PostNotReadyError(issues)
+    return await save_schedule(
+        workspace_id=member.workspace_id,
+        post_id=post_id,
+        scheduled_at=scheduled_at,
+        services=services,
+    )

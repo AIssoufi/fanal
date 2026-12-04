@@ -10,12 +10,62 @@ from fanal.application.posts.errors import (
     PostError,
     PostNotEditableError,
     PostNotFoundError,
+    PostNotReadyError,
+    PostNotSchedulableError,
     RoleNotAllowedError,
     UnknownAccountsError,
 )
+from fanal.domain.networks import TEXT_LIMITS
+from fanal.domain.publishing import PublishingIssue, PublishingIssueCode
 
 ACCOUNT_IDS_FIELD = "account_ids"
 """Field of the accounts in the body of `POST /posts` and `PATCH /posts/{post_id}`."""
+
+BODY_FIELD = "body"
+"""Field of the text of a post."""
+
+SCHEDULED_AT_FIELD = "scheduled_at"
+"""Field of the planned date of a post."""
+
+THREAD_FIELD = "thread"
+"""Field of the next messages of a thread, followed by the rank of a message from 0."""
+
+ISSUE_MESSAGES = {
+    PublishingIssueCode.NO_TEXT: "The post has no text.",
+    PublishingIssueCode.NO_ACCOUNT: "The post names no social account to go out on.",
+    PublishingIssueCode.NO_DATE: "The post has no planned date.",
+    PublishingIssueCode.PAST_DATE: "The planned date of the post is not ahead.",
+}
+"""Explanation of each issue but `too_long`, which names its network."""
+
+
+def issue_field(issue: PublishingIssue) -> str:
+    """Return the field of the post that an issue is about, such as `body` or `thread.0`."""
+    match issue.code:
+        case PublishingIssueCode.NO_ACCOUNT:
+            return ACCOUNT_IDS_FIELD
+        case PublishingIssueCode.NO_DATE | PublishingIssueCode.PAST_DATE:
+            return SCHEDULED_AT_FIELD
+    index = issue.message_index or 0
+    return BODY_FIELD if index == 0 else f"{THREAD_FIELD}.{index - 1}"
+
+
+def issue_message(issue: PublishingIssue) -> str:
+    """Return the explanation of an issue, for the developers."""
+    if issue.network is None:
+        return ISSUE_MESSAGES.get(issue.code, "The post cannot go out yet.")
+    limit = TEXT_LIMITS[issue.network]
+    return (
+        f"The text is {issue.excess} characters longer than the {limit} that "
+        f"{issue.network.value} allows."
+    )
+
+
+def validation_issue(issue: PublishingIssue) -> ValidationIssue:
+    """Return an issue of a post that cannot go out, as an issue of a problem."""
+    return ValidationIssue(
+        field=issue_field(issue), code=issue.code.value, message=issue_message(issue)
+    )
 
 
 def problem_for(error: PostError) -> ProblemError:
@@ -41,6 +91,21 @@ def problem_for(error: PostError) -> ProblemError:
                 code="role-not-allowed",
                 title="Role not allowed",
                 detail=str(error),
+            )
+        case PostNotSchedulableError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="post-not-schedulable",
+                title="Post cannot be scheduled",
+                detail=str(error),
+            )
+        case PostNotReadyError():
+            return ProblemError(
+                status=HTTPStatus.UNPROCESSABLE_CONTENT,
+                code="invalid-request",
+                title="Invalid request",
+                detail="The post lacks what it needs to go out.",
+                errors=[validation_issue(issue) for issue in error.issues],
             )
         case UnknownAccountsError():
             return ProblemError(

@@ -13,7 +13,7 @@ from fanal.application.posts.errors import (
 )
 from fanal.application.posts.ports import PostChanges
 from fanal.application.posts.update_post import update_post
-from fanal.domain.posts import EDITABLE_STATUSES, PostStatus
+from fanal.domain.posts import EDITABLE_STATUSES, PostStatus, RepeatRule
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 from tests.application.auth.fakes import START, FakeUser
@@ -212,3 +212,32 @@ async def test_refuses_the_accounts_of_another_workspace(
             services=fakes.services,
         )
     assert draft.account_ids == accounts_before
+
+
+async def test_sets_then_clears_the_repetition(
+    fakes: FakePostServices, camille: FakeUser, draft: FakePost
+) -> None:
+    caller = caller_of(camille)
+
+    repeated = await update_post(
+        caller=caller,
+        post_id=draft.id,
+        changes=PostChanges(repeat_rule=RepeatRule.DAILY),
+        services=fakes.services,
+    )
+    kept = await update_post(
+        caller=caller,
+        post_id=draft.id,
+        changes=PostChanges(body="Autre texte."),
+        services=fakes.services,
+    )
+    cleared = await update_post(
+        caller=caller,
+        post_id=draft.id,
+        changes=PostChanges(repeat_rule=None),
+        services=fakes.services,
+    )
+
+    assert repeated.repeat_rule is RepeatRule.DAILY
+    assert kept.repeat_rule is RepeatRule.DAILY
+    assert cleared.repeat_rule is None

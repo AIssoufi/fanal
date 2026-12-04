@@ -15,6 +15,7 @@ from fanal.adapters.database.engine import create_database_engine, create_sessio
 from fanal.adapters.error_tracking import start_error_tracking
 from fanal.adapters.security.access_tokens import JwtAccessTokens
 from fanal.adapters.security.passwords import Argon2PasswordHasher
+from fanal.api.accounts.router import router as accounts_router
 from fanal.api.auth.errors import RETRY_AFTER_HEADER, install_auth_error_handler
 from fanal.api.auth.router import router as auth_router
 from fanal.api.dependencies import AppResources
@@ -99,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(profile_router)
     app.include_router(posts_router)
+    app.include_router(accounts_router)
     document_problems(app)
     return app
 

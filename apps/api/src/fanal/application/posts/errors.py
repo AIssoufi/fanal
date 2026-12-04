@@ -1,9 +1,10 @@
 """Refusals of the use cases of the posts, which the API turns into problem details."""
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 
 from fanal.domain.posts import PostStatus
+from fanal.domain.publishing import PublishingIssue
 
 
 class PostError(Exception):
@@ -43,3 +44,23 @@ class UnknownAccountsError(PostError):
         listed = ", ".join(sorted(str(account_id) for account_id in account_ids))
         super().__init__(f"Your workspace has no social account of these ids: {listed}.")
         self.account_ids = frozenset(account_ids)
+
+
+class PostNotSchedulableError(PostError):
+    """The status of the post does not let it be scheduled: only a draft can, a post sent back
+    by a review going through a new review first."""
+
+    def __init__(self, status: PostStatus) -> None:
+        super().__init__(
+            f"A {status.value} post cannot be scheduled or published: only a draft can."
+        )
+        self.status = status
+
+
+class PostNotReadyError(PostError):
+    """The post lacks what it needs to go out: a text, accounts, a date ahead, or texts that
+    fit the limits of its networks."""
+
+    def __init__(self, issues: Sequence[PublishingIssue]) -> None:
+        super().__init__("The post cannot go out yet: " + ", ".join(issue.code for issue in issues))
+        self.issues = tuple(issues)

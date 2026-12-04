@@ -1,5 +1,5 @@
-"""Routes of the posts of the workspace of the signed-in user: listing, writing, changing and
-deleting them."""
+"""Routes of the posts of the workspace of the signed-in user: listing, reading, writing,
+changing, deleting and scheduling them."""
 
 import uuid
 from http import HTTPStatus
@@ -21,8 +21,11 @@ from fanal.api.posts.schemas import (
 from fanal.api.problems import problem_responses
 from fanal.application.posts.create_post import create_post
 from fanal.application.posts.delete_post import delete_post
+from fanal.application.posts.get_post import get_post
 from fanal.application.posts.list_posts import list_posts
 from fanal.application.posts.ports import KEEP, NewPost, PostChanges, PostFilters, StoredPost
+from fanal.application.posts.publish_post_now import publish_post_now
+from fanal.application.posts.schedule_post import schedule_post
 from fanal.application.posts.update_post import update_post
 from fanal.domain.posts import PostSort, PostStatus
 from fanal.domain.social_accounts import Network
@@ -42,6 +45,20 @@ EDITABLE_DESCRIPTION = (
     "Only a draft or a post sent back by a review can change: any other answers 409."
 )
 """Which posts may change, for the descriptions of the routes that change one."""
+
+SCHEDULABLE_DESCRIPTION = (
+    "Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post "
+    "sent back by a review going through a new review first."
+)
+"""Which posts may be scheduled, for the descriptions of the routes that schedule one."""
+
+READY_DESCRIPTION = (
+    "The post needs a text, an account, and texts that fit the limit of each network of its "
+    "accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, "
+    "where a link counts 23): otherwise 422, with one issue per missing value (`no_text`, "
+    "`no_account`, `no_date`, `past_date`, `too_long`)."
+)
+"""What a post needs to go out, for the descriptions of the routes that schedule one."""
 
 
 def post_response(post: StoredPost) -> PostResponse:
@@ -76,13 +93,14 @@ def post_response(post: StoredPost) -> PostResponse:
 
 def post_changes(body: PostUpdateRequest) -> PostChanges:
     """Return the changes of a body: a field left out keeps its value, and so do a null body
-    and null accounts, while a null title or date is cleared."""
+    and null accounts, while a null title, date or repetition is cleared."""
     given = body.model_fields_set
     return PostChanges(
         title=body.title if "title" in given else KEEP,
         body=KEEP if body.body is None else body.body,
         scheduled_at=body.scheduled_at if "scheduled_at" in given else KEEP,
         account_ids=KEEP if body.account_ids is None else tuple(body.account_ids),
+        repeat_rule=body.repeat_rule if "repeat_rule" in given else KEEP,
     )
 
 
@@ -162,8 +180,30 @@ async def post_posts(body: PostCreateRequest, caller: Caller, services: Services
         body=body.body,
         scheduled_at=body.scheduled_at,
         account_ids=tuple(body.account_ids),
+        repeat_rule=body.repeat_rule,
     )
     return post_response(await create_post(caller=caller, post=post, services=services))
+
+
+@router.get(
+    "/{post_id}",
+    summary="Read a post",
+    description=(
+        "Returns a post of the workspace, such as a draft to resume in the editor. Every member "
+        f"reads it, viewers included. {SIGNED_IN_DESCRIPTION}"
+    ),
+    response_description="The post, with its thread and its accounts.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def get_posts_item(post_id: uuid.UUID, caller: Caller, services: Services) -> PostResponse:
+    """Return a post of the workspace of the caller."""
+    return post_response(await get_post(caller=caller, post_id=post_id, services=services))
 
 
 @router.patch(
@@ -215,3 +255,54 @@ async def patch_post(
 async def delete_posts_item(post_id: uuid.UUID, caller: Caller, services: Services) -> None:
     """Delete a post of the workspace of the caller."""
     await delete_post(caller=caller, post_id=post_id, services=services)
+
+
+@router.post(
+    "/{post_id}/schedule",
+    summary="Schedule a post",
+    description=(
+        "Schedules a draft for its planned date, on each of its accounts; it keeps its "
+        f"repetition. {READY_DESCRIPTION} A date that is not ahead also answers 422. "
+        f"{SCHEDULABLE_DESCRIPTION} {WRITERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
+    ),
+    response_description="The post, scheduled.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def schedule_posts_item(
+    post_id: uuid.UUID, caller: Caller, services: Services
+) -> PostResponse:
+    """Schedule a draft of the workspace of the caller for its planned date."""
+    return post_response(await schedule_post(caller=caller, post_id=post_id, services=services))
+
+
+@router.post(
+    "/{post_id}/publish-now",
+    summary="Publish a post now",
+    description=(
+        "Schedules a draft for the time of the request, on each of its accounts, so that the "
+        "queue sends it at once; its planned date becomes that time. Until the queue runs, the "
+        f"post stays scheduled. {READY_DESCRIPTION} {SCHEDULABLE_DESCRIPTION} "
+        f"{WRITERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
+    ),
+    response_description="The post, scheduled for now.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def publish_posts_item_now(
+    post_id: uuid.UUID, caller: Caller, services: Services
+) -> PostResponse:
+    """Schedule a draft of the workspace of the caller for now."""
+    return post_response(await publish_post_now(caller=caller, post_id=post_id, services=services))

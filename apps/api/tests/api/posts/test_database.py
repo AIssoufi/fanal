@@ -1,5 +1,6 @@
-"""Tests of the routes of the posts on Postgres: a whole draft cycle, and the isolation of the
-workspaces, which no post nor account crosses."""
+"""Tests of the routes of the posts and of the social accounts on Postgres: a whole draft
+cycle, its scheduling, and the isolation of the workspaces, which no post nor account
+crosses."""
 
 import uuid
 from collections.abc import Iterator
@@ -15,17 +16,19 @@ from sqlalchemy.orm import Session
 
 from fanal.adapters.database.models import Membership, Post, SocialAccount, User
 from fanal.adapters.security.passwords import Argon2PasswordHasher
+from fanal.domain.posts import PostStatus
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 from fanal.main import create_app
 from fanal.settings import Settings
 from tests.adapters.database.utils import DatabaseFactory, alembic_config
+from tests.api.posts.utils import utc_text
 from tests.api.utils import BASE_URL, assert_problem
-from tests.application.auth.fakes import PASSWORD, FixedClock
+from tests.application.auth.fakes import PASSWORD, START, FixedClock
 
 pytestmark = pytest.mark.database
 
-TABLES = "users, workspaces"
+TABLES = "users, workspaces, auth_attempts"
 """Tables that the tests empty, the others with them (`CASCADE`)."""
 
 
@@ -135,6 +138,59 @@ def test_writes_lists_changes_and_deletes_a_draft(client: TestClient, db: Sessio
     assert db.scalars(select(Post)).all() == []
 
 
+def test_reads_schedules_and_publishes_drafts(client: TestClient, db: Session) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    values = {
+        "body": "Nos suspensions arrivent jeudi.",
+        "scheduled_at": "2026-12-04T17:30:00+01:00",
+        "account_ids": [str(camille.account_id)],
+        "repeat_rule": "daily",
+    }
+    later_id = client.post("/posts", json=values, headers=camille.headers).json()["id"]
+    now_id = client.post("/posts", json=values, headers=camille.headers).json()["id"]
+
+    read = client.get(f"/posts/{later_id}", headers=camille.headers)
+    scheduled = client.post(f"/posts/{later_id}/schedule", headers=camille.headers)
+    again = client.post(f"/posts/{later_id}/schedule", headers=camille.headers)
+    published = client.post(f"/posts/{now_id}/publish-now", headers=camille.headers)
+    accounts = client.get("/accounts", headers=camille.headers)
+
+    assert (read.json()["repeat_rule"], read.json()["status"]) == ("daily", "draft")
+    assert scheduled.status_code == HTTPStatus.OK
+    assert (scheduled.json()["status"], scheduled.json()["scheduled_at"]) == (
+        "scheduled",
+        "2026-12-04T16:30:00Z",
+    )
+    assert scheduled.json()["repeat_rule"] == "daily"
+    assert_problem(again, status=HTTPStatus.CONFLICT, code="post-not-schedulable")
+    assert (published.json()["status"], published.json()["scheduled_at"]) == (
+        "scheduled",
+        utc_text(START),
+    )
+    rows = db.scalars(select(Post.status).order_by(Post.status)).all()
+    assert rows == [PostStatus.SCHEDULED, PostStatus.SCHEDULED]
+    assert [(account["network"], account["status"]) for account in accounts.json()["items"]] == [
+        ("x", "connected")
+    ]
+
+
+def test_refuses_a_draft_too_long_for_its_network(client: TestClient, db: Session) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    post_id = client.post(
+        "/posts",
+        json={"body": "a" * 281, "account_ids": [str(camille.account_id)]},
+        headers=camille.headers,
+    ).json()["id"]
+
+    response = client.post(f"/posts/{post_id}/publish-now", headers=camille.headers)
+
+    assert_problem(response, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
+    assert [(issue["field"], issue["code"]) for issue in response.json()["errors"]] == [
+        ("body", "too_long")
+    ]
+    assert db.scalars(select(Post.status)).all() == [PostStatus.DRAFT]
+
+
 def test_keeps_each_workspace_to_itself(client: TestClient, db: Session) -> None:
     camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
     ines = sign_up(client, db, email="ines@atelier-morel.fr", workspace="Atelier Morel")
@@ -145,20 +201,25 @@ def test_keeps_each_workspace_to_itself(client: TestClient, db: Session) -> None
     ).json()["id"]
 
     listed = client.get("/posts", headers=camille.headers)
+    read = client.get(f"/posts/{theirs}", headers=camille.headers)
     changed = client.patch(f"/posts/{theirs}", json={"body": "Piraté."}, headers=camille.headers)
+    scheduled = client.post(f"/posts/{theirs}/schedule", headers=camille.headers)
+    published = client.post(f"/posts/{theirs}/publish-now", headers=camille.headers)
     deleted = client.delete(f"/posts/{theirs}", headers=camille.headers)
+    accounts = client.get("/accounts", headers=camille.headers)
     on_their_account = client.post(
         "/posts", json={"account_ids": [str(ines.account_id)]}, headers=camille.headers
     )
 
     assert listed.json() == {"items": []}
-    assert_problem(changed, status=HTTPStatus.NOT_FOUND, code="post-not-found")
-    assert_problem(deleted, status=HTTPStatus.NOT_FOUND, code="post-not-found")
+    for refused in (read, changed, scheduled, published, deleted):
+        assert_problem(refused, status=HTTPStatus.NOT_FOUND, code="post-not-found")
+    assert [account["id"] for account in accounts.json()["items"]] == [str(camille.account_id)]
     assert_problem(
         on_their_account, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request"
     )
     kept = client.get("/posts", headers=ines.headers).json()["items"]
-    assert [(post["id"], post["body"]) for post in kept] == [(theirs, "")]
+    assert [(post["id"], post["body"], post["status"]) for post in kept] == [(theirs, "", "draft")]
 
 
 def test_lets_a_viewer_read_but_not_write(client: TestClient, db: Session) -> None:

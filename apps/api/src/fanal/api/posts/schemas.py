@@ -88,6 +88,19 @@ AccountIds = Annotated[
 """Social accounts of a post."""
 
 
+Repeat = Annotated[
+    RepeatRule | None,
+    Field(
+        description=(
+            "How the post comes back once published: `daily` publishes it again each day at "
+            "the same time. Null: a single publication."
+        ),
+        examples=[RepeatRule.DAILY],
+    ),
+]
+"""Repetition of a post."""
+
+
 class PostAuthorResponse(BaseModel):
     """Member who wrote a post."""
 
@@ -170,11 +183,13 @@ class PostCreateRequest(BaseModel):
     body: Body = ""
     scheduled_at: PlannedDate | None = None
     account_ids: AccountIds = Field(default_factory=list)
+    repeat_rule: Repeat = None
 
 
 class PostUpdateRequest(BaseModel):
-    """New values of a post. A field left out keeps its value; `title` and `scheduled_at` set to
-    null are cleared, while `body` and `account_ids` set to null are kept."""
+    """New values of a post. A field left out keeps its value; `title`, `scheduled_at` and
+    `repeat_rule` set to null are cleared, while `body` and `account_ids` set to null are
+    kept."""
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -189,3 +204,4 @@ class PostUpdateRequest(BaseModel):
     body: Body | None = None
     scheduled_at: PlannedDate | None = None
     account_ids: AccountIds | None = None
+    repeat_rule: Repeat = None

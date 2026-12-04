@@ -239,7 +239,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read a post
+         * @description Returns a post of the workspace, such as a draft to resume in the editor. Every member reads it, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         */
+        get: operations["get_posts_item_posts__post_id__get"];
         put?: never;
         post?: never;
         /**
@@ -256,10 +260,116 @@ export interface paths {
         patch: operations["patch_post_posts__post_id__patch"];
         trace?: never;
     };
+    "/posts/{post_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule a post
+         * @description Schedules a draft for its planned date, on each of its accounts; it keeps its repetition. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23): otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`). A date that is not ahead also answers 422. Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         */
+        post: operations["schedule_posts_item_posts__post_id__schedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posts/{post_id}/publish-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a post now
+         * @description Schedules a draft for the time of the request, on each of its accounts, so that the queue sends it at once; its planned date becomes that time. Until the queue runs, the post stays scheduled. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23): otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`). Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         */
+        post: operations["publish_posts_item_now_posts__post_id__publish_now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the social accounts
+         * @description Returns the social accounts connected to the workspace, whatever their status, such as the accounts that a post may go out on. Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         */
+        get: operations["get_accounts_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccountListResponse
+         * @description Social accounts of the workspace, in the order of the networks: Facebook, LinkedIn,
+         *     YouTube, TikTok, X, then by name.
+         */
+        AccountListResponse: {
+            /** Items */
+            items: components["schemas"]["AccountResponse"][];
+        };
+        /**
+         * AccountResponse
+         * @description Social account connected to the workspace, without its token.
+         */
+        AccountResponse: {
+            /**
+             * Id
+             * Format: uuid
+             * @example 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+             */
+            id: string;
+            /** @example linkedin */
+            network: components["schemas"]["Network"];
+            /**
+             * Display Name
+             * @description Name of the account on the network.
+             * @example Maison Lumen
+             */
+            display_name: string;
+            /**
+             * Handle
+             * @description Handle of the account on the network.
+             * @example Page entreprise
+             */
+            handle: string;
+            /**
+             * @description `connected` while Fanal can publish with it; `expired` once it needs to be reconnected.
+             * @example connected
+             */
+            status: components["schemas"]["AccountStatus"];
+        };
+        /**
+         * AccountStatus
+         * @description Status of a connected social account.
+         * @enum {string}
+         */
+        AccountStatus: "connected" | "expired";
         /**
          * HealthResponse
          * @description Body returned by the health check.
@@ -445,6 +555,11 @@ export interface components {
              *     ]
              */
             account_ids?: string[];
+            /**
+             * @description How the post comes back once published: `daily` publishes it again each day at the same time. Null: a single publication.
+             * @example daily
+             */
+            repeat_rule?: components["schemas"]["RepeatRule"] | null;
         };
         /**
          * PostListResponse
@@ -557,8 +672,9 @@ export interface components {
         };
         /**
          * PostUpdateRequest
-         * @description New values of a post. A field left out keeps its value; `title` and `scheduled_at` set to
-         *     null are cleared, while `body` and `account_ids` set to null are kept.
+         * @description New values of a post. A field left out keeps its value; `title`, `scheduled_at` and
+         *     `repeat_rule` set to null are cleared, while `body` and `account_ids` set to null are
+         *     kept.
          * @example {
          *       "title": "Live depuis l’atelier"
          *     }
@@ -578,6 +694,11 @@ export interface components {
             scheduled_at?: string | null;
             /** Account Ids */
             account_ids?: string[] | null;
+            /**
+             * @description How the post comes back once published: `daily` publishes it again each day at the same time. Null: a single publication.
+             * @example daily
+             */
+            repeat_rule?: components["schemas"]["RepeatRule"] | null;
         };
         /**
          * Problem
@@ -1514,6 +1635,73 @@ export interface operations {
             };
         };
     };
+    get_posts_item_posts__post_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post, with its thread and its accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     delete_posts_item_posts__post_id__delete: {
         parameters: {
             query?: never;
@@ -1655,6 +1843,205 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    schedule_posts_item_posts__post_id__schedule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post, scheduled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    publish_posts_item_now_posts__post_id__publish_now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post, scheduled for now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_accounts_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The accounts, without their tokens. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Service Unavailable */
