@@ -42,7 +42,7 @@ The answer is `{"items": [...]}`, without pages for now: the object leaves room 
 | `to`       | End of the period, excluded, with its offset, 62 days after `from` at most                                                                            | Required      |
 | `networks` | The networks to keep, repeated for several: `networks=facebook&networks=x`; a post going out on one of them, by one of its accounts at least, is kept | Every network |
 
-The month view asks for its month, from midnight of its first day to midnight of the first day of the next one on the clock of the user: `2026-11-30T23:00:00Z` to `2026-12-31T23:00:00Z` for December 2026 in Paris. A moment without its offset answers 422 `timezone_aware` on `query.from` or `query.to`; an end that does not come after the start, 422 `period_order` on `query.to`; a period longer than 62 days, 422 `period_too_long` on `query.to`. The answer is that of `GET /posts`, `{"items": [...]}`.
+The month view asks for its month, from midnight of its first day to midnight of the first day of the next one on the clock of the user: `2026-11-30T23:00:00Z` to `2026-12-31T23:00:00Z` for December 2026 in Paris. The week view asks for its week, from Monday midnight to the next Monday midnight: `2026-11-29T23:00:00Z` to `2026-12-06T23:00:00Z` for the week of 30 November. A moment without its offset answers 422 `timezone_aware` on `query.from` or `query.to`; an end that does not come after the start, 422 `period_order` on `query.to`; a period longer than 62 days, 422 `period_too_long` on `query.to`. The answer is that of `GET /posts`, `{"items": [...]}`.
 
 ## Rules
 
@@ -85,8 +85,7 @@ deletion updates both. Viewers read the drafts without the buttons that change t
 The month view of the calendar (`/calendrier`, Calendar mockup) shows the month of `?jour=`, or
 the current one on the clock of the user: its title, « Décembre 2026 », the arrows of the previous
 and next months around « Aujourd’hui », the switch to the week view, which keeps the day
-(`?vue=semaine&jour=2026-12-03`, a placeholder until T14c), and « Nouvelle publication » for
-admins and editors. Under them come one filter per network, then the grid from Monday to Sunday,
+(`?vue=semaine&jour=2026-12-03`), and « Nouvelle publication » for admins and editors. Under them come one filter per network, then the grid from Monday to Sunday,
 in whole weeks, with the counters and « À venir » on its right. When the page has no room for the
 760 px of the grid beside the 320 px of the summary, the summary goes under the grid, which
 scrolls sideways on a narrower screen and takes the focus to scroll by keyboard.
@@ -97,7 +96,8 @@ scrolls sideways on a narrower screen and takes the focus to scroll by keyboard.
   posts. Today shows its number on the accent color, even in those weeks, and is the current date
   (`aria-current="date"`) for screen readers, which read each day in full, « jeudi 3 décembre ».
   Each post shows its time, its state, its title or the start of its text, and its networks once
-  each, in the order of its accounts; it opens the week of its day.
+  each, in the order of its accounts; it opens the week of its day, where it shows in detail
+  (`?vue=semaine&jour=2026-12-10&publication=<id>`).
 - **States**: published, scheduled, draft and failed: `CalendarEvent` and `StatusPill` of the kit
   learn « Échec », on `dangerTint`. A post to review shows as scheduled, as « Nouvelles
   suspensions » in the mockup, and a post sent back by a review as a draft.
@@ -109,6 +109,28 @@ scrolls sideways on a narrower screen and takes the focus to scroll by keyboard.
   posts from today on that are still to go out, neither published nor failed, with their weekday,
   their time and their networks, « 12 h 00 · LinkedIn », or « Rien de prévu d’ici la fin du
   mois. ».
+
+The week view (`/calendrier?vue=semaine`, CalendarWeek mockup) shows the week of `?jour=`, or the
+current one: « Semaine du 30 novembre », the arrows of the previous and next weeks around
+« Aujourd’hui », the switch to the month view, which keeps the day, and « Nouvelle publication »
+for admins and editors, in the header that both views share (`CalendarHeader`). Under it come the
+hours of the week, and the detail of a post on their right; when the page has no room for the
+780 px of the week beside the 300 px of the detail, the detail goes under the week.
+
+- **Reading**: one `GET /calendar` per week. While the next week loads, the week and the detail are
+  busy, and the posts of the previous week neither show nor stay in detail.
+- **Hours**: from 08:00 to 20:00, 56 px an hour. Each day shows under its short weekday and its
+  number, today on the accent color with the line of the time it is (`dangerStrong`). Each post
+  sits at its time, a post before 08:00 at 08:00 and one after 19:00 at 19:00; posts less than an
+  hour apart share the width of their day, side by side. A post shows its time and its title cut
+  on one line, the short form of `CalendarEvent`, which keeps its state for screen readers.
+- **Detail**: each post is a button, pressed and outlined while it is detailed. The detail is that
+  of `?publication=`, or else the next post to go out, or else the first one of a past week; a
+  click keeps the post picked in the address without a new step of the history. It shows the
+  state of the post, « Par Camille Roux », its title, « Jeudi 3 décembre à 12 h 00 », its networks
+  and its text, then « Modifier », which opens it in the editor (`/publier/<id>`), for admins and
+  editors, but for a published post. A week without a post says « Aucune publication cette
+  semaine. ».
 
 ### Editor
 
@@ -217,7 +239,7 @@ The search of accounts to mention comes with T17.
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Client     | `api/hashtags.ts`: `listHashtags`, `hashtagsQueryOptions`; `api/posts.ts`: `listPosts`, `postsQueryOptions`, `draftsQueryOptions`, `deletePost`, `getPost`, `postQueryOptions`, `isMissingPostError`, `createPost`, `updatePost`, `schedulePost`, `unschedulePost`, `retryPost`, `publishPostNow`; `api/calendar.ts`: `listCalendar`, `calendarQueryOptions`, under the key of the posts so that a change of a post reads the calendar again; `api/accounts.ts`: `listAccounts`, `accountsQueryOptions`                                    |
 | Editor     | `features/compose/`: `ComposePage/` with its cards, `TextToolbar`, `PreviewPost`, `FullPreview`, `SentDialog` and its `useScheduleSwitch`, `FailedPostDialog` and its `useFailedPostActions`, `useFailureScreen`, `useComposeDraft`, `useAutosaveDraft`, `usePublishPost` and `useFocusFirstIssue`; the store in `store/`, texts in `constants/texts.ts`, counting, insertion, saving, scheduling, checks, notes and the failure screen in `utils/`; time zones in `utils/timeZones.ts`                                                    |
-| Calendar   | `features/calendar/`: `CalendarRoute`, `CalendarPage/` with `NetworkFilters`, `MonthGrid` and `MonthSummary`, `useHiddenNetworks`, the month in `utils/month.ts`, the posts in `utils/entries.ts`; `utils/posts.ts`: `namePost`, shared with the failure screen                                                                                                                                                                                                                                                                            |
+| Calendar   | `features/calendar/`: `CalendarRoute`, `components/CalendarHeader`, `CalendarPage/` with `NetworkFilters`, `MonthGrid` and `MonthSummary`, `WeekPage/` with `WeekGrid` and `PostDetail`, `useHiddenNetworks`, the days in `utils/days.ts`, the month in `utils/month.ts`, the week in `utils/week.ts` and `utils/weekLayout.ts`, the posts in `utils/entries.ts`; `utils/posts.ts`: `namePost`, shared with the failure screen                                                                                                             |
 | Drafts     | `features/drafts/DraftsPage/`: toolbar, card, delete dialog, `useDraftFilters`, `useDeleteDraft`                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Texts      | `features/drafts/constants/texts.ts`, `features/calendar/constants/texts.ts`, dates and labels in `features/drafts/utils/`                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Navigation | `components/AppLayout/hooks/useDraftCount/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |

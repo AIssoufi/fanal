@@ -290,7 +290,7 @@ Maquette : PublishFailed.
 - [x] Écran d'échec (PublishFailed) sur une publication en échec : réponse du réseau, tentatives, « Réessayer tel quel » et « Modifier pour X ». (Voir `docs/posts.md`, « Failure screen ». Le lien de l'e-mail, `/publier/<id>`, ouvre le dialogue par-dessus l'éditeur ; « Réessayer tel quel » appelle `retry` et suit la publication jusqu'à « Tout est en ligne » ; « Modifier pour X » appelle `unschedule` et rend la publication modifiable dans l'éditeur ; fermer le dialogue ouvre le tableau de bord. Les mocks gagnent la publication en échec de la maquette et la route `retry`, qui publie tout de suite. Le libellé d'un compte X passe par son identifiant, « X · @maisonlumen », dans ce dialogue et dans « Publication envoyée », comme les maquettes Published et PublishFailed. Écarts à valider par Adam : le fond #FDF6F3 de la ligne en échec prend `surfaceMuted` et la bordure #F1C9B8 de la réponse `dangerTint` ; la publication en échec des mocks reprend le titre de la publication programmée « Ouverture du week-end », comme la maquette. Textes absents des maquettes, à valider par Adam : le pluriel « Échec sur 2 réseaux » ; « 1 tentative à 10 h 00 » ; « Nouvel essai en cours », en badge et sous le compte, pendant le nouvel essai ; « Impossible de relancer la publication. Réessayez dans un instant. », « Cette publication ne peut plus être relancée telle quelle : elle n’est plus en échec. », « Impossible de remettre la publication en brouillon. Réessayez dans un instant. », « Cette publication ne peut plus être modifiée : elle n’est plus en échec. ».)
 
 ### T14 Calendrier
-Statut : en cours, découpé en trois sous-étapes (une par session) ; T14a et T14b faits, T14c à faire
+Statut : en cours, découpé en quatre sous-étapes (une par session) ; T14a, T14b et T14c faits, T14d à faire
 Maquettes : Calendar, CalendarWeek (TabletCalendar et MobileCalendar au T22).
 
 #### T14a Route du calendrier
@@ -303,10 +303,17 @@ Maquette : Calendar.
 - [x] Vue mois : grille du lundi au dimanche, aujourd'hui mis en avant, publications colorées par statut, navigation mois précédent et suivant, « Aujourd’hui », filtres par réseau, compteurs et « À venir ». (Voir `docs/posts.md`, « Calendar » de « Web app ». Le mois vient de `?jour=` ou du jour de l'utilisateur ; une lecture de `GET /calendar` par mois ; une publication ouvre la semaine de son jour, `?vue=semaine&jour=…`, qui reste une page d'attente jusqu'au T14c. Les mocks gagnent les autres publications de la maquette, reprises de la démo de l'API. Choix à valider par Adam : le kit apprend l'état « Échec » (`CalendarEvent`, `StatusPill`, sur `dangerTint`), absent de la maquette ; une publication à valider s'affiche « Programmée », comme « Nouvelles suspensions » dans la maquette, et une publication renvoyée par une relecture « Brouillon » ; « À venir » laisse de côté les publications en échec ; les filtres agissent dans le navigateur, sans relire l'API ; aujourd'hui reste mis en avant dans les semaines autour du mois. Écarts à valider par Adam : le gris #8A9097 des jours hors du mois prend `inkMuted` et la bordure #C4C8C2 des filtres `borderStrong` ; les filtres passent de 36 à 44 px de haut pour le tactile ; la colonne de droite part de 320 px au lieu de 280 pour que les trois compteurs ne se touchent pas, même rendu à 1440 px, et passe sous la grille quand la page n'a pas la place des deux (à 1280 px). Textes absents des maquettes, à valider par Adam : « Vue du calendrier », nom de la bascule Semaine et Mois lu par les lecteurs d'écran ; « Rien de prévu d’ici la fin du mois. » quand « À venir » est vide.)
 
 #### T14c Calendrier, vue semaine
-Statut : à faire
+Statut : fait
 Maquette : CalendarWeek.
-- [ ] Vue semaine : heures de 8 h à 20 h, publication choisie détaillée à droite, bascule Semaine et Mois.
-- [ ] Clic sur une publication : ouverture dans l'éditeur.
+- [x] Vue semaine : heures de 8 h à 20 h, publication choisie détaillée à droite, bascule Semaine et Mois. (Voir `docs/posts.md`, « Calendar » de « Web app ». La semaine vient de `?jour=`, la publication détaillée de `?publication=`, ou à défaut la prochaine à partir, comme « Portrait de verrier » dans la maquette ; un clic sur une publication du mois ouvre sa semaine avec elle en détail. L'en-tête est partagé avec la vue mois ; le kit gagne la forme courte de `CalendarEvent`, l'heure et le titre sur une ligne, l'état lu par les lecteurs d'écran. Choix à valider par Adam : une publication avant 8 h se place à 8 h, une après 19 h à 19 h, avec son heure exacte ; deux publications à moins d'une heure se partagent la largeur du jour, côte à côte ; la ligne de l'heure suit l'heure de l'utilisateur, en `dangerStrong` ; pendant le chargement d'une autre semaine, le détail attend, vide. Écarts à valider par Adam : les lignes des heures #F1F2EF prennent `surfaceSunken` ; la bordure de 2 px de la publication choisie prend l'épaisseur forte de 1,5 px ; le disque du jour de 30 px prend `badgeMd` (32 px) et le titre de 18 px la taille `title` (16 px) ; la colonne de droite passe sous la semaine quand la page n'a pas la place des deux (à 1280 px). Texte absent des maquettes, à valider par Adam : « Aucune publication cette semaine. ».)
+- [x] Clic sur une publication : ouverture dans l'éditeur. (Un clic détaille la publication à droite, comme dans la maquette ; « Modifier » l'ouvre dans l'éditeur, `/publier/<id>`, pour les administrateurs et les éditeurs, sauf une publication publiée. Une publication en échec y ouvre l'écran d'échec.)
+
+#### T14d Calendrier, actions du détail
+Statut : à faire (sorti du T14c)
+Maquette : CalendarWeek.
+- [ ] « Voir l’aperçu » : aperçu en grand de la publication choisie, sans quitter le calendrier.
+- [ ] « Dupliquer » : nouveau brouillon copié de la publication choisie, ouvert dans l'éditeur.
+- Les chiffres « Impressions » et « Interactions » d'une publication publiée viennent avec les statistiques du T19.
 
 ## Phase 3 : équipe et réseaux
 

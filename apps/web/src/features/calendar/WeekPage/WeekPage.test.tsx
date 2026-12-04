@@ -1,0 +1,286 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw/http';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { sessionStore } from '../../../api/session/store';
+import { DEMO_ACCOUNT } from '../../../mocks/auth/constants';
+import { server } from '../../../mocks/server';
+import { apiUrl } from '../../../mocks/utils';
+import { findAxeViolations } from '../../../test/axe';
+import { renderApp } from '../../../test/router';
+import { buildSessionResponse, openTestSession } from '../../../test/session';
+
+/** Thursday 3 December 2026, 9 h in Paris, the day of the CalendarWeek mockup. */
+const NOW = new Date('2026-12-03T08:00:00Z');
+
+/** Ids of the posts of the mocks that the tests pick. */
+const IDS = {
+  failed: '3f0a1b2c-0006-4d5e-9f60-718293a4b5c6',
+  coulisses: '3f0a1b2c-0007-4d5e-9f60-718293a4b5c6',
+  portrait: '3f0a1b2c-0008-4d5e-9f60-718293a4b5c6',
+};
+
+/**
+ * Finds a day of the week by its name.
+ *
+ * @param name The day in full, « jeudi 3 décembre ».
+ * @returns Its column.
+ */
+function dayColumn(name: string): HTMLElement {
+  const column = screen.getByText(name).closest('li');
+  if (!(column instanceof HTMLElement)) {
+    throw new Error(`No day ${name}.`);
+  }
+  return column;
+}
+
+/**
+ * Lists the posts of a day.
+ *
+ * @param name The day in full, « jeudi 3 décembre ».
+ * @returns The buttons of its posts.
+ */
+function postsOf(name: string): HTMLElement[] {
+  return within(dayColumn(name)).queryAllByRole('button');
+}
+
+/**
+ * Finds a post of a day by its title.
+ *
+ * @param params The day in full and the title of the post.
+ * @param params.day The day.
+ * @param params.title The title.
+ * @returns Its button.
+ */
+function postButton({ day, title }: { day: string; title: string }): HTMLElement {
+  const button = postsOf(day).find((post) => post.textContent.includes(title));
+  if (!button) {
+    throw new Error(`No ${title} on ${day}.`);
+  }
+  return button;
+}
+
+/**
+ * Finds the detail of the post picked.
+ *
+ * @param title Title of the post.
+ * @returns The detail.
+ */
+async function findDetail(title: string): Promise<HTMLElement> {
+  return screen.findByRole('complementary', { name: title });
+}
+
+describe('WeekPage', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    openTestSession();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows the week of the CalendarWeek mockup, with the next post in detail', async () => {
+    await renderApp({ path: '/calendrier?vue=semaine' });
+
+    expect(document.title).toBe('Fanal, calendrier');
+    const main = screen.getByRole('main');
+    expect(within(main).getByText('Planification')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Semaine du 30 novembre' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Semaine' })).toHaveAttribute('aria-pressed', 'true');
+    expect(dayColumn('jeudi 3 décembre')).toHaveAttribute('aria-current', 'date');
+    const detail = await findDetail('Portrait de verrier');
+    expect(postsOf('mardi 1er décembre').map((post) => post.textContent)).toEqual([
+      '09:30 · PubliéeCoulisses de l’atelier',
+    ]);
+    expect(postsOf('jeudi 3 décembre').map((post) => post.textContent)).toEqual([
+      '12:00 · ProgramméePortrait de verrier',
+      '18:00 · ProgramméeSoufflage en direct',
+    ]);
+    expect(postsOf('samedi 5 décembre').map((post) => post.textContent)).toEqual([
+      '10:00 · ProgramméeOuverture du week-end',
+      '10:00 · ÉchecOuverture du week-end',
+    ]);
+    expect(postsOf('dimanche 6 décembre')).toEqual([]);
+    expect(postButton({ day: 'jeudi 3 décembre', title: 'Portrait' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(detail).getByText('Programmée')).toBeInTheDocument();
+    expect(within(detail).getByText('Par Camille Roux')).toBeInTheDocument();
+    expect(within(detail).getByText('Jeudi 3 décembre à 12 h 00')).toBeInTheDocument();
+    expect(within(detail).getByText(/^Rencontre avec Paul/u)).toBeInTheDocument();
+    expect(within(detail).getByRole('link', { name: 'Modifier' })).toHaveAttribute(
+      'href',
+      `/publier/${IDS.portrait}`,
+    );
+    expect(await findAxeViolations(main)).toEqual([]);
+  });
+
+  it('places the posts at their time, side by side when they would cover each other', async () => {
+    await renderApp({ path: '/calendrier?vue=semaine' });
+    await findDetail('Portrait de verrier');
+
+    const [scheduled, failed] = postsOf('samedi 5 décembre');
+    expect(scheduled?.parentElement).toHaveStyle({
+      top: '114px',
+      left: 'calc(4px + (100% - 8px) / 2 * 0)',
+      width: 'calc((100% - 8px) / 2)',
+    });
+    expect(failed?.parentElement).toHaveStyle({ left: 'calc(4px + (100% - 8px) / 2 * 1)' });
+    expect(postButton({ day: 'jeudi 3 décembre', title: 'Soufflage' }).parentElement).toHaveStyle({
+      top: '562px',
+      width: 'calc((100% - 8px) / 1)',
+    });
+    const nowLine = dayColumn('jeudi 3 décembre').querySelector(':scope > [aria-hidden="true"]');
+    expect(nowLine).toHaveStyle({ top: '56px' });
+    expect(
+      dayColumn('vendredi 4 décembre').querySelector(':scope > [aria-hidden="true"]'),
+    ).toBeNull();
+  });
+
+  it('details the post picked, without « Modifier » once published', async () => {
+    const user = userEvent.setup();
+    const { history } = await renderApp({ path: '/calendrier?vue=semaine' });
+    await findDetail('Portrait de verrier');
+
+    await user.click(postButton({ day: 'mardi 1er décembre', title: 'Coulisses' }));
+
+    const detail = await findDetail('Coulisses de l’atelier');
+    expect(history.location.href).toBe(
+      `/calendrier?vue=semaine&jour=2026-12-03&publication=${IDS.coulisses}`,
+    );
+    expect(within(detail).getByText('Publiée')).toBeInTheDocument();
+    expect(within(detail).getByText('Mardi 1er décembre à 09 h 30')).toBeInTheDocument();
+    expect(
+      within(detail)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['fFacebook', 'inLinkedIn']);
+    expect(within(detail).queryByRole('link', { name: 'Modifier' })).toBeNull();
+    expect(postButton({ day: 'mardi 1er décembre', title: 'Coulisses' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(postButton({ day: 'jeudi 3 décembre', title: 'Portrait' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('details the post of the address, a failed one included', async () => {
+    await renderApp({
+      path: `/calendrier?vue=semaine&jour=2026-12-05&publication=${IDS.failed}`,
+    });
+
+    const detail = await findDetail('Ouverture du week-end');
+    expect(within(detail).getByText('Échec')).toBeInTheDocument();
+    expect(within(detail).getByText('Par Hugo Martin')).toBeInTheDocument();
+    expect(within(detail).getByRole('link', { name: 'Modifier' })).toHaveAttribute(
+      'href',
+      `/publier/${IDS.failed}`,
+    );
+  });
+
+  it('goes from week to week, then back to today', async () => {
+    const user = userEvent.setup();
+    const { history } = await renderApp({ path: '/calendrier?vue=semaine' });
+    await findDetail('Portrait de verrier');
+
+    await user.click(screen.getByRole('button', { name: 'Semaine suivante' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Semaine du 7 décembre' }),
+    ).toBeInTheDocument();
+    expect(history.location.href).toBe('/calendrier?vue=semaine&jour=2026-12-07');
+    expect(await findDetail('Fil : 5 étapes du verre soufflé')).toBeInTheDocument();
+    expect(screen.queryByRole('listitem', { current: 'date' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Semaine précédente' }));
+    await user.click(screen.getByRole('button', { name: 'Semaine précédente' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Semaine du 23 novembre' }),
+    ).toBeInTheDocument();
+    expect(history.location.href).toBe('/calendrier?vue=semaine&jour=2026-11-23');
+    expect(await screen.findByText('Aucune publication cette semaine.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Aujourd’hui' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Semaine du 30 novembre' }),
+    ).toBeInTheDocument();
+    expect(history.location.href).toBe('/calendrier?vue=semaine');
+    expect(await findDetail('Portrait de verrier')).toBeInTheDocument();
+  });
+
+  it('switches to the month of the day shown', async () => {
+    const user = userEvent.setup();
+    const { history } = await renderApp({ path: '/calendrier?vue=semaine&jour=2027-01-20' });
+
+    await user.click(screen.getByRole('button', { name: 'Mois' }));
+
+    expect(history.location.href).toBe('/calendrier?jour=2027-01-20');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Janvier 2027' }),
+    ).toBeInTheDocument();
+  });
+
+  it('tells that the next week is loading', async () => {
+    const user = userEvent.setup();
+    await renderApp({ path: '/calendrier?vue=semaine' });
+    await findDetail('Portrait de verrier');
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get(apiUrl('/calendar'), async () => {
+        await gate;
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Semaine suivante' }));
+
+    const week = screen.getByRole('region', { name: 'Semaine' });
+    expect(week).toHaveAttribute('aria-busy', 'true');
+    expect(within(week).queryAllByRole('button')).toEqual([]);
+    // The posts of the previous week neither show nor stay in detail.
+    expect(screen.queryByRole('complementary', { name: 'Portrait de verrier' })).toBeNull();
+    expect(screen.queryByText('Aucune publication cette semaine.')).toBeNull();
+    release();
+    await waitFor(() => {
+      expect(week).toHaveAttribute('aria-busy', 'false');
+    });
+    expect(screen.getByText('Aucune publication cette semaine.')).toBeInTheDocument();
+  });
+
+  it('reads the week without « Modifier » nor « Nouvelle publication » for a viewer', async () => {
+    sessionStore.getState().openSession({
+      response: buildSessionResponse({ workspace: { ...DEMO_ACCOUNT.workspace, role: 'viewer' } }),
+    });
+    await renderApp({ path: '/calendrier?vue=semaine' });
+
+    const detail = await findDetail('Portrait de verrier');
+    expect(within(detail).queryByRole('link', { name: 'Modifier' })).toBeNull();
+    expect(
+      within(screen.getByRole('main')).queryByRole('link', { name: 'Nouvelle publication' }),
+    ).toBeNull();
+  });
+
+  it('shows the server error page when the week cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    server.use(http.get(apiUrl('/calendar'), () => new HttpResponse(null, { status: 500 })));
+
+    await renderApp({ path: '/calendrier?vue=semaine' });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
+    ).toBeInTheDocument();
+  });
+});

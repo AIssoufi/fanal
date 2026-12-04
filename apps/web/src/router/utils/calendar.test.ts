@@ -29,6 +29,30 @@ describe('parseCalendarSearch', () => {
     expect(parseCalendarSearch({ jour: '2027-01-01' })).toEqual({ jour: '2027-01-01' });
   });
 
+  it('keeps the id of a post to detail', () => {
+    const publication = '3f0a1b2c-0008-4d5e-9f60-718293a4b5c6';
+
+    expect(parseCalendarSearch({ vue: 'semaine', jour: '2026-12-03', publication })).toEqual({
+      vue: 'semaine',
+      jour: '2026-12-03',
+      publication,
+    });
+    expect(parseCalendarSearch({ publication: publication.toUpperCase() })).toEqual({
+      publication: publication.toUpperCase(),
+    });
+  });
+
+  it.each([
+    'portrait',
+    '3f0a1b2c-0008-4d5e-9f60-718293a4b5c',
+    `x3f0a1b2c-0008-4d5e-9f60-718293a4b5c6`,
+    '',
+    8,
+    null,
+  ])('details the next post for the id %j', (publication) => {
+    expect(parseCalendarSearch({ publication })).toEqual({});
+  });
+
   it.each(['2026-02-30', '2026-12-3', 'demain', '', 20261203, null])(
     'shows today for the day %j',
     (jour) => {

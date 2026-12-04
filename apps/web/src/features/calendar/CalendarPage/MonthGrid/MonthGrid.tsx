@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 
 import { CALENDAR_TEXTS, WEEKDAY_HEADS } from '../../constants/texts';
 import type { CalendarDay, CalendarEntry } from '../../types';
-import { formatDayLabel } from '../../utils/month';
+import { formatDayLabel } from '../../utils/days';
 import * as styles from './MonthGrid.css';
 
 /** Props of {@link MonthGrid}. */
@@ -23,7 +23,8 @@ const NO_ENTRIES: ReadonlyMap<string, readonly CalendarEntry[]> = new Map();
 
 /**
  * Grid of a month, from the Calendar mockup: the heads « LUN. » to « DIM. », then each day with
- * its number and the posts of its day, each one a link to the week of its day. The days of the
+ * its number and the posts of its day, each one a link to the week of its day, where it shows in
+ * detail. The days of the
  * weeks around the month show on the muted surface, without their posts. Today shows its number
  * on the accent color and is the current date for assistive technologies, which read each day in
  * full, « jeudi 3 décembre ». The grid takes the focus, so that the keyboard scrolls it on a
@@ -96,7 +97,7 @@ function MonthDay({ day, entries = [], isToday }: MonthDayProps) {
             <li key={entry.id}>
               <Link
                 to="/calendrier"
-                search={{ vue: 'semaine', jour: entry.date }}
+                search={{ vue: 'semaine', jour: entry.date, publication: entry.id }}
                 className={styles.eventLink}
               >
                 <CalendarEvent

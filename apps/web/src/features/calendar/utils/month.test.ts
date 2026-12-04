@@ -1,29 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  formatDayLabel,
-  formatMonthTitle,
-  formatShortWeekday,
-  getMonthGrid,
-  getMonthPeriod,
-  getToday,
-  shiftMonth,
-} from './month';
-
-describe('getToday', () => {
-  it('gives the day on the clock of the user', () => {
-    const now = new Date('2026-12-03T23:30:00Z');
-
-    expect(getToday({ now, timeZone: 'Europe/Paris' })).toBe('2026-12-04');
-    expect(getToday({ now, timeZone: 'America/New_York' })).toBe('2026-12-03');
-  });
-
-  it('falls back to the day in UTC for an unknown time zone', () => {
-    expect(getToday({ now: new Date('2026-12-03T23:30:00Z'), timeZone: 'Mars/Olympus' })).toBe(
-      '2026-12-03',
-    );
-  });
-});
+import { formatMonthTitle, getMonthGrid, getMonthPeriod, shiftMonth } from './month';
 
 describe('shiftMonth', () => {
   it.each([
@@ -108,25 +85,5 @@ describe('formatMonthTitle', () => {
     ['2026-02-30', ''],
   ])('writes %j as %j', (day, expected) => {
     expect(formatMonthTitle(day)).toBe(expected);
-  });
-});
-
-describe('formatDayLabel', () => {
-  it.each([
-    ['2026-12-03', 'jeudi 3 décembre'],
-    ['2026-11-30', 'lundi 30 novembre'],
-    ['nope', ''],
-  ])('writes %j as %j', (date, expected) => {
-    expect(formatDayLabel(date)).toBe(expected);
-  });
-});
-
-describe('formatShortWeekday', () => {
-  it.each([
-    ['2026-12-03', 'jeu.'],
-    ['2026-12-06', 'dim.'],
-    ['', ''],
-  ])('writes %j as %j', (date, expected) => {
-    expect(formatShortWeekday(date)).toBe(expected);
   });
 });

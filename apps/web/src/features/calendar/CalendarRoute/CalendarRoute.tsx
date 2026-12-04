@@ -1,15 +1,11 @@
 import { useSearch } from '@tanstack/react-router';
 
-import { PlaceholderPage } from '../../../components/PlaceholderPage/PlaceholderPage';
-import { PAGES } from '../../../router/constants';
 import { CalendarPage } from '../CalendarPage/CalendarPage';
+import { WeekPage } from '../WeekPage/WeekPage';
 
-/**
- * Page of `/calendrier`: the month view, or the placeholder of the week view until T14c builds
- * it, as `?vue=` asks.
- */
+/** Page of `/calendrier`: the month view, or the week view for `?vue=semaine`. */
 export function CalendarRoute() {
   const { vue } = useSearch({ from: '/app/calendrier' });
   const isWeekView = vue === 'semaine';
-  return isWeekView ? <PlaceholderPage {...PAGES.calendar} /> : <CalendarPage />;
+  return isWeekView ? <WeekPage /> : <CalendarPage />;
 }

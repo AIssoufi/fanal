@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { Network } from '../../constants/networks';
 import { POST_STATUSES, type PostStatus } from '../../constants/postStatuses';
+import { visuallyHidden } from '../../styles/visuallyHidden.css';
 import { CalendarEvent } from './CalendarEvent';
-import { eventRecipe, metaRecipe } from './CalendarEvent.css';
+import { compactTitle, eventRecipe, metaRecipe } from './CalendarEvent.css';
 
 describe('CalendarEvent', () => {
   it('renders nothing without a status', () => {
@@ -60,6 +61,38 @@ describe('CalendarEvent', () => {
     render(<CalendarEvent status="failed" time="10:00" title="Ouverture du week-end" />);
 
     expect(screen.getByText('10:00 · Échec')).toBeInTheDocument();
+  });
+
+  it('keeps the time and the title in its short form, and the state for screen readers', () => {
+    const { container } = render(
+      <CalendarEvent
+        status="scheduled"
+        time=" 12:00 "
+        title="Portrait de verrier"
+        networks={['linkedin']}
+        compact
+      />,
+    );
+
+    const event = container.firstElementChild;
+    expect(event?.textContent).toBe('12:00 · ProgramméePortrait de verrier');
+    expect(event).toHaveClass(eventRecipe.classNames.variants.compact.true);
+    expect(screen.getByText('· Programmée')).toHaveClass(visuallyHidden);
+    expect(screen.getByText('Portrait de verrier')).toHaveClass(compactTitle);
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('names the state alone in its short form without a time', () => {
+    render(<CalendarEvent status="failed" compact />);
+
+    expect(screen.getByText('Échec')).toHaveClass(visuallyHidden);
+  });
+
+  it('takes its full form by default', () => {
+    const { container } = render(<CalendarEvent status="draft" title="Live depuis l’atelier" />);
+
+    expect(container.firstElementChild).toHaveClass(eventRecipe.classNames.variants.compact.false);
+    expect(screen.getByText('Live depuis l’atelier')).not.toHaveClass(compactTitle);
   });
 
   it('draws no badge row without networks', () => {

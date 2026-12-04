@@ -124,7 +124,7 @@ describe('CalendarPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Décembre 2026' })).toBeInTheDocument();
     expect(dayCell('jeudi 3 décembre')).toHaveAttribute('aria-current', 'date');
     await waitForPosts();
-    expect(eventsOf('mardi 1 décembre')).toEqual(['09:30 · PubliéeCoulisses de l’atelier']);
+    expect(eventsOf('mardi 1er décembre')).toEqual(['09:30 · PubliéeCoulisses de l’atelier']);
     expect(eventsOf('jeudi 3 décembre')).toEqual([
       '12:00 · ProgramméePortrait de verrier',
       '18:00 · ProgramméeSoufflage en direct',
@@ -149,16 +149,21 @@ describe('CalendarPage', () => {
     expect(await findAxeViolations(main)).toEqual([]);
   });
 
-  it('opens the week of a post', async () => {
+  it('opens the week of a post, which it details', async () => {
     const user = userEvent.setup();
     const { history } = await renderApp({ path: '/calendrier' });
     await waitForPosts();
 
     await user.click(within(dayCell('jeudi 10 décembre')).getByRole('link'));
 
-    expect(history.location.href).toBe('/calendrier?vue=semaine&jour=2026-12-10');
+    expect(history.location.href).toBe(
+      '/calendrier?vue=semaine&jour=2026-12-10&publication=3f0a1b2c-0010-4d5e-9f60-718293a4b5c6',
+    );
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Calendrier' }),
+      await screen.findByRole('heading', { level: 1, name: 'Semaine du 7 décembre' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Nouvelles suspensions' }),
     ).toBeInTheDocument();
   });
 
@@ -226,7 +231,7 @@ describe('CalendarPage', () => {
     await renderApp({ path: '/calendrier?jour=2027-02-14' });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Février 2027' })).toBeInTheDocument();
-    expect(screen.getByText('lundi 1 février')).toBeInTheDocument();
+    expect(screen.getByText('lundi 1er février')).toBeInTheDocument();
   });
 
   it('switches to the week of the day shown', async () => {
@@ -237,7 +242,7 @@ describe('CalendarPage', () => {
 
     expect(history.location.href).toBe('/calendrier?vue=semaine&jour=2027-01-20');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Calendrier' }),
+      await screen.findByRole('heading', { level: 1, name: 'Semaine du 18 janvier' }),
     ).toBeInTheDocument();
   });
 

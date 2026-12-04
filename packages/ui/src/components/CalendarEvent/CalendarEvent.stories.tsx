@@ -46,3 +46,21 @@ export const Draft: Story = {
 export const Failed: Story = {
   args: { status: 'failed', time: '10:00', title: 'Ouverture du week-end', networks: ['x'] },
 };
+
+/** The short form of the week, from the CalendarWeek mockup, in a slot of an hour. */
+export const Compact: Story = {
+  args: {
+    status: 'scheduled',
+    time: '12:00',
+    title: 'Portrait de verrier',
+    networks: ['linkedin'],
+    compact: true,
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ display: 'flex', width: '120px', height: '52px' }}>
+        <Story />
+      </div>
+    ),
+  ],
+};

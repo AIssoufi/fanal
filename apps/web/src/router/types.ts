@@ -11,6 +11,8 @@ export interface CalendarSearch {
   vue?: CalendarView;
   /** A day of the month or week to show, `YYYY-MM-DD`; today when missing. */
   jour?: string;
+  /** Id of the post detailed in the week view; the next one to go out when missing. */
+  publication?: string;
 }
 
 /** Context that every route receives, for its loaders. */

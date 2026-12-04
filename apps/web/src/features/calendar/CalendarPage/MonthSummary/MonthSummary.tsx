@@ -3,7 +3,7 @@ import { Card, CardStat } from '@fanal/ui';
 import { CALENDAR_TEXTS } from '../../constants/texts';
 import type { CalendarCounts, CalendarEntry } from '../../types';
 import { formatUpcomingMeta } from '../../utils/entries';
-import { formatShortWeekday } from '../../utils/month';
+import { formatShortWeekday } from '../../utils/days';
 import * as styles from './MonthSummary.css';
 
 /** Props of {@link MonthSummary}. */

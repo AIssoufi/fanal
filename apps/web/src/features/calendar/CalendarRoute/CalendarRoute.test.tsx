@@ -21,10 +21,13 @@ describe('CalendarRoute', () => {
     expect(screen.getByRole('region', { name: 'Calendrier du mois' })).toBeInTheDocument();
   });
 
-  it('keeps the week view for later', async () => {
+  it('shows the week view for ?vue=semaine', async () => {
     await renderApp({ path: '/calendrier?vue=semaine&jour=2026-12-03' });
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Calendrier' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Semaine du 30 novembre' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Semaine' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Calendrier du mois' })).toBeNull();
   });
 });
