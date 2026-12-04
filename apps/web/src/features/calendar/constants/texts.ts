@@ -17,6 +17,10 @@ export const CALENDAR_TEXTS = {
   /** « Jeudi 3 décembre à 12 h 00 », the moment of the post detailed in the week. */
   at: 'à',
   edit: 'Modifier',
+  preview: 'Voir l’aperçu',
+  duplicate: 'Dupliquer',
+  /** Not in the mockups: the way back of the full preview opened from the calendar. */
+  backToCalendar: 'Retour au calendrier',
   /** Not in the mockups: the detail of a week without a post. */
   noPostThisWeek: 'Aucune publication cette semaine.',
   /** Not in the mockups: the accessible name of the switch between the two views. */

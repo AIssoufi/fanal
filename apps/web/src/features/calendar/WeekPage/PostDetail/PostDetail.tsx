@@ -1,4 +1,4 @@
-import { NetworkBadge, NETWORKS, StatusPill } from '@fanal/ui';
+import { Button, NetworkBadge, NETWORKS, StatusPill } from '@fanal/ui';
 import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 
@@ -23,6 +23,22 @@ export interface PostDetailProps {
    */
   canEdit?: boolean;
   /**
+   * Whether the user may copy it into a new draft, and gets « Dupliquer ».
+   *
+   * @default false
+   */
+  canDuplicate?: boolean;
+  /**
+   * Whether its copy is being saved: « Dupliquer » waits.
+   *
+   * @default false
+   */
+  isDuplicating?: boolean;
+  /** Called by « Voir l’aperçu ». */
+  onPreview?: () => void;
+  /** Called by « Dupliquer ». */
+  onDuplicate?: () => void;
+  /**
    * Whether the posts of the week are loading: without a post, the detail waits, busy, rather
    * than tell that the week has none.
    *
@@ -34,13 +50,18 @@ export interface PostDetailProps {
 /**
  * Detail of the post picked in the week, from the CalendarWeek mockup: its state and its author,
  * its title, its moment, its networks and its text, then « Modifier », which opens it in the
- * editor. A week without a post says so, once its posts are read.
+ * editor, « Voir l’aperçu » and « Dupliquer ». A week without a post says so, once its posts are
+ * read.
  */
 export function PostDetail({
   entry,
   author,
   text = '',
   canEdit = false,
+  canDuplicate = false,
+  isDuplicating = false,
+  onPreview,
+  onDuplicate,
   isUpdating = false,
 }: PostDetailProps) {
   const titleId = useId();
@@ -74,13 +95,19 @@ export function PostDetail({
         </ul>
       )}
       {hasText && <p className={styles.text}>{text}</p>}
-      {canEdit && (
-        <div className={styles.actions}>
+      <div className={styles.actions}>
+        {canEdit && (
           <Link to="/publier/$postId" params={{ postId: entry.id }} className={EDIT_CLASS_NAME}>
             {CALENDAR_TEXTS.edit}
           </Link>
-        </div>
-      )}
+        )}
+        <Button onClick={() => onPreview?.()}>{CALENDAR_TEXTS.preview}</Button>
+        {canDuplicate && (
+          <Button disabled={isDuplicating} onClick={() => onDuplicate?.()}>
+            {CALENDAR_TEXTS.duplicate}
+          </Button>
+        )}
+      </div>
     </aside>
   );
 }

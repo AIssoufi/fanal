@@ -185,6 +185,43 @@ describe('WeekPage', () => {
     );
   });
 
+  it('opens the full preview of the post detailed, then goes back to the calendar', async () => {
+    const user = userEvent.setup();
+    await renderApp({ path: '/calendrier?vue=semaine' });
+    await findDetail('Portrait de verrier');
+
+    await user.click(screen.getByRole('button', { name: 'Voir l’aperçu' }));
+
+    const preview = screen.getByRole('dialog', { name: 'Aperçu' });
+    expect(within(preview).getByText('Jeudi 3 décembre à 12 h 00 · 1 compte')).toBeInTheDocument();
+    expect(await within(preview).findByRole('region', { name: 'LinkedIn' })).toBeInTheDocument();
+    expect(within(preview).queryByRole('button', { name: 'Programmer' })).toBeNull();
+
+    await user.click(within(preview).getByRole('button', { name: 'Retour au calendrier' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('complementary', { name: 'Portrait de verrier' })).toBeInTheDocument();
+  });
+
+  it('copies a published post into a new draft, opened in the editor', async () => {
+    const user = userEvent.setup();
+    const { history } = await renderApp({
+      path: `/calendrier?vue=semaine&publication=${IDS.coulisses}`,
+    });
+    const detail = await findDetail('Coulisses de l’atelier');
+
+    await user.click(within(detail).getByRole('button', { name: 'Dupliquer' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Nouvelle publication' }),
+    ).toBeInTheDocument();
+    expect(history.location.pathname).toMatch(/^\/publier\/[0-9a-f-]{36}$/u);
+    expect(history.location.pathname).not.toContain(IDS.coulisses);
+    expect(await screen.findByRole('textbox', { name: 'Contenu' })).toHaveValue(
+      'Une journée à l’atelier, du four à la boutique. Merci à toute l’équipe qui rend chaque pièce unique.',
+    );
+  });
+
   it('goes from week to week, then back to today', async () => {
     const user = userEvent.setup();
     const { history } = await renderApp({ path: '/calendrier?vue=semaine' });
@@ -267,6 +304,8 @@ describe('WeekPage', () => {
 
     const detail = await findDetail('Portrait de verrier');
     expect(within(detail).queryByRole('link', { name: 'Modifier' })).toBeNull();
+    expect(within(detail).queryByRole('button', { name: 'Dupliquer' })).toBeNull();
+    expect(within(detail).getByRole('button', { name: 'Voir l’aperçu' })).toBeInTheDocument();
     expect(
       within(screen.getByRole('main')).queryByRole('link', { name: 'Nouvelle publication' }),
     ).toBeNull();

@@ -290,7 +290,7 @@ Maquette : PublishFailed.
 - [x] Écran d'échec (PublishFailed) sur une publication en échec : réponse du réseau, tentatives, « Réessayer tel quel » et « Modifier pour X ». (Voir `docs/posts.md`, « Failure screen ». Le lien de l'e-mail, `/publier/<id>`, ouvre le dialogue par-dessus l'éditeur ; « Réessayer tel quel » appelle `retry` et suit la publication jusqu'à « Tout est en ligne » ; « Modifier pour X » appelle `unschedule` et rend la publication modifiable dans l'éditeur ; fermer le dialogue ouvre le tableau de bord. Les mocks gagnent la publication en échec de la maquette et la route `retry`, qui publie tout de suite. Le libellé d'un compte X passe par son identifiant, « X · @maisonlumen », dans ce dialogue et dans « Publication envoyée », comme les maquettes Published et PublishFailed. Écarts à valider par Adam : le fond #FDF6F3 de la ligne en échec prend `surfaceMuted` et la bordure #F1C9B8 de la réponse `dangerTint` ; la publication en échec des mocks reprend le titre de la publication programmée « Ouverture du week-end », comme la maquette. Textes absents des maquettes, à valider par Adam : le pluriel « Échec sur 2 réseaux » ; « 1 tentative à 10 h 00 » ; « Nouvel essai en cours », en badge et sous le compte, pendant le nouvel essai ; « Impossible de relancer la publication. Réessayez dans un instant. », « Cette publication ne peut plus être relancée telle quelle : elle n’est plus en échec. », « Impossible de remettre la publication en brouillon. Réessayez dans un instant. », « Cette publication ne peut plus être modifiée : elle n’est plus en échec. ».)
 
 ### T14 Calendrier
-Statut : en cours, découpé en quatre sous-étapes (une par session) ; T14a, T14b et T14c faits, T14d à faire
+Statut : fait, découpé en quatre sous-étapes (une par session)
 Maquettes : Calendar, CalendarWeek (TabletCalendar et MobileCalendar au T22).
 
 #### T14a Route du calendrier
@@ -309,10 +309,10 @@ Maquette : CalendarWeek.
 - [x] Clic sur une publication : ouverture dans l'éditeur. (Un clic détaille la publication à droite, comme dans la maquette ; « Modifier » l'ouvre dans l'éditeur, `/publier/<id>`, pour les administrateurs et les éditeurs, sauf une publication publiée. Une publication en échec y ouvre l'écran d'échec.)
 
 #### T14d Calendrier, actions du détail
-Statut : à faire (sorti du T14c)
+Statut : fait (sorti du T14c)
 Maquette : CalendarWeek.
-- [ ] « Voir l’aperçu » : aperçu en grand de la publication choisie, sans quitter le calendrier.
-- [ ] « Dupliquer » : nouveau brouillon copié de la publication choisie, ouvert dans l'éditeur.
+- [x] « Voir l’aperçu » : aperçu en grand de la publication choisie, sans quitter le calendrier. (Voir `docs/posts.md`, « Calendar » de « Web app ». Le bouton ouvre l'aperçu plein écran de l'éditeur, comme le lien vers FullPreview de la maquette, pour tous les rôles : la publication sur chacun de ses comptes, à sa date prévue, sans action principale. Choix à valider par Adam : le calendrier réutilise le composant de l'éditeur, qui apprend le libellé de son bouton de retour. Texte absent des maquettes, à valider par Adam : « Retour au calendrier », à la place de « Retour à l’édition ».)
+- [x] « Dupliquer » : nouveau brouillon copié de la publication choisie, ouvert dans l'éditeur. (Un `POST /posts` enregistre la copie, puis l'éditeur l'ouvre à sa propre adresse ; aucune route nouvelle dans l'API. Choix à valider par Adam : la copie garde le titre, le texte, le fil, les comptes et les médias, mais ni la date prévue ni la répétition, pour ne pas partir dans le passé ; le titre reste le même, sans « Copie de » ; le bouton est réservé aux administrateurs et aux éditeurs, quel que soit l'état de la publication, publiée comprise ; un échec reprend le message de l'éditeur, « Impossible d’enregistrer le brouillon. », avec « Réessayer ».)
 - Les chiffres « Impressions » et « Interactions » d'une publication publiée viennent avec les statistiques du T19.
 
 ## Phase 3 : équipe et réseaux
