@@ -1,14 +1,21 @@
 """Tests of the e-mails written from the payloads of their jobs."""
 
+import uuid
+
 import pytest
 
 from fanal.application.emails.messages import (
+    POST_START_LENGTH,
     InvalidEmailPayloadError,
+    list_networks,
+    name_post,
     password_reset_link,
     password_reset_payload,
+    publish_failed_payload,
     sent_payload,
     write_email,
 )
+from fanal.domain.social_accounts import Network
 
 WEB_APP_URL = "https://fanal.issoufi.fr"
 """Address of the web app in production."""
@@ -21,6 +28,18 @@ TOKEN_TO_ESCAPE = "a+b/c="  # noqa: S105 (token of the tests)
 
 PAYLOAD = password_reset_payload(to="camille@maisonlumen.fr", name="Camille Roux", token=TOKEN)
 """Payload of the e-mail of a password reset link."""
+
+POST_ID = uuid.UUID("6f1c2b9e-3d4a-4f5b-8c7d-9e0a1b2c3d4e")
+"""Id of the failed post of the tests."""
+
+FAILED_PAYLOAD = publish_failed_payload(
+    to="camille@maisonlumen.fr",
+    name="Camille Roux",
+    post_id=POST_ID,
+    post_name="Arrivage du jeudi",
+    networks=[Network.FACEBOOK, Network.X],
+)
+"""Payload of the e-mail of a post that failed on Facebook and X."""
 
 
 def test_writes_the_e_mail_of_a_password_reset_link() -> None:
@@ -65,3 +84,92 @@ def test_refuses_a_payload_without_template_or_value(payload: dict[str, object])
 def test_keeps_only_the_template_once_sent() -> None:
     assert sent_payload(PAYLOAD) == {"template": "password_reset"}
     assert sent_payload({}) == {"template": None}
+
+
+def test_writes_the_e_mail_of_a_failed_post() -> None:
+    message = write_email(payload=FAILED_PAYLOAD, web_app_url=WEB_APP_URL)
+
+    assert message.to == "camille@maisonlumen.fr"
+    assert message.subject == "Votre publication n’est pas partie sur Facebook et X"
+    assert message.text == (
+        "Bonjour Camille Roux,\n"
+        "\n"
+        "Fanal n’a pas pu publier « Arrivage du jeudi » sur Facebook et X, malgré 5 "
+        "tentatives.\n"
+        "\n"
+        "Pour lire la réponse du réseau et réessayer, ouvrez ce lien :\n"
+        f"https://fanal.issoufi.fr/publier/{POST_ID}\n"
+        "\n"
+        "Fanal\n"
+    )
+    assert sent_payload(FAILED_PAYLOAD) == {"template": "publish_failed"}
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {**FAILED_PAYLOAD, "networks": []},
+        {**FAILED_PAYLOAD, "networks": "x"},
+        {**FAILED_PAYLOAD, "networks": ["x", "myspace"]},
+        {**FAILED_PAYLOAD, "post_id": "demain"},
+        {key: value for key, value in FAILED_PAYLOAD.items() if key != "post_id"},
+        {key: value for key, value in FAILED_PAYLOAD.items() if key != "post_name"},
+    ],
+    ids=["no network", "networks not a list", "unknown network", "bad id", "no id", "no name"],
+)
+def test_refuses_a_failure_payload_without_a_value(payload: dict[str, object]) -> None:
+    with pytest.raises(InvalidEmailPayloadError):
+        write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+
+@pytest.mark.parametrize(
+    ("networks", "expected"),
+    [
+        ([], ""),
+        ([Network.X], "X"),
+        ([Network.LINKEDIN, Network.X], "LinkedIn et X"),
+        ([Network.FACEBOOK, Network.YOUTUBE, Network.TIKTOK], "Facebook, YouTube et TikTok"),
+    ],
+)
+def test_lists_the_networks_in_french(networks: list[Network], expected: str) -> None:
+    assert list_networks(networks) == expected
+
+
+@pytest.mark.parametrize(
+    ("title", "body", "expected"),
+    [
+        ("Arrivage du jeudi", "Nos suspensions arrivent jeudi.", "Arrivage du jeudi"),
+        (None, "Nos suspensions arrivent jeudi.", "Nos suspensions arrivent jeudi."),
+        ("", "  Nos   suspensions\n\narrivent  ", "Nos suspensions arrivent"),
+        (
+            None,
+            "Nos nouvelles suspensions en verre soufflé arrivent jeudi en boutique.",
+            "Nos nouvelles suspensions en verre soufflé…",
+        ),
+        (
+            None,
+            "Ouverture, horaires : de 10 h à 19 h du mardi au samedi inclus !",
+            "Ouverture, horaires : de 10 h à 19 h du mardi au…",
+        ),
+        (None, "a" * 60, "a" * POST_START_LENGTH + "…"),
+        (None, "x" * 49 + " suite", "x" * 49 + "…"),
+        (None, "x" * 50 + " suite", "x" * 50 + "…"),
+        (None, "Fin, " + "y" * 46 + " suite", "Fin…"),
+    ],
+    ids=[
+        "title",
+        "short text",
+        "blanks joined",
+        "cut between words",
+        "punctuation kept inside",
+        "one long word",
+        "word ending before the limit",
+        "word ending at the limit",
+        "punctuation dropped at the cut",
+    ],
+)
+def test_names_a_post_by_its_title_or_the_start_of_its_text(
+    title: str | None, body: str, expected: str
+) -> None:
+    assert name_post(title=title, body=body) == expected
+    assert len(name_post(title=None, body=body)) <= POST_START_LENGTH + 1

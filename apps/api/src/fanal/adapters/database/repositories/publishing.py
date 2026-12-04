@@ -17,6 +17,7 @@ from fanal.adapters.database.models import (
     User,
 )
 from fanal.application.publishing.ports import (
+    FailureNotice,
     PublishMedia,
     RepeatedPost,
     Repetition,
@@ -24,6 +25,7 @@ from fanal.application.publishing.ports import (
     TargetToPublish,
 )
 from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
+from fanal.domain.social_accounts import Network
 
 
 class SqlPublishing:
@@ -117,6 +119,32 @@ class SqlPublishing:
         """Change the status of a post, changed at `now`."""
         await self._session.execute(
             update(Post).where(Post.id == post_id).values(status=status, updated_at=now)
+        )
+
+    async def find_failure_notice(self, post_id: uuid.UUID) -> FailureNotice | None:
+        """Return what the author of a failed post is told, with the networks of its failed
+        targets in their order, or none once the author deleted their account."""
+        post = (
+            await self._session.execute(
+                select(Post.workspace_id, Post.title, Post.body, User.email, User.name)
+                .join(User, User.id == Post.author_id)
+                .where(Post.id == post_id)
+            )
+        ).one_or_none()
+        if post is None:
+            return None
+        networks = await self._session.scalars(
+            select(SocialAccount.network)
+            .join(PostTarget, PostTarget.social_account_id == SocialAccount.id)
+            .where(PostTarget.post_id == post_id, PostTarget.status == TargetStatus.FAILED)
+        )
+        return FailureNotice(
+            workspace_id=post.workspace_id,
+            email=post.email,
+            name=post.name,
+            title=post.title,
+            body=post.body,
+            networks=tuple(sorted(networks, key=list(Network).index)),
         )
 
     async def find_repetition(self, post_id: uuid.UUID) -> Repetition | None:

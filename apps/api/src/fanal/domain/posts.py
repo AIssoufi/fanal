@@ -1,9 +1,10 @@
 """Posts: their statuses, and the actions that move a post from one status to the next.
 
 A post starts as a draft. An editor who needs a review submits it; an admin approves it, which
-schedules it, or asks for changes. A scheduled post is published by the dispatcher, or fails
-after its last try, and a failed post can be scheduled again. A published post is final; one that
-repeats each day is scheduled again for the next day.
+schedules it, or asks for changes. A scheduled post goes back to the drafts when its team cancels
+it, is published by the dispatcher, or fails after its last try. A failed post is sent again as
+it is, or goes back to the drafts to be changed. A published post is final; one that repeats each
+day is scheduled again for the next day.
 """
 
 from collections.abc import Collection, Iterable
@@ -45,7 +46,8 @@ class PostAction(StrEnum):
     SCHEDULE = "schedule"
     """The post goes out at its date, or now."""
     UNSCHEDULE = "unschedule"
-    """A scheduled post goes back to the drafts, to be edited."""
+    """A scheduled post goes back to the drafts, or a failed one to be changed, such as its text
+    for the network that refused it."""
     PUBLISH = "publish"
     """The dispatcher has published the post on every target."""
     FAIL = "fail"
@@ -73,6 +75,7 @@ TRANSITIONS: dict[PostStatus, dict[PostAction, PostStatus]] = {
     },
     PostStatus.FAILED: {
         PostAction.RETRY: PostStatus.SCHEDULED,
+        PostAction.UNSCHEDULE: PostStatus.DRAFT,
     },
     PostStatus.PUBLISHED: {},
 }

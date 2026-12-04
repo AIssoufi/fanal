@@ -66,6 +66,32 @@ class PostNotSchedulableError(PostError):
         self.status = status
 
 
+class PostNotUnschedulableError(PostError):
+    """The status of the post does not let it go back to the drafts: only a scheduled or a
+    failed post can."""
+
+    def __init__(self, status: PostStatus) -> None:
+        super().__init__(
+            f"A {status.value} post cannot go back to the drafts: only a scheduled or a failed "
+            "post can."
+        )
+        self.status = status
+
+
+class PostNotRetryableError(PostError):
+    """The post cannot be sent again as it is: it has not failed, or no failed target is left,
+    its accounts disconnected since."""
+
+    def __init__(self, status: PostStatus, *, has_failed_targets: bool = True) -> None:
+        reason = (
+            f"A {status.value} post cannot be sent again: only a failed post can."
+            if has_failed_targets
+            else "The post has no failed account left to send it to again."
+        )
+        super().__init__(reason)
+        self.status = status
+
+
 class PostNotReadyError(PostError):
     """The post lacks what it needs to go out: a text, accounts, a date ahead, or texts that
     fit the limits of its networks."""

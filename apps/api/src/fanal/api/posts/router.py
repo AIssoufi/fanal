@@ -28,7 +28,9 @@ from fanal.application.posts.get_post import get_post
 from fanal.application.posts.list_posts import list_posts
 from fanal.application.posts.ports import KEEP, NewPost, PostChanges, PostFilters, StoredPost
 from fanal.application.posts.publish_post_now import publish_post_now
+from fanal.application.posts.retry_post import retry_post
 from fanal.application.posts.schedule_post import schedule_post
+from fanal.application.posts.unschedule_post import unschedule_post
 from fanal.application.posts.update_post import update_post
 from fanal.domain.posts import PostSort, PostStatus
 from fanal.domain.social_accounts import Network
@@ -329,4 +331,63 @@ async def publish_posts_item_now(
 ) -> PostResponse:
     """Schedule a draft of the workspace of the caller for now."""
     post = await publish_post_now(caller=caller, post_id=post_id, services=services)
+    return post_response(post, storage)
+
+
+@router.post(
+    "/{post_id}/unschedule",
+    summary="Send a post back to the drafts",
+    description=(
+        "Cancels a scheduled post, or takes back a failed one to change it, such as its text for "
+        "the network that refused it: the post becomes a draft again, with its date, accounts "
+        "and repetition, and the jobs that wait to publish it leave the queue. Its failed "
+        "targets are pending again, with the last answer of their network, to go out once it is "
+        "scheduled again; a target already published stays published and is never sent again. "
+        "Only a scheduled or a failed post "
+        "goes back: any other answers 409 `post-not-unschedulable`. "
+        f"{WRITERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
+    ),
+    response_description="The post, back in the drafts.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def unschedule_posts_item(
+    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+) -> PostResponse:
+    """Send a scheduled or failed post of the workspace of the caller back to the drafts."""
+    post = await unschedule_post(caller=caller, post_id=post_id, services=services)
+    return post_response(post, storage)
+
+
+@router.post(
+    "/{post_id}/retry",
+    summary="Send a failed post again",
+    description=(
+        "Sends a failed post again as it is, on the accounts where it failed: their targets are "
+        "pending again and go out at the next run of the queue, while the published ones are "
+        "never sent again. The post is scheduled until the queue settles it, and keeps its "
+        "date. Only a failed post with a failed account left goes out again: any other answers "
+        f"409 `post-not-retryable`. {WRITERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
+    ),
+    response_description="The post, scheduled again.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def retry_posts_item(
+    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+) -> PostResponse:
+    """Send a failed post of the workspace of the caller again as it is."""
+    post = await retry_post(caller=caller, post_id=post_id, services=services)
     return post_response(post, storage)

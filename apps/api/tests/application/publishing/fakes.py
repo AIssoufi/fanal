@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from fanal.application.publishing.ports import (
+    FailureNotice,
     PublishedPost,
     PublishError,
     PublishMedia,
@@ -51,6 +52,10 @@ class FakePost:
     repeat_rule: RepeatRule | None = None
     time_zone: str | None = "Europe/Paris"
     """Time zone of the author; none once they deleted their account."""
+    title: str | None = "Arrivage du jeudi"
+    author_email: str | None = "camille@maisonlumen.fr"
+    """Address of the author; none once they deleted their account."""
+    author_name: str = "Camille Roux"
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -145,6 +150,24 @@ class InMemoryPublishing:
     ) -> None:
         post = next(post for post in self.posts if post.id == post_id)
         post.status, post.updated_at = status, now
+
+    async def find_failure_notice(self, post_id: uuid.UUID) -> FailureNotice | None:
+        post = next(post for post in self.posts if post.id == post_id)
+        if post.author_email is None:
+            return None
+        failed = [
+            target.network
+            for target in self.targets_of(post)
+            if target.status is TargetStatus.FAILED
+        ]
+        return FailureNotice(
+            workspace_id=WORKSPACE_ID,
+            email=post.author_email,
+            name=post.author_name,
+            title=post.title,
+            body=post.body,
+            networks=tuple(sorted(failed, key=list(Network).index)),
+        )
 
     async def find_repetition(self, post_id: uuid.UUID) -> Repetition | None:
         post = next(post for post in self.posts if post.id == post_id)

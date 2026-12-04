@@ -176,6 +176,20 @@ class PostRepository(Protocol):
         """Make a post of a workspace scheduled for `scheduled_at`, changed at `now`."""
         ...
 
+    async def save_status(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, status: PostStatus, now: datetime
+    ) -> None:
+        """Change the status of a post of a workspace, changed at `now`."""
+        ...
+
+    async def reset_failed_targets(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, now: datetime
+    ) -> list[uuid.UUID]:
+        """Make the failed targets of a post pending again and return their accounts. Each keeps
+        the last answer of its network until it is published; the published targets stay as
+        they are."""
+        ...
+
 
 @dataclass(frozen=True)
 class PostServices:

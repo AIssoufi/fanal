@@ -5,11 +5,15 @@ dispatcher writes the message from it when the job is due, then keeps only the t
 payload may hold a secret, such as the token of a password reset link.
 """
 
+import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from urllib.parse import urlencode
 
 from fanal.application.jobs.ports import JobPayload
+from fanal.domain.jobs import MAX_ATTEMPTS
+from fanal.domain.social_accounts import Network
 
 SEND_EMAIL_JOB = "send_email"
 """Kind of the jobs that send an e-mail."""
@@ -39,11 +43,50 @@ Fanal
 """Text of the e-mail of a password reset link, with the name of the user and the link."""
 
 
+POST_PAGE_PATH = "/publier"
+"""Page of the web app of a post, which shows the failure of a failed post (T13d)."""
+
+NETWORK_NAMES: dict[Network, str] = {
+    Network.FACEBOOK: "Facebook",
+    Network.LINKEDIN: "LinkedIn",
+    Network.YOUTUBE: "YouTube",
+    Network.TIKTOK: "TikTok",
+    Network.X: "X",
+}
+"""Name of each network in the e-mails."""
+
+POST_START_LENGTH = 50
+"""Most characters of the text of a post that name it in an e-mail, when it has no title."""
+
+WORD_SEPARATOR = " "
+"""Separator of the words of a text, once its blanks are joined."""
+
+TRAILING_PUNCTUATION = " ,.;:!?"
+"""Marks dropped from the end of a cut text, before its ellipsis."""
+
+PUBLISH_FAILED_SUBJECT = "Votre publication n’est pas partie sur {networks}"
+"""Subject of the e-mail of a failed post, with the networks that refused it."""
+
+PUBLISH_FAILED_TEXT = """Bonjour {name},
+
+Fanal n’a pas pu publier {post} sur {networks}, malgré {attempts} tentatives.
+
+Pour lire la réponse du réseau et réessayer, ouvrez ce lien :
+{link}
+
+Fanal
+"""
+"""Text of the e-mail of a failed post, with the name of its author, the post, the networks that
+refused it, the number of tries and the link to the post."""
+
+
 class EmailTemplate(StrEnum):
     """Kind of e-mail, which says how to write it from the values of its payload."""
 
     PASSWORD_RESET = "password_reset"  # noqa: S105 (name of a template)
     """Link to choose a new password, valid for an hour."""
+    PUBLISH_FAILED = "publish_failed"
+    """A post failed on some of its networks, after its last try: to its author."""
 
 
 @dataclass(frozen=True)
@@ -75,6 +118,64 @@ def password_reset_payload(*, to: str, name: str, token: str) -> JobPayload:
     }
 
 
+def publish_failed_payload(
+    *, to: str, name: str, post_id: uuid.UUID, post_name: str, networks: Sequence[Network]
+) -> JobPayload:
+    """Return the payload of the job that tells the author of a post that it failed.
+
+    Args:
+        to: Address of the author.
+        name: Name of the author, to greet them.
+        post_id: Id of the post, for the link to its page.
+        post_name: How the e-mail names the post, from `name_post`.
+        networks: Networks that refused the post, in their order.
+    """
+    return {
+        TEMPLATE_KEY: EmailTemplate.PUBLISH_FAILED.value,
+        "to": to,
+        "name": name,
+        "post_id": str(post_id),
+        "post_name": post_name,
+        "networks": [network.value for network in networks],
+    }
+
+
+def name_post(*, title: str | None, body: str) -> str:
+    """Return how an e-mail names a post: its title, or else the start of its text, cut between
+    two words.
+
+    Example:
+        "Ouverture du week-end", or "Nos nouvelles suspensions en verre soufflé…"
+    """
+    if title:
+        return title
+    text = WORD_SEPARATOR.join(body.split())
+    if len(text) <= POST_START_LENGTH:
+        return text
+    # One character more tells whether the last word ends at the limit.
+    cut = text[: POST_START_LENGTH + 1]
+    has_word_break = WORD_SEPARATOR in cut
+    start = cut.rsplit(WORD_SEPARATOR, 1)[0] if has_word_break else cut[:POST_START_LENGTH]
+    return start.rstrip(TRAILING_PUNCTUATION) + "…"
+
+
+def list_networks(networks: Sequence[Network]) -> str:
+    """Return the names of networks as a French list.
+
+    Example:
+        "X", "LinkedIn et X", or "Facebook, LinkedIn et X"
+    """
+    names = [NETWORK_NAMES[network] for network in networks]
+    if len(names) <= 1:
+        return "".join(names)
+    return ", ".join(names[:-1]) + " et " + names[-1]
+
+
+def post_page_link(*, web_app_url: str, post_id: str) -> str:
+    """Return the address of the page of a post in the web app."""
+    return f"{web_app_url}{POST_PAGE_PATH}/{post_id}"
+
+
 def password_reset_link(*, web_app_url: str, token: str) -> str:
     """Return the address of the page of the web app that a password reset link opens."""
     query = urlencode({RESET_LINK_PARAMETER: token})
@@ -91,6 +192,55 @@ def read_text(payload: JobPayload, key: str) -> str:
     if not isinstance(value, str):
         raise InvalidEmailPayloadError(f"The payload lacks a text {key!r}.")
     return value
+
+
+def read_networks(payload: JobPayload) -> list[Network]:
+    """Return the networks of a payload, at least one.
+
+    Raises:
+        InvalidEmailPayloadError: When they are missing, none, or one is not a network.
+    """
+    values = payload.get("networks")
+    if not isinstance(values, list) or not values:
+        raise InvalidEmailPayloadError("The payload lacks its networks.")
+    try:
+        return [Network(value) for value in values]
+    except ValueError as error:
+        raise InvalidEmailPayloadError(f"The payload names an unknown network: {error}") from error
+
+
+def read_post_id(payload: JobPayload) -> str:
+    """Return the id of the post of a payload, as text.
+
+    Raises:
+        InvalidEmailPayloadError: When it is missing or not a UUID.
+    """
+    value = read_text(payload, "post_id")
+    try:
+        return str(uuid.UUID(value))
+    except ValueError as error:
+        raise InvalidEmailPayloadError(f"The payload names no post: {value!r}.") from error
+
+
+def write_publish_failed(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
+    """Return the e-mail that tells the author of a post that it failed.
+
+    Raises:
+        InvalidEmailPayloadError: When a value is missing.
+    """
+    networks = list_networks(read_networks(payload))
+    link = post_page_link(web_app_url=web_app_url, post_id=read_post_id(payload))
+    return EmailMessage(
+        to=read_text(payload, "to"),
+        subject=PUBLISH_FAILED_SUBJECT.format(networks=networks),
+        text=PUBLISH_FAILED_TEXT.format(
+            name=read_text(payload, "name"),
+            post=f"« {read_text(payload, 'post_name')} »",
+            networks=networks,
+            attempts=MAX_ATTEMPTS,
+            link=link,
+        ),
+    )
 
 
 def write_email(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
@@ -111,6 +261,8 @@ def write_email(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
             subject=RESET_LINK_SUBJECT,
             text=RESET_LINK_TEXT.format(name=read_text(payload, "name"), link=link),
         )
+    if template == EmailTemplate.PUBLISH_FAILED:
+        return write_publish_failed(payload=payload, web_app_url=web_app_url)
     raise InvalidEmailPayloadError(f"Unknown e-mail template: {template!r}.")
 
 
