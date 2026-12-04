@@ -1,4 +1,6 @@
-"""In-memory doubles of the publishing: targets, posts and a connector that records its calls."""
+"""In-memory doubles of the publishing: targets, posts and a connector that records its calls.
+
+The posts are scheduled at `START`, the time of the clock at the start of each test."""
 
 import uuid
 from dataclasses import dataclass, field
@@ -9,11 +11,14 @@ from fanal.application.publishing.ports import (
     PublishError,
     PublishMedia,
     PublishRequest,
+    RepeatedPost,
+    Repetition,
     TargetKey,
     TargetToPublish,
 )
-from fanal.domain.posts import PostStatus, TargetStatus
+from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
 from fanal.domain.social_accounts import Network
+from tests.application.auth.fakes import START
 
 WORKSPACE_ID = uuid.UUID("0b6f3c1e-7d4a-4c2b-9e8f-1a2b3c4d5e6f")
 """Workspace of the posts of the doubles."""
@@ -42,6 +47,11 @@ class FakePost:
     body: str
     thread: tuple[str, ...] = ()
     media: tuple[PublishMedia, ...] = ()
+    scheduled_at: datetime | None = START
+    repeat_rule: RepeatRule | None = None
+    time_zone: str | None = "Europe/Paris"
+    """Time zone of the author; none once they deleted their account."""
+    created_at: datetime | None = None
     updated_at: datetime | None = None
 
 
@@ -61,9 +71,21 @@ class InMemoryPublishing:
         body: str = "Nos suspensions arrivent jeudi.",
         thread: tuple[str, ...] = (),
         media: tuple[PublishMedia, ...] = (),
+        scheduled_at: datetime | None = START,
+        repeat_rule: RepeatRule | None = None,
+        time_zone: str | None = "Europe/Paris",
     ) -> list[FakeTarget]:
         """Add a post with one target per network, and return its targets."""
-        post = FakePost(id=uuid.uuid4(), status=status, body=body, thread=thread, media=media)
+        post = FakePost(
+            id=uuid.uuid4(),
+            status=status,
+            body=body,
+            thread=thread,
+            media=media,
+            scheduled_at=scheduled_at,
+            repeat_rule=repeat_rule,
+            time_zone=time_zone,
+        )
         self.posts.append(post)
         targets = [
             FakeTarget(
@@ -74,6 +96,10 @@ class InMemoryPublishing:
         ]
         self.targets.extend(targets)
         return targets
+
+    def targets_of(self, post: FakePost) -> list[FakeTarget]:
+        """Return the targets of a post, in the order they were added."""
+        return [target for target in self.targets if target.key.post_id == post.id]
 
     def post_of(self, target: FakeTarget) -> FakePost:
         """Return the post of a target."""
@@ -119,6 +145,48 @@ class InMemoryPublishing:
     ) -> None:
         post = next(post for post in self.posts if post.id == post_id)
         post.status, post.updated_at = status, now
+
+    async def find_repetition(self, post_id: uuid.UUID) -> Repetition | None:
+        post = next(post for post in self.posts if post.id == post_id)
+        if post.repeat_rule is not RepeatRule.DAILY or post.scheduled_at is None:
+            return None
+        return Repetition(scheduled_at=post.scheduled_at, time_zone=post.time_zone)
+
+    async def save_repetition(
+        self, *, post_id: uuid.UUID, scheduled_at: datetime, now: datetime
+    ) -> RepeatedPost:
+        post = next(post for post in self.posts if post.id == post_id)
+        copy = FakePost(
+            id=uuid.uuid4(),
+            status=PostStatus.SCHEDULED,
+            body=post.body,
+            thread=post.thread,
+            media=post.media,
+            scheduled_at=scheduled_at,
+            repeat_rule=post.repeat_rule,
+            time_zone=post.time_zone,
+            created_at=now,
+            updated_at=now,
+        )
+        self.posts.append(copy)
+        targets = [
+            FakeTarget(
+                key=TargetKey(
+                    workspace_id=target.key.workspace_id,
+                    post_id=copy.id,
+                    account_id=target.key.account_id,
+                ),
+                network=target.network,
+                handle=target.handle,
+            )
+            for target in self.targets_of(post)
+        ]
+        self.targets.extend(targets)
+        return RepeatedPost(
+            id=copy.id,
+            workspace_id=WORKSPACE_ID,
+            account_ids=tuple(target.key.account_id for target in targets),
+        )
 
     def _by_id(self, target_id: uuid.UUID) -> FakeTarget:
         return next(target for target in self.targets if target.id == target_id)

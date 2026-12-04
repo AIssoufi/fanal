@@ -11,6 +11,7 @@ from fanal.application.publishing.ports import (
     PublishRequest,
     TargetToPublish,
 )
+from fanal.application.publishing.repeat_post import schedule_next_post
 from fanal.domain.posts import PostStatus, TargetStatus, next_status, settled_action
 
 logger = logging.getLogger(__name__)
@@ -35,16 +36,18 @@ def is_publishable(target: TargetToPublish) -> bool:
 
 
 async def settle_post(*, target: TargetToPublish, services: DispatchServices) -> None:
-    """Publish or fail the post of a target once every target of the post is settled."""
+    """Publish or fail the post of a target once every target of the post is settled, and
+    schedule the next post of a daily post once published."""
     statuses = await services.publishing.list_target_statuses(target.post_id)
     action = settled_action(statuses)
     if action is None:
         return
+    status = next_status(target.post_status, action)
     await services.publishing.save_post_status(
-        post_id=target.post_id,
-        status=next_status(target.post_status, action),
-        now=services.clock.now(),
+        post_id=target.post_id, status=status, now=services.clock.now()
     )
+    if status is PostStatus.PUBLISHED:
+        await schedule_next_post(post_id=target.post_id, services=services)
 
 
 async def publish_target_job(*, job: StoredJob, services: DispatchServices) -> JobOutcome:
@@ -53,7 +56,8 @@ async def publish_target_job(*, job: StoredJob, services: DispatchServices) -> J
     A target already published, a post no longer scheduled or gone, are skipped. A try that
     fails is tried again after 1, 5, then 15 minutes, 5 times in all; the target keeps the
     answer of the network meanwhile, and fails with its post after the last try. Once every
-    target is settled, the post is published, or failed when one target failed.
+    target is settled, the post is published, or failed when one target failed; a daily post
+    once published is scheduled again for the next day.
 
     Returns:
         `DONE` once published, `SKIPPED` when nothing was left to do, `RETRIED` or `FAILED`

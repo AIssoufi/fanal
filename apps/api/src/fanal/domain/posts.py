@@ -2,11 +2,14 @@
 
 A post starts as a draft. An editor who needs a review submits it; an admin approves it, which
 schedules it, or asks for changes. A scheduled post is published by the dispatcher, or fails
-after its last try, and a failed post can be scheduled again. A published post is final.
+after its last try, and a failed post can be scheduled again. A published post is final; one that
+repeats each day is scheduled again for the next day.
 """
 
 from collections.abc import Collection, Iterable
+from datetime import UTC, datetime, timedelta, tzinfo
 from enum import StrEnum
+from itertools import count
 
 TITLE_MAX_LENGTH = 120
 """Longest title of a post, as the lists and the calendar show it."""
@@ -181,3 +184,26 @@ class RepeatRule(StrEnum):
     """How a scheduled post repeats."""
 
     DAILY = "daily"
+
+
+ONE_DAY = timedelta(days=1)
+"""Step of a daily post, added to its time of the day in its time zone."""
+
+
+def next_daily_date(*, scheduled_at: datetime, now: datetime, time_zone: tzinfo) -> datetime:
+    """Return the date of the next post of a daily post, in UTC: the same time of the day in its
+    time zone, on the first day after `scheduled_at` that falls after `now`.
+
+    The time of the day stays across the changes of daylight saving time: 10 a.m. in Paris stays
+    10 a.m. in summer. A post published late, or a dispatcher stopped for days, skips the days
+    gone rather than publishing them all at once. A time that a change skips, such as 2:30 a.m.
+    on the last Sunday of March in Paris, comes an hour later that day.
+    """
+    local = scheduled_at.astimezone(time_zone)
+    days_gone = (now.astimezone(time_zone).date() - local.date()).days
+    for days in count(max(1, days_gone)):
+        # Adding days to a local date keeps its time of the day; its offset follows the day.
+        candidate = (local + days * ONE_DAY).astimezone(UTC)
+        if candidate > now:
+            return candidate
+    raise AssertionError("unreachable: the days count without end")

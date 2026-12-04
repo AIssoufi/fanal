@@ -53,8 +53,9 @@ class JobOutcome(StrEnum):
     """The job failed for good, after its last try or with a payload it cannot read."""
 
 
-class JobStore(Protocol):
-    """Jobs of the queue, as the dispatcher takes and settles them."""
+class JobStore(JobQueue, Protocol):
+    """Jobs of the queue, as the dispatcher takes and settles them, and adds the jobs of the
+    posts it schedules, such as the next post of a daily one."""
 
     async def take_next_due(self, *, kinds: Collection[str], now: datetime) -> StoredJob | None:
         """Return the oldest queued job of these kinds due at `now`, locked until the end of

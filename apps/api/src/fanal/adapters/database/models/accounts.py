@@ -28,7 +28,12 @@ from fanal.adapters.database.base import (
     workspace_foreign_key,
 )
 from fanal.domain.attempts import AttemptKind
-from fanal.domain.users import EMAIL_MAX_LENGTH, NAME_MAX_LENGTH, TIME_ZONE_MAX_LENGTH
+from fanal.domain.users import (
+    DEFAULT_TIME_ZONE,
+    EMAIL_MAX_LENGTH,
+    NAME_MAX_LENGTH,
+    TIME_ZONE_MAX_LENGTH,
+)
 from fanal.domain.workspaces import Role
 
 TOKEN_HASH_LENGTH = 64
@@ -36,9 +41,6 @@ TOKEN_HASH_LENGTH = 64
 
 DEFAULT_LOCALE = "fr-FR"
 """Language and formats of a new user."""
-
-DEFAULT_TIMEZONE = "Europe/Paris"
-"""Time zone of a new user, which the dates of the interface follow."""
 
 LOWERCASE_EMAIL_CHECK = "email = lower(email)"
 """Addresses are stored in lowercase, so that a unique constraint ignores the case."""
@@ -64,7 +66,7 @@ class User(IdMixin, TimestampsMixin, Base):
     name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH))
     locale: Mapped[str] = mapped_column(String(16), server_default=DEFAULT_LOCALE)
     timezone: Mapped[str] = mapped_column(
-        String(TIME_ZONE_MAX_LENGTH), server_default=DEFAULT_TIMEZONE
+        String(TIME_ZONE_MAX_LENGTH), server_default=DEFAULT_TIME_ZONE
     )
     password_changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

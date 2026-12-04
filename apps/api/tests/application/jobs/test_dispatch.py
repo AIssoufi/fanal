@@ -1,94 +1,21 @@
 """Tests of the dispatcher on in-memory doubles: the e-mails and the targets that are due, the new
-tries after a failure, and the posts once their targets are settled."""
+tries after a failure, the posts once their targets are settled, and the daily posts."""
 
-from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from fanal.application.emails.messages import EmailMessage, password_reset_payload
-from fanal.application.jobs.dispatch import DispatchReport, dispatch_due_jobs
-from fanal.application.jobs.services import DispatchServices
+from fanal.application.jobs.dispatch import DispatchReport
 from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target_payload
 from fanal.application.publishing.ports import PublishMedia
 from fanal.domain.jobs import JobStatus
-from fanal.domain.posts import PostStatus, TargetStatus
+from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
 from fanal.domain.social_accounts import Network
-from tests.application.auth.fakes import START, CountingUnitOfWork, FixedClock, InMemoryJobs
-from tests.application.publishing.fakes import (
-    WORKSPACE_ID,
-    FakeTarget,
-    InMemoryPublishing,
-    RecordingPublisher,
-)
+from tests.application.auth.fakes import START
+from tests.application.jobs.fakes import Doubles
+from tests.application.publishing.fakes import WORKSPACE_ID
 
 pytestmark = pytest.mark.anyio
-
-WEB_APP_URL = "http://localhost:5173"
-"""Address of the web app of the tests."""
-
-
-@dataclass
-class RecordingSender:
-    """Sender that keeps the e-mails, and fails for the addresses it is told."""
-
-    sent: list[EmailMessage] = field(default_factory=list)
-    failing: set[str] = field(default_factory=set)
-
-    async def send(self, message: EmailMessage) -> None:
-        if message.to in self.failing:
-            raise ConnectionError(f"No answer for {message.to}")
-        self.sent.append(message)
-
-
-@dataclass
-class Doubles:
-    """Doubles of a test, and the services of the dispatcher built on them."""
-
-    jobs: InMemoryJobs = field(default_factory=InMemoryJobs)
-    publishing: InMemoryPublishing = field(default_factory=InMemoryPublishing)
-    publisher: RecordingPublisher = field(default_factory=RecordingPublisher)
-    sender: RecordingSender = field(default_factory=RecordingSender)
-    clock: FixedClock = field(default_factory=FixedClock)
-    unit_of_work: CountingUnitOfWork = field(default_factory=CountingUnitOfWork)
-
-    @property
-    def services(self) -> DispatchServices:
-        return DispatchServices(
-            jobs=self.jobs,
-            publishing=self.publishing,
-            publisher=self.publisher,
-            sender=self.sender,
-            clock=self.clock,
-            unit_of_work=self.unit_of_work,
-            web_app_url=WEB_APP_URL,
-        )
-
-    async def add_email(self, to: str, *, due_in: timedelta = timedelta(0)) -> None:
-        """Queue a password reset e-mail to an address, due `due_in` after the start."""
-        payload = password_reset_payload(to=to, name="Camille Roux", token=f"token-of-{to}")
-        await self.jobs.enqueue(kind="send_email", payload=payload, run_at=START + due_in)
-
-    async def schedule(
-        self, *networks: Network, due_in: timedelta = timedelta(0)
-    ) -> list[FakeTarget]:
-        """Add a scheduled post on these networks, X by default, with the job of each target due
-        `due_in` after the start, as scheduling it does."""
-        targets = self.publishing.add_post(networks=networks or (Network.X,))
-        for target in targets:
-            await self.jobs.enqueue(
-                kind=PUBLISH_TARGET_JOB,
-                payload=publish_target_payload(
-                    post_id=target.key.post_id, account_id=target.key.account_id
-                ),
-                run_at=START + due_in,
-                workspace_id=WORKSPACE_ID,
-            )
-        return targets
-
-    async def dispatch(self, *, limit: int = 20) -> DispatchReport:
-        """Run the dispatcher once, at the time of the clock."""
-        return await dispatch_due_jobs(services=self.services, limit=limit)
 
 
 @pytest.fixture
@@ -186,6 +113,7 @@ async def test_publishes_every_target_then_the_post(doubles: Doubles) -> None:
     post = doubles.publishing.post_of(x)
     assert (post.status, post.updated_at) == (PostStatus.PUBLISHED, START)
     assert {job.status for job in doubles.jobs.jobs} == {JobStatus.DONE}
+    assert doubles.publishing.posts == [post]
 
 
 async def test_tries_a_refused_target_again_until_it_goes_out(doubles: Doubles) -> None:
@@ -338,3 +266,151 @@ async def test_sends_the_post_its_thread_and_its_media(doubles: Doubles) -> None
     [request] = doubles.publisher.requests
     assert (request.network, request.handle) == (Network.LINKEDIN, "@maisonlumen")
     assert (request.body, request.thread, request.media) == ("Le texte", ("Étape 2",), media)
+
+
+async def test_schedules_a_daily_post_again_once_published(doubles: Doubles) -> None:
+    media = (PublishMedia(key="lumen/1.jpg", mime_type="image/jpeg", alt_text="Une suspension"),)
+    first = doubles.publishing.add_post(
+        networks=(Network.FACEBOOK, Network.X),
+        body="Le texte",
+        thread=("Étape 2",),
+        media=media,
+        repeat_rule=RepeatRule.DAILY,
+    )
+    for target in first:
+        await doubles.jobs.enqueue(
+            kind=PUBLISH_TARGET_JOB,
+            payload=publish_target_payload(
+                post_id=target.key.post_id, account_id=target.key.account_id
+            ),
+            run_at=START,
+            workspace_id=WORKSPACE_ID,
+        )
+
+    assert await doubles.dispatch() == DispatchReport(done=2)
+
+    published, tomorrow = doubles.publishing.posts
+    assert published.status is PostStatus.PUBLISHED
+    assert (tomorrow.status, tomorrow.scheduled_at) == (
+        PostStatus.SCHEDULED,
+        START + timedelta(days=1),
+    )
+    assert (tomorrow.body, tomorrow.thread, tomorrow.media) == ("Le texte", ("Étape 2",), media)
+    assert (tomorrow.repeat_rule, tomorrow.created_at) == (RepeatRule.DAILY, START)
+    targets = doubles.publishing.targets_of(tomorrow)
+    assert [target.key.account_id for target in targets] == [
+        target.key.account_id for target in first
+    ]
+    assert {target.status for target in targets} == {TargetStatus.PENDING}
+    assert {target.id for target in targets}.isdisjoint(target.id for target in first)
+    assert [(job.payload, job.run_at, job.workspace_id) for job in doubles.queued_jobs()] == [
+        (
+            publish_target_payload(post_id=tomorrow.id, account_id=target.key.account_id),
+            START + timedelta(days=1),
+            WORKSPACE_ID,
+        )
+        for target in targets
+    ]
+
+    # Not yet due an hour before; then the next day comes, and the one after.
+    doubles.clock.advance(timedelta(hours=23))
+    assert await doubles.dispatch() == DispatchReport()
+    doubles.clock.advance(timedelta(hours=1))
+    assert await doubles.dispatch() == DispatchReport(done=2)
+    assert [post.scheduled_at for post in doubles.publishing.posts] == [
+        START,
+        START + timedelta(days=1),
+        START + timedelta(days=2),
+    ]
+    assert [post.status for post in doubles.publishing.posts] == [
+        PostStatus.PUBLISHED,
+        PostStatus.PUBLISHED,
+        PostStatus.SCHEDULED,
+    ]
+
+
+async def test_repeats_a_daily_post_once_all_its_targets_are_published(
+    doubles: Doubles,
+) -> None:
+    await doubles.schedule(Network.FACEBOOK, Network.X, repeat_rule=RepeatRule.DAILY)
+    doubles.publisher.refusals_left = 1
+
+    assert await doubles.dispatch() == DispatchReport(done=1, retried=1)
+    assert len(doubles.publishing.posts) == 1
+
+    doubles.clock.advance(timedelta(minutes=1))
+    assert await doubles.dispatch() == DispatchReport(done=1)
+    assert len(doubles.publishing.posts) == 2
+    assert doubles.publishing.posts[1].scheduled_at == START + timedelta(days=1)
+
+
+async def test_does_not_repeat_a_daily_post_that_failed(doubles: Doubles) -> None:
+    await doubles.schedule(Network.FACEBOOK, Network.X, repeat_rule=RepeatRule.DAILY)
+    doubles.publisher.refusing = {Network.X}
+
+    for delay in (0, 1, 5, 15, 15):
+        doubles.clock.advance(timedelta(minutes=delay))
+        await doubles.dispatch()
+
+    [post] = doubles.publishing.posts
+    assert post.status is PostStatus.FAILED
+    assert doubles.queued_jobs() == []
+
+
+async def test_repeats_a_late_daily_post_on_the_next_day_to_come(doubles: Doubles) -> None:
+    await doubles.schedule(repeat_rule=RepeatRule.DAILY)
+    doubles.clock.advance(timedelta(days=3))
+
+    assert await doubles.dispatch() == DispatchReport(done=1)
+
+    assert doubles.publishing.posts[1].scheduled_at == START + timedelta(days=4)
+    assert [job.run_at for job in doubles.queued_jobs()] == [START + timedelta(days=4)]
+
+
+@pytest.mark.parametrize(
+    ("time_zone", "expected"),
+    [
+        # 10 a.m. in New York: 3 p.m. in UTC, then 2 p.m. once New York changes, on 14 March.
+        ("America/New_York", datetime(2027, 3, 14, 14, 0, tzinfo=UTC)),
+        # Paris changes two weeks later: its time stays 3 p.m. in UTC.
+        ("Europe/Paris", datetime(2027, 3, 14, 15, 0, tzinfo=UTC)),
+        (None, datetime(2027, 3, 14, 15, 0, tzinfo=UTC)),
+        ("Mars/Olympus", datetime(2027, 3, 14, 15, 0, tzinfo=UTC)),
+    ],
+    ids=["author in new york", "author in paris", "author gone", "unknown zone"],
+)
+async def test_keeps_the_time_of_the_day_of_the_author(
+    doubles: Doubles, time_zone: str | None, expected: datetime
+) -> None:
+    doubles.clock.current = datetime(2027, 3, 13, 15, 0, tzinfo=UTC)
+    targets = doubles.publishing.add_post(
+        scheduled_at=doubles.clock.current, repeat_rule=RepeatRule.DAILY, time_zone=time_zone
+    )
+    await doubles.jobs.enqueue(
+        kind=PUBLISH_TARGET_JOB,
+        payload=publish_target_payload(
+            post_id=targets[0].key.post_id, account_id=targets[0].key.account_id
+        ),
+        run_at=doubles.clock.current,
+        workspace_id=WORKSPACE_ID,
+    )
+
+    await doubles.dispatch()
+
+    assert doubles.publishing.posts[1].scheduled_at == expected
+
+
+async def test_does_not_repeat_a_daily_post_without_a_date(doubles: Doubles) -> None:
+    [target] = doubles.publishing.add_post(scheduled_at=None, repeat_rule=RepeatRule.DAILY)
+    await doubles.jobs.enqueue(
+        kind=PUBLISH_TARGET_JOB,
+        payload=publish_target_payload(
+            post_id=target.key.post_id, account_id=target.key.account_id
+        ),
+        run_at=START,
+        workspace_id=WORKSPACE_ID,
+    )
+
+    assert await doubles.dispatch() == DispatchReport(done=1)
+
+    assert len(doubles.publishing.posts) == 1
