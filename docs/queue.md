@@ -28,7 +28,7 @@ The dispatcher locks the post, then the target, so that the jobs of the targets 
 
 ## Failed posts
 
-- **E-mail**: the transaction that fails a post queues a `send_email` job for its author, due at once, so the author gets one e-mail per failure (`application/publishing/failure_notice.py`). It names the post by its title, or else by the first 50 characters of its text, cut between two words, and the networks that refused it, then links to the page of the post, `<WEB_APP_URL>/publier/<id>`, where the failure screen shows the answer of each network (T13d). An author who deleted their account gets none. The text is in `application/emails/messages.py`; until Resend is plugged in (T05c), the dispatcher writes it in the logs.
+- **E-mail**: the transaction that fails a post queues a `send_email` job for its author, due at once, so the author gets one e-mail per failure (`application/publishing/failure_notice.py`). It names the post by its title, or else by the first 50 characters of its text, cut between two words, and the networks that refused it, then links to the page of the post, `<WEB_APP_URL>/publier/<id>`, where the failure screen shows the answer of each network (T13e). An author who deleted their account gets none. The text is in `application/emails/messages.py`; until Resend is plugged in (T05c), the dispatcher writes it in the logs.
 - **Sending again**: `POST /posts/{id}/retry` makes the failed targets pending again, keeping the answer of their network until they are published, and queues one job per target, due at once, for 5 new tries. The published targets are never sent again ([Posts](posts.md#rules)).
 - **Back to the drafts**: `POST /posts/{id}/unschedule`, on a scheduled or a failed post, removes its queued `publish_target` jobs. A job that a dispatcher holds is skipped rather than waited for (`SKIP LOCKED`): the dispatcher locks the job before the post, and the route holds the post, so waiting could lock both. That job then finds a draft and skips it.
 
@@ -50,7 +50,7 @@ Until the real connectors (T17), the Simulator publishes on every network withou
 | `SIMULATOR_LATENCY_MS`   | Time it takes per target, in milliseconds, up to 60 000        | 0       |
 | `SIMULATOR_FAILURE_RATE` | Share of the tries it refuses, from 0 to 1, to see the retries | 0       |
 
-A refused try keeps the answer « Refus simulé : le réseau n’a pas accepté la publication. Fanal réessaie. », which the failure screen will show (T13d).
+A refused try keeps the answer « Refus simulé : le réseau n’a pas accepté la publication. Fanal réessaie. », which the failure screen will show (T13e).
 
 ## Route
 
@@ -81,5 +81,5 @@ curl -X POST -H "Authorization: Bearer <INTERNAL_SECRET>" http://localhost:8000/
 
 ## Still to come
 
-- T13d: the screens of « Annuler la programmation » and of a failed post, with « Réessayer tel quel » and « Modifier pour X ».
+- T13e: the screen of a failed post, with the answer of the network, the tries, « Réessayer tel quel » and « Modifier pour X ».
 - T05c: Resend sends the e-mails, instead of the logs.
