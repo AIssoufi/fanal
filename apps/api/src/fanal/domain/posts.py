@@ -183,6 +183,34 @@ class ReviewDecision(StrEnum):
     CHANGES_REQUESTED = "changes_requested"
 
 
+REVIEW_COMMENT_MAX_LENGTH = 2_000
+"""Longest comment of an admin who asks for changes, a few paragraphs."""
+
+
+def normalize_review_comment(comment: str) -> str | None:
+    """Return the comment of a review as stored: without its surrounding blanks, and none when
+    nothing is left, which a request of changes refuses.
+
+    Example:
+        `normalize_review_comment(" Ajoutez le prix. ")` gives `"Ajoutez le prix."`, and
+        `normalize_review_comment("  ")` gives none.
+    """
+    return comment.strip() or None
+
+
+class PostEventKind(StrEnum):
+    """What happened to a post, as its history tells it."""
+
+    CREATED = "created"
+    """A member wrote the draft."""
+    SUBMITTED = "submitted"
+    """An editor who needs a review sent the post to the admins."""
+    APPROVED = "approved"
+    """An admin accepted the post, which was then scheduled."""
+    CHANGES_REQUESTED = "changes_requested"
+    """An admin sent the post back to its author, with a comment."""
+
+
 class RepeatRule(StrEnum):
     """How a scheduled post repeats."""
 

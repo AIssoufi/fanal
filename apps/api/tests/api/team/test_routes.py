@@ -252,6 +252,7 @@ def test_accepts_an_invitation_and_opens_a_session(
         "id": str(workspace_of(camille)),
         "name": "Maison Lumen",
         "role": "editor",
+        "requires_review": True,
     }
     assert REFRESH_COOKIE_NAME in response.cookies
 

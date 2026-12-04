@@ -8,12 +8,14 @@ from fanal.application.emails.messages import (
     POST_START_LENGTH,
     InvalidEmailPayloadError,
     access_request_payload,
+    changes_requested_payload,
     invitation_link,
     invitation_payload,
     list_networks,
     name_post,
     password_reset_link,
     password_reset_payload,
+    post_approved_payload,
     publish_failed_payload,
     role_changed_payload,
     sent_payload,
@@ -346,3 +348,94 @@ def test_refuses_a_role_payload_without_a_value(payload: dict[str, object]) -> N
 
 def test_keeps_only_the_template_of_a_changed_role_once_sent() -> None:
     assert sent_payload(ROLE_CHANGED_PAYLOAD) == {"template": "role_changed"}
+
+
+REVIEWED_POST_ID = uuid.UUID("0b7f8a64-4f1e-4c63-9a55-5d0c1f6e2a10")
+"""Post that Hugo submitted and Camille reviewed."""
+
+POST_APPROVED_PAYLOAD = post_approved_payload(
+    to="hugo@maisonlumen.fr",
+    name="Hugo Martin",
+    reviewer="Camille Roux",
+    post_id=REVIEWED_POST_ID,
+    post_name="Nouvelles suspensions",
+)
+"""Payload of the e-mail to Hugo once Camille approved his post."""
+
+CHANGES_REQUESTED_PAYLOAD = changes_requested_payload(
+    to="hugo@maisonlumen.fr",
+    name="Hugo Martin",
+    reviewer="Camille Roux",
+    post_id=REVIEWED_POST_ID,
+    post_name="Nouvelles suspensions",
+    comment="Ajoutez le prix des suspensions.\nEt la teinte de la photo.",
+)
+"""Payload of the e-mail to Hugo once Camille asked for changes on his post."""
+
+
+def test_writes_the_e_mail_of_an_approved_post() -> None:
+    message = write_email(payload=POST_APPROVED_PAYLOAD, web_app_url=WEB_APP_URL)
+
+    assert message.to == "hugo@maisonlumen.fr"
+    assert message.subject == "Votre publication est validée"
+    assert message.text == (
+        "Bonjour Hugo Martin,\n"
+        "\n"
+        "Camille Roux a validé « Nouvelles suspensions ». Elle est programmée et partira à la "
+        "date prévue.\n"
+        "\n"
+        "Pour la retrouver :\n"
+        f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}\n"
+        "\n"
+        "Fanal\n"
+    )
+
+
+def test_writes_the_e_mail_of_a_request_of_changes() -> None:
+    message = write_email(payload=CHANGES_REQUESTED_PAYLOAD, web_app_url=WEB_APP_URL)
+
+    assert message.to == "hugo@maisonlumen.fr"
+    assert message.subject == "Des modifications sont demandées sur votre publication"
+    assert message.text == (
+        "Bonjour Hugo Martin,\n"
+        "\n"
+        "Camille Roux demande des modifications sur « Nouvelles suspensions » :\n"
+        "\n"
+        "Ajoutez le prix des suspensions.\n"
+        "Et la teinte de la photo.\n"
+        "\n"
+        "La publication revient dans vos brouillons. Modifiez-la puis soumettez-la de nouveau :\n"
+        f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}\n"
+        "\n"
+        "Fanal\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        *(
+            {key: value for key, value in POST_APPROVED_PAYLOAD.items() if key != missing}
+            for missing in ("to", "name", "reviewer", "post_id", "post_name")
+        ),
+        *(
+            {key: value for key, value in CHANGES_REQUESTED_PAYLOAD.items() if key != missing}
+            for missing in ("to", "name", "reviewer", "post_id", "post_name", "comment")
+        ),
+        {**CHANGES_REQUESTED_PAYLOAD, "comment": None},
+        {**POST_APPROVED_PAYLOAD, "post_id": "pas-un-uuid"},
+    ],
+)
+def test_refuses_a_review_payload_without_a_value(payload: dict[str, object]) -> None:
+    with pytest.raises(InvalidEmailPayloadError):
+        write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+
+@pytest.mark.parametrize(
+    ("payload", "template"),
+    [(POST_APPROVED_PAYLOAD, "post_approved"), (CHANGES_REQUESTED_PAYLOAD, "changes_requested")],
+)
+def test_keeps_only_the_template_of_a_review_once_sent(
+    payload: dict[str, object], template: str
+) -> None:
+    assert sent_payload(payload) == {"template": template}

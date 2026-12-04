@@ -68,6 +68,49 @@ class PostNotSchedulableError(PostError):
         self.status = status
 
 
+class ReviewRequiredError(PostError):
+    """The posts of the user go through a review: they submit a post instead of scheduling or
+    publishing it."""
+
+    def __init__(self) -> None:
+        super().__init__("Your posts go through a review: submit the post instead.")
+
+
+class ReviewNotRequiredError(PostError):
+    """The posts of the user go out without a review: they schedule or publish a post instead of
+    submitting it."""
+
+    def __init__(self) -> None:
+        super().__init__("Your posts need no review: schedule or publish the post instead.")
+
+
+class PostNotSubmittableError(PostError):
+    """The status of the post does not let it be submitted: only a draft or a post sent back by
+    a review can."""
+
+    def __init__(self, status: PostStatus) -> None:
+        super().__init__(
+            f"A {status.value} post cannot be submitted: only a draft or a post whose changes "
+            "were asked can."
+        )
+        self.status = status
+
+
+class PostNotPendingReviewError(PostError):
+    """The post waits for no review: it was never submitted, or an admin decided already."""
+
+    def __init__(self, status: PostStatus) -> None:
+        super().__init__(f"A {status.value} post waits for no review.")
+        self.status = status
+
+
+class BlankReviewCommentError(PostError):
+    """A request of changes tells the author nothing: its comment is blank."""
+
+    def __init__(self) -> None:
+        super().__init__("Tell the author what to change.")
+
+
 class PostNotUnschedulableError(PostError):
     """The status of the post does not let it go back to the drafts: only a scheduled or a
     failed post can."""

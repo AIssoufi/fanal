@@ -2,7 +2,13 @@
 
 import pytest
 
-from fanal.domain.workspaces import Role, can_manage_team, can_write_posts, review_required
+from fanal.domain.workspaces import (
+    Role,
+    can_manage_team,
+    can_review_posts,
+    can_write_posts,
+    review_required,
+)
 
 
 @pytest.mark.parametrize(
@@ -31,3 +37,10 @@ def test_lets_only_an_admin_manage_the_team(role: Role, allowed: bool) -> None:
 )
 def test_reviews_only_the_posts_of_an_editor(role: Role, asked: bool, required: bool) -> None:
     assert review_required(role=role, requires_review=asked) is required
+
+
+@pytest.mark.parametrize(
+    ("role", "allowed"), [(Role.ADMIN, True), (Role.EDITOR, False), (Role.VIEWER, False)]
+)
+def test_lets_only_an_admin_review_posts(role: Role, allowed: bool) -> None:
+    assert can_review_posts(role) is allowed

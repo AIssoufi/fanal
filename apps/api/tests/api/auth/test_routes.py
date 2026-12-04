@@ -63,6 +63,7 @@ def test_signs_up_and_answers_the_session(auth_client: TestClient, fakes: FakeSe
         "id": str(user.workspaces[0][0]),
         "name": "Maison Lumen",
         "role": "admin",
+        "requires_review": False,
     }
 
 

@@ -112,7 +112,40 @@ Fanal
 workspace, the new role and the link to the web app."""
 
 POST_PAGE_PATH = "/publier"
-"""Page of the web app of a post, which shows the failure of a failed post (T13f)."""
+"""Page of the web app of a post, which shows the failure of a failed post (T13f), or the
+comment of a review (T16)."""
+
+POST_APPROVED_SUBJECT = "Votre publication est validée"
+"""Subject of the e-mail to the member whose submitted post an admin approved."""
+
+POST_APPROVED_TEXT = """Bonjour {name},
+
+{reviewer} a validé {post}. Elle est programmée et partira à la date prévue.
+
+Pour la retrouver :
+{link}
+
+Fanal
+"""
+"""Text of the e-mail of an approved post, with the member who submitted it, the admin, the post
+and the link to the post."""
+
+CHANGES_REQUESTED_SUBJECT = "Des modifications sont demandées sur votre publication"
+"""Subject of the e-mail to the member whose submitted post an admin sent back."""
+
+CHANGES_REQUESTED_TEXT = """Bonjour {name},
+
+{reviewer} demande des modifications sur {post} :
+
+{comment}
+
+La publication revient dans vos brouillons. Modifiez-la puis soumettez-la de nouveau :
+{link}
+
+Fanal
+"""
+"""Text of the e-mail of a request of changes, with the member who submitted the post, the admin,
+the post, the comment of the admin and the link to the post."""
 
 NETWORK_NAMES: dict[Network, str] = {
     Network.FACEBOOK: "Facebook",
@@ -161,6 +194,10 @@ class EmailTemplate(StrEnum):
     """A viewer asks for the editor role: to an admin of their workspace."""
     ROLE_CHANGED = "role_changed"
     """An admin changed the role of a member: to that member."""
+    POST_APPROVED = "post_approved"
+    """An admin approved a submitted post: to the member who submitted it."""
+    CHANGES_REQUESTED = "changes_requested"
+    """An admin asked for changes on a submitted post: to the member who submitted it."""
 
 
 @dataclass(frozen=True)
@@ -255,6 +292,52 @@ def role_changed_payload(
         "admin": admin,
         "workspace": workspace,
         "role": role.value,
+    }
+
+
+def post_approved_payload(
+    *, to: str, name: str, reviewer: str, post_id: uuid.UUID, post_name: str
+) -> JobPayload:
+    """Return the payload of the job that tells a member that an admin approved their post.
+
+    Args:
+        to: Address of the member who submitted the post.
+        name: Name of that member, to greet them.
+        reviewer: Name of the admin who approved it.
+        post_id: Id of the post, for the link to its page.
+        post_name: How the e-mail names the post, from `name_post`.
+    """
+    return {
+        TEMPLATE_KEY: EmailTemplate.POST_APPROVED.value,
+        "to": to,
+        "name": name,
+        "reviewer": reviewer,
+        "post_id": str(post_id),
+        "post_name": post_name,
+    }
+
+
+def changes_requested_payload(
+    *, to: str, name: str, reviewer: str, post_id: uuid.UUID, post_name: str, comment: str
+) -> JobPayload:
+    """Return the payload of the job that tells a member that an admin asked for changes.
+
+    Args:
+        to: Address of the member who submitted the post.
+        name: Name of that member, to greet them.
+        reviewer: Name of the admin who asked for changes.
+        post_id: Id of the post, for the link to its page.
+        post_name: How the e-mail names the post, from `name_post`.
+        comment: What the admin asks to change.
+    """
+    return {
+        TEMPLATE_KEY: EmailTemplate.CHANGES_REQUESTED.value,
+        "to": to,
+        "name": name,
+        "reviewer": reviewer,
+        "post_id": str(post_id),
+        "post_name": post_name,
+        "comment": comment,
     }
 
 
@@ -461,6 +544,43 @@ def write_publish_failed(*, payload: JobPayload, web_app_url: str) -> EmailMessa
     )
 
 
+def write_post_approved(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
+    """Return the e-mail that tells a member that an admin approved their post.
+
+    Raises:
+        InvalidEmailPayloadError: When a value is missing.
+    """
+    return EmailMessage(
+        to=read_text(payload, "to"),
+        subject=POST_APPROVED_SUBJECT,
+        text=POST_APPROVED_TEXT.format(
+            name=read_text(payload, "name"),
+            reviewer=read_text(payload, "reviewer"),
+            post=f"« {read_text(payload, 'post_name')} »",
+            link=post_page_link(web_app_url=web_app_url, post_id=read_post_id(payload)),
+        ),
+    )
+
+
+def write_changes_requested(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
+    """Return the e-mail that tells a member that an admin asked for changes on their post.
+
+    Raises:
+        InvalidEmailPayloadError: When a value is missing.
+    """
+    return EmailMessage(
+        to=read_text(payload, "to"),
+        subject=CHANGES_REQUESTED_SUBJECT,
+        text=CHANGES_REQUESTED_TEXT.format(
+            name=read_text(payload, "name"),
+            reviewer=read_text(payload, "reviewer"),
+            post=f"« {read_text(payload, 'post_name')} »",
+            comment=read_text(payload, "comment"),
+            link=post_page_link(web_app_url=web_app_url, post_id=read_post_id(payload)),
+        ),
+    )
+
+
 def write_email(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
     """Return the e-mail that the payload of a `send_email` job asks for.
 
@@ -487,6 +607,10 @@ def write_email(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
         return write_access_request(payload=payload, web_app_url=web_app_url)
     if template == EmailTemplate.ROLE_CHANGED:
         return write_role_changed(payload=payload, web_app_url=web_app_url)
+    if template == EmailTemplate.POST_APPROVED:
+        return write_post_approved(payload=payload, web_app_url=web_app_url)
+    if template == EmailTemplate.CHANGES_REQUESTED:
+        return write_changes_requested(payload=payload, web_app_url=web_app_url)
     raise InvalidEmailPayloadError(f"Unknown e-mail template: {template!r}.")
 
 

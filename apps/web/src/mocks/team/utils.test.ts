@@ -66,7 +66,12 @@ describe('joinMockTeam', () => {
       id: 'nina',
       name: 'Nina Roy',
       email: 'nina@atelier-nord.fr',
-      workspace: { id: 'atelier-nord', name: 'Atelier Nord', role: 'admin' as const },
+      workspace: {
+        id: 'atelier-nord',
+        name: 'Atelier Nord',
+        role: 'admin' as const,
+        requires_review: false,
+      },
     };
 
     joinMockTeam({ state, account, now: NOW });

@@ -30,6 +30,7 @@ from fanal.adapters.database.models import (
     PostMedia,
     PostTarget,
     SocialAccount,
+    Submission,
     ThreadItem,
     User,
 )
@@ -109,12 +110,14 @@ def db(posts_engine: Engine) -> Iterator[Session]:
         yield session
 
 
-def sign_up(client: TestClient, db: Session, *, email: str, workspace: str) -> Member:
+def sign_up(
+    client: TestClient, db: Session, *, email: str, workspace: str, name: str = "Camille Roux"
+) -> Member:
     """Sign up the admin of a new workspace, and connect an X account to the workspace."""
     response = client.post(
         "/auth/signup",
         json={
-            "name": "Camille Roux",
+            "name": name,
             "email": email,
             "password": PASSWORD,
             "workspace_name": workspace,
@@ -320,6 +323,97 @@ def test_lets_a_viewer_read_but_not_write(client: TestClient, db: Session) -> No
 
     assert [post["title"] for post in listed.json()["items"]] == ["Bonne année 2027"]
     assert_problem(created, status=HTTPStatus.FORBIDDEN, code="role-not-allowed")
+
+
+def test_reviews_the_post_of_an_editor_before_it_goes_out(client: TestClient, db: Session) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    hugo = sign_up(
+        client, db, email="hugo@maisonlumen.fr", workspace="Brouillon de Hugo", name="Hugo Martin"
+    )
+    nina = sign_up(client, db, email="nina@atelier-nord.fr", workspace="Atelier Nord")
+    hugo_id = db.scalars(select(User.id).where(User.email == "hugo@maisonlumen.fr")).one()
+    db.execute(delete(Membership).where(Membership.user_id == hugo_id))
+    db.add(
+        Membership(
+            workspace_id=camille.workspace_id,
+            user_id=hugo_id,
+            role=Role.EDITOR,
+            requires_review=True,
+        )
+    )
+    db.commit()
+    clock = client.app.state.resources.clock  # type: ignore[attr-defined]
+    post_id = client.post(
+        "/posts",
+        json={
+            "title": "Nouvelles suspensions",
+            "body": "Nos suspensions arrivent jeudi.",
+            "scheduled_at": "2026-12-04T17:30:00+01:00",
+            "account_ids": [str(camille.account_id)],
+        },
+        headers=hugo.headers,
+    ).json()["id"]
+
+    scheduled = client.post(f"/posts/{post_id}/schedule", headers=hugo.headers)
+    clock.advance(timedelta(minutes=1))
+    submitted = client.post(f"/posts/{post_id}/submit", headers=hugo.headers)
+    clock.advance(timedelta(minutes=1))
+    sent_back = client.post(
+        f"/posts/{post_id}/request-changes",
+        json={"comment": "Ajoutez le prix."},
+        headers=camille.headers,
+    )
+    clock.advance(timedelta(minutes=1))
+    client.post(f"/posts/{post_id}/submit", headers=hugo.headers)
+    clock.advance(timedelta(minutes=1))
+    approved = client.post(f"/posts/{post_id}/approve", headers=camille.headers)
+    history = client.get(f"/posts/{post_id}/history", headers=hugo.headers)
+    hidden = [
+        client.get(f"/posts/{post_id}/history", headers=nina.headers),
+        client.post(f"/posts/{post_id}/approve", headers=nina.headers),
+    ]
+
+    assert_problem(scheduled, status=HTTPStatus.FORBIDDEN, code="review-required")
+    assert submitted.json()["status"] == "pending_review"
+    assert sent_back.json()["status"] == "changes_requested"
+    assert (approved.json()["status"], approved.json()["scheduled_at"]) == (
+        "scheduled",
+        "2026-12-04T16:30:00Z",
+    )
+    assert [
+        (event["kind"], event["member"]["name"], event["at"], event["comment"])
+        for event in history.json()["items"]
+    ] == [
+        ("approved", "Camille Roux", utc_text(START + timedelta(minutes=4)), None),
+        ("submitted", "Hugo Martin", utc_text(START + timedelta(minutes=3)), None),
+        (
+            "changes_requested",
+            "Camille Roux",
+            utc_text(START + timedelta(minutes=2)),
+            "Ajoutez le prix.",
+        ),
+        ("submitted", "Hugo Martin", utc_text(START + timedelta(minutes=1)), None),
+        ("created", "Hugo Martin", utc_text(START), None),
+    ]
+    for refused in hidden:
+        assert_problem(refused, status=HTTPStatus.NOT_FOUND, code="post-not-found")
+    emails = db.scalars(select(Job.payload).where(Job.kind == "send_email")).all()
+    assert [(email["template"], email["to"]) for email in emails] == [
+        ("changes_requested", "hugo@maisonlumen.fr"),
+        ("post_approved", "hugo@maisonlumen.fr"),
+    ]
+    assert [job.kind for job in db.scalars(select(Job).where(Job.kind != "send_email"))] == [
+        "publish_target"
+    ]
+
+    db.execute(delete(User).where(User.id == hugo_id))
+    db.commit()
+    left = client.get(f"/posts/{post_id}/history", headers=camille.headers).json()["items"]
+
+    camille_id = db.scalars(select(User.id).where(User.email == "camille@maisonlumen.fr")).one()
+    reviewer = {"id": str(camille_id), "name": "Camille Roux"}
+    assert [event["member"] for event in left] == [reviewer, None, reviewer, None, None]
+    assert len(db.scalars(select(Submission.id)).all()) == 2
 
 
 def test_sends_a_post_once_its_images_are_described(client: TestClient, db: Session) -> None:

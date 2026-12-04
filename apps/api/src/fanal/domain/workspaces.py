@@ -33,6 +33,11 @@ def can_manage_team(role: Role) -> bool:
     return role == Role.ADMIN
 
 
+def can_review_posts(role: Role) -> bool:
+    """Return whether a member with this role may approve a submitted post or ask for changes."""
+    return role == Role.ADMIN
+
+
 def review_required(*, role: Role, requires_review: bool) -> bool:
     """Return whether the posts of a member go through a review: an editor's only, when asked."""
     return requires_review and role in REVIEWED_ROLES

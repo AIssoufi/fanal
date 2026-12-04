@@ -16,7 +16,7 @@ from fanal.application.auth.ports import (
     StoredProfile,
     StoredUser,
 )
-from fanal.domain.workspaces import Role
+from fanal.domain.workspaces import Role, review_required
 
 
 class SqlAccountRepository:
@@ -100,6 +100,7 @@ class SqlAccountRepository:
                     Workspace.id.label("workspace_id"),
                     Workspace.name.label("workspace_name"),
                     Membership.role,
+                    Membership.requires_review,
                 )
                 .join(Membership, Membership.user_id == User.id)
                 .join(Workspace, Workspace.id == Membership.workspace_id)
@@ -117,6 +118,7 @@ class SqlAccountRepository:
             workspace_id=row.workspace_id,
             workspace_name=row.workspace_name,
             role=row.role,
+            requires_review=review_required(role=row.role, requires_review=row.requires_review),
         )
 
     async def update_password_hash(self, *, user_id: uuid.UUID, password_hash: str) -> None:

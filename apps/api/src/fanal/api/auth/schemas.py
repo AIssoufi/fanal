@@ -172,6 +172,14 @@ class SessionWorkspace(BaseModel):
     id: uuid.UUID
     name: str = Field(examples=[EXAMPLE_WORKSPACE])
     role: Role
+    requires_review: bool = Field(
+        description=(
+            "Whether the posts of the user go through a review: they submit a post "
+            "(`POST /posts/{post_id}/submit`) instead of scheduling or publishing it. Only an "
+            "editor's do, when an admin asked for it."
+        ),
+        examples=[False],
+    )
 
 
 class SessionResponse(BaseModel):

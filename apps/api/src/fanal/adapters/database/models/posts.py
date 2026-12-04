@@ -163,3 +163,16 @@ class Review(IdMixin, CreatedAtMixin, WorkspaceMixin, Base):
     )
     decision: Mapped[ReviewDecision] = mapped_column(text_enum(ReviewDecision, "decision"))
     comment: Mapped[str | None] = mapped_column(Text)
+
+
+class Submission(IdMixin, CreatedAtMixin, WorkspaceMixin, Base):
+    """Post that an editor whose posts go through a review sent to the admins (T16)."""
+
+    __tablename__ = "submissions"
+
+    post_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("posts.id", ondelete="CASCADE"), index=True
+    )
+    submitter_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )

@@ -28,6 +28,7 @@ TABLES = {
     "media",
     "post_media",
     "reviews",
+    "submissions",
     "jobs",
     "stats_daily",
 }

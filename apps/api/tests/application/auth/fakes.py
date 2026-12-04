@@ -22,7 +22,7 @@ from fanal.application.jobs.ports import JobPayload, StoredJob
 from fanal.domain.attempts import AttemptKind
 from fanal.domain.jobs import JobStatus
 from fanal.domain.sessions import ACCESS_TOKEN_LIFETIME
-from fanal.domain.workspaces import Role
+from fanal.domain.workspaces import Role, review_required
 
 START = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
 """Time of the clock at the start of each test: Thursday 3 December 2026, 10 a.m. in Paris."""
@@ -102,6 +102,8 @@ class FakeUser:
     password_hash: str | None
     workspaces: list[tuple[uuid.UUID, str, Role]] = field(default_factory=list)
     """Workspaces of the user, in the order they joined them: id, name and role."""
+    requires_review: bool = False
+    """Whether an admin asked for a review of the posts of the user, in their first workspace."""
     time_zone: str = "Europe/Paris"
     password_changed_at: datetime = SIGNED_UP_AT
 
@@ -177,6 +179,7 @@ class InMemoryAccounts:
             workspace_id=workspace_id,
             workspace_name=workspace_name,
             role=role,
+            requires_review=review_required(role=role, requires_review=user.requires_review),
         )
 
     async def update_password_hash(self, *, user_id: uuid.UUID, password_hash: str) -> None:

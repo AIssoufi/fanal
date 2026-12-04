@@ -24,6 +24,7 @@ from fanal.adapters.database.models import (
     PostTarget,
     Review,
     SocialAccount,
+    Submission,
     ThreadItem,
     User,
     Workspace,
@@ -55,9 +56,10 @@ ROW_COUNTS: dict[type[Base], int] = {
     ThreadItem: 5,
     PostTarget: 62,
     Review: 12,
+    Submission: 14,
 }
 """Rows of each table of the demo workspace: the posts of Hugo out of the drafts, the review
-aside, are approved by Camille."""
+aside, are approved by Camille; those and the two that wait for her were submitted."""
 
 
 def count_demo_rows(session: Session, model: type[Base]) -> int:
@@ -199,6 +201,24 @@ def test_has_the_posts_of_hugo_approved_by_camille(session: Session) -> None:
     assert demo_id("post", "weekend-opening") in reviewed_posts
     assert demo_id("post", "new-pendants") not in reviewed_posts
     assert demo_id("post", "glassblower-portrait") not in reviewed_posts
+
+
+def test_has_the_posts_of_hugo_submitted_by_him(session: Session) -> None:
+    seed_demo(session, now=MOCKUP_DAY)
+
+    submissions = session.scalars(
+        select(Submission).where(Submission.workspace_id == DEMO_WORKSPACE_ID)
+    ).all()
+    submitted_posts = {submission.post_id for submission in submissions}
+    reviewed_posts = set(
+        session.scalars(select(Review.post_id).where(Review.workspace_id == DEMO_WORKSPACE_ID))
+    )
+
+    assert {submission.submitter_id for submission in submissions} == {demo_id("user", "hugo")}
+    assert submitted_posts == reviewed_posts | {
+        demo_id("post", "new-pendants"),
+        demo_id("post", "pendant-assembly"),
+    }
 
 
 def test_keeps_the_dates_of_the_seed_in_the_database(session: Session) -> None:

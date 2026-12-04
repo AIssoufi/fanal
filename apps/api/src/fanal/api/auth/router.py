@@ -49,7 +49,10 @@ def session_response(grant: SessionGrant) -> SessionResponse:
         expires_in=int(grant.access_token_lifetime.total_seconds()),
         user=SessionUser(id=identity.user_id, email=identity.email, name=identity.name),
         workspace=SessionWorkspace(
-            id=identity.workspace_id, name=identity.workspace_name, role=identity.role
+            id=identity.workspace_id,
+            name=identity.workspace_name,
+            role=identity.role,
+            requires_review=identity.requires_review,
         ),
     )
 

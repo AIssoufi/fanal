@@ -11,7 +11,14 @@ from fanal.application.auth.ports import Clock, UnitOfWork
 from fanal.application.jobs.ports import JobQueue
 from fanal.application.media.ports import StoredMedia
 from fanal.application.members import MemberDirectory
-from fanal.domain.posts import PostSort, PostStatus, RepeatRule, TargetStatus
+from fanal.domain.posts import (
+    PostEventKind,
+    PostSort,
+    PostStatus,
+    RepeatRule,
+    ReviewDecision,
+    TargetStatus,
+)
 from fanal.domain.social_accounts import Network
 
 
@@ -21,6 +28,18 @@ class PostAuthor:
 
     id: uuid.UUID
     name: str
+
+
+@dataclass(frozen=True)
+class PostEvent:
+    """Something that happened to a post, which its history tells."""
+
+    kind: PostEventKind
+    member: PostAuthor | None
+    """Member who did it, or none once they deleted their account."""
+    at: datetime
+    comment: str | None = None
+    """Comment of an admin who asked for changes; none for the other events."""
 
 
 @dataclass(frozen=True)
@@ -212,6 +231,33 @@ class PostRepository(Protocol):
         """Make the failed targets of a post pending again and return their accounts, and start
         the tries of every target not yet published over. Each keeps the last answer of its
         network until it is published; the published targets stay as they are."""
+        ...
+
+    async def save_submission(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, submitter_id: uuid.UUID, now: datetime
+    ) -> None:
+        """Keep that a member submitted a post of a workspace at `now`; its status changes apart."""
+        ...
+
+    async def save_review(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        post_id: uuid.UUID,
+        reviewer_id: uuid.UUID,
+        decision: ReviewDecision,
+        comment: str | None,
+        now: datetime,
+    ) -> None:
+        """Keep the decision of an admin on a post of a workspace, taken at `now`; its status
+        changes apart."""
+        ...
+
+    async def list_review_events(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID
+    ) -> list[PostEvent]:
+        """Return the submissions of a post of a workspace and the decisions of its reviews,
+        oldest first."""
         ...
 
 

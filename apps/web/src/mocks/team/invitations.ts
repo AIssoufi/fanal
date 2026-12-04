@@ -224,6 +224,7 @@ export function acceptMockInvitation({
       id: invitation.workspaceId,
       name: invitation.workspaceName,
       role: invitation.role,
+      requires_review: invitation.role === 'editor' && invitation.requiresReview,
     },
   };
   authState.accounts.push(account);

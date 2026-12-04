@@ -1121,7 +1121,7 @@
           "posts"
         ],
         "summary": "Schedule a post",
-        "description": "Schedules a draft for its planned date, on each of its accounts; it keeps its repetition. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). A date that is not ahead also answers 422. Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "description": "Schedules a draft for its planned date, on each of its accounts; it keeps its repetition. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). A date that is not ahead also answers 422. Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. An editor whose posts go through a review (`requires_review` of the session) gets 403 `review-required`: they submit the post instead. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
         "operationId": "schedule_posts_item_posts__post_id__schedule_post",
         "security": [
           {
@@ -1220,7 +1220,7 @@
           "posts"
         ],
         "summary": "Publish a post now",
-        "description": "Schedules a draft for the time of the request, on each of its accounts, so that the queue sends it at once; its planned date becomes that time. Until the queue runs, the post stays scheduled. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "description": "Schedules a draft for the time of the request, on each of its accounts, so that the queue sends it at once; its planned date becomes that time. Until the queue runs, the post stays scheduled. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). Only a draft goes out this way: any other post answers 409 `post-not-schedulable`, a post sent back by a review going through a new review first. Admins and editors only: a viewer gets 403. An editor whose posts go through a review (`requires_review` of the session) gets 403 `review-required`: they submit the post instead. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
         "operationId": "publish_posts_item_now_posts__post_id__publish_now_post",
         "security": [
           {
@@ -1480,6 +1480,392 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{post_id}/submit": {
+      "post": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "Submit a post for a review",
+        "description": "Sends a draft, or a post sent back by a review, to the admins of the workspace: it waits for a review (`pending_review`), and nobody changes it meanwhile. Only an editor whose posts go through a review (`requires_review` of the session) submits: anyone else gets 409 `review-not-required`, and schedules or publishes the post instead. Any other post answers 409 `post-not-submittable`. The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). A date that is not ahead also answers 422. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "operationId": "submit_posts_item_posts__post_id__submit_post",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The post, waiting for a review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{post_id}/approve": {
+      "post": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "Approve a submitted post",
+        "description": "Approves a post that waits for a review and schedules it for its planned date, on each of its accounts. The member who submitted it receives an e-mail. The post is checked again: The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). A date passed meanwhile also answers 422; ask for changes then. Only a post that waits for a review (`pending_review`) is decided: any other answers 409 `post-not-pending-review`. Admins only: an editor or a viewer gets 403 `role-not-allowed`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "operationId": "approve_posts_item_posts__post_id__approve_post",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The post, scheduled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{post_id}/request-changes": {
+      "post": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "Ask for changes on a submitted post",
+        "description": "Sends a post that waits for a review back to the drafts of its team (`changes_requested`), with a comment that the member who submitted it receives by e-mail; they change it, then submit it again. A blank comment answers 422 `blank_comment`. Only a post that waits for a review (`pending_review`) is decided: any other answers 409 `post-not-pending-review`. Admins only: an editor or a viewer gets 403 `role-not-allowed`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "operationId": "request_changes_posts_item_posts__post_id__request_changes_post",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The post, sent back to its author.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{post_id}/history": {
+      "get": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "Read the history of a post",
+        "description": "Returns what happened to a post, the latest event first: the decisions of its reviews, with their comments, and its submissions, then the writing of its draft. Every member reads it, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "operationId": "get_posts_item_history_posts__post_id__history_get",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The events of the post.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostHistoryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2609,6 +2995,25 @@
         "title": "AccountStatus",
         "description": "Status of a connected social account."
       },
+      "ChangesRequest": {
+        "properties": {
+          "comment": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Comment",
+            "description": "What to change, sent to the member who submitted the post; a blank comment answers 422 `blank_comment`.",
+            "examples": [
+              "Ajoutez le prix des suspensions et la teinte de la photo."
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "comment"
+        ],
+        "title": "ChangesRequest",
+        "description": "What an admin asks the author of a submitted post to change."
+      },
       "HashtagListResponse": {
         "properties": {
           "items": {
@@ -3421,6 +3826,85 @@
           }
         ]
       },
+      "PostEventKind": {
+        "type": "string",
+        "enum": [
+          "created",
+          "submitted",
+          "approved",
+          "changes_requested"
+        ],
+        "title": "PostEventKind",
+        "description": "What happened to a post, as its history tells it."
+      },
+      "PostEventResponse": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PostEventKind",
+            "description": "`created`: a member wrote the draft; `submitted`: an editor sent it to the admins; `approved`: an admin approved and scheduled it; `changes_requested`: an admin sent it back, with a comment."
+          },
+          "member": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PostAuthorResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Member who did it, or null once they deleted their account."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "examples": [
+              "2026-12-02T16:42:00Z"
+            ]
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment",
+            "description": "Comment of a request of changes; null for the other events.",
+            "examples": [
+              "Ajoutez le prix des suspensions et la teinte de la photo."
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "member",
+          "at",
+          "comment"
+        ],
+        "title": "PostEventResponse",
+        "description": "Something that happened to a post."
+      },
+      "PostHistoryResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostEventResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "PostHistoryResponse",
+        "description": "History of a post, the latest event first, down to the writing of its draft."
+      },
       "PostListResponse": {
         "properties": {
           "items": {
@@ -4156,13 +4640,22 @@
           },
           "role": {
             "$ref": "#/components/schemas/Role"
+          },
+          "requires_review": {
+            "type": "boolean",
+            "title": "Requires Review",
+            "description": "Whether the posts of the user go through a review: they submit a post (`POST /posts/{post_id}/submit`) instead of scheduling or publishing it. Only an editor's do, when an admin asked for it.",
+            "examples": [
+              false
+            ]
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
-          "role"
+          "role",
+          "requires_review"
         ],
         "title": "SessionWorkspace",
         "description": "Workspace that a session opens on, with the role of the user there."

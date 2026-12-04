@@ -13,12 +13,20 @@ from fanal.application.posts.ports import (
     NewPost,
     PostAuthor,
     PostChanges,
+    PostEvent,
     PostFilters,
     PostServices,
     StoredPost,
     StoredTarget,
 )
-from fanal.domain.posts import PostSort, PostStatus, RepeatRule, TargetStatus
+from fanal.domain.posts import (
+    PostEventKind,
+    PostSort,
+    PostStatus,
+    RepeatRule,
+    ReviewDecision,
+    TargetStatus,
+)
 from fanal.domain.social_accounts import AccountStatus, Network
 from fanal.domain.workspaces import Role
 from tests.application.auth.fakes import START, FakeServices, FakeUser, InMemoryAccounts
@@ -58,6 +66,8 @@ class FakePost:
     media_ids: list[uuid.UUID] = field(default_factory=list)
     target_statuses: dict[uuid.UUID, TargetStatus] = field(default_factory=dict)
     """Status of the target of each account, pending when missing."""
+    events: list[PostEvent] = field(default_factory=list)
+    """Submissions and decisions of the reviews, in the order they were saved."""
 
 
 def holds(text: str | None, query: str) -> bool:
@@ -365,6 +375,51 @@ class InMemoryPosts:
             key=lambda account: (NETWORK_ORDER.index(account.network), account.display_name),
         )
 
+    async def save_submission(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, submitter_id: uuid.UUID, now: datetime
+    ) -> None:
+        post = self.by_id(post_id)
+        assert post is not None
+        assert post.workspace_id == workspace_id
+        post.events.append(
+            PostEvent(kind=PostEventKind.SUBMITTED, member=self.member(submitter_id), at=now)
+        )
+
+    async def save_review(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        post_id: uuid.UUID,
+        reviewer_id: uuid.UUID,
+        decision: ReviewDecision,
+        comment: str | None,
+        now: datetime,
+    ) -> None:
+        post = self.by_id(post_id)
+        assert post is not None
+        assert post.workspace_id == workspace_id
+        post.events.append(
+            PostEvent(
+                kind=PostEventKind(decision.value),
+                member=self.member(reviewer_id),
+                at=now,
+                comment=comment,
+            )
+        )
+
+    async def list_review_events(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID
+    ) -> list[PostEvent]:
+        post = self.by_id(post_id)
+        if post is None or post.workspace_id != workspace_id:
+            return []
+        return sorted(post.events, key=lambda event: event.at)
+
+    def member(self, user_id: uuid.UUID) -> PostAuthor | None:
+        """Return a user of the doubles as the member of an event, or none once deleted."""
+        user = self.members.by_id(user_id)
+        return None if user is None else PostAuthor(id=user.id, name=user.name)
+
     async def delete(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> None:
         self.posts = [
             post for post in self.posts if post.id != post_id or post.workspace_id != workspace_id
@@ -398,12 +453,20 @@ class FakePostServices:
         return AccountServices(accounts=self.posts, members=self.auth.accounts)
 
     def add_member(
-        self, *, email: str, workspace_id: uuid.UUID, role: Role, name: str = "Hugo Martin"
+        self,
+        *,
+        email: str,
+        workspace_id: uuid.UUID,
+        role: Role,
+        name: str = "Hugo Martin",
+        requires_review: bool = False,
     ) -> FakeUser:
-        """Add a user who joins an existing workspace with a role."""
+        """Add a user who joins an existing workspace with a role, whose posts go through a
+        review when asked."""
         user = self.auth.accounts.add_user(email=email, workspace=None)
         user.name = name
         user.workspaces.append((workspace_id, "Maison Lumen", role))
+        user.requires_review = requires_review
         return user
 
 
