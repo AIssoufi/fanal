@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+
+import { MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
+import { CAMILLE } from './constants';
+import { applyMockPostValues, findMockNetworks, newMockPost, readMockPostValues } from './saving';
+
+/** Time of the requests of the tests: 3 December 2026, 08:00 UTC. */
+const NOW = Date.UTC(2026, 11, 3, 8);
+
+describe('findMockNetworks', () => {
+  it('gives the networks of the accounts in the order of the design system, each once', () => {
+    const ids = [MOCK_SOCIAL_ACCOUNTS.x, MOCK_SOCIAL_ACCOUNTS.facebook, MOCK_SOCIAL_ACCOUNTS.x];
+
+    expect(findMockNetworks(ids)).toEqual(['facebook', 'x']);
+  });
+
+  it('gives no network for no account', () => {
+    expect(findMockNetworks([])).toEqual([]);
+  });
+
+  it.each([['inconnu'], [42], [null]])(
+    'refuses an account that is not one of Maison Lumen (%s)',
+    (id) => {
+      expect(findMockNetworks([MOCK_SOCIAL_ACCOUNTS.x, id])).toBeUndefined();
+    },
+  );
+});
+
+describe('readMockPostValues', () => {
+  it('reads only the fields given', () => {
+    expect(readMockPostValues({ body: 'Bonjour' })).toEqual({ values: { body: 'Bonjour' } });
+  });
+
+  it('reads every value of a full body', () => {
+    const result = readMockPostValues({
+      title: '  Live  ',
+      body: 'Texte',
+      scheduled_at: '2026-12-04T17:30:00+01:00',
+      account_ids: [MOCK_SOCIAL_ACCOUNTS.linkedin],
+      repeat_rule: 'daily',
+    });
+
+    expect(result).toEqual({
+      values: {
+        title: 'Live',
+        body: 'Texte',
+        scheduledAt: '2026-12-04T16:30:00.000Z',
+        networks: ['linkedin'],
+        repeatRule: 'daily',
+      },
+    });
+  });
+
+  it('turns a blank or null title into none, and keeps the nulls that clear a value', () => {
+    expect(readMockPostValues({ title: ' ', scheduled_at: null, repeat_rule: null })).toEqual({
+      values: { title: null, scheduledAt: null, repeatRule: null },
+    });
+    expect(readMockPostValues({ title: null }).values).toEqual({ title: null });
+  });
+
+  it('answers the issue of an unknown account', () => {
+    expect(readMockPostValues({ account_ids: ['inconnu'] })).toEqual({
+      issues: [{ field: 'account_ids', code: 'unknown_account' }],
+    });
+  });
+
+  it.each([[undefined], [null], ['texte'], [[1, 2]]])(
+    'refuses a body that is not an object (%s)',
+    (body) => {
+      expect(readMockPostValues(body).issues).toHaveLength(1);
+    },
+  );
+
+  it('ignores the values of the wrong type', () => {
+    expect(readMockPostValues({ body: 3, repeat_rule: 'weekly', account_ids: 'x' })).toEqual({
+      values: {},
+    });
+  });
+});
+
+describe('applyMockPostValues', () => {
+  const draft = newMockPost({
+    id: 'draft',
+    author: CAMILLE,
+    values: { title: 'Live', body: 'Texte', networks: ['x'], repeatRule: 'daily' },
+    now: NOW,
+  });
+
+  it('changes the values given and dates the change', () => {
+    const changed = applyMockPostValues({ post: draft, values: { body: 'Nouveau' }, now: NOW + 1 });
+
+    expect(changed).toMatchObject({
+      title: 'Live',
+      body: 'Nouveau',
+      networks: ['x'],
+      repeatRule: 'daily',
+      changedAt: NOW + 1,
+      createdAt: NOW,
+    });
+    expect(draft.body).toBe('Texte');
+  });
+
+  it('clears the title, the date and the repetition, but keeps a null body or null accounts', () => {
+    const changed = applyMockPostValues({
+      post: draft,
+      values: { title: null, scheduledAt: null, repeatRule: null, body: null, networks: null },
+      now: NOW,
+    });
+
+    expect(changed).toMatchObject({
+      title: null,
+      scheduledAt: null,
+      repeatRule: null,
+      body: 'Texte',
+      networks: ['x'],
+    });
+  });
+
+  it('removes every account with an empty list', () => {
+    expect(
+      applyMockPostValues({ post: draft, values: { networks: [] }, now: NOW }).networks,
+    ).toEqual([]);
+  });
+});
+
+describe('newMockPost', () => {
+  it('writes an empty draft of the author when the request gives no value', () => {
+    expect(newMockPost({ id: 'new', author: CAMILLE, values: {}, now: NOW })).toEqual({
+      id: 'new',
+      title: null,
+      body: '',
+      thread: [],
+      status: 'draft',
+      networks: [],
+      author: CAMILLE,
+      scheduledAt: null,
+      changedAgoMs: 0,
+      changedAt: NOW,
+      createdAt: NOW,
+      repeatRule: null,
+    });
+  });
+});

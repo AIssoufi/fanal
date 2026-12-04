@@ -1,4 +1,4 @@
-import type { Network, PostStatus } from '../../api/types';
+import type { PostStatus } from '../../api/types';
 import { MS_PER_DAY, MS_PER_HOUR } from '../../constants/dates';
 import { DEMO_ACCOUNT } from '../auth/constants';
 import type { MockPostSeed } from './types';
@@ -11,18 +11,6 @@ export const MOCK_WORKSPACE_ID = DEMO_ACCOUNT.workspace.id;
 
 /** Camille Roux, the account of the mocks, author of the two other drafts. */
 export const CAMILLE = { id: DEMO_ACCOUNT.id, name: DEMO_ACCOUNT.name } as const;
-
-/** Social accounts of Maison Lumen in the mocks, one per network, with their ids. */
-export const MOCK_SOCIAL_ACCOUNTS: Readonly<Record<Network, string>> = {
-  facebook: '7a1b2c3d-0001-4e5f-8a6b-1c2d3e4f5a60',
-  linkedin: '7a1b2c3d-0002-4e5f-8a6b-1c2d3e4f5a60',
-  youtube: '7a1b2c3d-0003-4e5f-8a6b-1c2d3e4f5a60',
-  tiktok: '7a1b2c3d-0004-4e5f-8a6b-1c2d3e4f5a60',
-  x: '7a1b2c3d-0005-4e5f-8a6b-1c2d3e4f5a60',
-};
-
-/** Name and handle of every social account of Maison Lumen in the mocks. */
-export const MOCK_ACCOUNT_NAMES = { display_name: 'Maison Lumen', handle: '@maisonlumen' } as const;
 
 /** Statuses that a post may still be deleted in, as `EDITABLE_STATUSES` of the API. */
 export const EDITABLE_STATUSES: readonly PostStatus[] = ['draft', 'changes_requested'];
@@ -95,6 +83,7 @@ export const MOCK_POST_SEEDS: readonly MockPostSeed[] = [
 
 /** Problems that the `/posts` routes answer, with their status and title, as the API. */
 export const MOCK_POST_PROBLEMS = {
+  invalidRequest: { status: 422, code: 'invalid-request', title: 'Invalid request' },
   postNotFound: { status: 404, code: 'post-not-found', title: 'Post not found' },
   postNotEditable: { status: 409, code: 'post-not-editable', title: 'Post no longer editable' },
   roleNotAllowed: { status: 403, code: 'role-not-allowed', title: 'Role not allowed' },

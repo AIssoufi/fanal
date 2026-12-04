@@ -1,8 +1,22 @@
+import type { PostStatus } from './types';
+
 /** Address of the API when `VITE_API_URL` is not set: the local API of `pnpm api:dev`. */
 export const DEFAULT_API_URL = 'http://localhost:8000';
 
 /** Slashes at the end of an address, dropped so that the routes join it with a single one. */
 export const TRAILING_SLASHES = /\/+$/;
+
+/** Status of the answer to a resource that does not exist, such as a post of another workspace. */
+export const NOT_FOUND_STATUS = 404;
+
+/** Status of the answer to a request that the API refuses, such as a post id that is no UUID. */
+export const UNPROCESSABLE_STATUS = 422;
+
+/**
+ * Statuses of the read of a post that names no post: 404 for a post gone or of another workspace,
+ * 422 for an id that is no UUID, such as the end of a mistyped address.
+ */
+export const MISSING_POST_STATUSES: readonly number[] = [NOT_FOUND_STATUS, UNPROCESSABLE_STATUS];
 
 /** Lowest HTTP status of a client error, such as 404 for a post that does not exist. */
 export const CLIENT_ERROR_MIN_STATUS = 400;
@@ -46,5 +60,17 @@ export const PROFILE_QUERY_KEY = ['profile'] as const;
 /** Start of the keys of the lists of posts in the query cache, before their filters. */
 export const POSTS_QUERY_KEY = 'posts';
 
+/** Second part of the key of the query of one post, after {@link POSTS_QUERY_KEY}. */
+export const POST_ITEM_QUERY_KEY = 'item';
+
+/** Key of the query of the social accounts of the workspace. */
+export const ACCOUNTS_QUERY_KEY = ['accounts'] as const;
+
 /** Statuses of the posts of the Drafts screen and of the count of the sidebar. */
 export const DRAFT_STATUSES = ['draft'] as const;
+
+/**
+ * Statuses of the posts that their team may still change: a draft, or a post sent back by a
+ * review, as `EDITABLE_STATUSES` of the API.
+ */
+export const EDITABLE_STATUSES: readonly PostStatus[] = ['draft', 'changes_requested'];

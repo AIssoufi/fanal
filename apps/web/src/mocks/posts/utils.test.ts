@@ -97,7 +97,7 @@ describe('keepsMockPost', () => {
 
 describe('listMockPosts', () => {
   it('lists nothing for another workspace', () => {
-    const state = { deletedIds: new Set<string>() };
+    const state = { deletedIds: new Set<string>(), savedPosts: new Map() };
 
     expect(listMockPosts({ state, workspaceId: 'other', filters: ANY, now: NOW })).toEqual({
       items: [],
@@ -105,7 +105,7 @@ describe('listMockPosts', () => {
   });
 
   it('leaves the deleted posts out', () => {
-    const state = { deletedIds: new Set([THREAD.id]) };
+    const state = { deletedIds: new Set([THREAD.id]), savedPosts: new Map() };
 
     const { items } = listMockPosts({
       state,
@@ -120,7 +120,7 @@ describe('listMockPosts', () => {
 });
 
 describe('findMockPost', () => {
-  const state = { deletedIds: new Set(['deleted']) };
+  const state = { deletedIds: new Set(['deleted']), savedPosts: new Map() };
 
   it('finds a post of the workspace', () => {
     expect(findMockPost({ state, workspaceId: MOCK_WORKSPACE_ID, postId: THREAD.id })).toBe(THREAD);
