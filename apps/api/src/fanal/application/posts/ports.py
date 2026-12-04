@@ -123,6 +123,12 @@ class PostRepository(Protocol):
         """Return the posts of a workspace that the filters keep, in their order."""
         ...
 
+    async def list_texts_with_hashtags(self, workspace_id: uuid.UUID) -> list[tuple[str, ...]]:
+        """Return the texts of each post of a workspace, whatever its status, that may hold a
+        hashtag: its body and the messages of its thread that hold a `#`. A post without any is
+        left out."""
+        ...
+
     async def find(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> StoredPost | None:
         """Return a post of a workspace, or none when the workspace has no post of this id."""
         ...

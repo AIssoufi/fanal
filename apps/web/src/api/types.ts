@@ -66,6 +66,12 @@ export type AccountResponse = components['schemas']['AccountResponse'];
 /** Social accounts of the workspace, in the order of the networks, then by name. */
 export type AccountListResponse = components['schemas']['AccountListResponse'];
 
+/** Hashtag of the team and how many posts use it, as `GET /hashtags` answers. */
+export type HashtagResponse = components['schemas']['HashtagResponse'];
+
+/** Hashtags of the team, the most used first, then in alphabetical order. */
+export type HashtagListResponse = components['schemas']['HashtagListResponse'];
+
 /** Kind of a media: `image` or `video`. */
 export type MediaKind = components['schemas']['MediaKind'];
 

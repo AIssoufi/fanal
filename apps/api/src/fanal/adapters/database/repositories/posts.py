@@ -29,6 +29,7 @@ from fanal.application.posts.ports import (
     StoredPost,
     StoredTarget,
 )
+from fanal.domain.hashtags import HASHTAG_MARK
 from fanal.domain.posts import PostSort, PostStatus, TargetStatus
 from fanal.domain.social_accounts import Network
 
@@ -198,6 +199,24 @@ class SqlPostRepository:
             .where(Post.id == post_id, Post.workspace_id == workspace_id)
             .values(status=PostStatus.SCHEDULED, scheduled_at=scheduled_at, updated_at=now)
         )
+
+    async def list_texts_with_hashtags(self, workspace_id: uuid.UUID) -> list[tuple[str, ...]]:
+        """Return the texts of each post of a workspace, whatever its status, that may hold a
+        hashtag: its body and the messages of its thread that hold a `#`."""
+        bodies = await self._session.execute(
+            select(Post.id, Post.body).where(
+                Post.workspace_id == workspace_id, Post.body.contains(HASHTAG_MARK)
+            )
+        )
+        messages = await self._session.execute(
+            select(ThreadItem.post_id, ThreadItem.body)
+            .where(ThreadItem.workspace_id == workspace_id, ThreadItem.body.contains(HASHTAG_MARK))
+            .order_by(ThreadItem.post_id, ThreadItem.position)
+        )
+        texts: defaultdict[uuid.UUID, list[str]] = defaultdict(list)
+        for post_id, text in [*bodies, *messages]:
+            texts[post_id].append(text)
+        return [tuple(post_texts) for post_texts in texts.values()]
 
     async def save_status(
         self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, status: PostStatus, now: datetime
