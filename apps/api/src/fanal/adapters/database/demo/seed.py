@@ -1,9 +1,11 @@
 """Write the demo workspace to the database, replacing the previous one.
 
-The rows have fixed ids, derived from the keys of the catalog, so that a link to a demo post
-still works after a reset. The seed deletes the demo workspace, whose rows go with it, and the
-demo users, then writes them again. It runs inside the transaction of the caller: the database
-holds either the old demo or the new one, never a mix.
+The rows have fixed ids, derived from the keys of the catalog, so that a link to a demo post still
+works after a reset. Each target of a scheduled post gets its `publish_target` job, due at the date
+of the post, as scheduling it through the API does: the dispatcher sends it then. The seed deletes
+the demo workspace, whose rows go with it, and the demo users, then writes them again. It runs
+inside the transaction of the caller: the database holds either the old demo or the new one, never a
+mix.
 """
 
 import uuid
@@ -17,6 +19,7 @@ from sqlalchemy.orm import Session
 from fanal.adapters.database.demo.catalog import ACCOUNTS, MEMBERS, REVIEWER, WORKSPACE_NAME
 from fanal.adapters.database.demo.planning import PlannedPost, plan_posts, require_time_zone
 from fanal.adapters.database.models import (
+    Job,
     Membership,
     Post,
     PostTarget,
@@ -26,7 +29,8 @@ from fanal.adapters.database.models import (
     User,
     Workspace,
 )
-from fanal.domain.posts import ReviewDecision, TargetStatus
+from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target_payload
+from fanal.domain.posts import PostStatus, ReviewDecision, TargetStatus
 from fanal.domain.social_accounts import Network
 
 DEMO_NAMESPACE = uuid.UUID("59b6c77a-b305-4337-869d-e2715b888ae1")
@@ -130,6 +134,26 @@ def post_rows(
     return post, children
 
 
+def job_rows(*, planned: PlannedPost, accounts: Mapping[Network, SocialAccount]) -> list[Job]:
+    """Return the `publish_target` jobs of a planned post: one per pending target of a scheduled
+    post, due at its date, none for any other post."""
+    is_scheduled = planned.status is PostStatus.SCHEDULED and planned.scheduled_at is not None
+    if not is_scheduled:
+        return []
+    post_id = demo_id("post", planned.key)
+    return [
+        Job(
+            id=demo_id("job", planned.key, target.network.value),
+            workspace_id=DEMO_WORKSPACE_ID,
+            kind=PUBLISH_TARGET_JOB,
+            payload=publish_target_payload(post_id=post_id, account_id=accounts[target.network].id),
+            run_at=planned.scheduled_at,
+        )
+        for target in planned.targets
+        if target.status is TargetStatus.PENDING
+    ]
+
+
 def seed_demo(session: Session, *, now: datetime) -> SeedSummary:
     """Replace the demo workspace with the one of the catalog, as of `now`.
 
@@ -178,6 +202,9 @@ def seed_demo(session: Session, *, now: datetime) -> SeedSummary:
     session.flush()
 
     session.add_all(child for _, children in rows for child in children)
+    session.add_all(
+        job for planned in planned_posts for job in job_rows(planned=planned, accounts=accounts)
+    )
     session.flush()
     return SeedSummary(
         workspace_id=DEMO_WORKSPACE_ID,

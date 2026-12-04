@@ -19,8 +19,8 @@ async def schedule_post(
 ) -> StoredPost:
     """Schedule a draft of the workspace of the caller for its planned date, and return it.
 
-    The post goes out at its planned date, on each of its accounts, from T13 on; it keeps its
-    repetition. Nothing changes when something is missing.
+    The post goes out at its planned date, on each of its accounts: one job per account waits
+    for the dispatcher. It keeps its repetition. Nothing changes when something is missing.
 
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
@@ -44,7 +44,7 @@ async def schedule_post(
         raise PostNotReadyError(issues)
     return await save_schedule(
         workspace_id=member.workspace_id,
-        post_id=post_id,
+        post=post,
         scheduled_at=scheduled_at,
         services=services,
     )

@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import Depends
 
 from fanal.adapters.database.repositories.accounts import SqlAccountRepository
+from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.posts import SqlPostRepository
 from fanal.api.dependencies import DatabaseSession, Resources
 from fanal.application.posts.ports import PostServices
@@ -15,6 +16,7 @@ def get_post_services(session: DatabaseSession, resources: Resources) -> PostSer
     return PostServices(
         posts=SqlPostRepository(session),
         members=SqlAccountRepository(session),
+        jobs=SqlJobs(session),
         clock=resources.clock,
         unit_of_work=session,
     )
