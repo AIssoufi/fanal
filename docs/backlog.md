@@ -223,7 +223,7 @@ Statut : fait
 - [x] Réordonnancement au clavier possible. (« Monter » et « Descendre » sur chaque message, le focus reste sur le message déplacé ; un ajout met le focus dans la nouvelle réponse, un retrait dans le message d'avant. Choix et écarts à valider par Adam : textes « Monter » et « Descendre », noms accessibles « Monter : Réponse 1 » et « Retirer : Réponse 1 », absents de la maquette ; le texte de la publication se déplace aussi, et le premier message s'appelle toujours « Message principal » ; sans fil, la carte affiche le conseil de la maquette « Sur X, un texte long passe mieux découpé en fil. » et le bouton « Créer un fil », et la fenêtre s'ouvre avec une « Réponse 1 » vide ; singuliers « 1 message dans le fil » et pluriel « 2 messages trop longs pour X », écrits par moi ; les messages vides sont retirés à l'insertion ; les compteurs comptent pour X (280) quels que soient les comptes, comme la maquette ; la maquette Main écrit 112 et 131 pour des textes qui comptent 110 et 129, l'écran donne le vrai compte ; pastilles de 32 px au lieu de 28 et 30 ; un post verrouillé sans fil n'a pas de carte.)
 
 ### T12 Médias
-Statut : en cours, découpé en quatre sous-étapes : les trois premières se font sans compte en ligne, la dernière attend le compte Cloudflare de `docs/setup-comptes.md` ; T12a et T12b faits
+Statut : en cours, découpé en cinq sous-étapes : les quatre premières se font sans compte en ligne, la dernière attend le compte Cloudflare de `docs/setup-comptes.md` ; T12a, T12b et T12c faits
 Maquette : MediaPicker. Architecture : envoi direct vers R2.
 
 #### T12a API des médias et stockage local
@@ -237,11 +237,15 @@ Statut : fait
 - [x] `POST /posts` et `PATCH /posts/{id}` écrivent les médias d'une publication dans leur ordre (`post_media`), jusqu'à 4, et la publication les renvoie. (`media_ids`, chaque média compté une fois ; un média d'un autre espace répond 422 `unknown_media` ; `null` garde les médias dans `PATCH`, une liste vide les retire. Chaque publication renvoie `media`, avec l'adresse de chaque fichier. Les mocks du front renvoient une liste vide jusqu'au T12c.)
 - [x] Une image sans texte alternatif bloque la programmation. (`schedule` et `publish-now` répondent 422 `no_alt_text` sur `media.<rang>`, rang compté depuis 0. Choix à valider par Adam : une vidéo n'en demande pas, aucun réseau ne prenant de description pour une vidéo ; la limite de 4 médias vient de la maquette, « Choisissez jusqu'à 4 médias ».)
 
-#### T12c Fenêtre « Ajouter un média »
-Statut : à faire
-- [ ] Bibliothèque de médias, import depuis l'ordinateur, ajout à une publication, ordre, texte alternatif obligatoire pour les images.
+#### T12c Fenêtre « Ajouter un média » : bibliothèque
+Statut : fait
+- [x] Bibliothèque de médias, ajout à une publication, ordre, texte alternatif obligatoire pour les images. (Le bouton « Ajouter une image ou une vidéo » de la barre d'outils et la case « Ajouter un média » sous le texte ouvrent la fenêtre ; les médias de la publication y sont déjà choisis, numérotés dans leur ordre, jusqu'à 4 ; « Ajouter le média » enregistre les descriptions modifiées puis donne les médias au brouillon, enregistré avec `media_ids`. Les médias suivent le texte et le premier s'affiche dans l'aperçu. Une image sans description bloque « Programmer » et « Publier maintenant » avec un message sous les médias. À valider par Adam : un champ de description par image choisie, nommé par l'image quand il y en a plusieurs, la maquette n'en montrant qu'un ; la durée des vidéos absente de « Vidéo · 24 nov. », l'API ne la connaissant pas ; les médias grisés une fois 4 choisis ; un média se retire en le décochant dans la fenêtre, la maquette Main n'ayant pas de bouton de retrait ; l'onglet « Importer » arrive avec le T12d ; textes absents des maquettes : bibliothèque vide, échec du chargement, échec de l'enregistrement d'une description, « Décrivez chaque image pour les personnes malvoyantes. ».)
 
-#### T12d Stockage R2
+#### T12d Import depuis l'ordinateur
+Statut : à faire
+- [ ] Onglet « Importer » de la fenêtre : glisser-déposer et « Parcourir les fichiers », envoi à l'adresse signée, le média rejoint la bibliothèque et la sélection.
+
+#### T12e Stockage R2
 Statut : à faire
 Prérequis : compte Cloudflare, bucket `fanal-media` et clés de `docs/setup-comptes.md`, accord d'Adam.
 - [ ] Adaptateur R2 en ligne : URL signée de R2, lecture publique des fichiers ; le disque reste en local et en CI.

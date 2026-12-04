@@ -1,7 +1,7 @@
 import { formatCount, getCountLevel, NETWORKS, NetworkBadge } from '@fanal/ui';
 import { useId } from 'react';
 
-import type { AccountResponse, Network } from '../../../../../api/types';
+import type { AccountResponse, MediaResponse, Network } from '../../../../../api/types';
 import { countCharacters } from '../../../utils/characterCount';
 import { getNetworkNote } from '../../../utils/preview';
 import { PreviewPost } from '../../PreviewPost/PreviewPost';
@@ -32,6 +32,8 @@ export interface NetworkPreviewProps {
    * @default 'desktop'
    */
   device?: PreviewDevice;
+  /** Media of the post, in their order: the first one shows under the text. None by default. */
+  media?: readonly MediaResponse[];
 }
 
 /**
@@ -46,6 +48,7 @@ export function NetworkPreview({
   messageCount = 1,
   when,
   device = DEFAULT_DEVICE,
+  media,
 }: NetworkPreviewProps) {
   const nameId = useId();
   if (!network || !account) {
@@ -77,6 +80,8 @@ export function NetworkPreview({
         when={when}
         maxLines={PREVIEW_LINES[usableDevice][network]}
         showsOverLimit={false}
+        media={media}
+        mediaSize={usableDevice}
         className={styles.post}
       />
       {note && <p className={styles.note}>{note}</p>}

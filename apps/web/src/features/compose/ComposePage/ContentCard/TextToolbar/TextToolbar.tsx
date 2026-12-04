@@ -12,18 +12,30 @@ import type { ToolbarPanel } from './types';
 export interface TextToolbarProps {
   /** Called with what to insert in the text, an emoji or the address of a link. */
   onInsert?: (token: string) => void;
+  /** Called by "Ajouter une image ou une vidéo"; without it, the button does not show. */
+  onAddMedia?: () => void;
+  /** Id of "Ajouter une image ou une vidéo", which takes the focus when an image lacks a description. */
+  mediaButtonId?: string;
+  /** Id of the message that tells what the media lack, which describes the button. */
+  mediaErrorId?: string;
 }
 
 /**
  * Toolbar of the text of the editor, from the Main mockup: bold, italic and underline, then the
- * frequent emojis and a link, each in a panel under the buttons. Choosing an emoji or a link
- * inserts it at the cursor and closes the panel; Escape and "Annuler" close it and give the focus
- * back to its button.
+ * frequent emojis, the media and a link. The emojis and the link open a panel under the buttons:
+ * choosing one inserts it at the cursor and closes the panel; Escape and "Annuler" close it and
+ * give the focus back to its button. "Ajouter une image ou une vidéo" opens the dialog of the
+ * library.
  *
  * Bold, italic and underline stay disabled while their behavior is to define, since the networks
- * publish plain text. The media, the hashtags and the mentions come with T12 and T10f.
+ * publish plain text. The hashtags and the mentions come with T10f.
  */
-export function TextToolbar({ onInsert }: TextToolbarProps) {
+export function TextToolbar({
+  onInsert,
+  onAddMedia,
+  mediaButtonId,
+  mediaErrorId,
+}: TextToolbarProps) {
   const [openPanel, setOpenPanel] = useState<ToolbarPanel | null>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
   const linkButtonRef = useRef<HTMLButtonElement>(null);
@@ -67,6 +79,19 @@ export function TextToolbar({ onInsert }: TextToolbarProps) {
             togglePanel('emoji');
           }}
         />
+        {onAddMedia && (
+          <IconButton
+            id={mediaButtonId}
+            label={TOOLBAR_TEXTS.media}
+            icon="image"
+            aria-haspopup="dialog"
+            aria-describedby={mediaErrorId}
+            onClick={() => {
+              setOpenPanel(null);
+              onAddMedia();
+            }}
+          />
+        )}
         <IconButton
           ref={linkButtonRef}
           label={TOOLBAR_TEXTS.link}

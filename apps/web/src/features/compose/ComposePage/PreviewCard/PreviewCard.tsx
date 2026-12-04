@@ -1,7 +1,7 @@
 import { Card, NETWORKS } from '@fanal/ui';
 import { useState } from 'react';
 
-import type { AccountResponse, Network } from '../../../../api/types';
+import type { AccountResponse, MediaResponse, Network } from '../../../../api/types';
 import { COMPOSE_TEXTS } from '../../constants/texts';
 import { getNetworksOf } from '../../utils/accounts';
 import { PreviewPost } from '../PreviewPost/PreviewPost';
@@ -19,17 +19,20 @@ export interface PreviewCardProps {
    * @default 'brouillon'
    */
   when?: string;
+  /** Media of the post, in their order: the first one shows under the text. None by default. */
+  media?: readonly MediaResponse[];
 }
 
 /**
  * "Aperçu" section of the editor, from the Main mockup: a tab per network of the post, and the
  * post as that network could show it, from its first account there, with the sentence that tells
- * a text too long for it. Without an account, it asks for one.
+ * a text too long for it and its first media. Without an account, it asks for one.
  */
 export function PreviewCard({
   body = '',
   accounts = [],
   when = COMPOSE_TEXTS.previewWhen,
+  media,
 }: PreviewCardProps) {
   const [pickedNetwork, setPickedNetwork] = useState<Network>();
   const networks = getNetworksOf(accounts);
@@ -58,7 +61,7 @@ export function PreviewCard({
               );
             })}
           </div>
-          <PreviewPost body={body} account={account} network={network} when={when} />
+          <PreviewPost body={body} account={account} network={network} when={when} media={media} />
         </>
       ) : (
         <p className={styles.empty}>{COMPOSE_TEXTS.previewEmpty}</p>

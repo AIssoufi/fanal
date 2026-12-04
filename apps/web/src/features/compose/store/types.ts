@@ -19,6 +19,8 @@ export interface ComposeDraft {
   thread: string[];
   /** Ids of the accounts the post goes out on, in the order they were chosen. */
   accountIds: string[];
+  /** Ids of the media of the library that the post shows, in their order; none by default. */
+  mediaIds: string[];
   /** Mode chosen in "Programmation"; the API does not keep it. */
   mode: ComposeMode;
   /** Day of the "Date" field, `YYYY-MM-DD`, on the clock of the user, or empty. */
@@ -43,6 +45,8 @@ export interface ResumedPost {
   thread?: string[];
   /** Ids of its accounts. */
   accountIds: string[];
+  /** Ids of its media, in their order; none by default. */
+  mediaIds?: string[];
   /** Day of its planned date on the clock of the user, `YYYY-MM-DD`; empty without one. */
   scheduledDate?: string;
   /** Time of its planned date on the clock of the user, `HH:MM`; the default time without one. */
@@ -90,6 +94,12 @@ export interface ComposeDraftState {
   changeThread: (params: ChangeThreadParams) => void;
   /** Adds an account to the draft in progress, or removes it when it is there. */
   toggleAccount: (accountId: string) => void;
+  /**
+   * Gives the draft in progress its media, in their order, as "Ajouter le média" does: one change
+   * for the autosave, even with the same media, whose descriptions may have changed. Without a
+   * draft, nothing changes.
+   */
+  changeMedia: (mediaIds: readonly string[]) => void;
   /** Chooses the mode of "Programmation"; the autosave has nothing new to send. */
   changeMode: (mode: ComposeMode) => void;
   /** Changes the day of the planned date, `YYYY-MM-DD`, or empties it. */

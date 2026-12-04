@@ -8,6 +8,7 @@ import { useFocusFirstIssue } from './useFocusFirstIssue';
 const FIELD_IDS = {
   account_ids: 'comptes',
   body: 'texte',
+  media: 'medias',
   thread: 'fil',
   scheduled_at: 'date',
 } as const;
@@ -20,6 +21,9 @@ function renderFields(): void {
         <button type="button">Facebook</button>
       </div>
       <textarea id="texte" aria-label="Contenu" />
+      <button id="medias" type="button">
+        Ajouter une image ou une vidéo
+      </button>
       <input id="date" type="date" aria-label="Date" />
     </>,
   );
@@ -55,6 +59,14 @@ describe('useFocusFirstIssue', () => {
     renderFocus({ scheduled_at: 'Choisissez une date et une heure.', body: 'Écrivez le texte.' });
 
     expect(screen.getByRole('textbox', { name: 'Contenu' })).toHaveFocus();
+  });
+
+  it('focuses the media button for an image without description, after the text', () => {
+    renderFields();
+
+    renderFocus({ media: 'Décrivez chaque image.', scheduled_at: 'Choisissez une date.' });
+
+    expect(screen.getByRole('button', { name: 'Ajouter une image ou une vidéo' })).toHaveFocus();
   });
 
   it('focuses again on the next try', () => {

@@ -5,10 +5,11 @@ import type { Network, ProblemIssue } from '../../../api/types';
 import { PUBLISH_ISSUE_TEXTS } from '../constants/texts';
 import type { ComposeMode } from '../store/types';
 import { countCharacters } from './characterCount';
+import { type DescribedMedia, needsAltText } from './media';
 import { countTooLongMessages, formatTooLongMessages } from './thread';
 
 /** Fields of the editor that a post may lack to go out, named as the API names them. */
-export type PublishIssueField = 'account_ids' | 'body' | 'thread' | 'scheduled_at';
+export type PublishIssueField = 'account_ids' | 'body' | 'media' | 'thread' | 'scheduled_at';
 
 /** Start of the field of a message of the thread in a refusal of the API, `thread.0`. */
 const THREAD_FIELD_PREFIX = 'thread.';
@@ -51,6 +52,8 @@ export interface GetPublishIssuesParams {
   thread?: readonly string[];
   /** Networks of the chosen accounts. */
   networks: readonly Network[];
+  /** Media of the post, with their kinds and descriptions; none by default. */
+  media?: readonly DescribedMedia[];
   /** Mode chosen in "Programmation": only "Programmer" needs a planned date. */
   mode: ComposeMode;
   /** Moment of the planned date, or `undefined` when the fields hold none. */
@@ -61,8 +64,8 @@ export interface GetPublishIssuesParams {
 
 /**
  * Lists what a post lacks to go out, as the API checks it (`domain/publishing.py`): an account,
- * a text and next messages of its thread that fit each network, and to schedule it a planned
- * date ahead of now. A draft lacks nothing.
+ * a text and next messages of its thread that fit each network, a description for each image, and
+ * to schedule it a planned date ahead of now. A draft lacks nothing.
  *
  * @param params The post, its mode and the time of the check.
  * @returns One message per field that lacks something; empty when the post may go out.
@@ -71,6 +74,7 @@ export function getPublishIssues({
   body,
   thread = [],
   networks,
+  media = [],
   mode,
   scheduledAt,
   now,
@@ -98,6 +102,9 @@ export function getPublishIssues({
   if (tooLongThread.length > 0) {
     issues.thread = tooLongThread.join(', ');
   }
+  if (media.some(needsAltText)) {
+    issues.media = PUBLISH_ISSUE_TEXTS.noAltText;
+  }
   if (mode === 'schedule') {
     const isPast = scheduledAt !== undefined && scheduledAt.getTime() <= now.getTime();
     if (scheduledAt === undefined) {
@@ -116,12 +123,13 @@ const API_ISSUES: Readonly<Record<string, { field: PublishIssueField; message: s
   too_long: { field: 'body', message: PUBLISH_ISSUE_TEXTS.tooLongGeneric },
   no_date: { field: 'scheduled_at', message: PUBLISH_ISSUE_TEXTS.noDate },
   past_date: { field: 'scheduled_at', message: PUBLISH_ISSUE_TEXTS.pastDate },
+  no_alt_text: { field: 'media', message: PUBLISH_ISSUE_TEXTS.noAltText },
 };
 
 /**
  * Reads the refusal of a sending by the API, for a rule that the editor did not check the same
- * way. A message of the thread (`thread.0`) goes under the thread. The first issue of a field
- * wins; an unknown code is left out.
+ * way. A message of the thread (`thread.0`) goes under the thread, an image without description
+ * (`media.0`) under the media. The first issue of a field wins; an unknown code is left out.
  *
  * @param issues Issues of the problem details, possibly missing.
  * @returns One message per field.

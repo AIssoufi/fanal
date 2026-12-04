@@ -97,9 +97,31 @@ describe('getPublishIssues', () => {
     expect(getPublishIssues({ ...READY, thread: [] })).toEqual({});
   });
 
+  it('asks a description for an image, not for a video', () => {
+    const described = { kind: 'image', alt_text: 'Lampe ambrée' } as const;
+    const undescribed = { kind: 'image', alt_text: ' ' } as const;
+    const video = { kind: 'video', alt_text: null } as const;
+
+    expect(getPublishIssues({ ...READY, media: [described, undescribed] })).toEqual({
+      media: 'Décrivez chaque image pour les personnes malvoyantes.',
+    });
+    expect(getPublishIssues({ ...READY, media: [described, video] })).toEqual({});
+    expect(getPublishIssues({ ...READY, media: [] })).toEqual({});
+    expect(getPublishIssues({ ...READY, mode: 'now', media: [undescribed] })).toHaveProperty(
+      'media',
+    );
+  });
+
   it('finds nothing missing in a draft', () => {
     expect(
-      getPublishIssues({ ...READY, mode: 'draft', body: '', networks: [], scheduledAt: undefined }),
+      getPublishIssues({
+        ...READY,
+        mode: 'draft',
+        body: '',
+        networks: [],
+        media: [{ kind: 'image', alt_text: null }],
+        scheduledAt: undefined,
+      }),
     ).toEqual({});
   });
 });
@@ -133,6 +155,15 @@ describe('readApiPublishIssues', () => {
     expect(readApiPublishIssues([{ field: 'threads', code: 'too_long' }])).toEqual({
       body: 'Ce texte est trop long pour un des réseaux choisis.',
     });
+  });
+
+  it('puts an image without description under the media, once', () => {
+    expect(
+      readApiPublishIssues([
+        { field: 'media.2', code: 'no_alt_text' },
+        { field: 'media.0', code: 'no_alt_text' },
+      ]),
+    ).toEqual({ media: 'Décrivez chaque image pour les personnes malvoyantes.' });
   });
 
   it('leaves out unknown codes and missing issues', () => {

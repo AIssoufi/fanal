@@ -12,6 +12,7 @@ import { fromZonedDateTime } from '../../../../../utils/timeZones';
 import { PUBLISH_FAILED_TOAST } from '../../../constants/texts';
 import { composeDraftStore } from '../../../store/composeDraftStore';
 import type { SendingMode } from '../../../store/types';
+import type { DescribedMedia } from '../../../utils/media';
 import {
   getPublishIssues,
   hasPublishIssues,
@@ -40,6 +41,8 @@ export interface PublishParams {
   mode: SendingMode;
   /** Networks of the chosen accounts, whose limits the text must fit. */
   networks: readonly Network[];
+  /** Media of the post, each image of which needs a description; none by default. */
+  media?: readonly DescribedMedia[];
 }
 
 /** Post that went out, which the confirmation dialog shows. */
@@ -80,7 +83,7 @@ const NO_ISSUES: PublishIssues = {};
 /**
  * Sends the draft in progress out of the drafts, as "Programmer" and "Publier maintenant" do.
  * It first checks what the post lacks, as the API does: an account, a text that fits each
- * network and, to schedule, a planned date ahead of now. Then it saves the draft at once and asks
+ * network, a description for each image and, to schedule, a planned date ahead of now. Then it saves the draft at once and asks
  * the API to schedule it (`POST /posts/{post_id}/schedule`) or publish it now
  * (`POST /posts/{post_id}/publish-now`). Once sent, the draft in progress is forgotten and the
  * post waits for its confirmation dialog.
@@ -104,7 +107,7 @@ export function usePublishPost({
   const [sent, setSent] = useState<SentPost | null>(null);
 
   const publish = useCallback(
-    async ({ mode, networks }: PublishParams): Promise<void> => {
+    async ({ mode, networks, media }: PublishParams): Promise<void> => {
       /** Sends the draft once, which the toast of a failure sends again. */
       async function attempt(): Promise<void> {
         const current = composeDraftStore.getState().draft;
@@ -120,6 +123,7 @@ export function usePublishPost({
           body: current.body,
           thread: current.thread,
           networks,
+          media,
           mode,
           scheduledAt,
           now: new Date(),

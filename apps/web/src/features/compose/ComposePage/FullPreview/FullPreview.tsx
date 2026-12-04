@@ -1,7 +1,7 @@
 import { Button, SegmentedControl, useModalDialog } from '@fanal/ui';
 import { type SyntheticEvent, useId, useRef, useState } from 'react';
 
-import type { AccountResponse } from '../../../../api/types';
+import type { AccountResponse, MediaResponse } from '../../../../api/types';
 import { COMPOSE_TEXTS, DEVICE_OPTIONS, FULL_PREVIEW_TEXTS } from '../../constants/texts';
 import { DEFAULT_COMPOSE_MODE } from '../../store/constants';
 import type { ComposeMode } from '../../store/types';
@@ -32,6 +32,8 @@ export interface FullPreviewProps {
   messageCount?: number;
   /** Accounts of the post, in the order of the workspace; none by default. */
   accounts?: readonly AccountResponse[];
+  /** Media of the post, in their order: each post shows the first one. None by default. */
+  media?: readonly MediaResponse[];
   /**
    * Mode of "Programmation", which tells when the post goes out.
    *
@@ -67,6 +69,7 @@ export function FullPreview({
   body = '',
   messageCount = 1,
   accounts = [],
+  media,
   mode = DEFAULT_COMPOSE_MODE,
   date = '',
   time = '',
@@ -146,6 +149,7 @@ export function FullPreview({
                   messageCount={messageCount}
                   when={when}
                   device={device}
+                  media={media}
                 />
               ))
             )}

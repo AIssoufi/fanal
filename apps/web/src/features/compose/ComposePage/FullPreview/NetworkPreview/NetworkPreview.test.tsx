@@ -2,7 +2,11 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { MOCK_ACCOUNTS } from '../../../../../mocks/accounts/constants';
+import { MOCK_MEDIA_SEEDS } from '../../../../../mocks/media/constants';
+import { mockMediaState } from '../../../../../mocks/media/state';
+import { toMockMedia } from '../../../../../mocks/media/utils';
 import { findAxeViolations } from '../../../../../test/axe';
+import { mediaRecipe } from '../../PreviewPost/PreviewPost.css';
 import { NetworkPreview } from './NetworkPreview';
 
 /** The LinkedIn page and the X account of Maison Lumen, as the mocks answer them. */
@@ -63,6 +67,22 @@ describe('NetworkPreview', () => {
 
     rerender(<NetworkPreview network="facebook" account={facebook} body="Texte" device="mobile" />);
     expect(postText('Texte').style.maxHeight).toMatch(/^calc\(6 \*/u);
+  });
+
+  it('shows the first media at the height of the device', () => {
+    const facebook = MOCK_ACCOUNTS.find(({ network }) => network === 'facebook');
+    const media = MOCK_MEDIA_SEEDS.slice(0, 1).map((seed) =>
+      toMockMedia({ seed, state: mockMediaState }),
+    );
+    const { rerender } = render(
+      <NetworkPreview network="facebook" account={facebook} media={media} device="desktop" />,
+    );
+    expect(screen.getByRole('img')).toHaveClass(mediaRecipe({ size: 'desktop' }));
+
+    rerender(
+      <NetworkPreview network="facebook" account={facebook} media={media} device="mobile" />,
+    );
+    expect(screen.getByRole('img')).toHaveClass(mediaRecipe({ size: 'mobile' }));
   });
 
   it('draws an unknown device as a computer', () => {

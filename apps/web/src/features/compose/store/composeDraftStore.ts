@@ -38,6 +38,7 @@ export const composeDraftStore = createStore<ComposeDraftState>()(
             body: post?.body ?? '',
             thread: post?.thread ? [...post.thread] : [],
             accountIds: post ? [...post.accountIds] : [],
+            mediaIds: post?.mediaIds ? [...post.mediaIds] : [],
             mode: DEFAULT_COMPOSE_MODE,
             scheduledDate: post?.scheduledDate ?? '',
             scheduledTime: post?.scheduledTime ?? DEFAULT_SCHEDULED_TIME,
@@ -69,6 +70,12 @@ export const composeDraftStore = createStore<ComposeDraftState>()(
           ? draft.accountIds.filter((id) => id !== accountId)
           : [...draft.accountIds, accountId];
         set({ draft: withChange(draft, { accountIds }) });
+      },
+      changeMedia: (mediaIds) => {
+        const { draft } = get();
+        if (draft) {
+          set({ draft: withChange(draft, { mediaIds: [...mediaIds] }) });
+        }
       },
       changeMode: (mode) => {
         const { draft } = get();

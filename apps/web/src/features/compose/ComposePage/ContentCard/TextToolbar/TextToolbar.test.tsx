@@ -46,6 +46,33 @@ describe('TextToolbar', () => {
     expect(screen.queryByRole('form', { name: 'Insérer un lien' })).toBeNull();
   });
 
+  it('shows the media button only with a way to add media', () => {
+    render(<TextToolbar />);
+
+    expect(screen.queryByRole('button', { name: 'Ajouter une image ou une vidéo' })).toBeNull();
+  });
+
+  it('opens the dialog of the media, after closing a panel', async () => {
+    const onAddMedia = vi.fn();
+    render(
+      <>
+        <TextToolbar onAddMedia={onAddMedia} mediaButtonId="media" mediaErrorId="media-error" />
+        <p id="media-error">Décrivez chaque image pour les personnes malvoyantes.</p>
+      </>,
+    );
+    const button = screen.getByRole('button', { name: 'Ajouter une image ou une vidéo' });
+
+    expect(button).toHaveAttribute('id', 'media');
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(button).toHaveAccessibleDescription(
+      'Décrivez chaque image pour les personnes malvoyantes.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Insérer un emoji' }));
+    await userEvent.click(button);
+    expect(onAddMedia).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('group', { name: 'Emojis' })).toBeNull();
+  });
+
   it('shows one panel at a time, and closes it with its button', async () => {
     render(<TextToolbar />);
 

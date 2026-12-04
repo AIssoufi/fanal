@@ -1,6 +1,6 @@
 # Media
 
-A media is an image or a video of the library of a workspace, which its posts can show. The browser sends each file straight to the storage, at an address that the API signs, as the architecture asks for R2. Until R2 is plugged in (T12d), the API keeps the files on its own disk and plays the part of the storage. A post shows up to 4 media of the library, in their order ([Posts](posts.md#rules)); the « Ajouter un média » dialog of the editor comes with T12c.
+A media is an image or a video of the library of a workspace, which its posts can show. The browser sends each file straight to the storage, at an address that the API signs, as the architecture asks for R2. Until R2 is plugged in (T12e), the API keeps the files on its own disk and plays the part of the storage. A post shows up to 4 media of the library, in their order ([Posts](posts.md#rules)), which the « Ajouter un média » dialog of the editor chooses ([Editor](#editor)); its « Importer » tab comes with T12d.
 
 ## Routes
 
@@ -36,6 +36,14 @@ The media joins the library as soon as the address is signed: a sending that fai
 
 `PATCH /media/{id}` with `{"alt_text": "Suspension en verre soufflé ambré allumée au dessus d’une table en bois"}` describes the media for the screen readers, on the networks that allow it. The description loses its surrounding blanks; a blank one or `null` clears it. It holds 1000 characters at most, the limit of X. An image without description stops the scheduling of the posts that show it, with `no_alt_text` on `media.<rank>`; a video needs none.
 
+## Editor
+
+The « Ajouter une image ou une vidéo » button of the toolbar, and « Ajouter un média » under the text, open the « Ajouter un média » dialog (`apps/web/src/features/compose/ComposePage/MediaPicker`). It reads `GET /media` and shows the library, the media of the post already chosen and numbered in their order. Choosing a media puts it after the others, up to 4; leaving one out removes it from the post. Each image chosen gets a field for its description, filled with the one of the library. « Ajouter le média » saves each description that changed with `PATCH /media/{id}`, then gives the media to the draft, which the autosave sends as `media_ids`.
+
+The media follow the text of the post, and the first one shows in the previews. « Programmer » and « Publier maintenant » check the descriptions as the API does: an image without one stops the sending, with a message under the media, and the focus goes to the media button of the toolbar.
+
+In development, the mocks of `/media` hold the eight media of the MediaPicker mockup, drawn as striped pictures with their names (`apps/web/src/mocks/media`).
+
 ## Local storage
 
 On a developer's machine, in the tests and in the CI, the API keeps the files under `MEDIA_FOLDER` (`uploads` by default, relative to the folder the API starts in: `apps/api/uploads` with `pnpm api:dev`, ignored by git). It signs the addresses with a key derived from `JWT_SECRET`: without one, the key changes at each start, which only breaks the addresses not used yet.
@@ -47,4 +55,4 @@ On a developer's machine, in the tests and in the CI, the API keeps the files un
 
 These routes stand in for R2, so they stay out of the OpenAPI document. The sending needs `expires` and `signature` in its query, as given, and the `Content-Type` and the `Content-Length` that the address was signed for: otherwise 403 (`invalid-upload-url`). A body of another length than its `Content-Length` answers 400 (`upload-size-mismatch`) and leaves no file. The file appears once complete; a new sending at the same address replaces it. Reading needs no token, as on a public R2 bucket: the key is the secret. A key that the API never gives answers 404 (`media-file-not-found`), so no path leaves the folder.
 
-Online, Cloud Run forgets its disk at each start: the media need R2 there (T12d) before the editor offers them.
+Online, Cloud Run forgets its disk at each start: the media need R2 there (T12e) before the editor offers them.

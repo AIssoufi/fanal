@@ -4,6 +4,7 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { useId, useMemo, useState } from 'react';
 
 import { accountsQueryOptions } from '../../../api/accounts';
+import { mediaQueryOptions } from '../../../api/media';
 import { NotFoundPage } from '../../../components/NotFoundPage/NotFoundPage';
 import { PageHeader } from '../../../components/PageHeader/PageHeader';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
@@ -20,6 +21,7 @@ import {
 import { composeDraftStore } from '../store/composeDraftStore';
 import { DEFAULT_COMPOSE_MODE } from '../store/constants';
 import { getChosenAccounts, getNetworksOf } from '../utils/accounts';
+import { getDraftMedia } from '../utils/media';
 import { getPreviewWhen } from '../utils/schedule';
 import { AccountsCard } from './AccountsCard/AccountsCard';
 import * as styles from './ComposePage.css';
@@ -29,6 +31,7 @@ import { useAutosaveDraft } from './hooks/useAutosaveDraft/useAutosaveDraft';
 import { useComposeDraft } from './hooks/useComposeDraft/useComposeDraft';
 import { useFocusFirstIssue } from './hooks/useFocusFirstIssue/useFocusFirstIssue';
 import { usePublishPost } from './hooks/usePublishPost/usePublishPost';
+import { MediaPicker } from './MediaPicker/MediaPicker';
 import { PreviewCard } from './PreviewCard/PreviewCard';
 import { ScheduleCard } from './ScheduleCard/ScheduleCard';
 import { SentDialog } from './SentDialog/SentDialog';
@@ -37,6 +40,9 @@ import { ThreadDialog } from './ThreadDialog/ThreadDialog';
 
 /** Thread of a post that has none, or before the draft arrives. */
 const NO_THREAD: readonly string[] = [];
+
+/** Media of a post that has none, or before the draft arrives. */
+const NO_MEDIA_IDS: readonly string[] = [];
 
 /**
  * Editor of a post, from the Main mockup: the accounts it goes out on, one text with a counter
@@ -49,10 +55,11 @@ const NO_THREAD: readonly string[] = [];
  * lacks, tell it under the fields, then send it and open the dialog of the Scheduled or Published
  * mockup; "Enregistrer le brouillon" saves it at once and opens the drafts. "Aperçu plein écran"
  * opens the posts of each network over the whole window, with the same primary action. "Fil de
- * publications" lists the messages of the thread, which the "Créer un fil" dialog writes. Viewers,
- * and a post that left the drafts, read it without changing it.
+ * publications" lists the messages of the thread, which the "Créer un fil" dialog writes. The
+ * media of the post follow its text; the "Ajouter un média" dialog chooses them in the library and
+ * describes its images. Viewers, and a post that left the drafts, read it without changing it.
  *
- * The hashtags and mentions, and the media come with the next tickets (T10f, T12).
+ * The hashtags and mentions come with T10f, the import of media with T12d.
  */
 export function ComposePage() {
   useDocumentTitle(PAGES.compose.documentTitle);
@@ -65,15 +72,29 @@ export function ComposePage() {
   const contentId = useId();
   const threadId = useId();
   const dateId = useId();
+  const mediaButtonId = useId();
   const fieldIds = useMemo(
-    () => ({ account_ids: accountsId, body: contentId, thread: threadId, scheduled_at: dateId }),
-    [accountsId, contentId, threadId, dateId],
+    () => ({
+      account_ids: accountsId,
+      body: contentId,
+      media: mediaButtonId,
+      thread: threadId,
+      scheduled_at: dateId,
+    }),
+    [accountsId, contentId, mediaButtonId, threadId, dateId],
   );
   const [isLeaving, setIsLeaving] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isThreadOpen, setIsThreadOpen] = useState(false);
+  const [isMediaOpen, setIsMediaOpen] = useState(false);
   const { draft, isEditable, isMissing } = useComposeDraft({ postId });
   const { data } = useQuery({ ...accountsQueryOptions(), enabled: hasSession });
+  const mediaIds = draft?.mediaIds ?? NO_MEDIA_IDS;
+  const { data: library } = useQuery({
+    ...mediaQueryOptions(),
+    enabled: hasSession && mediaIds.length > 0,
+    throwOnError: false,
+  });
   const { saveNow } = useAutosaveDraft({
     enabled: isEditable,
     timeZone,
@@ -96,6 +117,7 @@ export function ComposePage() {
   const networks = getNetworksOf(chosenAccounts);
   const body = draft?.body ?? '';
   const thread = draft?.thread ?? NO_THREAD;
+  const media = getDraftMedia({ library: library?.items ?? [], mediaIds });
   const mode = draft?.mode ?? DEFAULT_COMPOSE_MODE;
   const scheduledDate = draft?.scheduledDate ?? '';
   const scheduledTime = draft?.scheduledTime ?? '';
@@ -122,7 +144,7 @@ export function ComposePage() {
       void saveAndLeave();
       return;
     }
-    void publish({ mode, networks });
+    void publish({ mode, networks, media });
   }
 
   /** Goes back to the editor, then does what the primary button of the mode says. */
@@ -170,6 +192,12 @@ export function ComposePage() {
             networks={networks}
             readOnly={isLocked}
             error={issues.body}
+            media={media}
+            onAddMedia={() => {
+              setIsMediaOpen(true);
+            }}
+            mediaButtonId={mediaButtonId}
+            mediaError={issues.media}
           />
           <ThreadCard
             id={threadId}
@@ -202,6 +230,7 @@ export function ComposePage() {
             body={body}
             accounts={chosenAccounts}
             when={getPreviewWhen({ mode, date: scheduledDate, time: scheduledTime })}
+            media={media}
           />
           <Card tone="nav">
             <span className={styles.tipLabel}>{COMPOSE_TEXTS.tipLabel}</span>
@@ -217,6 +246,7 @@ export function ComposePage() {
         body={body}
         messageCount={thread.length + 1}
         accounts={chosenAccounts}
+        media={media}
         mode={mode}
         date={scheduledDate}
         time={scheduledTime}
@@ -234,6 +264,18 @@ export function ComposePage() {
         }}
         onClose={() => {
           setIsThreadOpen(false);
+        }}
+      />
+      <MediaPicker
+        open={isMediaOpen}
+        selectedIds={mediaIds}
+        timeZone={timeZone}
+        onAdd={(chosenIds) => {
+          store.changeMedia(chosenIds);
+          setIsMediaOpen(false);
+        }}
+        onClose={() => {
+          setIsMediaOpen(false);
         }}
       />
       <SentDialog post={sent?.post} mode={sent?.mode} timeZone={timeZone} onClose={dismissSent} />
