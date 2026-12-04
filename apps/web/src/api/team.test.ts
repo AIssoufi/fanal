@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { HUGO } from '../mocks/posts/constants';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
-import { openTestSession } from '../test/session';
+import { openTestSession, openViewerTestSession } from '../test/session';
 import { DEMO_INVITATION } from '../mocks/team/constants';
 import {
   acceptInvitation,
@@ -13,6 +13,7 @@ import {
   listMembers,
   membersQueryOptions,
   readInvitation,
+  requestEditorAccess,
   updateMember,
 } from './team';
 
@@ -163,5 +164,26 @@ describe('acceptInvitation', () => {
     await expect(
       acceptInvitation({ token: DEMO_INVITATION.token, body: { password: 'x' } }),
     ).rejects.toBeInstanceOf(TypeError);
+  });
+});
+
+describe('requestEditorAccess', () => {
+  it('sends the request of a viewer, then answers the admin who receives it', async () => {
+    await openViewerTestSession();
+
+    await expect(requestEditorAccess()).resolves.toEqual({ admin_name: 'Camille Roux' });
+  });
+
+  it('throws the 409 of an admin, who needs no access', async () => {
+    openTestSession();
+
+    await expect(requestEditorAccess()).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('throws a TypeError when the API cannot be reached', async () => {
+    openTestSession();
+    server.use(http.post(apiUrl('/access-requests'), () => HttpResponse.error()));
+
+    await expect(requestEditorAccess()).rejects.toBeInstanceOf(TypeError);
   });
 });

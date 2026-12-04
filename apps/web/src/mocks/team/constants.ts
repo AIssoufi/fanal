@@ -37,6 +37,21 @@ export const DEMO_INVITATION = {
 } as const;
 
 /**
+ * Invitation of a viewer, pending each time the mocks start: in development,
+ * `/invitation?jeton=mock-invitation-lecteur` lets ines@maisonlumen.fr join Maison Lumen as a
+ * viewer, who sees the access denied screen of the AccessDenied mockup in the editor.
+ */
+export const DEMO_VIEWER_INVITATION = {
+  token: 'mock-invitation-lecteur',
+  email: 'ines@maisonlumen.fr',
+  role: 'viewer',
+  requiresReview: false,
+} as const;
+
+/** Status of a request that the API accepted and handles later, such as an access request. */
+export const ACCEPTED_STATUS = 202;
+
+/**
  * Team of Maison Lumen in the Accounts mockup: Camille Roux, admin, then Hugo Martin, editor whose
  * posts go through a review.
  */
@@ -75,4 +90,6 @@ export const MOCK_TEAM_PROBLEMS = {
     title: 'Member of another workspace',
   },
   invitationNotFound: { status: 404, code: 'invitation-not-found', title: 'Invitation not found' },
+  accessNotNeeded: { status: 409, code: 'access-not-needed', title: 'Access not needed' },
+  noAdmin: { status: 409, code: 'no-admin', title: 'No admin' },
 } as const;

@@ -4,6 +4,7 @@ import { authClient } from './authClient';
 import { apiClient } from './client';
 import { INVITATION_QUERY_KEY, MEMBERS_QUERY_KEY } from './constants';
 import type {
+  AccessRequestResponse,
   InvitationAcceptRequest,
   InvitationPreviewResponse,
   InvitationRequest,
@@ -143,4 +144,17 @@ export async function acceptInvitation({
       body,
     }),
   );
+}
+
+/**
+ * Sends the request of a viewer for the editor role (`POST /access-requests`): the API e-mails
+ * it to the admin who joined the workspace first.
+ *
+ * @returns The name of the admin who receives the request.
+ * @throws {ApiError} 409 `access-not-needed` for an admin or an editor, 409 `no-admin` for a
+ *   workspace without an admin left, 429 after 3 requests in a day, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function requestEditorAccess(): Promise<AccessRequestResponse> {
+  return readApiData<AccessRequestResponse>(await apiClient.POST('/access-requests'));
 }

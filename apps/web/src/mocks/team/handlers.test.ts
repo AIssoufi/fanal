@@ -1,21 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '../../api/ApiError';
+import { apiClient } from '../../api/client';
 import { getProblemCode } from '../../api/problems';
 import {
   acceptInvitation,
   inviteMember,
   listMembers,
   readInvitation,
+  requestEditorAccess,
   updateMember,
 } from '../../api/team';
 import type { Role } from '../../api/types';
-import { openTestSession } from '../../test/session';
+import { openTestSession, openViewerTestSession, signInWithMocks } from '../../test/session';
 import { DEMO_ACCOUNT } from '../auth/constants';
 import { mockAuthState } from '../auth/state';
 import { findMockAccount } from '../auth/utils';
 import { HUGO } from '../posts/constants';
-import { DEMO_INVITATION } from './constants';
+import { DEMO_INVITATION, DEMO_VIEWER_INVITATION } from './constants';
 import { mockTeamState } from './state';
 
 /** Address of Léa, whom the InviteMember mockup invites. */
@@ -117,7 +119,7 @@ describe('teamHandlers', () => {
   });
 
   it.each<Role>(['editor', 'viewer'])('refuses the changes of an %s', async (role) => {
-    openTestSession();
+    await signInWithMocks();
     changeWorkspace({ role });
 
     expect(await problemOf(updateMember({ userId: HUGO.id, changes: { role: 'admin' } }))).toBe(
@@ -175,6 +177,7 @@ describe('teamHandlers', () => {
 
     expect(sent.requires_review).toBe(false);
     expect(mockTeamState.invitations.map(({ email, role }) => [email, role])).toEqual([
+      [DEMO_VIEWER_INVITATION.email, DEMO_VIEWER_INVITATION.role],
       ['paul@maisonlumen.fr', 'viewer'],
       [LEA_EMAIL, 'admin'],
     ]);
@@ -199,7 +202,10 @@ describe('teamHandlers', () => {
         inviteMember({ email: 'nina@atelier-nord.fr', role: 'viewer', requires_review: false }),
       ),
     ).toBe('member-elsewhere');
-    expect(mockTeamState.invitations.map(({ token }) => token)).toEqual([DEMO_INVITATION.token]);
+    expect(mockTeamState.invitations.map(({ token }) => token)).toEqual([
+      DEMO_INVITATION.token,
+      DEMO_VIEWER_INVITATION.token,
+    ]);
   });
 
   it.each([
@@ -218,7 +224,10 @@ describe('teamHandlers', () => {
     const error: unknown = await inviteMember(body as never).catch((caught: unknown) => caught);
 
     expect(error).toMatchObject({ status: 422, problem: { errors } });
-    expect(mockTeamState.invitations.map(({ token }) => token)).toEqual([DEMO_INVITATION.token]);
+    expect(mockTeamState.invitations.map(({ token }) => token)).toEqual([
+      DEMO_INVITATION.token,
+      DEMO_VIEWER_INVITATION.token,
+    ]);
   });
 });
 
@@ -372,5 +381,45 @@ describe('teamHandlers, links of the invitations', () => {
     expect(
       await problemOf(acceptInvitation({ token, body: { password: DEMO_ACCOUNT.password } })),
     ).toBe(code);
+  });
+});
+
+describe('teamHandlers, requests of the editor role', () => {
+  it('names the first admin of the team to a viewer, with the 202 of the API', async () => {
+    await openViewerTestSession();
+
+    const { data, response } = await apiClient.POST('/access-requests');
+
+    expect(response.status).toBe(202);
+    expect(data).toEqual({ admin_name: 'Camille Roux' });
+  });
+
+  it('names the admin who joined first, when the team has several', async () => {
+    await openViewerTestSession();
+    for (const member of mockTeamState.members) {
+      member.role = member.role === 'editor' ? 'admin' : member.role;
+    }
+
+    expect(await requestEditorAccess()).toEqual({ admin_name: 'Camille Roux' });
+  });
+
+  it.each<Role>(['admin', 'editor'])('refuses the request of an %s', async (role) => {
+    openTestSession();
+    changeWorkspace({ role });
+
+    expect(await problemOf(requestEditorAccess())).toBe('access-not-needed');
+  });
+
+  it('refuses the request of a workspace without an admin', async () => {
+    await openViewerTestSession();
+    for (const member of mockTeamState.members) {
+      member.role = member.role === 'admin' ? 'editor' : member.role;
+    }
+
+    expect(await problemOf(requestEditorAccess())).toBe('no-admin');
+  });
+
+  it('asks for a session', async () => {
+    expect(await problemOf(requestEditorAccess())).toBe('invalid-access-token');
   });
 });
