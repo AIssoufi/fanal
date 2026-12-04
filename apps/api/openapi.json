@@ -613,6 +613,420 @@
           }
         ]
       }
+    },
+    "/posts": {
+      "get": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "List the posts",
+        "description": "Returns the posts of the workspace that the filters keep: the last changed first, or the earliest planned date first with `sort=scheduled`. Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "operationId": "get_posts_posts_get",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PostStatus"
+              },
+              "description": "Statuses to keep, repeated for several (`status=draft`); any if none.",
+              "examples": [
+                [
+                  "draft"
+                ]
+              ],
+              "default": [],
+              "title": "Status"
+            },
+            "description": "Statuses to keep, repeated for several (`status=draft`); any if none."
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Network"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Network that a post must go out on, by one of its accounts.",
+              "title": "Network"
+            },
+            "description": "Network that a post must go out on, by one of its accounts."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Text that the title, the body or a message of the thread holds, whatever the case; its surrounding blanks are ignored.",
+              "examples": [
+                "live"
+              ],
+              "title": "Q"
+            },
+            "description": "Text that the title, the body or a message of the thread holds, whatever the case; its surrounding blanks are ignored."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PostSort",
+              "description": "`updated`: last changed first; `scheduled`: earliest date first.",
+              "default": "updated"
+            },
+            "description": "`updated`: last changed first; `scheduled`: earliest date first."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The posts kept, with their thread and their accounts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "Write a post",
+        "description": "Saves a new draft written by the signed-in user, on the accounts given. Its planned date, if any, is kept without scheduling it. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "operationId": "post_posts_posts_post",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The draft, saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{post_id}": {
+      "patch": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "Change a post",
+        "description": "Replaces the values given: a field left out keeps its value, a null title or date is cleared, and new accounts replace those of the post. Only a draft or a post sent back by a review can change: any other answers 409. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "operationId": "patch_post_posts__post_id__patch",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The post, changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "Delete a post",
+        "description": "Deletes a post for the whole team, with its thread and its accounts; its media stay in the library. Only a draft or a post sent back by a review can change: any other answers 409. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "operationId": "delete_posts_item_posts__post_id__delete",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The post is deleted."
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -680,6 +1094,18 @@
             "remember": true
           }
         ]
+      },
+      "Network": {
+        "type": "string",
+        "enum": [
+          "facebook",
+          "linkedin",
+          "youtube",
+          "tiktok",
+          "x"
+        ],
+        "title": "Network",
+        "description": "Social network, in the order of the design system (`packages/ui` constants)."
       },
       "PasswordChangeRequest": {
         "properties": {
@@ -819,6 +1245,407 @@
         "examples": [
           {
             "email": "camille@maisonlumen.fr"
+          }
+        ]
+      },
+      "PostAuthorResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "examples": [
+              "5a1c3e2b-8d4f-4b6a-9c7e-1f2d3b4a5c6d"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "examples": [
+              "Hugo Lefèvre"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PostAuthorResponse",
+        "description": "Member who wrote a post."
+      },
+      "PostCreateRequest": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "description": "Name of the post in the lists, never published: up to 120 characters once its surrounding blanks are removed. Blank or null: no title.",
+                "examples": [
+                  "Live depuis l’atelier"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 63206,
+            "title": "Body",
+            "description": "Text of the post, up to 63206 characters: the limit of each network applies when the post is scheduled.",
+            "default": "",
+            "examples": [
+              "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier."
+            ]
+          },
+          "scheduled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "Planned date of publication, with its offset; answered in UTC. A draft only keeps it: nothing is published until the post is scheduled.",
+                "examples": [
+                  "2026-12-04T16:30:00Z"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled At"
+          },
+          "account_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Account Ids",
+            "description": "Social accounts of the workspace that the post goes out on, each counted once. An account of another workspace answers 422.",
+            "examples": [
+              [
+                "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"
+              ]
+            ]
+          }
+        },
+        "type": "object",
+        "title": "PostCreateRequest",
+        "description": "New post, saved as a draft. A field left out is empty.",
+        "examples": [
+          {
+            "account_ids": [
+              "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"
+            ],
+            "body": "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier.",
+            "scheduled_at": "2026-12-04T17:30:00+01:00",
+            "title": "Live depuis l’atelier"
+          }
+        ]
+      },
+      "PostListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "PostListResponse",
+        "description": "Posts of the workspace that the filters keep, in the order asked."
+      },
+      "PostResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "examples": [
+              "0b7f8a64-4f1e-4c63-9a55-5d0c1f6e2a10"
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Name of the post in the lists; none until the author gives one.",
+            "examples": [
+              "Live depuis l’atelier"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "title": "Body",
+            "description": "Text of the post, or of the first message of a thread."
+          },
+          "status": {
+            "$ref": "#/components/schemas/PostStatus",
+            "examples": [
+              "draft"
+            ]
+          },
+          "scheduled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled At",
+            "description": "Planned date of publication, in UTC; none for a post without a date.",
+            "examples": [
+              "2026-12-04T16:30:00Z"
+            ]
+          },
+          "repeat_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RepeatRule"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the post comes back after its publication; none for a single one."
+          },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PostAuthorResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Member who wrote the post; none once they deleted their account."
+          },
+          "thread": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Thread",
+            "description": "Next messages of a thread, after the body, in their order; empty for a single post."
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/PostTargetResponse"
+            },
+            "type": "array",
+            "title": "Targets",
+            "description": "Accounts of the post, in the order of the networks: Facebook, LinkedIn, YouTube, TikTok, X."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the post was written, in UTC."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "When the post last changed, in UTC.",
+            "examples": [
+              "2026-12-03T08:15:00Z"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "body",
+          "status",
+          "scheduled_at",
+          "repeat_rule",
+          "author",
+          "thread",
+          "targets",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PostResponse",
+        "description": "Post of the workspace, with its thread and the accounts it goes out on."
+      },
+      "PostSort": {
+        "type": "string",
+        "enum": [
+          "updated",
+          "scheduled"
+        ],
+        "title": "PostSort",
+        "description": "Order of a list of posts."
+      },
+      "PostStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "pending_review",
+          "changes_requested",
+          "scheduled",
+          "published",
+          "failed"
+        ],
+        "title": "PostStatus",
+        "description": "Status of a post, as stored and as the API returns it."
+      },
+      "PostTargetResponse": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id",
+            "examples": [
+              "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"
+            ]
+          },
+          "network": {
+            "$ref": "#/components/schemas/Network",
+            "examples": [
+              "tiktok"
+            ]
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "description": "Name of the account on the network.",
+            "examples": [
+              "Maison Lumen"
+            ]
+          },
+          "handle": {
+            "type": "string",
+            "title": "Handle",
+            "description": "Handle of the account.",
+            "examples": [
+              "@maisonlumen"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/TargetStatus",
+            "description": "How the publishing went on this account: `pending` until it is sent.",
+            "examples": [
+              "pending"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "network",
+          "display_name",
+          "handle",
+          "status"
+        ],
+        "title": "PostTargetResponse",
+        "description": "Social account that a post goes out on."
+      },
+      "PostUpdateRequest": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "description": "Name of the post in the lists, never published: up to 120 characters once its surrounding blanks are removed. Blank or null: no title.",
+                "examples": [
+                  "Live depuis l’atelier"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 63206,
+                "description": "Text of the post, up to 63206 characters: the limit of each network applies when the post is scheduled.",
+                "examples": [
+                  "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier."
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "scheduled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "Planned date of publication, with its offset; answered in UTC. A draft only keeps it: nothing is published until the post is scheduled.",
+                "examples": [
+                  "2026-12-04T16:30:00Z"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled At"
+          },
+          "account_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 50,
+                "description": "Social accounts of the workspace that the post goes out on, each counted once. An account of another workspace answers 422.",
+                "examples": [
+                  [
+                    "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"
+                  ]
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Ids"
+          }
+        },
+        "type": "object",
+        "title": "PostUpdateRequest",
+        "description": "New values of a post. A field left out keeps its value; `title` and `scheduled_at` set to\nnull are cleared, while `body` and `account_ids` set to null are kept.",
+        "examples": [
+          {
+            "title": "Live depuis l’atelier"
+          },
+          {
+            "account_ids": [
+              "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"
+            ],
+            "body": "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier."
           }
         ]
       },
@@ -999,6 +1826,14 @@
           }
         ]
       },
+      "RepeatRule": {
+        "type": "string",
+        "enum": [
+          "daily"
+        ],
+        "title": "RepeatRule",
+        "description": "How a scheduled post repeats."
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -1165,6 +2000,16 @@
             "workspace_name": "Maison Lumen"
           }
         ]
+      },
+      "TargetStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "published",
+          "failed"
+        ],
+        "title": "TargetStatus",
+        "description": "Status of a post on one social account."
       },
       "ValidationIssue": {
         "properties": {

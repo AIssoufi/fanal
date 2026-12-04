@@ -1,0 +1,191 @@
+"""Bodies of the routes of the posts, checked against the rules of the domain."""
+
+import uuid
+from datetime import UTC, datetime
+from typing import Annotated
+
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+
+from fanal.domain.posts import (
+    BODY_MAX_LENGTH,
+    TITLE_MAX_LENGTH,
+    PostStatus,
+    RepeatRule,
+    TargetStatus,
+)
+from fanal.domain.social_accounts import Network
+
+ACCOUNT_IDS_MAX_COUNT = 50
+"""Most accounts that one request may name: more than a workspace connects."""
+
+QUERY_MAX_LENGTH = 200
+"""Longest text that a search of the posts takes."""
+
+EXAMPLE_POST_ID = uuid.UUID("0b7f8a64-4f1e-4c63-9a55-5d0c1f6e2a10")
+EXAMPLE_AUTHOR_ID = uuid.UUID("5a1c3e2b-8d4f-4b6a-9c7e-1f2d3b4a5c6d")
+EXAMPLE_ACCOUNT_ID = uuid.UUID("9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b")
+EXAMPLE_TITLE = "Live depuis l’atelier"
+EXAMPLE_BODY = "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier."
+EXAMPLE_SCHEDULED_AT = datetime(2026, 12, 4, 16, 30, tzinfo=UTC)
+EXAMPLE_UPDATED_AT = datetime(2026, 12, 3, 8, 15, tzinfo=UTC)
+
+
+def to_utc(value: datetime) -> datetime:
+    """Return a date with an offset as the same instant in UTC."""
+    return value.astimezone(UTC)
+
+
+PlannedDate = Annotated[
+    AwareDatetime,
+    AfterValidator(to_utc),
+    Field(
+        description=(
+            "Planned date of publication, with its offset; answered in UTC. A draft only keeps "
+            "it: nothing is published until the post is scheduled."
+        ),
+        examples=[EXAMPLE_SCHEDULED_AT],
+    ),
+]
+"""Planned date of a post, stored in UTC."""
+
+Title = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=TITLE_MAX_LENGTH),
+    Field(
+        description=(
+            f"Name of the post in the lists, never published: up to {TITLE_MAX_LENGTH} "
+            "characters once its surrounding blanks are removed. Blank or null: no title."
+        ),
+        examples=[EXAMPLE_TITLE],
+    ),
+]
+"""Title of a post, without its surrounding blanks."""
+
+Body = Annotated[
+    str,
+    Field(
+        max_length=BODY_MAX_LENGTH,
+        description=(
+            f"Text of the post, up to {BODY_MAX_LENGTH} characters: the limit of each network "
+            "applies when the post is scheduled."
+        ),
+        examples=[EXAMPLE_BODY],
+    ),
+]
+"""Text of a post."""
+
+AccountIds = Annotated[
+    list[uuid.UUID],
+    Field(
+        max_length=ACCOUNT_IDS_MAX_COUNT,
+        description=(
+            "Social accounts of the workspace that the post goes out on, each counted once. An "
+            "account of another workspace answers 422."
+        ),
+        examples=[[EXAMPLE_ACCOUNT_ID]],
+    ),
+]
+"""Social accounts of a post."""
+
+
+class PostAuthorResponse(BaseModel):
+    """Member who wrote a post."""
+
+    id: uuid.UUID = Field(examples=[EXAMPLE_AUTHOR_ID])
+    name: str = Field(examples=["Hugo Lefèvre"])
+
+
+class PostTargetResponse(BaseModel):
+    """Social account that a post goes out on."""
+
+    account_id: uuid.UUID = Field(examples=[EXAMPLE_ACCOUNT_ID])
+    network: Network = Field(examples=[Network.TIKTOK])
+    display_name: str = Field(
+        description="Name of the account on the network.", examples=["Maison Lumen"]
+    )
+    handle: str = Field(description="Handle of the account.", examples=["@maisonlumen"])
+    status: TargetStatus = Field(
+        description="How the publishing went on this account: `pending` until it is sent.",
+        examples=[TargetStatus.PENDING],
+    )
+
+
+class PostResponse(BaseModel):
+    """Post of the workspace, with its thread and the accounts it goes out on."""
+
+    id: uuid.UUID = Field(examples=[EXAMPLE_POST_ID])
+    title: str | None = Field(
+        description="Name of the post in the lists; none until the author gives one.",
+        examples=[EXAMPLE_TITLE],
+    )
+    body: str = Field(description="Text of the post, or of the first message of a thread.")
+    status: PostStatus = Field(examples=[PostStatus.DRAFT])
+    scheduled_at: datetime | None = Field(
+        description="Planned date of publication, in UTC; none for a post without a date.",
+        examples=[EXAMPLE_SCHEDULED_AT],
+    )
+    repeat_rule: RepeatRule | None = Field(
+        description="How the post comes back after its publication; none for a single one."
+    )
+    author: PostAuthorResponse | None = Field(
+        description="Member who wrote the post; none once they deleted their account."
+    )
+    thread: list[str] = Field(
+        description="Next messages of a thread, after the body, in their order; empty for a "
+        "single post."
+    )
+    targets: list[PostTargetResponse] = Field(
+        description="Accounts of the post, in the order of the networks: Facebook, LinkedIn, "
+        "YouTube, TikTok, X."
+    )
+    created_at: datetime = Field(description="When the post was written, in UTC.")
+    updated_at: datetime = Field(
+        description="When the post last changed, in UTC.", examples=[EXAMPLE_UPDATED_AT]
+    )
+
+
+class PostListResponse(BaseModel):
+    """Posts of the workspace that the filters keep, in the order asked."""
+
+    items: list[PostResponse]
+
+
+class PostCreateRequest(BaseModel):
+    """New post, saved as a draft. A field left out is empty."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "title": EXAMPLE_TITLE,
+                    "body": EXAMPLE_BODY,
+                    "scheduled_at": "2026-12-04T17:30:00+01:00",
+                    "account_ids": [str(EXAMPLE_ACCOUNT_ID)],
+                }
+            ]
+        }
+    )
+
+    title: Title | None = None
+    body: Body = ""
+    scheduled_at: PlannedDate | None = None
+    account_ids: AccountIds = Field(default_factory=list)
+
+
+class PostUpdateRequest(BaseModel):
+    """New values of a post. A field left out keeps its value; `title` and `scheduled_at` set to
+    null are cleared, while `body` and `account_ids` set to null are kept."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {"title": EXAMPLE_TITLE, "scheduled_at": None},
+                {"body": EXAMPLE_BODY, "account_ids": [str(EXAMPLE_ACCOUNT_ID)]},
+            ]
+        }
+    )
+
+    title: Title | None = None
+    body: Body | None = None
+    scheduled_at: PlannedDate | None = None
+    account_ids: AccountIds | None = None

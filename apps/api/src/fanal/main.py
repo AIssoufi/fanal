@@ -19,6 +19,8 @@ from fanal.api.auth.errors import RETRY_AFTER_HEADER, install_auth_error_handler
 from fanal.api.auth.router import router as auth_router
 from fanal.api.dependencies import AppResources
 from fanal.api.health import router as health_router
+from fanal.api.posts.errors import install_post_error_handler
+from fanal.api.posts.router import router as posts_router
 from fanal.api.problems import install_problem_handlers, use_problem_media_type
 from fanal.api.profile.router import router as profile_router
 from fanal.settings import JWT_SECRET_MIN_LENGTH, Settings
@@ -92,9 +94,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     install_problem_handlers(app)
     install_auth_error_handler(app)
+    install_post_error_handler(app)
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(profile_router)
+    app.include_router(posts_router)
     document_problems(app)
     return app
 
