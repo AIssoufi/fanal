@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { MOCK_ACCOUNTS, MOCK_SOCIAL_ACCOUNTS } from '../../../mocks/accounts/constants';
-import { formatSelectedLabel, getChosenAccounts, getNetworksOf } from './accounts';
+import {
+  formatAccountLabel,
+  formatSelectedLabel,
+  getChosenAccounts,
+  getNetworksOf,
+} from './accounts';
 
 describe('formatSelectedLabel', () => {
   it.each([
@@ -46,5 +51,26 @@ describe('getNetworksOf', () => {
 
   it('gives no network for no account', () => {
     expect(getNetworksOf([])).toEqual([]);
+  });
+});
+
+describe('formatAccountLabel', () => {
+  const account = { display_name: 'Maison Lumen', handle: '@maisonlumen' };
+
+  it('names an account of X by its handle, as the Published mockup does', () => {
+    expect(formatAccountLabel({ ...account, network: 'x' })).toBe('X · @maisonlumen');
+  });
+
+  it.each([
+    ['facebook', 'Facebook · Maison Lumen'],
+    ['linkedin', 'LinkedIn · Maison Lumen'],
+    ['youtube', 'YouTube · Maison Lumen'],
+    ['tiktok', 'TikTok · Maison Lumen'],
+  ] as const)('names an account of %s by its name', (network, expected) => {
+    expect(formatAccountLabel({ ...account, network })).toBe(expected);
+  });
+
+  it('keeps an empty name as it is', () => {
+    expect(formatAccountLabel({ network: 'x', display_name: '', handle: '' })).toBe('X · ');
   });
 });

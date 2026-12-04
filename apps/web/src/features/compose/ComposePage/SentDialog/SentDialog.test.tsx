@@ -110,6 +110,7 @@ describe('SentDialog', () => {
     expect(rows).toHaveLength(post.targets.length);
     expect(rows[0]).toHaveTextContent('Facebook · Maison Lumen');
     expect(rows[0]).toHaveTextContent('En ligne');
+    expect(rows.at(-1)).toHaveTextContent('X · @maisonlumen');
     expect(within(dialog).getByRole('link', { name: 'Voir les statistiques' })).toHaveAttribute(
       'href',
       '/statistiques',

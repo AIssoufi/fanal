@@ -1,3 +1,11 @@
+import type { Network } from '../../../api/types';
+
+/**
+ * Network whose accounts the Published and PublishFailed mockups name by their handle,
+ * « X · @maisonlumen »; the others go by their name, « Facebook · Maison Lumen ».
+ */
+export const NETWORK_NAMED_BY_HANDLE: Network = 'x';
+
 /** Characters that X counts for any link, whatever its length (Main mockup, link popover). */
 export const X_LINK_LENGTH = 23;
 

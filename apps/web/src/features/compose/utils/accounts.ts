@@ -1,4 +1,7 @@
+import { NETWORKS } from '@fanal/ui';
+
 import type { AccountResponse, Network } from '../../../api/types';
+import { NETWORK_NAMED_BY_HANDLE } from '../constants/networks';
 import { SELECTED_LABELS } from '../constants/texts';
 
 /** Networks in the order of the design system, which the counters and the tabs follow. */
@@ -51,4 +54,19 @@ export function getChosenAccounts({
 export function getNetworksOf(accounts: readonly Pick<AccountResponse, 'network'>[]): Network[] {
   const networks = new Set(accounts.map(({ network }) => network));
   return NETWORK_ORDER.filter((network) => networks.has(network));
+}
+
+/**
+ * Names an account of a post as the Published and PublishFailed mockups do: its network, then
+ * its name, or its handle on X.
+ *
+ * @param account Account of the post.
+ * @returns "Facebook · Maison Lumen", or "X · @maisonlumen".
+ */
+export function formatAccountLabel(
+  account: Pick<AccountResponse, 'network' | 'display_name' | 'handle'>,
+): string {
+  const isNamedByHandle = account.network === NETWORK_NAMED_BY_HANDLE;
+  const name = isNamedByHandle ? account.handle : account.display_name;
+  return `${NETWORKS[account.network].name} · ${name}`;
 }
