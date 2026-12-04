@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http } from 'msw/http';
 import { describe, expect, it } from 'vitest';
@@ -57,6 +57,40 @@ function sidebarDraftsLink(): HTMLElement {
   return within(sidebar).getByRole('link', { name: /^Brouillons/u });
 }
 
+/**
+ * Gives the primary button of the page, in its header, apart from the option of the same name of
+ * "Programmation".
+ *
+ * @param name Label of the button, such as "Programmer".
+ * @returns The button.
+ */
+function primaryButton(name: string): HTMLElement {
+  const header = screen.getByRole('heading', { level: 1 }).closest('header');
+  if (!(header instanceof HTMLElement)) {
+    throw new Error('The header of the page is missing.');
+  }
+  return within(header).getByRole('button', { name });
+}
+
+/**
+ * Gives an option of "Programmation".
+ *
+ * @param name Label of the option, such as "Brouillon".
+ * @returns The toggle button of the option.
+ */
+function modeButton(name: string): HTMLElement {
+  return within(screen.getByRole('group', { name: 'Programmation' })).getByRole('button', { name });
+}
+
+/**
+ * Gives the chips of "Publier sur", once the accounts of the workspace are loaded.
+ *
+ * @returns The chips, in the order of the page.
+ */
+function findAccountChips(): Promise<HTMLElement[]> {
+  return within(screen.getByRole('group', { name: 'Publier sur' })).findAllByRole('button');
+}
+
 describe('ComposePage', () => {
   it('opens a new post on the accounts of the workspace', async () => {
     openTestSession();
@@ -67,14 +101,17 @@ describe('ComposePage', () => {
     const main = screen.getByRole('main');
     expect(within(main).getByText('Publications / Nouvelle publication')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Nouvelle publication' })).toBeVisible();
-    expect(await screen.findAllByRole('button', { pressed: false })).toHaveLength(5);
+    expect(await findAccountChips()).toHaveLength(5);
     expect(screen.getByText('Aucun compte sélectionné')).toBeInTheDocument();
     expect(contentBox()).toHaveValue('');
     expect(
       screen.getByText('Sélectionnez au moins un compte pour voir l’aperçu.'),
     ).toBeInTheDocument();
     expect(screen.getByText('CONSEIL')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Enregistrer le brouillon' })).toBeEnabled();
+    expect(modeButton('Programmer')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Heure')).toHaveValue('09:00');
+    expect(screen.getByLabelText('Fuseau horaire')).toHaveValue('Europe/Paris (UTC+1)');
+    expect(primaryButton('Programmer')).toBeEnabled();
     expect(await findAxeViolations(main)).toEqual([]);
   });
 
@@ -93,7 +130,7 @@ describe('ComposePage', () => {
       '31 / 3 000',
     );
     const preview = screen.getByRole('article');
-    expect(within(preview).getByText('Page entreprise · brouillon')).toBeInTheDocument();
+    expect(within(preview).getByText('Page entreprise · programmé')).toBeInTheDocument();
     expect(within(preview).getByText('Nos suspensions arrivent jeudi.')).toBeInTheDocument();
     await waitFor(
       () => {
@@ -140,8 +177,9 @@ describe('ComposePage', () => {
     await screen.findAllByRole('button', { pressed: false });
     await user.click(chipOf('Facebook'));
     await user.type(contentBox(), 'À relire demain');
+    await user.click(modeButton('Brouillon'));
 
-    await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
+    await user.click(primaryButton('Enregistrer le brouillon'));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Brouillons' })).toBeVisible();
     expect(await screen.findByText('Brouillon enregistré')).toBeInTheDocument();
@@ -207,7 +245,10 @@ describe('ComposePage', () => {
     });
     expect(contentBox()).toHaveAttribute('readonly');
     expect(chipOf('TikTok')).toBeDisabled();
+    expect(modeButton('Programmer')).toBeDisabled();
+    expect(screen.getByLabelText('Date')).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Enregistrer le brouillon' })).toBeNull();
+    expect(screen.queryAllByRole('button', { name: 'Programmer' })).toHaveLength(1);
   });
 
   it('lets nobody change a post that left the drafts', async () => {
@@ -220,5 +261,108 @@ describe('ComposePage', () => {
     });
     expect(contentBox()).toHaveAttribute('readonly');
     expect(screen.queryByRole('button', { name: 'Enregistrer le brouillon' })).toBeNull();
+  });
+
+  it('schedules a post, then opens the dialog of the Scheduled mockup', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    const { history } = await renderApp({ path: '/publier' });
+    await findAccountChips();
+    await user.click(chipOf('LinkedIn'));
+    await user.type(contentBox(), 'Nos suspensions arrivent jeudi.');
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2030-12-10' } });
+    fireEvent.change(screen.getByLabelText('Heure'), { target: { value: '09:30' } });
+
+    expect(
+      within(screen.getByRole('article')).getByText('Page entreprise · 10 déc. à 09 h 30'),
+    ).toBeInTheDocument();
+    await user.click(primaryButton('Programmer'));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Publication programmée' });
+    expect(within(dialog).getByText('Mardi 10 décembre à 09 h 30')).toBeInTheDocument();
+    expect(within(dialog).getByText('Nos suspensions arrivent jeudi.')).toBeInTheDocument();
+    expect([...mockPostsState.savedPosts.values()]).toMatchObject([
+      { body: 'Nos suspensions arrivent jeudi.', status: 'scheduled' },
+    ]);
+    expect(history.location.pathname).toBe('/publier');
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue('');
+    });
+
+    await user.click(within(dialog).getByRole('link', { name: 'Nouvelle publication' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(history.location.pathname).toBe('/publier');
+    expect(contentBox()).toHaveValue('');
+    expect(contentBox()).not.toHaveAttribute('readonly');
+    expect(composeDraftStore.getState().draft).toMatchObject({ postId: null, body: '' });
+  });
+
+  it('shows a saved post as it left the drafts, once scheduled', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2030-12-10' } });
+
+    await user.click(primaryButton('Programmer'));
+
+    expect(await screen.findByRole('dialog', { name: 'Publication programmée' })).toBeVisible();
+    await waitFor(() => {
+      expect(contentBox()).toHaveAttribute('readonly');
+    });
+    expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    expect(screen.queryAllByRole('button', { name: 'Programmer' })).toHaveLength(1);
+  });
+
+  it('publishes a post now, then opens the dialog of the Published mockup', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    await findAccountChips();
+    await user.click(chipOf('Facebook'));
+    await user.type(contentBox(), 'Ouvert ce dimanche.');
+    await user.click(modeButton('Publier maintenant'));
+
+    expect(within(screen.getByRole('article')).getByText(/ · à l’instant$/u)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Date')).toBeNull();
+    await user.click(primaryButton('Publier maintenant'));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Publication envoyée' });
+    const [account] = within(dialog).getAllByRole('listitem');
+    expect(account).toHaveTextContent(/^.*Facebook · .+En ligne$/u);
+    expect(within(dialog).getByRole('link', { name: 'Voir les statistiques' })).toHaveAttribute(
+      'href',
+      '/statistiques',
+    );
+  });
+
+  it('tells what the post lacks under the fields, and focuses the first one', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    const [firstChip] = await findAccountChips();
+
+    await user.click(primaryButton('Programmer'));
+
+    expect(screen.getByRole('group', { name: 'Publier sur' })).toHaveAccessibleDescription(
+      'Choisissez au moins un compte.',
+    );
+    expect(contentBox()).toHaveAccessibleDescription('Écrivez le texte de la publication.');
+    expect(contentBox()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Date')).toHaveAccessibleDescription(
+      'Choisissez une date et une heure.',
+    );
+    expect(firstChip).toHaveFocus();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(mockPostsState.savedPosts.size).toBe(0);
+    expect(await findAxeViolations(screen.getByRole('main'))).toEqual([]);
+
+    await user.click(modeButton('Brouillon'));
+
+    expect(screen.queryByText('Choisissez au moins un compte.')).toBeNull();
+    expect(contentBox()).not.toHaveAttribute('aria-invalid', 'true');
   });
 });

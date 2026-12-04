@@ -28,3 +28,93 @@ export const SELECTED_LABELS = {
   one: '1 compte sélectionné',
   many: 'comptes sélectionnés',
 } as const;
+
+/** Modes of "Programmation", in the order of the Main mockup. */
+export const MODE_OPTIONS = [
+  { value: 'now', label: 'Publier maintenant' },
+  { value: 'schedule', label: 'Programmer' },
+  { value: 'draft', label: 'Brouillon' },
+] as const;
+
+/** Label of the primary button of the header, by mode (Main mockup). */
+export const PRIMARY_LABELS = {
+  now: 'Publier maintenant',
+  schedule: 'Programmer',
+  draft: 'Enregistrer le brouillon',
+} as const;
+
+/** Texts of the "Programmation" section, word for word from the Main mockup. */
+export const SCHEDULE_TEXTS = {
+  title: 'Programmation',
+  date: 'Date',
+  time: 'Heure',
+  timeZone: 'Fuseau horaire',
+  repeat: 'Répéter cette publication chaque jour',
+} as const;
+
+/** Pieces of the sentence under "Programmation", by mode (Main mockup). */
+export const SUMMARY_TEXTS = {
+  now: 'Publication immédiate sur',
+  draft: 'Enregistrée en brouillon, visible par toute l’équipe dans Brouillons.',
+  scheduled: 'Sera publiée le',
+  /** Start of the sentence without a full date (à valider par Adam: the mockup writes "le une date à choisir"). */
+  unscheduled: 'Sera publiée à',
+  noDate: 'une date à choisir',
+  hour: 'à',
+  on: 'sur',
+  repeat: ', puis chaque jour à la même heure.',
+  end: '.',
+  noAccount: 'aucun compte',
+  oneAccount: '1 compte',
+  manyAccounts: 'comptes',
+} as const;
+
+/** When the preview says the post goes out, by mode (Main mockup). */
+export const PREVIEW_WHEN = {
+  now: 'à l’instant',
+  draft: 'brouillon',
+  scheduled: 'programmé',
+} as const;
+
+/**
+ * Messages of what a post lacks to go out, under the fields. The mockups do not write them,
+ * except the length, from the SystemFeedback mockup (à valider par Adam).
+ */
+export const PUBLISH_ISSUE_TEXTS = {
+  noAccount: 'Choisissez au moins un compte.',
+  noText: 'Écrivez le texte de la publication.',
+  noDate: 'Choisissez une date et une heure.',
+  pastDate: 'Choisissez une date et une heure à venir.',
+  tooLongStart: 'Sur',
+  tooLongRemove: 'retirez',
+  tooLongEnd: 'ou découpez le texte en fil.',
+  oneCharacter: 'caractère',
+  manyCharacters: 'caractères',
+  tooLongGeneric: 'Ce texte est trop long pour un des réseaux choisis.',
+} as const;
+
+/** Texts of the dialog that follows "Programmer", word for word from the Scheduled mockup. */
+export const SCHEDULED_TEXTS = {
+  title: 'Publication programmée',
+  subtitle:
+    'Tout est prêt. Fanal publiera automatiquement à l’heure prévue, même si votre ordinateur est éteint.',
+  notice: 'Une notification vous prévient si un réseau refuse la publication.',
+  calendar: 'Voir dans le calendrier',
+  newPost: 'Nouvelle publication',
+} as const;
+
+/** Texts of the dialog that follows "Publier maintenant", word for word from the Published mockup. */
+export const PUBLISHED_TEXTS = {
+  title: 'Publication envoyée',
+  subtitle: 'Elle est en ligne sur vos comptes. Les premières statistiques arrivent dans l’heure.',
+  online: 'En ligne',
+  stats: 'Voir les statistiques',
+  newPost: 'Nouvelle publication',
+} as const;
+
+/** Error toast of a sending that the API refused for another reason than a missing value. */
+export const PUBLISH_FAILED_TOAST = {
+  /** Text of the toast, absent from the mockups (à valider par Adam). */
+  message: 'Impossible d’envoyer la publication.',
+  retry: 'Réessayer',
+} as const;

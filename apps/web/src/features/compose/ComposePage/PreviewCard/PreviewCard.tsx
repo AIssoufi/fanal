@@ -14,6 +14,12 @@ export interface PreviewCardProps {
   body?: string;
   /** Accounts of the post, in the order of the workspace; none by default. */
   accounts?: readonly AccountResponse[];
+  /**
+   * When the post goes out, after the handle: "à l’instant", "10 déc. à 09 h 30".
+   *
+   * @default 'brouillon'
+   */
+  when?: string;
 }
 
 /**
@@ -21,7 +27,11 @@ export interface PreviewCardProps {
  * post as that network could show it, from its first account there, with the sentence that tells
  * a text too long for it. Without an account, it asks for one.
  */
-export function PreviewCard({ body = '', accounts = [] }: PreviewCardProps) {
+export function PreviewCard({
+  body = '',
+  accounts = [],
+  when = COMPOSE_TEXTS.previewWhen,
+}: PreviewCardProps) {
   const [pickedNetwork, setPickedNetwork] = useState<Network>();
   const networks = getNetworksOf(accounts);
   const network = networks.find((candidate) => candidate === pickedNetwork) ?? networks[0];
@@ -49,7 +59,7 @@ export function PreviewCard({ body = '', accounts = [] }: PreviewCardProps) {
               );
             })}
           </div>
-          <PreviewPost body={body} account={account} network={network} />
+          <PreviewPost body={body} account={account} network={network} when={when} />
         </>
       ) : (
         <p className={styles.empty}>{COMPOSE_TEXTS.previewEmpty}</p>
@@ -66,13 +76,15 @@ interface PreviewPostProps {
   account: AccountResponse;
   /** Network of the preview. Required: it sets the limit of the text. */
   network: Network;
+  /** When the post goes out. */
+  when: string;
 }
 
 /**
- * Post of the preview: the initials, name and handle of the account, "brouillon" as its moment,
+ * Post of the preview: the initials, name and handle of the account, when it goes out,
  * the text, the sentence that tells a text too long, and the actions of a network.
  */
-function PreviewPost({ body, account, network }: PreviewPostProps) {
+function PreviewPost({ body, account, network, when }: PreviewPostProps) {
   const overLimitSentence = getOverLimitSentence({
     count: countCharacters({ text: body, network }),
     limit: NETWORKS[network].characterLimit,
@@ -88,7 +100,7 @@ function PreviewPost({ body, account, network }: PreviewPostProps) {
         <div className={styles.identity}>
           <span className={styles.name}>{account.display_name}</span>
           <span className={styles.handle}>
-            {account.handle} · {COMPOSE_TEXTS.previewWhen}
+            {account.handle} · {when}
           </span>
         </div>
       </div>

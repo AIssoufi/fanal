@@ -5,6 +5,7 @@ import { useStore } from 'zustand';
 import { POSTS_QUERY_KEY } from '../../../../../api/constants';
 import { postQueryOptions } from '../../../../../api/posts';
 import type { PostResponse } from '../../../../../api/types';
+import { DEFAULT_TIME_ZONE } from '../../../../../constants/locale';
 import { useToast } from '../../../../../hooks/useToast/useToast';
 import { DRAFT_TOASTS } from '../../../constants/texts';
 import { composeDraftStore } from '../../../store/composeDraftStore';
@@ -21,6 +22,12 @@ export interface UseAutosaveDraftParams {
   enabled?: boolean;
   /** Called with the id of the post once the autosave wrote a new draft, to show its address. */
   onCreated?: (postId: string) => void;
+  /**
+   * IANA time zone of the user, the clock of the planned date.
+   *
+   * @default 'Europe/Paris'
+   */
+  timeZone?: string;
 }
 
 /** What {@link useAutosaveDraft} gives the editor. */
@@ -51,8 +58,9 @@ interface SavingResult {
 }
 
 /**
- * Saves the draft in progress on its own: one second after the last change of the text or of the
- * accounts, it writes the draft (`POST /posts`), then changes it (`PATCH /posts/{post_id}`). The
+ * Saves the draft in progress on its own: one second after the last change of the text, the
+ * accounts, the planned date or the repetition, it writes the draft (`POST /posts`), then changes
+ * it (`PATCH /posts/{post_id}`). Choosing a mode sends nothing: the API does not keep it. The
  * savings run one after the other and read the draft when they leave, so a quick change never
  * writes two drafts. While offline they wait for the network. A failure shows the toast
  * "Impossible d’enregistrer le brouillon." with "Réessayer", and the autosave waits for the next
@@ -64,6 +72,7 @@ interface SavingResult {
 export function useAutosaveDraft({
   enabled = true,
   onCreated,
+  timeZone = DEFAULT_TIME_ZONE,
 }: UseAutosaveDraftParams = {}): UseAutosaveDraftResult {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -85,7 +94,7 @@ export function useAutosaveDraft({
       if (!current || !hasUnsavedChanges(current)) {
         return { post: null, revision, created: false };
       }
-      const post = await saveDraft(current);
+      const post = await saveDraft({ draft: current, timeZone });
       return { post, revision, created: current.postId === null };
     },
     onSuccess: ({ post, revision, created }, { leaving }) => {

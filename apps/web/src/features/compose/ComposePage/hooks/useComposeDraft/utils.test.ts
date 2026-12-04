@@ -12,6 +12,10 @@ const NEW_DRAFT: ComposeDraft = {
   postId: null,
   body: 'Texte',
   accountIds: [],
+  mode: 'schedule',
+  scheduledDate: '',
+  scheduledTime: '09:00',
+  repeat: false,
   revision: 1,
   savedRevision: 0,
 };
@@ -56,17 +60,55 @@ describe('fitsNewPost', () => {
 });
 
 describe('toResumedPost', () => {
-  it('keeps the text and the accounts of the post', () => {
-    const seed = MOCK_POST_SEEDS[3];
+  /**
+   * Gives a post of the mocks, as the API would.
+   *
+   * @param index Index of its seed.
+   * @returns The post.
+   */
+  function mockPost(index: number) {
+    const seed = MOCK_POST_SEEDS[index];
     if (!seed) {
       throw new Error('No seed.');
     }
-    const post = toMockPost({ seed, now: Date.now() });
+    return toMockPost({ seed, now: Date.now() });
+  }
 
-    expect(toResumedPost(post)).toEqual({
-      id: seed.id,
-      body: seed.body,
+  it('keeps the text and the accounts of the post', () => {
+    const post = mockPost(3);
+
+    expect(toResumedPost({ post, timeZone: 'Europe/Paris' })).toMatchObject({
+      id: post.id,
+      body: post.body,
       accountIds: post.targets.map(({ account_id: accountId }) => accountId),
+    });
+  });
+
+  it('puts the planned date on the clock of the user, with the repetition', () => {
+    const post = {
+      ...mockPost(3),
+      scheduled_at: '2026-12-10T08:30:00Z',
+      repeat_rule: 'daily' as const,
+    };
+
+    expect(toResumedPost({ post, timeZone: 'Europe/Paris' })).toMatchObject({
+      scheduledDate: '2026-12-10',
+      scheduledTime: '09:30',
+      repeat: true,
+    });
+    expect(toResumedPost({ post, timeZone: 'America/Montreal' })).toMatchObject({
+      scheduledDate: '2026-12-10',
+      scheduledTime: '03:30',
+    });
+  });
+
+  it('gives an empty day at the default time without a planned date', () => {
+    const post = { ...mockPost(3), scheduled_at: null, repeat_rule: null };
+
+    expect(toResumedPost({ post, timeZone: 'Europe/Paris' })).toMatchObject({
+      scheduledDate: '',
+      scheduledTime: '09:00',
+      repeat: false,
     });
   });
 });

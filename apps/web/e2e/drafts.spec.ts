@@ -148,7 +148,8 @@ test('lists, searches, sorts and deletes the drafts, then writes one in the edit
   await expect(page.getByText('2 brouillons')).toBeVisible();
 
   // The editor, on a workspace without social account until T15: the text saves itself, the
-  // draft takes the address of its post, survives a reload, then joins the drafts.
+  // draft takes the address of its post, survives a reload, cannot be scheduled without an
+  // account, then joins the drafts.
   await page.getByRole('main').getByRole('link', { name: 'Nouvelle publication' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Nouvelle publication' })).toBeVisible();
   await expect(page.getByText('Aucun compte sélectionné')).toBeVisible();
@@ -161,7 +162,21 @@ test('lists, searches, sorts and deletes the drafts, then writes one in the edit
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Contenu' })).toHaveValue(EDITOR_TEXT);
 
-  await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
+  const pageHeader = page.getByRole('main').locator('header');
+  await pageHeader.getByRole('button', { name: 'Programmer' }).click();
+  await expect(page.getByRole('group', { name: 'Publier sur' })).toHaveAccessibleDescription(
+    'Choisissez au moins un compte.',
+  );
+  await expect(page.getByLabel('Date')).toHaveAccessibleDescription(
+    'Choisissez une date et une heure.',
+  );
+
+  await page
+    .getByRole('group', { name: 'Programmation' })
+    .getByRole('button', { name: 'Brouillon' })
+    .click();
+  await expect(page.getByText('Choisissez au moins un compte.')).toBeHidden();
+  await pageHeader.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Brouillons' })).toBeVisible();
   await expect(page.getByText('Brouillon enregistré')).toBeVisible();
   await expect(page.getByText('3 brouillons')).toBeVisible();

@@ -86,5 +86,10 @@ export const MOCK_POST_PROBLEMS = {
   invalidRequest: { status: 422, code: 'invalid-request', title: 'Invalid request' },
   postNotFound: { status: 404, code: 'post-not-found', title: 'Post not found' },
   postNotEditable: { status: 409, code: 'post-not-editable', title: 'Post no longer editable' },
+  postNotSchedulable: {
+    status: 409,
+    code: 'post-not-schedulable',
+    title: 'Post not schedulable',
+  },
   roleNotAllowed: { status: 403, code: 'role-not-allowed', title: 'Role not allowed' },
 } as const;

@@ -1,7 +1,12 @@
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { createStore } from 'zustand/vanilla';
 
-import { COMPOSE_DRAFT_STORAGE_KEY, COMPOSE_DRAFT_STORAGE_VERSION } from './constants';
+import {
+  COMPOSE_DRAFT_STORAGE_KEY,
+  COMPOSE_DRAFT_STORAGE_VERSION,
+  DEFAULT_COMPOSE_MODE,
+  DEFAULT_SCHEDULED_TIME,
+} from './constants';
 import type { ComposeDraft, ComposeDraftState } from './types';
 
 /**
@@ -32,6 +37,10 @@ export const composeDraftStore = createStore<ComposeDraftState>()(
             postId: post?.id ?? null,
             body: post?.body ?? '',
             accountIds: post ? [...post.accountIds] : [],
+            mode: DEFAULT_COMPOSE_MODE,
+            scheduledDate: post?.scheduledDate ?? '',
+            scheduledTime: post?.scheduledTime ?? DEFAULT_SCHEDULED_TIME,
+            repeat: post?.repeat ?? false,
             revision: 0,
             savedRevision: 0,
           },
@@ -54,6 +63,30 @@ export const composeDraftStore = createStore<ComposeDraftState>()(
           : [...draft.accountIds, accountId];
         set({ draft: withChange(draft, { accountIds }) });
       },
+      changeMode: (mode) => {
+        const { draft } = get();
+        if (draft) {
+          set({ draft: { ...draft, mode } });
+        }
+      },
+      changeScheduledDate: (scheduledDate) => {
+        const { draft } = get();
+        if (draft) {
+          set({ draft: withChange(draft, { scheduledDate }) });
+        }
+      },
+      changeScheduledTime: (scheduledTime) => {
+        const { draft } = get();
+        if (draft) {
+          set({ draft: withChange(draft, { scheduledTime }) });
+        }
+      },
+      changeRepeat: (repeat) => {
+        const { draft } = get();
+        if (draft) {
+          set({ draft: withChange(draft, { repeat }) });
+        }
+      },
       markSaved: ({ postId, revision }) => {
         const { draft } = get();
         const isOtherPost = !draft || (draft.postId !== null && draft.postId !== postId);
@@ -73,6 +106,8 @@ export const composeDraftStore = createStore<ComposeDraftState>()(
       version: COMPOSE_DRAFT_STORAGE_VERSION,
       storage: createJSONStorage(() => sessionStorage),
       partialize: ({ draft }) => ({ draft }),
+      // A draft stored by another version may lack fields: it is dropped, the API keeps the text.
+      migrate: () => ({ draft: null }),
     },
   ),
 );

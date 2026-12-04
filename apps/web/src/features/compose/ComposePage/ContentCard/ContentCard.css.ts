@@ -30,6 +30,9 @@ export const editor = style({
   overflow: 'hidden',
 });
 
+/** Frame of the editor around a text that lacks something to go out, in the danger color. */
+export const editorInvalid = style([editor, { borderColor: vars.color.danger }]);
+
 /** Text of the post, in the `body-lg` style of the editor. */
 export const textArea = style({
   ...vars.text.bodyLg,

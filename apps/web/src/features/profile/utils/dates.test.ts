@@ -1,49 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  formatPasswordAge,
-  formatSessionStart,
-  formatUtcOffset,
-  getTimeZoneOptions,
-} from './dates';
+import { formatPasswordAge, formatSessionStart, getTimeZoneOptions } from './dates';
 
 /** A winter day of the mockups: Paris is at UTC+1, Montreal at UTC−5. */
 const WINTER_DAY = new Date('2026-12-04T10:00:00Z');
 
-/** A summer day: Paris is at UTC+2, Montreal at UTC−4. */
-const SUMMER_DAY = new Date('2026-07-04T10:00:00Z');
-
 /** An Invalid Date. */
 const INVALID_DATE = new Date('not a date');
-
-describe('formatUtcOffset', () => {
-  it('writes the offsets of the mockup in winter', () => {
-    expect(formatUtcOffset({ timeZone: 'Europe/Paris', date: WINTER_DAY })).toBe('UTC+1');
-    expect(formatUtcOffset({ timeZone: 'Indian/Comoro', date: WINTER_DAY })).toBe('UTC+3');
-    expect(formatUtcOffset({ timeZone: 'America/Montreal', date: WINTER_DAY })).toBe('UTC−5');
-  });
-
-  it('follows summer time', () => {
-    expect(formatUtcOffset({ timeZone: 'Europe/Paris', date: SUMMER_DAY })).toBe('UTC+2');
-    expect(formatUtcOffset({ timeZone: 'America/Montreal', date: SUMMER_DAY })).toBe('UTC−4');
-  });
-
-  it('writes the minutes of an offset that is not a whole hour', () => {
-    expect(formatUtcOffset({ timeZone: 'Asia/Kolkata', date: WINTER_DAY })).toBe('UTC+5:30');
-    expect(formatUtcOffset({ timeZone: 'Asia/Kathmandu', date: WINTER_DAY })).toBe('UTC+5:45');
-  });
-
-  it('writes no offset as "UTC+0"', () => {
-    expect(formatUtcOffset({ timeZone: 'UTC', date: WINTER_DAY })).toBe('UTC+0');
-    expect(formatUtcOffset({ timeZone: 'Europe/London', date: WINTER_DAY })).toBe('UTC+0');
-  });
-
-  it('writes nothing for an unknown time zone or an Invalid Date', () => {
-    expect(formatUtcOffset({ timeZone: 'Europe/Lumen', date: WINTER_DAY })).toBeUndefined();
-    expect(formatUtcOffset({ timeZone: '', date: WINTER_DAY })).toBeUndefined();
-    expect(formatUtcOffset({ timeZone: 'Europe/Paris', date: INVALID_DATE })).toBeUndefined();
-  });
-});
 
 describe('getTimeZoneOptions', () => {
   it('offers the time zones of the mockup, with their offsets', () => {

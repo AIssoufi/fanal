@@ -1,5 +1,7 @@
 import { EDITABLE_STATUSES } from '../../../../../api/constants';
 import type { PostResponse } from '../../../../../api/types';
+import { toZonedDateTime } from '../../../../../utils/timeZones';
+import { DEFAULT_SCHEDULED_TIME } from '../../../store/constants';
 import type { ComposeDraft, ResumedPost } from '../../../store/types';
 
 /** Parameters of {@link isDraftOfScreen}. */
@@ -38,17 +40,30 @@ export function fitsNewPost({ draft, ownerId }: Omit<IsDraftOfScreenParams, 'pos
   return isDraftOfScreen({ draft, ownerId, postId: undefined }) && draft?.postId === null;
 }
 
+/** Parameters of {@link toResumedPost}. */
+export interface ToResumedPostParams {
+  /** Post that the API gave. */
+  post: PostResponse;
+  /** IANA time zone of the user, the clock of the "Date" and "Heure" fields. */
+  timeZone: string;
+}
+
 /**
- * Gives what the editor resumes of a saved post: its text and its accounts.
+ * Gives what the editor resumes of a saved post: its text, its accounts, its planned date on the
+ * clock of the user and its repetition.
  *
- * @param post Post that the API gave.
- * @returns The post to resume.
+ * @param params The post and the time zone of the user.
+ * @returns The post to resume; without a planned date, an empty day at the default time.
  */
-export function toResumedPost(post: PostResponse): ResumedPost {
+export function toResumedPost({ post, timeZone }: ToResumedPostParams): ResumedPost {
+  const planned = toZonedDateTime({ value: post.scheduled_at, timeZone });
   return {
     id: post.id,
     body: post.body,
     accountIds: post.targets.map(({ account_id: accountId }) => accountId),
+    scheduledDate: planned?.date ?? '',
+    scheduledTime: planned?.time ?? DEFAULT_SCHEDULED_TIME,
+    repeat: post.repeat_rule === 'daily',
   };
 }
 

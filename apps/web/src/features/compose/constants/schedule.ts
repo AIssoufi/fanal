@@ -1,0 +1,20 @@
+/** Day of the sentence of "Programmation": "jeudi 10 décembre" (Main mockup). */
+export const SCHEDULE_DAY_FORMAT = {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+} as const satisfies Intl.DateTimeFormatOptions;
+
+/** Day of the preview of a scheduled post: "10 déc." (Main mockup). */
+export const PREVIEW_DAY_FORMAT = {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+} as const satisfies Intl.DateTimeFormatOptions;
+
+/** Separator of the hours and the minutes, as the mockups write a time: "09 h 30". */
+export const HOUR_SEPARATOR = ' h ';
+
+/** Digits of the hours and the minutes of a written time: "09 h 05". */
+export const TIME_DIGITS = 2;

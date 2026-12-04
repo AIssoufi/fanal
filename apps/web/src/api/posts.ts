@@ -188,3 +188,39 @@ export async function updatePost({ postId, changes }: UpdatePostParams): Promise
     }),
   );
 }
+
+/**
+ * Schedules a draft for its planned date (`POST /posts/{post_id}/schedule`): its status becomes
+ * `scheduled`. The real sending comes with T13.
+ *
+ * @param postId Id of the draft.
+ * @returns The post, scheduled.
+ * @throws {ApiError} 403 `role-not-allowed` for a viewer, 404 `post-not-found`, 409
+ *   `post-not-schedulable` for a post that is not a draft, 422 `invalid-request` with one issue
+ *   per missing value (`no_text`, `no_account`, `too_long`, `no_date`, `past_date`), or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function schedulePost(postId: string): Promise<PostResponse> {
+  return readApiData<PostResponse>(
+    await apiClient.POST('/posts/{post_id}/schedule', { params: { path: { post_id: postId } } }),
+  );
+}
+
+/**
+ * Publishes a draft now (`POST /posts/{post_id}/publish-now`): its planned date becomes the time
+ * of the request and its status `scheduled`, until the real sending of T13.
+ *
+ * @param postId Id of the draft.
+ * @returns The post, scheduled for now.
+ * @throws {ApiError} 403 `role-not-allowed` for a viewer, 404 `post-not-found`, 409
+ *   `post-not-schedulable` for a post that is not a draft, 422 `invalid-request` with one issue
+ *   per missing value (`no_text`, `no_account`, `too_long`), or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function publishPostNow(postId: string): Promise<PostResponse> {
+  return readApiData<PostResponse>(
+    await apiClient.POST('/posts/{post_id}/publish-now', {
+      params: { path: { post_id: postId } },
+    }),
+  );
+}
