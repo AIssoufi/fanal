@@ -27,8 +27,9 @@ export interface TextToolbarProps {
  * give the focus back to its button. "Ajouter une image ou une vidéo" opens the dialog of the
  * library.
  *
- * Bold, italic and underline stay disabled while their behavior is to define, since the networks
- * publish plain text. The hashtags and the mentions come with T10f.
+ * Bold, italic and underline stay unavailable, since the networks publish plain text: they keep
+ * their place in the tab order and tell why on hover and to screen readers. The hashtags and the
+ * mentions come with T10f.
  */
 export function TextToolbar({
   onInsert,
@@ -62,7 +63,12 @@ export function TextToolbar({
     <>
       <div className={styles.toolbar}>
         {FORMAT_BUTTONS.map(({ format, label, glyph }) => (
-          <IconButton key={format} label={label} disabled>
+          <IconButton
+            key={format}
+            label={label}
+            aria-disabled
+            title={TOOLBAR_TEXTS.formatUnavailable}
+          >
             <span aria-hidden="true" className={styles.glyph[format]}>
               {glyph}
             </span>

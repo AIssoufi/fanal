@@ -79,11 +79,16 @@ export const THREAD_TEXTS = {
   actionSeparator: ' : ',
 } as const;
 
-/** Texts of the toolbar of the text, word for word from the Main mockup. */
+/**
+ * Texts of the toolbar of the text, word for word from the Main mockup, but `formatUnavailable`,
+ * absent from it (à valider par Adam).
+ */
 export const TOOLBAR_TEXTS = {
   bold: 'Gras',
   italic: 'Italique',
   underline: 'Souligné',
+  formatUnavailable:
+    'Les réseaux ne publient que du texte brut : la mise en forme n’est pas disponible.',
   emoji: 'Insérer un emoji',
   link: 'Insérer un lien',
   media: 'Ajouter une image ou une vidéo',

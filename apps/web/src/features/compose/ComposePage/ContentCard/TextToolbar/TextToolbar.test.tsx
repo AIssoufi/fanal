@@ -6,11 +6,15 @@ import { findAxeViolations } from '../../../../../test/axe';
 import { TextToolbar } from './TextToolbar';
 
 describe('TextToolbar', () => {
-  it('renders its buttons without props, the formatting disabled', async () => {
+  it('renders its buttons without props, the formatting unavailable', async () => {
     const { container } = render(<TextToolbar />);
 
     for (const name of ['Gras', 'Italique', 'Souligné']) {
-      expect(screen.getByRole('button', { name })).toBeDisabled();
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).toHaveAccessibleDescription(
+        'Les réseaux ne publient que du texte brut : la mise en forme n’est pas disponible.',
+      );
     }
     expect(screen.getByRole('button', { name: 'Insérer un emoji' })).toHaveAttribute(
       'aria-expanded',
@@ -18,6 +22,19 @@ describe('TextToolbar', () => {
     );
     expect(screen.getByRole('button', { name: 'Insérer un lien' })).toBeEnabled();
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('reaches the formatting from the keyboard, which inserts nothing', async () => {
+    const onInsert = vi.fn();
+    render(<TextToolbar onInsert={onInsert} />);
+
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Gras' })).toHaveFocus();
+    await userEvent.keyboard('{Enter} ');
+    await userEvent.click(screen.getByRole('button', { name: 'Souligné' }));
+
+    expect(onInsert).not.toHaveBeenCalled();
+    expect(screen.queryByRole('group', { name: 'Emojis' })).toBeNull();
   });
 
   it('inserts an emoji, then closes its panel', async () => {
