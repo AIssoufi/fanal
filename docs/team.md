@@ -1,0 +1,79 @@
+# Team
+
+The team of a workspace is its members, each with a role: an admin manages the team and the accounts, an editor writes posts, a viewer reads. An admin invites a person by e-mail; the link of the e-mail lets them join the workspace, with a new account or the one they have. Until the web app shows the « Équipe » section of the Accounts mockup (T15b) and the page of the link (T15c), the API serves the team on its own.
+
+## Routes
+
+| Route                              | Does                                                               | Answers                      |
+| ---------------------------------- | ------------------------------------------------------------------ | ---------------------------- |
+| `GET /members`                     | Lists the members of the workspace, in the order they joined it    | 200, 401, 403                |
+| `PATCH /members/{user_id}`         | Changes the role of a member, or whether their posts need a review | 200, 401, 403, 404, 409, 422 |
+| `POST /invitations`                | Invites an address with a role, and sends it the link by e-mail    | 201, 401, 403, 409, 422      |
+| `GET /invitations/{token}`         | Tells what the page of the link shows, without a session           | 200, 404, 422                |
+| `POST /invitations/{token}/accept` | Joins the workspace with a new account or the one of the address   | 200, 401, 404, 409, 422, 429 |
+
+The `/members` routes and `POST /invitations` read the access token in `Authorization: Bearer`, as the `/me` routes do ([Authentication](authentication.md#routes)), and work on the first workspace of the user. Every member reads the team, viewers included; changing a member and inviting one is for the admins, an editor or a viewer gets 403 (`role-not-allowed`). A member of another workspace answers 404. Without a database, every route answers 503.
+
+Each member gives its `user_id`, `name`, `email`, `role` (`admin`, `editor` or `viewer`), `requires_review` and `joined_at`.
+
+## Roles and review
+
+`PATCH /members/{user_id}` with `{"role": "editor", "requires_review": true}` changes either field; one left out keeps its value. Only the posts of an editor go through a review (« Faire valider ses publications avant envoi », T16): for an admin or a viewer, the API keeps `requires_review` at `false`, whatever the body asks. A member who becomes an editor again keeps their earlier choice only if the body gives none.
+
+The workspace keeps at least one admin. Demoting the last one, themselves included, answers 409 `last-admin`; the admins are counted under a lock, so two admins who demote each other at the same time cannot both succeed.
+
+## Invitations
+
+1. An admin sends `POST /invitations` with `{"email": "lea@maisonlumen.fr", "role": "editor", "requires_review": true}`, the fields of the InviteMember mockup. The address is stored in lowercase, without its surrounding blanks.
+2. The API saves the invitation with the hash of a token that nobody guesses, and queues the e-mail ([Queue of jobs](queue.md)). It answers the address, the role, the review and `expires_at`, 7 days later.
+3. The e-mail holds the link `<web app>/invitation?jeton=<token>`. A new invitation of the same address replaces the pending one, whose link then serves no more; the accepted ones stay, as a trace.
+4. The page of the link reads `GET /invitations/{token}`: the address, `workspace_name`, `invited_by` (null once the admin's account is gone), the role, and `has_account`.
+5. The person accepts with `POST /invitations/{token}/accept`:
+   - an address without an account sends `{"name": "Léa Moreau", "password": "…"}`, which follow the rules of the sign-up ([Rules of the forms](authentication.md#rules-of-the-forms)); a 422 lists `blank_name`, `string_too_long` on `name` and `password_rules` on `password`, and each new account counts in the sign-up limit by IP address;
+   - an address with an account sends its `password` alone, checked as a sign-in: a wrong one answers 401 `invalid-credentials` and counts in the sign-in limits ([Limits on the attempts](authentication.md#limits-on-the-attempts)).
+6. The person joins the workspace with the role and the review of the invitation, the invitation is marked accepted, and a session opens in the workspace, as a sign-in without « Rester connecté » does: the response and the cookie are those of `POST /auth/login`.
+
+An unknown, replaced, accepted or expired invitation answers 404 `invitation-not-found`. The invitation is locked while it is accepted, so the same link cannot make two members.
+
+An account works in one workspace only: the sessions open in the first workspace of the user, and the web app has no way to switch. So the address of a member of the workspace answers 409 `already-member`, and that of an account of another workspace 409 `member-elsewhere`, both when the admin invites it and when the person accepts.
+
+The e-mail, written in French from the payload of its job (`application/emails/messages.py`):
+
+```
+Objet : Camille Roux vous invite sur Fanal
+
+Bonjour,
+
+Camille Roux vous invite à rejoindre l’espace Maison Lumen sur Fanal, avec le rôle rédacteur.
+
+Pour accepter l’invitation, ouvrez ce lien :
+https://fanal.issoufi.fr/invitation?jeton=…
+
+Il reste valable 7 jours et ne sert qu’une fois. Si vous n’attendiez pas cette invitation, ignorez ce message.
+
+Fanal
+```
+
+## Errors
+
+Besides those of [Authentication](authentication.md#errors):
+
+| Code                   | Status | When                                                     |
+| ---------------------- | ------ | -------------------------------------------------------- |
+| `role-not-allowed`     | 403    | An editor or a viewer changes a member or invites one    |
+| `member-not-found`     | 404    | No member of the workspace has this id                   |
+| `invitation-not-found` | 404    | The invitation is unknown, replaced, accepted or expired |
+| `last-admin`           | 409    | The change would leave the workspace without an admin    |
+| `already-member`       | 409    | The address is a member of the workspace                 |
+| `member-elsewhere`     | 409    | The address has an account in another workspace          |
+
+## Code
+
+| Layer     | Where                                                                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Domain    | `domain/workspaces.py` (who manages the team, whose posts are reviewed), `domain/invitations.py` (lifetime)                                                  |
+| Use cases | `application/team/`: `list_members.py`, `update_member.py`, `invite_member.py`, `read_invitation.py`, `accept_invitation.py`, their interfaces in `ports.py` |
+| Adapters  | `adapters/database/repositories/team.py`, `adapters/database/repositories/invitations.py`                                                                    |
+| HTTP      | `api/team/` (routes, bodies, problems)                                                                                                                       |
+
+The use cases are tested on in-memory doubles (`tests/application/team/fakes.py`), the routes on the same doubles (`tests/api/team/test_routes.py`), then a whole invitation and the isolation of the workspaces on Postgres (`tests/api/team/test_database.py`).

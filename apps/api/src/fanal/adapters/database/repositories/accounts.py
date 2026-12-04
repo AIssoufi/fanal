@@ -74,6 +74,22 @@ class SqlAccountRepository:
             role=Role.ADMIN,
         )
 
+    async def create_user(self, *, name: str, email: str, password_hash: str) -> uuid.UUID:
+        """Create a user who belongs to no workspace yet, and return their id.
+
+        Raises:
+            EmailTakenError: When another user saved the address meanwhile; the transaction
+                goes on without the new row.
+        """
+        user = User(email=email, name=name, password_hash=password_hash)
+        try:
+            async with self._session.begin_nested():
+                self._session.add(user)
+                await self._session.flush()
+        except IntegrityError as error:
+            raise EmailTakenError from error
+        return user.id
+
     async def find_identity(self, user_id: uuid.UUID) -> SessionIdentity | None:
         """Return the user with the first workspace they joined, or none without any."""
         row = (

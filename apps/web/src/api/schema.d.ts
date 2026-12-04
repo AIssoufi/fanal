@@ -460,6 +460,106 @@ export interface paths {
         patch: operations["patch_media_media__media_id__patch"];
         trace?: never;
     };
+    "/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the members
+         * @description Returns the team of the workspace, in the order its members joined it, with the role of each and whether their posts go through a review. Every member reads it, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The members are those of the workspace of the user: a user of another workspace answers 404.
+         */
+        get: operations["get_members_members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the role of a member
+         * @description Changes the role of a member, or whether their posts go through a review. Only an editor's do: the API keeps `false` for an admin or a viewer. The workspace keeps at least one admin: demoting the last one answers 409 `last-admin`. Admins only: an editor or a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The members are those of the workspace of the user: a user of another workspace answers 404.
+         */
+        patch: operations["patch_member_members__user_id__patch"];
+        trace?: never;
+    };
+    "/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite a member
+         * @description Invites an address to the workspace with a role, and sends it by e-mail a link valid for 7 days, which serves once. A new invitation of the address replaces the one still pending. An account works in one workspace only: the address of a member answers 409 `already-member`, that of an account of another workspace 409 `member-elsewhere`. Admins only: an editor or a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The members are those of the workspace of the user: a user of another workspace answers 404.
+         */
+        post: operations["post_invitation_invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitations/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an invitation
+         * @description Returns what the page of an invitation shows: the address, the workspace, who sent it, the role, and whether the address has an account. Needs no session. An unknown, accepted or expired invitation answers 404 `invitation-not-found`.
+         */
+        get: operations["get_invitation_invitations__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitations/{token}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an invitation
+         * @description An address without an account creates it with a name and a password that follow the rules of the sign-up; an address with an account gives its password, as a sign-in does, and must belong to no workspace yet (409 `member-elsewhere`). The person joins the workspace with the role of the invitation, whose link then serves no more, and a session opens there that ends with the browser. The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads. An unknown, accepted or expired invitation answers 404 `invitation-not-found`, a wrong password 401 `invalid-credentials`.
+         */
+        post: operations["post_invitation_acceptance_invitations__token__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -550,6 +650,105 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /**
+         * InvitationAcceptRequest
+         * @description Form of the page of an invitation.
+         * @example {
+         *       "name": "Léa Moreau",
+         *       "password": "Lanterne2026"
+         *     }
+         */
+        InvitationAcceptRequest: {
+            /**
+             * Name
+             * @description First name and last name of a new account, not blank (`blank_name`). Ignored when the address has an account.
+             * @example Léa Moreau
+             */
+            name?: string | null;
+            /**
+             * Password
+             * @description Password of a new account, which follows the rules of the sign-up (`password_rules`), or the password of the account of the address.
+             * @example Lanterne2026
+             */
+            password: string;
+        };
+        /**
+         * InvitationPreviewResponse
+         * @description What the page of an invitation shows before the person accepts it.
+         */
+        InvitationPreviewResponse: {
+            /**
+             * Email
+             * @description Address that was invited.
+             * @example lea@maisonlumen.fr
+             */
+            email: string;
+            /**
+             * Workspace Name
+             * @example Maison Lumen
+             */
+            workspace_name: string;
+            /**
+             * Invited By
+             * @description Name of the admin who sent it; null once their account is gone.
+             * @example Camille Roux
+             */
+            invited_by: string | null;
+            role: components["schemas"]["Role"];
+            /**
+             * Has Account
+             * @description Whether the address has an account already: it then accepts with its password, without a name.
+             */
+            has_account: boolean;
+        };
+        /**
+         * InvitationRequest
+         * @description Dialog "Inviter un membre" of the InviteMember mockup.
+         * @example {
+         *       "email": "lea@maisonlumen.fr",
+         *       "requires_review": true,
+         *       "role": "editor"
+         *     }
+         */
+        InvitationRequest: {
+            /**
+             * Email
+             * @description Address of the person to invite. Stored in lowercase.
+             * @example lea@maisonlumen.fr
+             */
+            email: string;
+            /** @description Role that the person gets once they accept. */
+            role: components["schemas"]["Role"];
+            /**
+             * Requires Review
+             * @description "Faire valider ses publications avant envoi". Whether the posts of the member go through a review before they go out. Only an editor's do: for an admin or a viewer, the API keeps `false`.
+             * @default false
+             */
+            requires_review: boolean;
+        };
+        /**
+         * InvitationResponse
+         * @description Invitation sent, as "C’est envoyé" tells it.
+         */
+        InvitationResponse: {
+            /**
+             * Email
+             * @example lea@maisonlumen.fr
+             */
+            email: string;
+            role: components["schemas"]["Role"];
+            /**
+             * Requires Review
+             * @description Whether the posts of the member go through a review before they go out. Only an editor's do: for an admin or a viewer, the API keeps `false`.
+             */
+            requires_review: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description End of the validity of the link, 7 days on, in UTC.
+             */
+            expires_at: string;
         };
         /**
          * LoginRequest
@@ -654,6 +853,64 @@ export interface components {
              * @example Suspension en verre soufflé ambré allumée au dessus d’une table en bois
              */
             alt_text: string | null;
+        };
+        /**
+         * MemberListResponse
+         * @description Members of the workspace, in the order they joined it.
+         */
+        MemberListResponse: {
+            /** Items */
+            items: components["schemas"]["MemberResponse"][];
+        };
+        /**
+         * MemberResponse
+         * @description Member of the workspace, as the "Équipe" section of the Accounts mockup lists them.
+         */
+        MemberResponse: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Name
+             * @example Camille Roux
+             */
+            name: string;
+            /**
+             * Email
+             * @example camille@maisonlumen.fr
+             */
+            email: string;
+            role: components["schemas"]["Role"];
+            /**
+             * Requires Review
+             * @description Whether the posts of the member go through a review before they go out. Only an editor's do: for an admin or a viewer, the API keeps `false`.
+             */
+            requires_review: boolean;
+            /**
+             * Joined At
+             * Format: date-time
+             * @description When the member joined the workspace, in UTC.
+             */
+            joined_at: string;
+        };
+        /**
+         * MemberUpdateRequest
+         * @description What an admin changes of a member; a field left out keeps its value.
+         * @example {
+         *       "requires_review": true,
+         *       "role": "editor"
+         *     }
+         */
+        MemberUpdateRequest: {
+            /** @description New role of the member. */
+            role?: components["schemas"]["Role"] | null;
+            /**
+             * Requires Review
+             * @description Whether the posts of the member go through a review before they go out. Only an editor's do: for an admin or a viewer, the API keeps `false`.
+             */
+            requires_review?: boolean | null;
         };
         /**
          * Network
@@ -2873,6 +3130,333 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_members_members_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The members of the workspace. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patch_member_members__user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The member, changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_invitation_invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description The invitation is sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_invitation_invitations__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Token of the link of the invitation e-mail, `?jeton=` of the page. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invitation, which may be accepted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationPreviewResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_invitation_acceptance_invitations__token__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Token of the link of the invitation e-mail, `?jeton=` of the page. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationAcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description The invitation is accepted and the session open. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Service Unavailable */

@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 from fanal.application.jobs.ports import JobPayload
 from fanal.domain.jobs import MAX_ATTEMPTS
 from fanal.domain.social_accounts import Network
+from fanal.domain.workspaces import Role
 
 SEND_EMAIL_JOB = "send_email"
 """Kind of the jobs that send an e-mail."""
@@ -42,6 +43,36 @@ Fanal
 """
 """Text of the e-mail of a password reset link, with the name of the user and the link."""
 
+
+INVITATION_LINK_PATH = "/invitation"
+"""Page of the web app where the link of an invitation leads (T15c)."""
+
+INVITATION_LINK_PARAMETER = "jeton"
+"""Query parameter of that page that holds the token of the invitation."""
+
+INVITATION_SUBJECT = "{inviter} vous invite sur Fanal"
+"""Subject of the e-mail of an invitation, with the name of the admin who sent it."""
+
+INVITATION_TEXT = """Bonjour,
+
+{inviter} vous invite à rejoindre l’espace {workspace} sur Fanal, avec le rôle {role}.
+
+Pour accepter l’invitation, ouvrez ce lien :
+{link}
+
+Il reste valable 7 jours et ne sert qu’une fois. Si vous n’attendiez pas cette invitation, \
+ignorez ce message.
+
+Fanal
+"""
+"""Text of the e-mail of an invitation, with the admin, the workspace, the role and the link."""
+
+ROLE_NAMES: dict[Role, str] = {
+    Role.ADMIN: "administrateur",
+    Role.EDITOR: "rédacteur",
+    Role.VIEWER: "lecteur",
+}
+"""Name of each role in the e-mails, as the InviteMember mockup writes it in a sentence."""
 
 POST_PAGE_PATH = "/publier"
 """Page of the web app of a post, which shows the failure of a failed post (T13f)."""
@@ -87,6 +118,8 @@ class EmailTemplate(StrEnum):
     """Link to choose a new password, valid for an hour."""
     PUBLISH_FAILED = "publish_failed"
     """A post failed on some of its networks, after its last try: to its author."""
+    INVITATION = "invitation"
+    """Link to join a workspace, valid for 7 days."""
 
 
 @dataclass(frozen=True)
@@ -114,6 +147,28 @@ def password_reset_payload(*, to: str, name: str, token: str) -> JobPayload:
         TEMPLATE_KEY: EmailTemplate.PASSWORD_RESET.value,
         "to": to,
         "name": name,
+        "token": token,
+    }
+
+
+def invitation_payload(
+    *, to: str, inviter: str, workspace: str, role: Role, token: str
+) -> JobPayload:
+    """Return the payload of the job that sends the link of an invitation.
+
+    Args:
+        to: Address of the guest.
+        inviter: Name of the admin who invites them.
+        workspace: Name of the workspace they are invited to.
+        role: Role that they get there.
+        token: Token of the link, in clear.
+    """
+    return {
+        TEMPLATE_KEY: EmailTemplate.INVITATION.value,
+        "to": to,
+        "inviter": inviter,
+        "workspace": workspace,
+        "role": role.value,
         "token": token,
     }
 
@@ -182,6 +237,12 @@ def password_reset_link(*, web_app_url: str, token: str) -> str:
     return f"{web_app_url}{RESET_LINK_PATH}?{query}"
 
 
+def invitation_link(*, web_app_url: str, token: str) -> str:
+    """Return the address of the page of the web app that the link of an invitation opens."""
+    query = urlencode({INVITATION_LINK_PARAMETER: token})
+    return f"{web_app_url}{INVITATION_LINK_PATH}?{query}"
+
+
 def read_text(payload: JobPayload, key: str) -> str:
     """Return a text value of a payload.
 
@@ -220,6 +281,39 @@ def read_post_id(payload: JobPayload) -> str:
         return str(uuid.UUID(value))
     except ValueError as error:
         raise InvalidEmailPayloadError(f"The payload names no post: {value!r}.") from error
+
+
+def read_role(payload: JobPayload) -> Role:
+    """Return the role of a payload.
+
+    Raises:
+        InvalidEmailPayloadError: When it is missing or not a role.
+    """
+    value = read_text(payload, "role")
+    try:
+        return Role(value)
+    except ValueError as error:
+        raise InvalidEmailPayloadError(f"The payload names an unknown role: {value!r}.") from error
+
+
+def write_invitation(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
+    """Return the e-mail that invites a person to join a workspace.
+
+    Raises:
+        InvalidEmailPayloadError: When a value is missing.
+    """
+    inviter = read_text(payload, "inviter")
+    link = invitation_link(web_app_url=web_app_url, token=read_text(payload, "token"))
+    return EmailMessage(
+        to=read_text(payload, "to"),
+        subject=INVITATION_SUBJECT.format(inviter=inviter),
+        text=INVITATION_TEXT.format(
+            inviter=inviter,
+            workspace=read_text(payload, "workspace"),
+            role=ROLE_NAMES[read_role(payload)],
+            link=link,
+        ),
+    )
 
 
 def write_publish_failed(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
@@ -263,6 +357,8 @@ def write_email(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
         )
     if template == EmailTemplate.PUBLISH_FAILED:
         return write_publish_failed(payload=payload, web_app_url=web_app_url)
+    if template == EmailTemplate.INVITATION:
+        return write_invitation(payload=payload, web_app_url=web_app_url)
     raise InvalidEmailPayloadError(f"Unknown e-mail template: {template!r}.")
 
 

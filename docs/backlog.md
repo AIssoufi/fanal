@@ -318,11 +318,32 @@ Maquette : CalendarWeek.
 ## Phase 3 : équipe et réseaux
 
 ### T15 Équipe, invitations et droits
+Statut : en cours, découpé en quatre sous-étapes ; T15a fait
+Maquettes : Accounts (partie équipe), InviteMember, AccessDenied, Signup (page de l'invitation). Doc : `docs/team.md`.
+- [ ] Invitation par e-mail avec lien valable 7 jours, acceptation avec création de compte ou connexion. (API au T15a, dialogue au T15b, page du lien au T15c.)
+- [ ] Changement de rôle et de « validation requise » par un admin. (API au T15a, écran au T15b.)
+- [ ] Droits vérifiés dans les cas d'usage ; écran accès refusé sur 403 ; tests par rôle. (Cas d'usage et tests par rôle de l'API au T15a, écran au T15d.)
+
+#### T15a API de l'équipe
+Statut : fait
+- [x] Membres : `GET /members`, `PATCH /members/{user_id}` ; invitations : `POST /invitations`, `GET /invitations/{token}`, `POST /invitations/{token}/accept`. (Voir `docs/team.md`. Aucune migration : les tables `memberships` et `invitations` existaient. `GET /invitations/{token}` rejoint la table des routes de `docs/architecture.md`, pour que la page du lien affiche l'espace et l'adresse avant l'acceptation. Les droits sont vérifiés dans les cas d'usage, testés par rôle et sur Postgres, avec un test d'isolation des espaces. Choix à valider par Adam : un compte ne travaille que dans un espace, puisque la session s'ouvre toujours dans le premier et qu'aucune maquette ne montre de sélecteur d'espace ; inviter ou faire accepter l'adresse d'un membre répond 409 `already-member`, celle d'un compte d'un autre espace 409 `member-elsewhere` ; un compte sans espace accepte avec son mot de passe, une adresse nouvelle crée son compte (nom et mot de passe, règles de l'inscription) ; la session ouverte par l'acceptation se ferme avec le navigateur, comme une connexion sans « Rester connecté » ; une nouvelle invitation de la même adresse remplace celle en attente ; les invitations en attente ne sont pas listées, la maquette ne montrant que les membres ; seule la publication d'un éditeur passe par une relecture, l'API garde `requires_review` à `false` pour un admin ou un lecteur ; l'espace garde au moins un admin (409 `last-admin`) ; tous les membres lisent l'équipe, lecteurs compris ; le lien de l'e-mail mène à `/invitation?jeton=`, route à ajouter à la table des routes de `docs/maquettes/README.md` avec l'accord d'Adam au T15c. Texte absent des maquettes, à valider par Adam : l'e-mail d'invitation, objet « Camille Roux vous invite sur Fanal », texte dans `docs/team.md`.)
+
+#### T15b Écran de l'équipe
 Statut : à faire
-Maquettes : Accounts (partie équipe), InviteMember, AccessDenied.
-- [ ] Invitation par e-mail avec lien valable 7 jours, acceptation avec création de compte ou connexion.
-- [ ] Changement de rôle et de « validation requise » par un admin.
-- [ ] Droits vérifiés dans les cas d'usage ; écran accès refusé sur 403 ; tests par rôle.
+Maquettes : Accounts (partie équipe), InviteMember.
+- [ ] Section « Équipe » de `/comptes` : membres, rôles, « validation requise » ; dialogue « Inviter un membre » et son état « C’est envoyé ».
+- [ ] Changement de rôle et de la relecture par un admin, absent de la maquette : à proposer à Adam.
+
+#### T15c Page de l'invitation
+Statut : à faire
+Maquette : Signup (structure).
+- [ ] Page `/invitation?jeton=` : espace, rôle et personne qui invite ; création du compte ou mot de passe du compte existant ; session ouverte dans l'espace.
+- [ ] Lien inconnu, accepté ou expiré : message et retour à la connexion.
+
+#### T15d Accès refusé
+Statut : à faire
+Maquette : AccessDenied.
+- [ ] Écran accès refusé sur un 403 `role-not-allowed`, avec « Demander l’accès rédacteur ».
 
 ### T16 Validation des publications
 Statut : à faire
