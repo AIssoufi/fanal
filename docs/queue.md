@@ -1,6 +1,6 @@
 # Queue of jobs
 
-The work that waits for its time, publishing a scheduled post on each of its accounts or sending an e-mail, goes through a queue of jobs in Postgres, the `jobs` table. A dispatcher runs the jobs whose time has come: `uv run fanal dispatch` for now, each minute through `POST /internal/dispatch` and Cloud Scheduler in production (T13b).
+The work that waits for its time, publishing a scheduled post on each of its accounts or sending an e-mail, goes through a queue of jobs in Postgres, the `jobs` table. A dispatcher runs the jobs whose time has come: Cloud Scheduler calls `POST /internal/dispatch` each minute in production, and a developer runs `uv run fanal dispatch` or calls the route with a shared secret.
 
 ## Jobs
 
@@ -26,6 +26,15 @@ The dispatcher locks the post, then the target, so that the jobs of the targets 
 - **Failure**: the target stays `pending` with the answer of the network in `last_error`, until the job fails for good; it then becomes `failed`. An error of Fanal itself keeps no answer.
 - **Post**: once every target is settled, the post becomes `published`, or `failed` when one target failed, as the PublishFailed mockup shows it.
 
+## Daily posts
+
+A post whose `repeat_rule` is `daily` comes back each day at the same time, as the Main mockup says it: « puis chaque jour à la même heure » (`application/publishing/repeat_post.py`).
+
+- **When**: once the post is published, in the transaction that publishes it, which happens once: two dispatchers never repeat it twice. A post that failed does not come back until it goes out.
+- **What**: a new scheduled post, with the title, the text, the thread, the media, the author and the repetition of the first one, a pending target per account, and its `publish_target` jobs. The published post stays as it was, and the new one carries the repetition on. A scheduled post can be neither changed nor deleted yet: the series stops once « Annuler la programmation » (T13c) sends the next post back to the drafts, where its repetition can be cleared or the draft deleted.
+- **Date**: the same time of the day in the time zone of the author (`Europe/Paris` once they deleted their account, `fanal/domain/posts.py`), which stays across the changes of daylight saving time: 10 a.m. in Paris stays 10 a.m. in summer. It falls on the first day still to come, so a post published days late skips the days gone rather than piling them up.
+- **Review**: the next post goes out without a new review, since its content is the one approved.
+
 ## Simulator
 
 Until the real connectors (T17), the Simulator publishes on every network without calling any (`fanal/adapters/publishers/simulator.py`). Its posts get an id `sim-<network>-<16 hex digits>`, derived from the idempotency key. Two settings of the API change how it behaves:
@@ -37,6 +46,19 @@ Until the real connectors (T17), the Simulator publishes on every network withou
 
 A refused try keeps the answer « Refus simulé : le réseau n’a pas accepté la publication. Fanal réessaie. », which the failure screen will show (T13c).
 
+## Route
+
+`POST /internal/dispatch` runs one pass of the dispatcher and answers what it did: `{"done": 2, "skipped": 0, "retried": 1, "failed": 0}`. A job that failed for good still answers 200: the run went well, and calling again would not help. Like every `/internal` route, it stays out of the OpenAPI document, and it lets in two callers only, each with a token in `Authorization: Bearer` (`fanal/adapters/security/internal_callers.py`):
+
+| Caller          | Token                                                                                                                       | Settings                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Cloud Scheduler | An OpenID Connect token that Google signs for its service account, for the audience its job gives (`--oidc-token-audience`) | `SCHEDULER_AUDIENCE` and `SCHEDULER_SERVICE_ACCOUNT`, together |
+| A developer     | The shared secret, of 32 characters or more                                                                                 | `INTERNAL_SECRET`, unset in production                         |
+
+- **Token of Cloud Scheduler**: signed in RS256 by a public key of Google (fetched from `https://www.googleapis.com/oauth2/v3/certs` and kept an hour), issued by `accounts.google.com`, for the audience, not expired at the clock of the API, and naming the service account with a verified e-mail. Any Google account can get a token for any audience, so the service account is what tells Cloud Scheduler apart: the API refuses to start with one of the two settings without the other.
+- **Answers**: 401 `invalid-internal-token` with `WWW-Authenticate: Bearer` for any other caller, before any access to the database; 503 `scheduler-keys-unavailable` when the keys of Google cannot be fetched, which the next minute tries again. With neither setting, nobody gets in.
+- **Production**: the job of Cloud Scheduler and the settings of Cloud Run come with the deployments ([Deployment](deployment.md#queue-of-jobs), T05c).
+
 ## Locally
 
 ```
@@ -45,7 +67,12 @@ cd apps/api && uv run fanal dispatch
 
 It runs the jobs that are due in the database of `DATABASE_URL`, prints `Ran 3 jobs: 2 done, 0 skipped, 1 to try again, 0 failed.`, and exits with 1 when a job failed for good. Run it again after a minute to see a refused target tried again. The e-mails are written in the logs until Resend is plugged in (T05c).
 
+To try the route as Cloud Scheduler calls it, set `INTERNAL_SECRET` in `apps/api/.env` (`openssl rand -hex 32`), start `pnpm api:dev`, then:
+
+```
+curl -X POST -H "Authorization: Bearer <INTERNAL_SECRET>" http://localhost:8000/internal/dispatch
+```
+
 ## Still to come
 
-- T13b: `POST /internal/dispatch`, called each minute by Cloud Scheduler, and the daily repetition.
 - T13c: « Annuler la programmation », the failure screen with « Réessayer tel quel », and the e-mail to the author of a failed post.

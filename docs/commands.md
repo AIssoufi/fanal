@@ -37,7 +37,7 @@ Run it after any change to `tokens.json`, and commit the generated module: a tes
 | `pnpm api:test`      | `uv run pytest`                                       | Run the API tests                        |
 | `pnpm api:seed`      | `uv run fanal seed`                                   | Replace the demo workspace, Maison Lumen |
 
-`uv run fanal dispatch` runs the jobs that are due in the database of `DATABASE_URL` ([Queue of jobs](queue.md)): it publishes the scheduled posts through the Simulator and sends the e-mails, such as a password reset link. Until Resend is plugged in (T05c), it writes the e-mails in the logs ([Authentication](authentication.md#password-reset)); it exits with 1 when a job fails for good.
+`uv run fanal dispatch` runs the jobs that are due in the database of `DATABASE_URL`, as `POST /internal/dispatch` does each minute in production ([Queue of jobs](queue.md)): it publishes the scheduled posts through the Simulator and sends the e-mails, such as a password reset link. Until Resend is plugged in (T05c), it writes the e-mails in the logs ([Authentication](authentication.md#password-reset)); it exits with 1 when a job fails for good.
 
 `uv run fanal recreate-database` drops the database of `DATABASE_URL`, then creates it empty. It refuses any database whose name does not end with `_e2e`: the user journeys run it on theirs ([Tests](testing.md#writing-user-journeys)).
 

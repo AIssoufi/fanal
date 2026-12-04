@@ -77,6 +77,10 @@ The API signs the access tokens with `JWT_SECRET`, which Cloud Run reads from th
 
 The links of the e-mails, such as a password reset link, lead to `WEB_APP_URL`, which production sets to `https://fanal.issoufi.fr` (T05c); it is `http://localhost:5173` by default. The e-mails leave through the queue of jobs ([Queue of jobs](queue.md)), which `uv run fanal dispatch` empties. For now it writes them in the logs, links included: production must not send any before Resend is plugged in (T05c), or its logs would hold the links of the users.
 
+## Queue of jobs
+
+Cloud Scheduler calls `POST /internal/dispatch` each minute, which runs the jobs that are due ([Queue of jobs](queue.md#route)). Its job, created with the deployments (T05c), calls as a service account of its own with an OpenID Connect token: `--oidc-service-account-email` names that account and `--oidc-token-audience` the address of the API, such as `https://api.fanal.issoufi.fr`. Cloud Run then reads the same two values in `SCHEDULER_SERVICE_ACCOUNT` and `SCHEDULER_AUDIENCE`. `INTERNAL_SECRET` stays unset in production: only Cloud Scheduler gets in.
+
 ## Cross-origin requests
 
 The web app (fanal.issoufi.fr) and the API (api.fanal.issoufi.fr) have different origins, so the browser lets the app read an answer of the API only when the API allows its origin. `CORS_ORIGINS` lists those origins, separated by commas; with none, the default, no browser app can read the API.
