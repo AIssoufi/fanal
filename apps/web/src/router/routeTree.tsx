@@ -1,5 +1,6 @@
 import { createRootRouteWithContext, createRoute, Outlet } from '@tanstack/react-router';
 
+import { draftsQueryOptions } from '../api/posts';
 import { profileQueryOptions } from '../api/profile';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
@@ -8,6 +9,7 @@ import { PublicLayout } from '../components/PublicLayout/PublicLayout';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage/SignupPage';
+import { DraftsPage } from '../features/drafts/DraftsPage/DraftsPage';
 import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
 import { PAGES } from './constants';
 import type { RouterContext } from './types';
@@ -75,11 +77,15 @@ const calendarRoute = createRoute({
   component: () => <PlaceholderPage {...PAGES.calendar} />,
 });
 
-/** Drafts (ticket T09). */
+/**
+ * Drafts. The loader reads the first list without throwing: a failed read reaches the page, whose
+ * query throws a server error to the error page, so that "Réessayer" reads it again.
+ */
 const draftsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/brouillons',
-  component: () => <PlaceholderPage {...PAGES.drafts} />,
+  loader: ({ context }) => context.queryClient.query(draftsQueryOptions()).catch(() => undefined),
+  component: DraftsPage,
 });
 
 /** Posts waiting for review (ticket T16). */
