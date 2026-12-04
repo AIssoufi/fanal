@@ -33,6 +33,24 @@ export type ProfileUpdateRequest = components['schemas']['ProfileUpdateRequest']
 /** Body that changes the password of the signed-in user, `POST /me/password`. */
 export type PasswordChangeRequest = components['schemas']['PasswordChangeRequest'];
 
+/** Social network of an account, in the order of the design system. */
+export type Network = components['schemas']['Network'];
+
+/** Status of a post, from `draft` to `published` or `failed`. */
+export type PostStatus = components['schemas']['PostStatus'];
+
+/** Order of a list of posts: `updated`, the last changed first, or `scheduled`, by date. */
+export type PostSort = components['schemas']['PostSort'];
+
+/** Post of the workspace, with its thread and its accounts, as `/posts` answers it. */
+export type PostResponse = components['schemas']['PostResponse'];
+
+/** Social account that a post goes out on. */
+export type PostTargetResponse = components['schemas']['PostTargetResponse'];
+
+/** Posts that the filters of `GET /posts` keep, in the order asked. */
+export type PostListResponse = components['schemas']['PostListResponse'];
+
 /** One value of a request that the API refused, from the `errors` of a 422 problem. */
 export interface ProblemIssue {
   /** Field of the body, such as `password`. */

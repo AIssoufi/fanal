@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { sessionStore } from '../api/session/store';
 import { resetMockAuth } from '../mocks/auth/state';
+import { resetMockPosts } from '../mocks/posts/state';
 import { server } from '../mocks/server';
 
 // Every request of a test meets the mocks of the API; one that no handler answers fails the
@@ -23,6 +24,7 @@ afterEach(() => {
   onlineManager.setOnline(true);
   sessionStore.getState().closeSession();
   resetMockAuth();
+  resetMockPosts();
 });
 
 afterAll(() => {
