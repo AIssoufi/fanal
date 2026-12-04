@@ -20,6 +20,8 @@ export interface MockPostValues {
   networks?: readonly Network[] | null;
   /** New repetition; null clears it. */
   repeatRule?: RepeatRule | null;
+  /** New next messages of the thread, without the blank ones; null keeps them. */
+  thread?: readonly string[] | null;
 }
 
 /** What {@link readMockPostValues} reads from a body: the values, or the issues of a 422. */
@@ -34,6 +36,17 @@ export type MockPostValuesResult =
  */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Tells whether a message of a thread is a text with something else than blanks, which the API
+ * keeps.
+ *
+ * @param message Any value of the array.
+ * @returns Whether the API stores it.
+ */
+function isFilledMessage(message: unknown): message is string {
+  return typeof message === 'string' && message.trim() !== '';
 }
 
 /**
@@ -84,6 +97,9 @@ export function readMockPostValues(body: unknown): MockPostValuesResult {
   if (body.repeat_rule === 'daily' || body.repeat_rule === null) {
     values.repeatRule = body.repeat_rule;
   }
+  if (Array.isArray(body.thread)) {
+    values.thread = body.thread.filter(isFilledMessage);
+  }
   if (Array.isArray(body.account_ids)) {
     const networks = findMockNetworks(body.account_ids);
     if (!networks) {
@@ -105,8 +121,8 @@ export interface ApplyMockPostValuesParams {
 }
 
 /**
- * Gives a post with the values of a request: a value left out keeps its own, a null body or null
- * accounts too, as `PATCH /posts/{post_id}` does.
+ * Gives a post with the values of a request: a value left out keeps its own, a null body, null
+ * accounts or a null thread too, as `PATCH /posts/{post_id}` does.
  *
  * @param params The post, the values and the time of the request.
  * @returns The changed post, dated from the request.
@@ -127,6 +143,9 @@ export function applyMockPostValues({ post, values, now }: ApplyMockPostValuesPa
   }
   if (values.repeatRule !== undefined) {
     changed.repeatRule = values.repeatRule;
+  }
+  if (values.thread) {
+    changed.thread = [...values.thread];
   }
   return changed;
 }

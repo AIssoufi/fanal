@@ -11,6 +11,7 @@ const NEW_DRAFT: ComposeDraft = {
   ownerId: 'camille',
   postId: null,
   body: 'Texte',
+  thread: [],
   accountIds: [],
   mode: 'schedule',
   scheduledDate: '',
@@ -80,8 +81,18 @@ describe('toResumedPost', () => {
     expect(toResumedPost({ post, timeZone: 'Europe/Paris' })).toMatchObject({
       id: post.id,
       body: post.body,
+      thread: [],
       accountIds: post.targets.map(({ account_id: accountId }) => accountId),
     });
+  });
+
+  it('keeps a copy of the thread of the post, in its order', () => {
+    const post = mockPost(0);
+    const resumed = toResumedPost({ post, timeZone: 'Europe/Paris' });
+
+    expect(post.thread.length).toBeGreaterThan(1);
+    expect(resumed.thread).toEqual(post.thread);
+    expect(resumed.thread).not.toBe(post.thread);
   });
 
   it('puts the planned date on the clock of the user, with the repetition', () => {

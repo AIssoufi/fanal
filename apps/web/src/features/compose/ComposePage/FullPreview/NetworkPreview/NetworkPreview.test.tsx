@@ -88,4 +88,14 @@ describe('NetworkPreview', () => {
 
     expect(screen.getByText('Le texte tient dans la limite de X.')).toBeInTheDocument();
   });
+
+  it('tells that the thread goes out right after, as the FullPreview mockup', () => {
+    render(<NetworkPreview network="x" account={X} body="Bonjour" messageCount={3} />);
+
+    expect(
+      screen.getByText(
+        'Le texte tient dans la limite de X. Le fil de 3 messages sera publié juste après.',
+      ),
+    ).toBeInTheDocument();
+  });
 });

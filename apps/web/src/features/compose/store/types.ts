@@ -13,8 +13,10 @@ export interface ComposeDraft {
   ownerId: string;
   /** Id of the post once the API saved it, or `null` before its first saving. */
   postId: string | null;
-  /** Text of the post. */
+  /** Text of the post, the first message of a thread. */
   body: string;
+  /** Next messages of the thread, after the text, in their order; empty for a single post. */
+  thread: string[];
   /** Ids of the accounts the post goes out on, in the order they were chosen. */
   accountIds: string[];
   /** Mode chosen in "Programmation"; the API does not keep it. */
@@ -37,6 +39,8 @@ export interface ResumedPost {
   id: string;
   /** Text of the post. */
   body: string;
+  /** Next messages of its thread, in their order; none for a single post. */
+  thread?: string[];
   /** Ids of its accounts. */
   accountIds: string[];
   /** Day of its planned date on the clock of the user, `YYYY-MM-DD`; empty without one. */
@@ -55,6 +59,14 @@ export interface StartDraftParams {
   post?: ResumedPost;
 }
 
+/** Parameters of `changeThread` of {@link ComposeDraftState}. */
+export interface ChangeThreadParams {
+  /** New text of the post, the first message of the thread. */
+  body: string;
+  /** New next messages of the thread, in their order; empty for a single post. */
+  thread: string[];
+}
+
 /** Parameters of `markSaved` of {@link ComposeDraftState}. */
 export interface MarkSavedParams {
   /** Id of the post that the API saved. */
@@ -71,6 +83,11 @@ export interface ComposeDraftState {
   startDraft: (params: StartDraftParams) => void;
   /** Changes the text of the draft in progress. Without a draft, nothing changes. */
   changeBody: (body: string) => void;
+  /**
+   * Changes the text and the next messages of the thread at once, as "Insérer le fil" does: one
+   * change for the autosave. Without a draft, nothing changes.
+   */
+  changeThread: (params: ChangeThreadParams) => void;
   /** Adds an account to the draft in progress, or removes it when it is there. */
   toggleAccount: (accountId: string) => void;
   /** Chooses the mode of "Programmation"; the autosave has nothing new to send. */

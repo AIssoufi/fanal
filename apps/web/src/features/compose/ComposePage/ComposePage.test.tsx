@@ -18,6 +18,9 @@ import { composeDraftStore } from '../store/composeDraftStore';
 /** Longest wait of a test for the autosave: its quiet second, and the answer of the mocks. */
 const AUTOSAVE_WAIT_MS = 3000;
 
+/** The draft "Fil : 5 étapes du verre soufflé" of the mocks, a thread of three messages on X. */
+const THREAD_POST = MOCK_POST_SEEDS[0];
+
 /** The draft "Bonne année 2027" of the mocks, on Facebook, LinkedIn, TikTok and X. */
 const NEW_YEAR = MOCK_POST_SEEDS[3];
 
@@ -364,6 +367,77 @@ describe('ComposePage', () => {
 
     expect(screen.queryByText('Choisissez au moins un compte.')).toBeNull();
     expect(contentBox()).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('edits the thread of a draft in the "Créer un fil" dialog, then saves it', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    const postId = THREAD_POST?.id ?? '';
+    await renderApp({ path: `/publier/${postId}` });
+
+    await screen.findByText('3 messages enchaînés, publiés en fil sur X');
+    await user.click(screen.getByRole('button', { name: 'Modifier le fil' }));
+    const dialog = screen.getByRole('dialog', { name: 'Créer un fil' });
+    expect(within(dialog).getByRole('textbox', { name: 'Message principal' })).toHaveValue(
+      THREAD_POST?.body,
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Ajouter une réponse' }));
+    await user.keyboard('Résultat jeudi.');
+    await user.click(within(dialog).getByRole('button', { name: 'Monter : Réponse 3' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Insérer le fil' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('4 messages enchaînés, publiés en fil sur X')).toBeInTheDocument();
+    expect(composeDraftStore.getState().draft?.thread).toEqual([
+      THREAD_POST?.thread[0],
+      'Résultat jeudi.',
+      THREAD_POST?.thread[1],
+    ]);
+    await waitFor(
+      () => {
+        expect(mockPostsState.savedPosts.get(postId)?.thread).toHaveLength(3);
+      },
+      { timeout: AUTOSAVE_WAIT_MS },
+    );
+    expect(await findAxeViolations(screen.getByRole('main'))).toEqual([]);
+  });
+
+  it('keeps the thread when the "Créer un fil" dialog is cancelled', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    await findAccountChips();
+
+    await user.click(screen.getByRole('button', { name: 'Créer un fil' }));
+    await user.type(screen.getByRole('textbox', { name: 'Réponse 1' }), 'Perdue');
+    await user.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.getByText('Sur X, un texte long passe mieux découpé en fil.'),
+    ).toBeInTheDocument();
+    expect(composeDraftStore.getState().draft?.thread).toEqual([]);
+  });
+
+  it('tells a reply too long for X under the thread, and focuses its button', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    await findAccountChips();
+    await user.click(chipOf('X'));
+    await user.type(contentBox(), 'Les 5 étapes du verre soufflé.');
+    await user.click(screen.getByRole('button', { name: 'Créer un fil' }));
+    await user.click(screen.getByRole('textbox', { name: 'Réponse 1' }));
+    await user.paste('a'.repeat(300));
+    await user.click(screen.getByRole('button', { name: 'Insérer le fil' }));
+
+    await user.click(modeButton('Publier maintenant'));
+    await user.click(primaryButton('Publier maintenant'));
+
+    const editThread = screen.getByRole('button', { name: 'Modifier le fil' });
+    expect(editThread).toHaveAccessibleDescription('1 message trop long pour X');
+    expect(editThread).toHaveFocus();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('opens the full preview, then goes back to the editor', async () => {

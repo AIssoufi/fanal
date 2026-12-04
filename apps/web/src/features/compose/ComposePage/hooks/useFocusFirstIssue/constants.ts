@@ -4,6 +4,7 @@ import type { PublishIssueField } from '../../../utils/publishing';
 export const ISSUE_FIELD_ORDER: readonly PublishIssueField[] = [
   'account_ids',
   'body',
+  'thread',
   'scheduled_at',
 ];
 

@@ -24,6 +24,12 @@ export interface FullPreviewProps {
   onClose?: () => void;
   /** Text of the post; empty by default. */
   body?: string;
+  /**
+   * Messages of the thread, the text included, which the note of X tells from two.
+   *
+   * @default 1
+   */
+  messageCount?: number;
   /** Accounts of the post, in the order of the workspace; none by default. */
   accounts?: readonly AccountResponse[];
   /**
@@ -59,6 +65,7 @@ export function FullPreview({
   open = false,
   onClose,
   body = '',
+  messageCount = 1,
   accounts = [],
   mode = DEFAULT_COMPOSE_MODE,
   date = '',
@@ -136,6 +143,7 @@ export function FullPreview({
                   network={network}
                   account={accounts.find((account) => account.network === network)}
                   body={body}
+                  messageCount={messageCount}
                   when={when}
                   device={device}
                 />

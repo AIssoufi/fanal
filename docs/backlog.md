@@ -210,7 +210,7 @@ Statut : à faire (sorti du T10d, à valider par Adam)
 - [ ] Hashtags déjà utilisés par l'équipe, avec leur nombre d'usages, et recherche d'un compte à mentionner (données à fournir par l'API). (Les hashtags peuvent se calculer depuis les publications de l'espace ; la source des comptes à mentionner reste à définir, aucun réseau n'étant connecté avant le T17.)
 
 ### T11 Fils de messages
-Statut : en cours, découpé en deux sous-étapes (une par session) ; T11a fait
+Statut : fait, découpé en deux sous-étapes (une par session)
 Maquette : Thread.
 
 #### T11a Écriture du fil par l'API
@@ -218,9 +218,9 @@ Statut : fait
 - [x] `POST /posts` et `PATCH /posts/{id}` écrivent les messages suivants (`thread`, table `thread_items`) dans leur ordre ; un nouveau fil remplace l'ancien, un fil vide fait une publication simple, `null` garde le fil dans `PATCH`. (24 messages suivants au plus, soit 25 avec le texte, chacun aussi long qu'un texte ; les messages vides sont retirés. La programmation vérifiait déjà chaque message du fil contre la limite de chaque réseau. Choix à valider par Adam : la limite de 25 messages et le retrait des messages vides.)
 
 #### T11b Fenêtre « Créer un fil »
-Statut : à faire
-- [ ] Ajout, suppression et réordonnancement des messages suivants (`thread_items`), compteur par message.
-- [ ] Réordonnancement au clavier possible.
+Statut : fait
+- [x] Ajout, suppression et réordonnancement des messages suivants (`thread_items`), compteur par message. (Carte « Fil de publications » de la maquette Main et fenêtre « Créer un fil » de la maquette Thread : jauge du compte sur X sous chaque message, « Ajouter une réponse » jusqu'à 25 messages, « Retirer », ligne du bas « 3 messages dans le fil » ou « 1 message trop long pour X », « Insérer le fil » qui écrit le texte et le fil dans le brouillon, enregistré par la sauvegarde automatique. Un message trop long pour un réseau du post bloque l'envoi sous la carte, et l'aperçu plein écran ajoute sur X « Le fil de 3 messages sera publié juste après. ».)
+- [x] Réordonnancement au clavier possible. (« Monter » et « Descendre » sur chaque message, le focus reste sur le message déplacé ; un ajout met le focus dans la nouvelle réponse, un retrait dans le message d'avant. Choix et écarts à valider par Adam : textes « Monter » et « Descendre », noms accessibles « Monter : Réponse 1 » et « Retirer : Réponse 1 », absents de la maquette ; le texte de la publication se déplace aussi, et le premier message s'appelle toujours « Message principal » ; sans fil, la carte affiche le conseil de la maquette « Sur X, un texte long passe mieux découpé en fil. » et le bouton « Créer un fil », et la fenêtre s'ouvre avec une « Réponse 1 » vide ; singuliers « 1 message dans le fil » et pluriel « 2 messages trop longs pour X », écrits par moi ; les messages vides sont retirés à l'insertion ; les compteurs comptent pour X (280) quels que soient les comptes, comme la maquette ; la maquette Main écrit 112 et 131 pour des textes qui comptent 110 et 129, l'écran donne le vrai compte ; pastilles de 32 px au lieu de 28 et 30 ; un post verrouillé sans fil n'a pas de carte.)
 
 ### T12 Médias
 Statut : à faire

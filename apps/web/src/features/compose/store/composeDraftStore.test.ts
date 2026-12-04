@@ -34,6 +34,7 @@ describe('composeDraftStore', () => {
       ownerId: OWNER_ID,
       postId: null,
       body: '',
+      thread: [],
       accountIds: [],
       mode: 'schedule',
       scheduledDate: '',
@@ -50,6 +51,27 @@ describe('composeDraftStore', () => {
     expect(currentDraft()).toMatchObject({ postId: 'post-1', body: 'Bonjour', revision: 0 });
     expect(currentDraft()).toMatchObject({ scheduledDate: '', scheduledTime: '09:00' });
     expect(currentDraft().accountIds).not.toBe(POST.accountIds);
+  });
+
+  it('resumes a copy of the thread of a saved post', () => {
+    const thread = ['Réponse 1', 'Réponse 2'];
+    composeDraftStore.getState().startDraft({ ownerId: OWNER_ID, post: { ...POST, thread } });
+
+    expect(currentDraft().thread).toEqual(thread);
+    expect(currentDraft().thread).not.toBe(thread);
+  });
+
+  it('changes the text and the thread at once, as one change', () => {
+    const store = composeDraftStore.getState();
+    store.startDraft({ ownerId: OWNER_ID, post: POST });
+    const thread = ['Réponse 1'];
+
+    store.changeThread({ body: 'Message principal', thread });
+    store.changeThread({ body: 'Seul', thread: [] });
+
+    expect(currentDraft()).toMatchObject({ body: 'Seul', thread: [], revision: 2 });
+    store.changeThread({ body: 'Fil', thread });
+    expect(currentDraft().thread).not.toBe(thread);
   });
 
   it('resumes the planned date and the repetition of a saved post', () => {
@@ -107,6 +129,7 @@ describe('composeDraftStore', () => {
     const store = composeDraftStore.getState();
 
     store.changeBody('Perdu');
+    store.changeThread({ body: 'Perdu', thread: ['Perdu'] });
     store.toggleAccount('x');
     store.changeMode('draft');
     store.changeScheduledDate('2026-12-10');
@@ -156,7 +179,7 @@ describe('composeDraftStore', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     sessionStorage.setItem(
       COMPOSE_DRAFT_STORAGE_KEY,
-      JSON.stringify({ state: { draft: { ownerId: OWNER_ID, body: 'Ancien' } }, version: 1 }),
+      JSON.stringify({ state: { draft: { ownerId: OWNER_ID, body: 'Ancien' } }, version: 2 }),
     );
 
     await composeDraftStore.persist.rehydrate();

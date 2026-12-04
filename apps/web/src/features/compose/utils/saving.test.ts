@@ -15,6 +15,7 @@ const NEW_DRAFT: ComposeDraft = {
   ownerId: 'camille',
   postId: null,
   body: 'Nos suspensions arrivent jeudi.',
+  thread: [],
   accountIds: [MOCK_SOCIAL_ACCOUNTS.x],
   mode: 'schedule',
   scheduledDate: '',
@@ -36,6 +37,7 @@ describe('toDraftValues', () => {
       }),
     ).toEqual({
       body: NEW_DRAFT.body,
+      thread: [],
       account_ids: [MOCK_SOCIAL_ACCOUNTS.x],
       scheduled_at: '2026-12-10T08:30:00.000Z',
       repeat_rule: 'daily',
@@ -55,10 +57,13 @@ describe('toDraftValues', () => {
     ).toBeNull();
   });
 
-  it('copies the accounts, so that a later change of the draft leaves the request alone', () => {
-    const values = toDraftValues({ draft: NEW_DRAFT, timeZone: TIME_ZONE });
+  it('copies the accounts and the thread, so that a later change leaves the request alone', () => {
+    const draft = { ...NEW_DRAFT, thread: ['Réponse 1', 'Réponse 2'] };
+    const values = toDraftValues({ draft, timeZone: TIME_ZONE });
 
-    expect(values.account_ids).not.toBe(NEW_DRAFT.accountIds);
+    expect(values.account_ids).not.toBe(draft.accountIds);
+    expect(values.thread).toEqual(['Réponse 1', 'Réponse 2']);
+    expect(values.thread).not.toBe(draft.thread);
   });
 });
 
@@ -79,6 +84,22 @@ describe('saveDraft', () => {
       repeat_rule: 'daily',
     });
     expect(post.targets.map(({ network }) => network)).toEqual(['x']);
+  });
+
+  it('saves the thread without its blank messages, then removes it', async () => {
+    openTestSession();
+
+    const post = await saveDraft({
+      draft: { ...NEW_DRAFT, thread: ['Réponse 1', '  ', 'Réponse 2'] },
+      timeZone: TIME_ZONE,
+    });
+    const single = await saveDraft({
+      draft: { ...NEW_DRAFT, postId: post.id, thread: [] },
+      timeZone: TIME_ZONE,
+    });
+
+    expect(post.thread).toEqual(['Réponse 1', 'Réponse 2']);
+    expect(single.thread).toEqual([]);
   });
 
   it('changes the text and the accounts of a saved draft, and keeps its title', async () => {

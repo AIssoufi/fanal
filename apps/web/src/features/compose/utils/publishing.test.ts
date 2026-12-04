@@ -87,6 +87,16 @@ describe('getPublishIssues', () => {
     expect(getPublishIssues({ ...READY, mode: 'now', scheduledAt: undefined })).toEqual({});
   });
 
+  it('tells each network whose limit messages of the thread pass', () => {
+    const thread = ['a'.repeat(281), 'Court', 'b'.repeat(2201)];
+
+    expect(getPublishIssues({ ...READY, thread, networks: ['tiktok', 'x'] })).toEqual({
+      thread: '1 message trop long pour TikTok, 2 messages trop longs pour X',
+    });
+    expect(getPublishIssues({ ...READY, thread: ['a'.repeat(280)] })).toEqual({});
+    expect(getPublishIssues({ ...READY, thread: [] })).toEqual({});
+  });
+
   it('finds nothing missing in a draft', () => {
     expect(
       getPublishIssues({ ...READY, mode: 'draft', body: '', networks: [], scheduledAt: undefined }),
@@ -109,13 +119,20 @@ describe('readApiPublishIssues', () => {
     });
   });
 
-  it('puts a too long message of the thread under the text, once', () => {
+  it('puts a too long message of the thread under the thread, once', () => {
     expect(
       readApiPublishIssues([
         { field: 'thread.1', code: 'too_long' },
+        { field: 'thread.0', code: 'too_long' },
         { field: 'body', code: 'too_long' },
       ]),
-    ).toEqual({ body: 'Ce texte est trop long pour un des réseaux choisis.' });
+    ).toEqual({
+      body: 'Ce texte est trop long pour un des réseaux choisis.',
+      thread: 'Ce texte est trop long pour un des réseaux choisis.',
+    });
+    expect(readApiPublishIssues([{ field: 'threads', code: 'too_long' }])).toEqual({
+      body: 'Ce texte est trop long pour un des réseaux choisis.',
+    });
   });
 
   it('leaves out unknown codes and missing issues', () => {
