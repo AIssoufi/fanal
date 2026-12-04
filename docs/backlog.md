@@ -151,9 +151,9 @@ Statut : fait
 - [x] Tests : cas d'usage sur des doublures en mémoire, routes sur les mêmes doublures, intégration sur Postgres de la réinitialisation, de l'envoi et du changement de mot de passe. (`pnpm api:types` régénéré.)
 
 #### T08b Écrans du mot de passe oublié
-Statut : à faire
-- [ ] Écrans de ForgotPassword : demande, « Vérifiez votre boîte mail » avec « Renvoyer le lien », nouveau mot de passe, mot de passe modifié.
-- [ ] Gestionnaires MSW des routes de réinitialisation ; tests Vitest des formulaires.
+Statut : fait
+- [x] Écrans de ForgotPassword : demande, « Vérifiez votre boîte mail » avec « Renvoyer le lien », nouveau mot de passe, mot de passe modifié. (Une seule page, `/mot-de-passe-oublie` : avec le `jeton` du lien, elle nomme le compte puis demande le nouveau mot de passe. Avec l'accord d'Adam : un lien qui ne marche plus ramène à la demande, avec « Ce lien n’est plus valable : il a expiré ou a déjà servi. Demandez-en un nouveau. » ; bouton « Maquette : ouvrir le lien reçu » non reproduit ; pastille de 64 px en 44 px, le jeton de taille le plus proche, et icône en 24 px ; boutons de 44 px au lieu de 48 ; icône `mail` de la maquette ajoutée à `@fanal/ui` ; la carte de l'inscription devient `AuthCardPage`, partagée avec cette page. Comme dans la maquette, « Renvoyer le lien » reste actif une fois devenu « Lien renvoyé ». Le titre de chaque étape qui en remplace une autre prend le focus ; le mot de passe changé, la session de l'onglet est oubliée.)
+- [x] Gestionnaires MSW des routes de réinitialisation ; tests Vitest des formulaires. (Ouvrir un lien recharge la page, ce qui vide les mocks : plutôt que d'écrire le lien dans la console, comme prévu au plan, les mocks donnent au compte de démo le lien `/mot-de-passe-oublie?jeton=mock-reset-demo`. Un lien sert une fois, n'expire pas, un plus récent le remplace, et le nouveau mot de passe ferme les sessions du compte. Tests des schémas, des erreurs, des hooks, de chaque étape et des parcours complets, axe compris.)
 
 #### T08c Profil et déconnexion
 Statut : à faire
