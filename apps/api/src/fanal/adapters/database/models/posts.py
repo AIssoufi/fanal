@@ -28,13 +28,16 @@ from fanal.adapters.database.base import (
     text_enum,
     workspace_foreign_key,
 )
-from fanal.domain.posts import PostStatus, RepeatRule, ReviewDecision, TargetStatus
+from fanal.domain.posts import (
+    TITLE_MAX_LENGTH,
+    PostStatus,
+    RepeatRule,
+    ReviewDecision,
+    TargetStatus,
+)
 
 POSITIVE_POSITION_CHECK = "position >= 1"
 """Positions count from 1, in the order shown."""
-
-TITLE_MAX_LENGTH = 120
-"""Longest title of a post, as the lists and the calendar show it."""
 
 
 class Post(IdMixin, TimestampsMixin, Base):

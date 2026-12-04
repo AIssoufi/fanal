@@ -17,7 +17,7 @@ from fanal.adapters.database.demo.catalog import (
     Refusal,
     Slot,
 )
-from fanal.adapters.database.models.posts import TITLE_MAX_LENGTH
+from fanal.domain.posts import TITLE_MAX_LENGTH
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 

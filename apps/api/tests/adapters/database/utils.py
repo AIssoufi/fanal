@@ -1,11 +1,13 @@
 """Helpers of the database tests: the Alembic configuration and the test databases."""
 
 import re
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from alembic.config import Config
 from sqlalchemy import Engine, text
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 API_ROOT = Path(__file__).resolve().parents[3]
 """Folder of the API project, which holds `alembic.ini`."""
@@ -49,3 +51,18 @@ def recreate_database(*, server: Engine, name: str) -> None:
     drop_database(server=server, name=name)
     with server.connect() as connection:
         connection.execute(text(f"CREATE DATABASE {check_database_name(name)}"))
+
+
+@asynccontextmanager
+async def rolled_back_session(engine: Engine) -> AsyncIterator[AsyncSession]:
+    """Open an async session on the database of `engine`, inside a transaction rolled back at
+    the end: the commits of the code under test only release savepoints."""
+    async_engine = create_async_engine(engine.url.render_as_string(hide_password=False))
+    async with async_engine.connect() as connection:
+        transaction = await connection.begin()
+        async with AsyncSession(
+            bind=connection, join_transaction_mode="create_savepoint"
+        ) as session:
+            yield session
+        await transaction.rollback()
+    await async_engine.dispose()
