@@ -152,7 +152,7 @@ Besides those of [Authentication](authentication.md#errors):
   Another link opened in the same tab starts the page again.
 - **Access denied**: a viewer who opens `/publier` meets the screen of the AccessDenied mockup
   in place of the editor, in the layout of the app (`components/AccessDeniedPage/`, chosen by
-  `features/compose/ComposeRoute/` with `hooks/useIsViewer/`): a lock, « Vous avez un accès en
+  `features/compose/ComposeRoute/` with `hooks/useCanWritePosts/`): a lock, « Vous avez un accès en
   lecture », what the role allows in the workspace, then « Demander l’accès rédacteur » and
   « Voir le calendrier ». A saved post, `/publier/$postId`, keeps the editor, which a viewer reads
   without changing (`docs/posts.md`). The button sends `POST /access-requests`, and is disabled on
@@ -179,7 +179,7 @@ Besides those of [Authentication](authentication.md#errors):
 | Part    | Files                                                                                                                                                                                          |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Client  | `api/team.ts`: `listMembers`, `membersQueryOptions`, `updateMember`, `inviteMember`, `readInvitation`, `invitationQueryOptions`, `acceptInvitation`, `requestEditorAccess`                     |
-| Denied  | `components/AccessDeniedPage/` with `useAccessRequest`, `features/compose/ComposeRoute/`, `hooks/useIsViewer/`; renewal on a 403 in `api/session/authorizedFetch.ts`                           |
+| Denied  | `components/AccessDeniedPage/` with `useAccessRequest`, `features/compose/ComposeRoute/`, `hooks/useCanWritePosts/`; renewal on a 403 in `api/session/authorizedFetch.ts`                      |
 | Screen  | `features/accounts/AccountsPage/`, `features/team/TeamSection/` with `MemberRow` and `InviteMemberDialog`, `useMemberReview`                                                                   |
 | Link    | `features/auth/InvitationPage/` with `InvitationSteps`, `InvitationForm` and `InvalidInvitation`; rules in `features/auth/utils/invitation.ts`                                                 |
 | Texts   | `features/team/constants/texts.ts`, labels in `features/team/utils/labels.ts`, `features/auth/InvitationPage/constants.ts`                                                                     |
