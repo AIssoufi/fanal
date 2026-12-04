@@ -46,7 +46,8 @@ import { SentDialog } from './SentDialog/SentDialog';
  * opens the posts of each network over the whole window, with the same primary action. Viewers,
  * and a post that left the drafts, read it without changing it.
  *
- * The thread, the media and the tools of the text come with the next tickets (T11, T14, T10d).
+ * The thread, the hashtags and mentions, and the media come with the next tickets (T11, T10f,
+ * T12).
  */
 export function ComposePage() {
   useDocumentTitle(PAGES.compose.documentTitle);

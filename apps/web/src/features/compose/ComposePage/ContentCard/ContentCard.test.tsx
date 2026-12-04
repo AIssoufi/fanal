@@ -80,6 +80,34 @@ describe('ContentCard', () => {
     expect(screen.getByRole('textbox', { name: 'Contenu' })).toHaveValue('Lu');
   });
 
+  it('shows no toolbar on a locked text', () => {
+    render(<ContentCard body="Lu" readOnly />);
+
+    expect(screen.queryByRole('button', { name: 'Insérer un emoji' })).toBeNull();
+  });
+
+  it('inserts an emoji and a link at the cursor of the text', async () => {
+    const user = userEvent.setup();
+    const onBodyChange = renderTyped({ networks: ['x'] });
+    const textArea = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Contenu' });
+    await user.type(textArea, 'Venez voir');
+    textArea.setSelectionRange(5, 5);
+
+    await user.click(screen.getByRole('button', { name: 'Insérer un emoji' }));
+    await user.click(screen.getByRole('button', { name: 'étincelles' }));
+
+    expect(textArea).toHaveValue('Venez ✨ voir');
+    expect(textArea).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Insérer un lien' }));
+    await user.keyboard(`${LINK}{Enter}`);
+
+    expect(onBodyChange).toHaveBeenLastCalledWith(`Venez ✨ ${LINK} voir`);
+    expect(screen.getByText('X', { selector: 'strong' }).parentElement).toHaveTextContent(
+      '36 / 280',
+    );
+  });
+
   it('tells what the text lacks under the editor, and marks it invalid', () => {
     render(<ContentCard id="texte" error="Écrivez le texte de la publication." />);
 

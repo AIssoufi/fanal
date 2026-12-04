@@ -147,7 +147,7 @@ test('lists, searches, sorts and deletes the drafts, then writes one in the edit
   await page.reload();
   await expect(page.getByText('2 brouillons')).toBeVisible();
 
-  // The editor, on a workspace without social account until T15: the text saves itself, the
+  // The editor, on a workspace without social account until T17: the text saves itself, the
   // draft takes the address of its post, survives a reload, cannot be scheduled without an
   // account, then joins the drafts.
   await page.getByRole('main').getByRole('link', { name: 'Nouvelle publication' }).click();
@@ -203,5 +203,13 @@ test('lists, searches, sorts and deletes the drafts, then writes one in the edit
     .getByRole('link', { name: 'Reprendre' })
     .click();
   await expect(page).toHaveURL(POST_ADDRESS);
-  await expect(page.getByRole('textbox', { name: 'Contenu' })).toHaveValue(EDITOR_TEXT);
+  const content = page.getByRole('textbox', { name: 'Contenu' });
+  await expect(content).toHaveValue(EDITOR_TEXT);
+
+  // The toolbar inserts an emoji at the cursor, then gives the focus back to the text.
+  await content.press('End');
+  await page.getByRole('button', { name: 'Insérer un emoji' }).click();
+  await page.getByRole('button', { name: 'étincelles' }).click();
+  await expect(content).toHaveValue(`${EDITOR_TEXT} ✨`);
+  await expect(content).toBeFocused();
 });
