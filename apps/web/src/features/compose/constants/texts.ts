@@ -80,15 +80,28 @@ export const THREAD_TEXTS = {
 } as const;
 
 /**
- * Texts of the toolbar of the text, word for word from the Main mockup, but `formatUnavailable`,
- * absent from it (à valider par Adam).
+ * Texts of the toolbar of the text, word for word from the Main mockup, but those marked as absent
+ * from it (à valider par Adam).
  */
 export const TOOLBAR_TEXTS = {
   bold: 'Gras',
   italic: 'Italique',
   underline: 'Souligné',
+  /** Not in the mockups: why bold, italic and underline are unavailable. */
   formatUnavailable:
     'Les réseaux ne publient que du texte brut : la mise en forme n’est pas disponible.',
+  hashtag: 'Ajouter un hashtag',
+  mention: 'Mentionner un compte',
+  /** Not in the mockups: why the search of accounts to mention is unavailable, until T17. */
+  mentionUnavailable: 'La recherche de comptes à mentionner arrive bientôt.',
+  hashtagsLabel: 'Hashtags',
+  hashtagsCaption: 'Hashtags déjà utilisés par l’équipe',
+  hashtagUsesSeparator: ' · ',
+  /** Not in the mockups: the team has used no hashtag yet. */
+  hashtagsEmpty: 'Aucun hashtag pour l’instant : ceux de vos publications apparaîtront ici.',
+  /** Not in the mockups: the hashtags could not be read. */
+  hashtagsLoadFailed: 'Impossible de charger les hashtags.',
+  retry: 'Réessayer',
   emoji: 'Insérer un emoji',
   link: 'Insérer un lien',
   media: 'Ajouter une image ou une vidéo',

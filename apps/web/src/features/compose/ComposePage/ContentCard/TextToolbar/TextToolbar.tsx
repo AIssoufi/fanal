@@ -2,8 +2,9 @@ import { IconButton } from '@fanal/ui';
 import { useRef, useState } from 'react';
 
 import { TOOLBAR_TEXTS } from '../../../constants/texts';
-import { FORMAT_BUTTONS } from './constants';
+import { FORMAT_BUTTONS, HASHTAG_GLYPH, MENTION_GLYPH } from './constants';
 import { EmojiPanel } from './EmojiPanel/EmojiPanel';
+import { HashtagPanel } from './HashtagPanel/HashtagPanel';
 import { LinkPanel } from './LinkPanel/LinkPanel';
 import * as styles from './TextToolbar.css';
 import type { ToolbarPanel } from './types';
@@ -22,14 +23,14 @@ export interface TextToolbarProps {
 
 /**
  * Toolbar of the text of the editor, from the Main mockup: bold, italic and underline, then the
- * frequent emojis, the media and a link. The emojis and the link open a panel under the buttons:
- * choosing one inserts it at the cursor and closes the panel; Escape and "Annuler" close it and
- * give the focus back to its button. "Ajouter une image ou une vidéo" opens the dialog of the
- * library.
+ * frequent emojis, the media, a link, the hashtags of the team and the mentions. The emojis, the
+ * link and the hashtags open a panel under the buttons: choosing one inserts it at the cursor and
+ * closes the panel; Escape and "Annuler" close it and give the focus back to its button. "Ajouter
+ * une image ou une vidéo" opens the dialog of the library.
  *
- * Bold, italic and underline stay unavailable, since the networks publish plain text: they keep
- * their place in the tab order and tell why on hover and to screen readers. The hashtags and the
- * mentions come with T10f.
+ * Bold, italic and underline stay unavailable, since the networks publish plain text, and so does
+ * "Mentionner un compte" until T17 gives the accounts to mention: they keep their place in the tab
+ * order and tell why on hover and to screen readers.
  */
 export function TextToolbar({
   onInsert,
@@ -40,6 +41,8 @@ export function TextToolbar({
   const [openPanel, setOpenPanel] = useState<ToolbarPanel | null>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
   const linkButtonRef = useRef<HTMLButtonElement>(null);
+  const hashtagButtonRef = useRef<HTMLButtonElement>(null);
+  const panelButtonRefs = { emoji: emojiButtonRef, link: linkButtonRef, hashtag: hashtagButtonRef };
 
   /** Opens a panel, or closes it when it is already open. */
   function togglePanel(panel: ToolbarPanel) {
@@ -48,7 +51,7 @@ export function TextToolbar({
 
   /** Closes the panel open, then gives the focus back to its button. */
   function closePanel() {
-    const button = openPanel === 'emoji' ? emojiButtonRef.current : linkButtonRef.current;
+    const button = openPanel === null ? null : panelButtonRefs[openPanel].current;
     setOpenPanel(null);
     button?.focus();
   }
@@ -108,9 +111,32 @@ export function TextToolbar({
             togglePanel('link');
           }}
         />
+        <IconButton
+          ref={hashtagButtonRef}
+          label={TOOLBAR_TEXTS.hashtag}
+          aria-expanded={openPanel === 'hashtag'}
+          className={styles.toggle}
+          onClick={() => {
+            togglePanel('hashtag');
+          }}
+        >
+          <span aria-hidden="true" className={styles.mark}>
+            {HASHTAG_GLYPH}
+          </span>
+        </IconButton>
+        <IconButton
+          label={TOOLBAR_TEXTS.mention}
+          aria-disabled
+          title={TOOLBAR_TEXTS.mentionUnavailable}
+        >
+          <span aria-hidden="true" className={styles.mark}>
+            {MENTION_GLYPH}
+          </span>
+        </IconButton>
       </div>
       {openPanel === 'emoji' && <EmojiPanel onInsert={insert} onClose={closePanel} />}
       {openPanel === 'link' && <LinkPanel onInsert={insert} onClose={closePanel} />}
+      {openPanel === 'hashtag' && <HashtagPanel onInsert={insert} onClose={closePanel} />}
     </>
   );
 }

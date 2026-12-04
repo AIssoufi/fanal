@@ -20,6 +20,12 @@ export const glyph = styleVariants({
   underline: { ...vars.text.bodyLg, textDecoration: 'underline' },
 });
 
+/** Glyph of "Ajouter un hashtag" and "Mentionner un compte", 16 px and semibold in the mockup. */
+export const mark = style({
+  ...vars.text.title,
+  fontWeight: FONT_WEIGHT.semibold,
+});
+
 /** Line between the formatting and the insertions. Its 22 px take the closest step, 24 px. */
 export const separator = style({
   width: BORDER_WIDTH,

@@ -1,5 +1,14 @@
 import { TOOLBAR_TEXTS } from '../../../constants/texts';
 
+/** Glyph of "Ajouter un hashtag" (Main mockup). */
+export const HASHTAG_GLYPH = '#';
+
+/** Glyph of "Mentionner un compte" (Main mockup). */
+export const MENTION_GLYPH = '@';
+
+/** Hashtags of the team that the panel « Hashtags » shows, the most used first (Main mockup). */
+export const HASHTAG_PANEL_COUNT = 6;
+
 /**
  * Buttons of the formatting of the text, with the glyph that each draws (Main mockup). They stay
  * unavailable, since the networks publish plain text: Adam's choice of December 4, 2026.
