@@ -21,6 +21,14 @@ export interface OpenSessionParams {
   now?: number;
 }
 
+/** Parameters of `updateUser` of {@link SessionState}: the values that changed. */
+export interface UpdateUserParams {
+  /** New name of the user, as the API stored it; left out, the name stays. */
+  name?: string;
+  /** New address of the user, as the API stored it; left out, the address stays. */
+  email?: string;
+}
+
 /** State of the session store. */
 export interface SessionState {
   /** Session of the signed-in user, or `null` when nobody is signed in on this tab. */
@@ -38,6 +46,11 @@ export interface SessionState {
    * app starts, nothing expires.
    */
   expireSession: () => void;
+  /**
+   * Gives the user of the open session the name or the address they just saved in their profile,
+   * so that the navigation shows them. Without an open session, nothing changes.
+   */
+  updateUser: (params: UpdateUserParams) => void;
   /** Forgets the session and the expired one, as when the user changes account. */
   closeSession: () => void;
 }
@@ -64,6 +77,18 @@ export const sessionStore = createStore<SessionState>()((set, get) => ({
     }
     const { user, workspace, remember } = session;
     set({ session: null, expiredSession: { user, workspace, remember } });
+  },
+  updateUser: ({ name, email }) => {
+    const { session } = get();
+    if (!session) {
+      return;
+    }
+    const user = {
+      ...session.user,
+      ...(name !== undefined && { name }),
+      ...(email !== undefined && { email }),
+    };
+    set({ session: { ...session, user } });
   },
   closeSession: () => {
     set({ session: null, expiredSession: null });

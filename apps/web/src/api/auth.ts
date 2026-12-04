@@ -51,6 +51,17 @@ export async function refreshSession(): Promise<SessionResponse> {
 }
 
 /**
+ * Signs out (`POST /auth/logout`): the API closes the session of the cookie and drops the cookie.
+ * It answers the same without a cookie, or with a closed one.
+ *
+ * @throws {ApiError} When the API fails (5xx).
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function logOut(): Promise<void> {
+  ensureApiSuccess(await authClient.POST('/auth/logout'));
+}
+
+/**
  * Asks for a password reset link (`POST /auth/password-reset`). The API answers the same whether
  * the address has an account or not, and sends the link by e-mail when it has one.
  *

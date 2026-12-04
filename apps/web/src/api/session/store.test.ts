@@ -94,6 +94,47 @@ describe('sessionStore', () => {
     expect(sessionStore.getState().session?.accessToken).toBe('b');
   });
 
+  it('gives the user of the session a new name and a new address', () => {
+    const response = buildSessionResponse({ access_token: 'kept' });
+    sessionStore.getState().openSession({ response, remember: true });
+
+    sessionStore.getState().updateUser({ name: 'Camille Roux-Lemaire', email: 'c@lumen.fr' });
+
+    expect(sessionStore.getState().session).toMatchObject({
+      accessToken: 'kept',
+      remember: true,
+      user: { id: response.user.id, name: 'Camille Roux-Lemaire', email: 'c@lumen.fr' },
+      workspace: response.workspace,
+    });
+  });
+
+  it('keeps the values that it is not given', () => {
+    sessionStore.getState().openSession({ response: buildSessionResponse() });
+
+    sessionStore.getState().updateUser({ name: 'Camille Roux-Lemaire' });
+    sessionStore.getState().updateUser({ name: undefined, email: undefined });
+
+    expect(sessionStore.getState().session?.user).toMatchObject({
+      name: 'Camille Roux-Lemaire',
+      email: 'camille@maisonlumen.fr',
+    });
+  });
+
+  it('changes nothing without an open session, even an expired one', () => {
+    sessionStore.getState().updateUser({ name: 'Camille Roux-Lemaire' });
+
+    expect(sessionStore.getState().session).toBeNull();
+
+    sessionStore.getState().openSession({ response: buildSessionResponse() });
+    sessionStore.getState().expireSession();
+    const { expiredSession } = sessionStore.getState();
+
+    sessionStore.getState().updateUser({ name: 'Camille Roux-Lemaire' });
+
+    expect(sessionStore.getState().session).toBeNull();
+    expect(sessionStore.getState().expiredSession).toBe(expiredSession);
+  });
+
   it('forgets the session and the expired one once closed', () => {
     sessionStore.getState().openSession({ response: buildSessionResponse() });
     sessionStore.getState().expireSession();

@@ -123,8 +123,8 @@ export interface ResetMockPasswordParams {
 }
 
 /**
- * Chooses the new password of the account of a link, as the API does: the link serves once, the
- * other links of the account stop working, and every session of the account closes.
+ * Chooses the new password of the account of a link, as the API does, chosen now: the link serves
+ * once, the other links of the account stop working, and every session of the account closes.
  *
  * @param params The state, the token and the new password.
  * @returns Whether the password changed: `false` for a link unknown, used or replaced.
@@ -135,6 +135,7 @@ export function resetMockPassword({ state, token, password }: ResetMockPasswordP
     return false;
   }
   account.password = password;
+  account.passwordChangedAt = new Date().toISOString();
   state.resetLinks.forEach((link, linkToken) => {
     if (link.accountId === account.id) {
       link.status = linkToken === token ? 'used' : 'replaced';

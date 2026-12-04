@@ -224,6 +224,16 @@ describe('resetMockPassword', () => {
     expect(state.resetLinks.get(token)?.status).toBe('used');
   });
 
+  it('dates the new password from now', () => {
+    const { state, account } = demoState();
+    const token = createMockResetLink({ state, account });
+    const before = Date.now();
+
+    resetMockPassword({ state, token, password: 'Phare2027' });
+
+    expect(Date.parse(account.passwordChangedAt)).toBeGreaterThanOrEqual(before);
+  });
+
   it('closes every session of the account', () => {
     const { state, account } = demoState();
     openMockSession({ state, account, persistent: true });
@@ -245,5 +255,6 @@ describe('resetMockPassword', () => {
 
     expect(isReset).toBe(false);
     expect(account.password).toBe(DEMO_ACCOUNT.password);
+    expect(account.passwordChangedAt).toBe(DEMO_ACCOUNT.passwordChangedAt);
   });
 });

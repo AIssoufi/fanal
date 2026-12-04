@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw/http';
 
 import type { HealthResponse } from '../api/types';
 import { authHandlers } from './auth/handlers';
+import { profileHandlers } from './profile/handlers';
 import { apiUrl } from './utils';
 
 /** Healthy answer of the API. */
@@ -15,4 +16,5 @@ const HEALTHY: HealthResponse = { status: 'ok' };
 export const handlers = [
   http.get(apiUrl('/health'), () => HttpResponse.json(HEALTHY)),
   ...authHandlers,
+  ...profileHandlers,
 ];

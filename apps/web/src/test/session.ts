@@ -87,6 +87,22 @@ export async function signInOnMocks(): Promise<void> {
 }
 
 /**
+ * Signs the demo account in on the mocks of the API and opens its session in the app, as the
+ * sign-in page does, so that the `/me` routes of the mocks know its access token.
+ *
+ * @returns The session that the mocks answered.
+ */
+export async function signInWithMocks(): Promise<SessionResponse> {
+  const response = await logIn({
+    email: DEMO_ACCOUNT.email,
+    password: DEMO_ACCOUNT.password,
+    remember: false,
+  });
+  sessionStore.getState().openSession({ response });
+  return response;
+}
+
+/**
  * What the navigation shows of the demo session, with the counts of the Sidebar mockup, which
  * the session of the API does not give yet (tickets T09 and T17).
  */

@@ -7,6 +7,9 @@ export const DEMO_ACCOUNT = {
   email: 'camille@maisonlumen.fr',
   name: 'Camille Roux',
   password: 'Lanterne2026',
+  timeZone: 'Europe/Paris',
+  // About three months before the mockups (3 December 2026), as the Profile mockup tells.
+  passwordChangedAt: '2026-09-03T07:30:00Z',
   workspace: {
     id: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
     name: 'Maison Lumen',
@@ -23,6 +26,9 @@ export const MOCK_ACCESS_TOKEN_PREFIX = 'mock-access-';
 /** Start of the refresh tokens of the mocks, followed by a number. */
 export const MOCK_REFRESH_TOKEN_PREFIX = 'mock-refresh-';
 
+/** Start of the ids of the sessions of the mocks, followed by a number. */
+export const MOCK_SESSION_ID_PREFIX = 'mock-session-';
+
 /** Media type of an error body of the API. */
 export const PROBLEM_MEDIA_TYPE = 'application/problem+json';
 
@@ -36,6 +42,11 @@ export const MOCK_PROBLEMS = {
   },
   emailTaken: { status: 409, code: 'email-taken', title: 'E-mail address already used' },
   invalidSession: { status: 401, code: 'invalid-session', title: 'Session closed' },
+  invalidAccessToken: {
+    status: 401,
+    code: 'invalid-access-token',
+    title: 'Invalid access token',
+  },
   invalidResetLink: {
     status: 400,
     code: 'invalid-reset-link',
