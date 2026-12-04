@@ -3,10 +3,12 @@ import { createRootRouteWithContext, createRoute, notFound, Outlet } from '@tans
 import { accountsQueryOptions } from '../api/accounts';
 import { draftsQueryOptions, isMissingPostError, postQueryOptions } from '../api/posts';
 import { profileQueryOptions } from '../api/profile';
+import { membersQueryOptions } from '../api/team';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
 import { PlaceholderPage } from '../components/PlaceholderPage/PlaceholderPage';
 import { PublicLayout } from '../components/PublicLayout/PublicLayout';
+import { AccountsPage } from '../features/accounts/AccountsPage/AccountsPage';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage/SignupPage';
@@ -113,11 +115,15 @@ const reviewRoute = createRoute({
   component: () => <PlaceholderPage {...PAGES.review} />,
 });
 
-/** Accounts and team (tickets T15 and T17). */
+/**
+ * Accounts and team (tickets T15 and T17): the team, read before the page shows. The loader never
+ * fails: a failed read reaches the server error page from the page, whose "Réessayer" reads again.
+ */
 const accountsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/comptes',
-  component: () => <PlaceholderPage {...PAGES.accounts} />,
+  loader: ({ context }) => context.queryClient.query(membersQueryOptions()).catch(() => undefined),
+  component: AccountsPage,
 });
 
 /** Settings of a social account (ticket T17). */
