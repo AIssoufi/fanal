@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { logOut } from '../../../../api/auth';
 import { sessionStore } from '../../../../api/session/store';
 import { useToast } from '../../../../hooks/useToast/useToast';
+import { composeDraftStore } from '../../../compose/store/composeDraftStore';
 import { AFTER_LOGOUT_PATH } from '../../constants/forms';
 import { AUTH_MESSAGES } from '../../constants/messages';
 
@@ -18,7 +19,8 @@ export interface LogOut {
 
 /**
  * Signs the user out, from the profile or the sidebar: the API closes the session of the cookie,
- * then the sign-in page opens, and the tab forgets the session and every read of the API.
+ * then the sign-in page opens, and the tab forgets the session, every read of the API and the
+ * draft of the editor, saved or not, so that nothing of the user stays in the tab.
  *
  * When the API cannot be reached or fails, the user stays signed in, and an error toast offers to
  * try again: forgetting the session in the tab alone would leave the cookie valid, and the next
@@ -53,6 +55,7 @@ export function useLogOut(): LogOut {
       await navigate({ to: AFTER_LOGOUT_PATH, replace: true });
       sessionStore.getState().closeSession();
       queryClient.clear();
+      composeDraftStore.getState().clearDraft();
     }
 
     await attempt();

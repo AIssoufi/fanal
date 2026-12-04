@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HEALTH_QUERY_KEY } from '../api/constants';
 import { sessionStore } from '../api/session/store';
 import type { PlaceholderPageProps } from '../components/PlaceholderPage/PlaceholderPage';
+import { MOCK_POST_SEEDS } from '../mocks/posts/constants';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
 import { PAGES } from '../router/constants';
@@ -54,7 +55,7 @@ vi.mock('../components/PlaceholderPage/PlaceholderPage', async (importOriginal) 
 const APP_PAGES = [
   ['/', PAGES.dashboard],
   ['/publier', PAGES.compose],
-  ['/publier/7f3a', PAGES.compose],
+  [`/publier/${MOCK_POST_SEEDS[0]?.id ?? ''}`, PAGES.compose],
   ['/calendrier', PAGES.calendar],
   ['/calendrier?vue=semaine', PAGES.calendar],
   ['/brouillons', PAGES.drafts],

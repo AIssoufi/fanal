@@ -4,6 +4,7 @@ import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { sessionStore } from '../api/session/store';
+import { composeDraftStore } from '../features/compose/store/composeDraftStore';
 import { resetMockAuth } from '../mocks/auth/state';
 import { resetMockPosts } from '../mocks/posts/state';
 import { server } from '../mocks/server';
@@ -17,12 +18,15 @@ beforeAll(() => {
 // Tests import the Vitest helpers explicitly (no globals), so Testing Library cannot register
 // its automatic cleanup: unmount the rendered trees after each test here. Then the handlers
 // replaced by the test come back, the network state of TanStack Query, shared by the whole
-// file, is online again, and nobody is signed in, neither in the app nor in the mocks.
+// file, is online again, nobody is signed in, neither in the app nor in the mocks, and no draft
+// is in progress in the editor.
 afterEach(() => {
   cleanup();
   server.resetHandlers();
   onlineManager.setOnline(true);
   sessionStore.getState().closeSession();
+  composeDraftStore.getState().clearDraft();
+  sessionStorage.clear();
   resetMockAuth();
   resetMockPosts();
 });

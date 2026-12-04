@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { sessionStore } from '../../../../api/session/store';
 import { ToastProvider } from '../../../../components/ToastProvider/ToastProvider';
+import { composeDraftStore } from '../../../compose/store/composeDraftStore';
 import { mockAuthState } from '../../../../mocks/auth/state';
 import { server } from '../../../../mocks/server';
 import { apiUrl } from '../../../../mocks/utils';
@@ -59,6 +60,33 @@ describe('useLogOut', () => {
     expect(queryClient.getQueryData(['profile'])).toBeUndefined();
     expect(mockAuthState.cookie).toBeUndefined();
     expect(mockAuthState.refreshTokens.get('mock-refresh-1')?.status).toBe('closed');
+  });
+
+  it('forgets the draft of the editor, even unsaved', async () => {
+    const user = userEvent.setup();
+    await renderSignedIn();
+    composeDraftStore.getState().startDraft({ ownerId: 'camille' });
+    composeDraftStore.getState().changeBody('Pas encore enregistré');
+
+    await user.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+
+    await waitFor(() => {
+      expect(composeDraftStore.getState().draft).toBeNull();
+    });
+    expect(sessionStorage.getItem('fanal-compose-draft')).not.toContain('Pas encore');
+  });
+
+  it('keeps the draft of the editor when the sign-out fails', async () => {
+    const user = userEvent.setup();
+    server.use(http.post(apiUrl('/auth/logout'), () => new HttpResponse(null, { status: 503 })));
+    await renderSignedIn();
+    composeDraftStore.getState().startDraft({ ownerId: 'camille' });
+    composeDraftStore.getState().changeBody('Toujours là');
+
+    await user.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    expect(composeDraftStore.getState().draft?.body).toBe('Toujours là');
   });
 
   it('replaces the page in the history, so that "back" does not open it again', async () => {

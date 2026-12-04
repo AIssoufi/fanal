@@ -15,7 +15,7 @@ const NEW_ACCOUNT = {
 const ACCOUNTS_PAGE = SIDEBAR_ENTRIES[4];
 
 /** Week view of the calendar, the page asked for before signing in. */
-const CALENDAR_WEEK_PAGE = SUB_PAGES[1];
+const CALENDAR_WEEK_PAGE = SUB_PAGES[0];
 
 /** Sign-in page, holding the page asked for in its `retour` parameter. */
 const LOGIN_PAGE = {

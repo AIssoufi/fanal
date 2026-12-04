@@ -2,7 +2,13 @@ import { type APIRequestContext, expect, type Page, test } from '@playwright/tes
 
 import type { E2eAccount } from './constants';
 import { API_URL } from './servers';
-import { findAxeViolations, getNavigation, signInThroughApi, signUpThroughApi } from './utils';
+import {
+  findAxeViolations,
+  getCurrentEntries,
+  getNavigation,
+  signInThroughApi,
+  signUpThroughApi,
+} from './utils';
 
 /** Account of the drafts journey, new in the empty database of the run. */
 const DRAFTS_ACCOUNT = {
@@ -39,8 +45,14 @@ const DRAFTS = [
   },
 ] as const;
 
+/** Text that the journey writes in the editor. */
+const EDITOR_TEXT = 'Fermeture exceptionnelle de la boutique lundi.';
+
+/** Address of the editor of a saved post, `/publier/` followed by its id. */
+const POST_ADDRESS = /\/publier\/[\da-f-]{36}$/u;
+
 /**
- * Writes the drafts of the journey through the API, without the editor, which comes with T10.
+ * Writes the drafts of the journey through the API, faster than the editor.
  *
  * @param request Client of the API of the test.
  */
@@ -69,7 +81,7 @@ function draftTitles(page: Page) {
   return page.getByRole('main').getByRole('heading', { level: 2 });
 }
 
-test('lists, searches, sorts and deletes the drafts of the workspace', async ({
+test('lists, searches, sorts and deletes the drafts, then writes one in the editor', async ({
   page,
   request,
 }) => {
@@ -134,4 +146,36 @@ test('lists, searches, sorts and deletes the drafts of the workspace', async ({
 
   await page.reload();
   await expect(page.getByText('2 brouillons')).toBeVisible();
+
+  // The editor, on a workspace without social account until T15: the text saves itself, the
+  // draft takes the address of its post, survives a reload, then joins the drafts.
+  await page.getByRole('main').getByRole('link', { name: 'Nouvelle publication' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Nouvelle publication' })).toBeVisible();
+  await expect(page.getByText('Aucun compte sélectionné')).toBeVisible();
+  await expect(page.getByText('Sélectionnez au moins un compte pour voir l’aperçu.')).toBeVisible();
+  expect(await findAxeViolations(page)).toEqual([]);
+
+  await page.getByRole('textbox', { name: 'Contenu' }).fill(EDITOR_TEXT);
+  await expect(page).toHaveURL(POST_ADDRESS);
+  await expect(getCurrentEntries(page)).toHaveAccessibleName('Publications');
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Contenu' })).toHaveValue(EDITOR_TEXT);
+
+  await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Brouillons' })).toBeVisible();
+  await expect(page.getByText('Brouillon enregistré')).toBeVisible();
+  await expect(page.getByText('3 brouillons')).toBeVisible();
+  await expect(draftTitles(page)).toHaveText([
+    'Sans titre',
+    'Atelier de fin d’hiver',
+    'Nouvelle collection Opaline',
+  ]);
+
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Sans titre' })
+    .getByRole('link', { name: 'Reprendre' })
+    .click();
+  await expect(page).toHaveURL(POST_ADDRESS);
+  await expect(page.getByRole('textbox', { name: 'Contenu' })).toHaveValue(EDITOR_TEXT);
 });
