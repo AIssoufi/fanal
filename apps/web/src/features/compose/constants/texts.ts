@@ -304,3 +304,56 @@ export const PUBLISH_FAILED_TOAST = {
   message: 'Impossible d’envoyer la publication.',
   retry: 'Réessayer',
 } as const;
+
+/**
+ * Texts of the failure screen of a post, word for word from the PublishFailed mockup, but those
+ * marked as absent from it (à valider par Adam). The utils of `utils/failedPost.ts` join them.
+ */
+export const FAILED_POST_TEXTS = {
+  /** « Échec sur 1 réseau ». */
+  failedOn: 'Échec sur',
+  network: 'réseau',
+  /** Not in the mockups: the plural of « réseau », for a post that failed on several. */
+  networks: 'réseaux',
+  publishedEverywhere: 'Publiée partout',
+  /** Not in the mockups: the badge while the failed accounts are tried again. */
+  sendingAgain: 'Nouvel essai en cours',
+  /** « La publication n’est pas partie sur X ». */
+  failedTitle: 'La publication n’est pas partie sur',
+  allOnline: 'Tout est en ligne',
+  /** « Publiée à 10 h 00 ». */
+  publishedAt: 'Publiée à',
+  publishedNow: 'Publiée à l’instant',
+  /** Not in the mockups: the singular of « tentatives », « 1 tentative à 10 h 00 ». */
+  attempt: 'tentative',
+  /** « 5 tentatives, dernière à 10 h 21 ». */
+  attempts: 'tentatives',
+  lastAttemptAt: 'dernière à',
+  at: 'à',
+  online: 'En ligne',
+  failed: 'Échec',
+  /** « Réponse de X ». */
+  answerOf: 'Réponse de',
+  /** « Fanal a fait 5 tentatives entre 10 h 00 et 10 h 21, puis s’est arrêté pour éviter un envoi en double. » */
+  triesStart: 'Fanal a fait',
+  between: 'entre',
+  and: 'et',
+  triesEnd: ', puis s’est arrêté pour éviter un envoi en double.',
+  listSeparator: ', ',
+  retry: 'Réessayer tel quel',
+  /** « Modifier pour X ». */
+  editFor: 'Modifier pour',
+  backToDashboard: 'Retour au tableau de bord',
+} as const;
+
+/**
+ * Messages of a failed « Réessayer tel quel » or « Modifier pour X », in the dialog, absent from
+ * the mockups (à valider par Adam). A refusal says why; another failure asks to try again.
+ */
+export const FAILED_POST_ACTION_FAILURES = {
+  retryFailed: 'Impossible de relancer la publication. Réessayez dans un instant.',
+  retryRefused:
+    'Cette publication ne peut plus être relancée telle quelle : elle n’est plus en échec.',
+  editFailed: 'Impossible de remettre la publication en brouillon. Réessayez dans un instant.',
+  editRefused: 'Cette publication ne peut plus être modifiée : elle n’est plus en échec.',
+} as const;
