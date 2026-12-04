@@ -16,6 +16,12 @@ export const CONFLICT_STATUS = 409;
 export const UNPROCESSABLE_STATUS = 422;
 
 /**
+ * Statuses of the answers that refuse a change for the state of a resource: 409 for a post that
+ * already went out, 422 for a draft whose planned date has passed.
+ */
+export const REFUSAL_STATUSES: readonly number[] = [CONFLICT_STATUS, UNPROCESSABLE_STATUS];
+
+/**
  * Statuses of the read of a post that names no post: 404 for a post gone or of another workspace,
  * 422 for an id that is no UUID, such as the end of a mistyped address.
  */

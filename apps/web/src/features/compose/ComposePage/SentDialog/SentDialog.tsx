@@ -10,7 +10,7 @@ import {
   UNSCHEDULED_TEXTS,
 } from '../../constants/texts';
 import type { SendingMode } from '../../store/types';
-import { getNetworksOf } from '../../utils/accounts';
+import { formatAccountLabel, getNetworksOf } from '../../utils/accounts';
 import { formatScheduledMoment } from '../../utils/schedule';
 import {
   type ScheduleSwitchFailure,
@@ -230,16 +230,17 @@ interface PublishedAccountsProps {
   post: PostResponse;
 }
 
-/** Accounts of a published post in the dialog, from the Published mockup, each "En ligne". */
+/**
+ * Accounts of a published post in the dialog, from the Published mockup, each "En ligne". An
+ * account of X goes by its handle, « X · @maisonlumen », as in the mockup.
+ */
 function PublishedAccounts({ post }: PublishedAccountsProps) {
   return (
     <ul className={styles.accounts}>
       {post.targets.map((target) => (
         <li key={target.account_id} className={styles.account}>
           <NetworkBadge network={target.network} size="sm" />
-          <span className={styles.accountName}>
-            {NETWORKS[target.network].name} · {target.display_name}
-          </span>
+          <span className={styles.accountName}>{formatAccountLabel(target)}</span>
           <span className={styles.online}>{PUBLISHED_TEXTS.online}</span>
         </li>
       ))}

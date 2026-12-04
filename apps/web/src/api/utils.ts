@@ -1,5 +1,6 @@
 import { ApiError } from './ApiError';
 import {
+  REFUSAL_STATUSES,
   CLIENT_ERROR_MIN_STATUS,
   DEFAULT_API_URL,
   MAX_HTTP_STATUS,
@@ -93,6 +94,17 @@ function isApiErrorWithin({ error, min, max }: IsApiErrorWithinParams): boolean 
  */
 export function isServerError(error: unknown): error is ApiError {
   return isApiErrorWithin({ error, min: SERVER_ERROR_MIN_STATUS, max: MAX_HTTP_STATUS });
+}
+
+/**
+ * Tells whether the API refused a change for the state of a resource (409 or 422), such as a post
+ * that already went out, so that trying again as it is would not help.
+ *
+ * @param error Error of a request.
+ * @returns Whether it is such a refusal.
+ */
+export function isRefusalError(error: unknown): error is ApiError {
+  return error instanceof ApiError && REFUSAL_STATUSES.includes(error.status);
 }
 
 /**

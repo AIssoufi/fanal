@@ -1,14 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
-import { ApiError } from '../../../../../../api/ApiError';
-import {
-  CONFLICT_STATUS,
-  POSTS_QUERY_KEY,
-  UNPROCESSABLE_STATUS,
-} from '../../../../../../api/constants';
+import { POSTS_QUERY_KEY } from '../../../../../../api/constants';
 import { postQueryOptions, schedulePost, unschedulePost } from '../../../../../../api/posts';
 import type { PostResponse } from '../../../../../../api/types';
+import { isRefusalError } from '../../../../../../api/utils';
 
 /** What the button of the dialog does: take the post back to the drafts, or schedule it again. */
 export type ScheduleSwitchAction = 'unschedule' | 'reschedule';
@@ -46,20 +42,6 @@ interface SwitchState {
   failure: ScheduleSwitchFailure | null;
 }
 
-/** Statuses of the answers that refuse a switch for the state of the post. */
-const REFUSAL_STATUSES: readonly number[] = [CONFLICT_STATUS, UNPROCESSABLE_STATUS];
-
-/**
- * Tells whether the API refused a switch for the state of the post, such as a post that already
- * went out (409) or a draft whose planned date has passed (422).
- *
- * @param error Error of the request.
- * @returns Whether it is such a refusal.
- */
-function isRefusal(error: unknown): boolean {
-  return error instanceof ApiError && REFUSAL_STATUSES.includes(error.status);
-}
-
 /**
  * Switches the post of the Scheduled dialog between scheduled and back in the drafts, as
  * « Annuler la programmation » and « Reprogrammer » do (`POST /posts/{post_id}/unschedule`, then
@@ -93,7 +75,11 @@ export function useScheduleSwitch(post: PostResponse | undefined): UseScheduleSw
       void queryClient.invalidateQueries({ queryKey: [POSTS_QUERY_KEY] });
       setState({ source: post, current: next, failure: null });
     } catch (error) {
-      setState({ source: post, current: shown, failure: { action, isRefused: isRefusal(error) } });
+      setState({
+        source: post,
+        current: shown,
+        failure: { action, isRefused: isRefusalError(error) },
+      });
     } finally {
       isSwitchingRef.current = false;
     }

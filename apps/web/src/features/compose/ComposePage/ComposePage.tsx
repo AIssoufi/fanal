@@ -5,6 +5,7 @@ import { useId, useMemo, useState } from 'react';
 
 import { accountsQueryOptions } from '../../../api/accounts';
 import { mediaQueryOptions } from '../../../api/media';
+import { postQueryOptions } from '../../../api/posts';
 import { NotFoundPage } from '../../../components/NotFoundPage/NotFoundPage';
 import { PageHeader } from '../../../components/PageHeader/PageHeader';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
@@ -26,9 +27,11 @@ import { getPreviewWhen } from '../utils/schedule';
 import { AccountsCard } from './AccountsCard/AccountsCard';
 import * as styles from './ComposePage.css';
 import { ContentCard } from './ContentCard/ContentCard';
+import { FailedPostDialog } from './FailedPostDialog/FailedPostDialog';
 import { FullPreview } from './FullPreview/FullPreview';
 import { useAutosaveDraft } from './hooks/useAutosaveDraft/useAutosaveDraft';
 import { useComposeDraft } from './hooks/useComposeDraft/useComposeDraft';
+import { useFailureScreen } from './hooks/useFailureScreen/useFailureScreen';
 import { useFocusFirstIssue } from './hooks/useFocusFirstIssue/useFocusFirstIssue';
 import { usePublishPost } from './hooks/usePublishPost/usePublishPost';
 import { MediaPicker } from './MediaPicker/MediaPicker';
@@ -88,6 +91,12 @@ export function ComposePage() {
   const [isThreadOpen, setIsThreadOpen] = useState(false);
   const [isMediaOpen, setIsMediaOpen] = useState(false);
   const { draft, isEditable, isMissing } = useComposeDraft({ postId });
+  const { data: savedPost } = useQuery({
+    ...postQueryOptions(postId ?? ''),
+    enabled: postId !== undefined && hasSession,
+    throwOnError: false,
+  });
+  const failureScreen = useFailureScreen(savedPost);
   const { data } = useQuery({ ...accountsQueryOptions(), enabled: hasSession });
   const mediaIds = draft?.mediaIds ?? NO_MEDIA_IDS;
   const { data: library } = useQuery({
@@ -279,6 +288,15 @@ export function ComposePage() {
         }}
       />
       <SentDialog post={sent?.post} mode={sent?.mode} timeZone={timeZone} onClose={dismissSent} />
+      <FailedPostDialog
+        post={failureScreen.isOpen ? savedPost : undefined}
+        timeZone={timeZone}
+        onClose={() => {
+          failureScreen.close();
+          void navigate({ to: '/' });
+        }}
+        onEdited={failureScreen.close}
+      />
     </div>
   );
 }

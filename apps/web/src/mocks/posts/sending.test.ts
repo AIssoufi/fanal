@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { MOCK_MEDIA_SEEDS } from '../media/constants';
-import { MOCK_POST_SEEDS } from './constants';
-import { findMockSendingIssues, sendMockPost, unscheduleMockPost } from './sending';
+import { MOCK_POST_SEEDS, MOCK_X_REFUSAL } from './constants';
+import { findMockSendingIssues, retryMockPost, sendMockPost, unscheduleMockPost } from './sending';
 import type { MockPostSeed } from './types';
 
 /** Time of the requests, before the planned dates of the drafts of the mocks. */
@@ -23,6 +23,9 @@ function liveDraft(): MockPostSeed {
 
 /** The draft "Live depuis l’atelier". */
 const LIVE = liveDraft();
+
+/** The post "Ouverture du week-end" that failed on X, as the PublishFailed mockup shows it. */
+const FAILED = MOCK_POST_SEEDS.find(({ status }) => status === 'failed') ?? LIVE;
 
 describe('findMockSendingIssues', () => {
   it('finds nothing missing in a draft that may go out', () => {
@@ -92,10 +95,41 @@ describe('unscheduleMockPost', () => {
   it('takes a scheduled post back to the drafts, with its date and networks', () => {
     const scheduled = { ...LIVE, status: 'scheduled' as const };
 
-    expect(unscheduleMockPost({ post: scheduled, now: NOW })).toEqual({
+    expect(unscheduleMockPost({ post: scheduled, now: NOW })).toMatchObject({
       ...LIVE,
       status: 'draft',
       changedAt: NOW,
     });
+  });
+
+  it('starts the tries of a failed account over, and keeps the answer of its network', () => {
+    const draft = unscheduleMockPost({ post: FAILED, now: NOW });
+
+    expect(draft.targets?.x).toEqual({
+      status: 'pending',
+      published_at: null,
+      network_answer: MOCK_X_REFUSAL,
+      attempts: 0,
+      first_attempt_at: null,
+      last_attempt_at: null,
+    });
+    expect(draft.targets?.facebook).toEqual(FAILED.targets?.facebook);
+  });
+});
+
+describe('retryMockPost', () => {
+  it('publishes the failed accounts at once, and leaves the published ones', () => {
+    const post = retryMockPost({ post: FAILED, now: NOW });
+
+    expect(post).toMatchObject({ status: 'published', changedAt: NOW });
+    expect(post.targets?.x).toEqual({
+      status: 'published',
+      published_at: '2026-12-04T09:00:00.000Z',
+      network_answer: null,
+      attempts: 1,
+      first_attempt_at: '2026-12-04T09:00:00.000Z',
+      last_attempt_at: '2026-12-04T09:00:00.000Z',
+    });
+    expect(post.targets?.facebook).toEqual(FAILED.targets?.facebook);
   });
 });

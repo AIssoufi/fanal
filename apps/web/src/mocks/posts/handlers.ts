@@ -7,7 +7,7 @@ import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
 import { MOCK_POST_PROBLEMS } from './constants';
 import { applyMockPostValues, newMockPost, readMockPostValues } from './saving';
-import { findMockSendingIssues, sendMockPost, unscheduleMockPost } from './sending';
+import { findMockSendingIssues, retryMockPost, sendMockPost, unscheduleMockPost } from './sending';
 import { mockPostsState } from './state';
 import {
   findMockPost,
@@ -208,5 +208,31 @@ export const postHandlers = [
     const draft = unscheduleMockPost({ post, now });
     mockPostsState.savedPosts.set(draft.id, draft);
     return HttpResponse.json(toMockPost({ seed: draft, now }));
+  }),
+
+  http.post(apiUrl('/posts/{post_id}/retry'), ({ request, params }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    const { workspace } = caller.account;
+    if (workspace.role === 'viewer') {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.roleNotAllowed });
+    }
+    const post = findMockPost({
+      state: mockPostsState,
+      workspaceId: workspace.id,
+      postId: params.post_id,
+    });
+    if (!post) {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.postNotFound });
+    }
+    if (post.status !== 'failed') {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.postNotRetryable });
+    }
+    const now = Date.now();
+    const sent = retryMockPost({ post, now });
+    mockPostsState.savedPosts.set(sent.id, sent);
+    return HttpResponse.json(toMockPost({ seed: sent, now }));
   }),
 ];

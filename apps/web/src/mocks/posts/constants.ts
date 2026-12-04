@@ -12,6 +12,10 @@ export const MOCK_WORKSPACE_ID = DEMO_ACCOUNT.workspace.id;
 /** Camille Roux, the account of the mocks, author of the two other drafts. */
 export const CAMILLE = { id: DEMO_ACCOUNT.id, name: DEMO_ACCOUNT.name } as const;
 
+/** Answer of X to the post of the PublishFailed mockup. */
+export const MOCK_X_REFUSAL =
+  'X a refusé la publication : ce texte est identique à un post récent du compte. Modifiez quelques mots avant de republier.';
+
 /** How the publishing went on an account of a post of the mocks: not yet tried. */
 export const MOCK_UNTRIED_TARGET = {
   status: 'pending',
@@ -92,6 +96,35 @@ export const MOCK_POST_SEEDS: readonly MockPostSeed[] = [
     scheduledAt: '2026-12-05T09:00:00Z',
     changedAgoMs: 6 * MS_PER_DAY,
   },
+  {
+    id: '3f0a1b2c-0006-4d5e-9f60-718293a4b5c6',
+    title: 'Ouverture du week-end',
+    body: 'L’atelier est ouvert ce samedi de 10 h à 18 h. Venez voir les nouvelles teintes.',
+    thread: [],
+    status: 'failed',
+    networks: ['facebook', 'x'],
+    author: HUGO,
+    scheduledAt: '2026-12-05T09:00:00Z',
+    changedAgoMs: 6 * MS_PER_DAY,
+    targets: {
+      facebook: {
+        status: 'published',
+        published_at: '2026-12-05T09:00:00Z',
+        network_answer: null,
+        attempts: 1,
+        first_attempt_at: '2026-12-05T09:00:00Z',
+        last_attempt_at: '2026-12-05T09:00:00Z',
+      },
+      x: {
+        status: 'failed',
+        published_at: null,
+        network_answer: MOCK_X_REFUSAL,
+        attempts: 5,
+        first_attempt_at: '2026-12-05T09:00:00Z',
+        last_attempt_at: '2026-12-05T09:21:00Z',
+      },
+    },
+  },
 ];
 
 /** Problems that the `/posts` routes answer, with their status and title, as the API. */
@@ -104,6 +137,7 @@ export const MOCK_POST_PROBLEMS = {
     code: 'post-not-schedulable',
     title: 'Post not schedulable',
   },
+  postNotRetryable: { status: 409, code: 'post-not-retryable', title: 'Post cannot be retried' },
   postNotUnschedulable: {
     status: 409,
     code: 'post-not-unschedulable',

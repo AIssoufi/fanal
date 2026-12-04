@@ -18,6 +18,7 @@ import {
   postQueryOptions,
   postsQueryOptions,
   publishPostNow,
+  retryPost,
   schedulePost,
   unschedulePost,
   updatePost,
@@ -111,7 +112,12 @@ describe('listPosts', () => {
 
     const list = await listPosts({ network: 'facebook' });
 
-    expect(titlesOf(list)).toEqual(['Bonne année 2027', 'Ouverture du week-end']);
+    expect(titlesOf(list)).toEqual([
+      'Bonne année 2027',
+      'Ouverture du week-end',
+      'Ouverture du week-end',
+    ]);
+    expect(list.items.map(({ status }) => status)).toEqual(['draft', 'scheduled', 'failed']);
   });
 
   it('throws the server error of the API', async () => {
@@ -407,5 +413,34 @@ describe('unschedulePost', () => {
     await expect(unschedulePost('inconnu')).rejects.toMatchObject({ status: 404 });
     becomeViewer();
     await expect(unschedulePost(SCHEDULED_ID)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('retryPost', () => {
+  /** Id of the post "Ouverture du week-end" of the mocks that failed on X. */
+  const FAILED_ID = MOCK_POST_SEEDS.find(({ status }) => status === 'failed')?.id ?? '';
+
+  it('sends the failed post again on its failed accounts only', async () => {
+    openTestSession();
+
+    const post = await retryPost(FAILED_ID);
+
+    expect(post.status).toBe('published');
+    expect(
+      post.targets.map(({ network, status, attempts }) => [network, status, attempts]),
+    ).toEqual([
+      ['facebook', 'published', 1],
+      ['x', 'published', 1],
+    ]);
+    expect(post.targets[0]?.published_at).toBe('2026-12-05T09:00:00Z');
+  });
+
+  it('answers 409 for a post that has not failed, 404 for an unknown one, 403 to a viewer', async () => {
+    openTestSession();
+
+    await expect(retryPost(SCHEDULED_ID)).rejects.toMatchObject({ status: 409 });
+    await expect(retryPost('inconnu')).rejects.toMatchObject({ status: 404 });
+    becomeViewer();
+    await expect(retryPost(FAILED_ID)).rejects.toMatchObject({ status: 403 });
   });
 });

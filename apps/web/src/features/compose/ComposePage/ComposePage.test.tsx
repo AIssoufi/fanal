@@ -29,6 +29,10 @@ const NEW_YEAR = MOCK_POST_SEEDS[3];
 /** The scheduled post "Ouverture du week-end" of the mocks. */
 const SCHEDULED = MOCK_POST_SEEDS[4];
 
+const FAILED_ID = MOCK_POST_SEEDS.find(({ status }) => status === 'failed')?.id ?? '';
+
+const FAILED_TITLE = 'La publication n’est pas partie sur X';
+
 /**
  * Gives the text area of the post.
  *
@@ -266,6 +270,70 @@ describe('ComposePage', () => {
     });
     expect(contentBox()).toHaveAttribute('readonly');
     expect(screen.queryByRole('button', { name: 'Enregistrer le brouillon' })).toBeNull();
+  });
+
+  it('opens the failure screen over a failed post, then goes to the dashboard', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    const { history } = await renderApp({ path: `/publier/${FAILED_ID}` });
+
+    const dialog = await screen.findByRole('dialog', { name: FAILED_TITLE });
+    expect(within(dialog).getByText('Échec sur 1 réseau')).toBeInTheDocument();
+    expect(contentBox()).toHaveAttribute('readonly');
+    expect(await findAxeViolations(dialog)).toEqual([]);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Fermer' }));
+
+    await waitFor(() => {
+      expect(history.location.pathname).toBe('/');
+    });
+  });
+
+  it('takes a failed post back to the drafts, to change it in the editor', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: `/publier/${FAILED_ID}` });
+    const dialog = await screen.findByRole('dialog', { name: FAILED_TITLE });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Modifier pour X' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    await waitFor(() => {
+      expect(contentBox()).not.toHaveAttribute('readonly');
+    });
+    expect(mockPostsState.savedPosts.get(FAILED_ID)?.status).toBe('draft');
+    expect(primaryButton('Programmer')).toBeEnabled();
+  });
+
+  it('keeps the failure screen open once the post is sent again, until the dashboard', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    const { history } = await renderApp({ path: `/publier/${FAILED_ID}` });
+    const dialog = await screen.findByRole('dialog', { name: FAILED_TITLE });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Réessayer tel quel' }));
+
+    const online = await screen.findByRole('dialog', { name: 'Tout est en ligne' });
+    expect(within(online).getByText('Publiée partout')).toBeInTheDocument();
+    expect(mockPostsState.savedPosts.get(FAILED_ID)?.status).toBe('published');
+    await user.click(within(online).getByRole('link', { name: 'Retour au tableau de bord' }));
+
+    await waitFor(() => {
+      expect(history.location.pathname).toBe('/');
+    });
+  });
+
+  it('opens no failure screen over a post that has not failed', async () => {
+    openTestSession();
+
+    await renderApp({ path: `/publier/${SCHEDULED?.id ?? ''}` });
+
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(SCHEDULED?.body);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('schedules a post, then opens the dialog of the Scheduled mockup', async () => {
