@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useState } from 'react';
 
 import { calendarQueryOptions } from '../../../api/calendar';
 import { useCanWritePosts } from '../../../hooks/useCanWritePosts/useCanWritePosts';
@@ -10,11 +11,13 @@ import { PAGES } from '../../../router/constants';
 import { toZonedDateTime } from '../../../utils/timeZones';
 import { CalendarHeader } from '../components/CalendarHeader/CalendarHeader';
 import { WEEK_STEP } from '../constants/calendar';
+import { useDuplicatePost } from '../hooks/useDuplicatePost/useDuplicatePost';
 import { getToday } from '../utils/days';
 import { getSelectedEntry, groupEntriesByDay, toCalendarEntries } from '../utils/entries';
 import { formatWeekTitle, getWeekDays, getWeekPeriod, shiftWeek } from '../utils/week';
 import { getNowLine } from '../utils/weekLayout';
 import { PostDetail } from './PostDetail/PostDetail';
+import { PostPreview } from './PostPreview/PostPreview';
 import { WeekGrid } from './WeekGrid/WeekGrid';
 import * as styles from './WeekPage.css';
 
@@ -25,7 +28,8 @@ const NO_PERIOD = { from: '', to: '' };
  * Week view of the calendar, from the CalendarWeek mockup: « Semaine du 30 novembre », the arrows
  * of the previous and next weeks around « Aujourd’hui », the switch to the month view and
  * « Nouvelle publication » for those who write; then the hours of the week with its posts and, on
- * their right, the detail of the post picked, with « Modifier » for those who may change it.
+ * their right, the detail of the post picked, with « Modifier » for those who may change it,
+ * « Voir l’aperçu », which opens its full preview, and « Dupliquer » for those who write.
  *
  * The week is that of `?jour=` in the address, or the current one on the clock of the user; the
  * post detailed is that of `?publication=`, or else the next one to go out. The page reads the
@@ -39,6 +43,8 @@ export function WeekPage() {
   const timeZone = useUserTimeZone();
   const hasSession = useHasSession();
   const canWrite = useCanWritePosts();
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const { duplicate, isDuplicating } = useDuplicatePost();
   const now = new Date();
   const today = getToday({ now, timeZone });
   const day = jour ?? today;
@@ -61,6 +67,7 @@ export function WeekPage() {
   });
   const selectedPost = posts.find(({ id }) => id === selected?.id);
   const canEdit = canWrite && selected !== undefined && selected.status !== 'published';
+  const isPreviewShown = isPreviewOpen && selectedPost !== undefined;
 
   /**
    * Shows the week of a day, or the current week without one.
@@ -115,9 +122,28 @@ export function WeekPage() {
           author={selectedPost?.author?.name}
           text={selectedPost?.body}
           canEdit={canEdit}
+          canDuplicate={canWrite}
+          isDuplicating={isDuplicating}
+          onPreview={() => {
+            setIsPreviewOpen(true);
+          }}
+          onDuplicate={() => {
+            if (selectedPost) {
+              duplicate(selectedPost);
+            }
+          }}
           isUpdating={isPlaceholderData}
         />
       </div>
+      <PostPreview
+        open={isPreviewShown}
+        onClose={() => {
+          setIsPreviewOpen(false);
+        }}
+        post={selectedPost}
+        date={selected?.date}
+        time={selected?.time}
+      />
     </div>
   );
 }

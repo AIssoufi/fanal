@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { userEvent } from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from '../../../../test/axe';
 import { renderWithRouter } from '../../../../test/router';
@@ -68,13 +69,56 @@ describe('PostDetail', () => {
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
-  it('leaves out « Modifier », the missing author, text and networks', async () => {
+  it('leaves out « Modifier », « Dupliquer », the missing author, text and networks', async () => {
     await renderDetail({ entry: { ...PORTRAIT, networks: [] }, author: ' ', text: '  ' });
 
     const detail = screen.getByRole('complementary', { name: 'Portrait de verrier' });
     expect(within(detail).queryByRole('link')).toBeNull();
+    expect(
+      within(detail)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Voir l’aperçu']);
     expect(within(detail).queryByRole('list')).toBeNull();
     expect(within(detail).queryByText(/^Par/u)).toBeNull();
     expect(detail.querySelectorAll('p')).toHaveLength(1);
+  });
+
+  it('runs « Voir l’aperçu » and « Dupliquer », which waits while the copy saves', async () => {
+    const user = userEvent.setup();
+    const onPreview = vi.fn();
+    const onDuplicate = vi.fn();
+    const { rerender } = await renderDetail({
+      entry: PORTRAIT,
+      canEdit: true,
+      canDuplicate: true,
+      onPreview,
+      onDuplicate,
+    });
+
+    const detail = screen.getByRole('complementary', { name: 'Portrait de verrier' });
+    expect(
+      within(detail)
+        .getAllByRole('link')
+        .concat(within(detail).getAllByRole('button'))
+        .map((action) => action.textContent),
+    ).toEqual(['Modifier', 'Voir l’aperçu', 'Dupliquer']);
+    await user.click(screen.getByRole('button', { name: 'Voir l’aperçu' }));
+    await user.click(screen.getByRole('button', { name: 'Dupliquer' }));
+    expect(onPreview).toHaveBeenCalledTimes(1);
+    expect(onDuplicate).toHaveBeenCalledTimes(1);
+
+    rerender(<PostDetail entry={PORTRAIT} canDuplicate isDuplicating onDuplicate={onDuplicate} />);
+    expect(screen.getByRole('button', { name: 'Dupliquer' })).toBeDisabled();
+  });
+
+  it('keeps its buttons harmless without their callbacks', async () => {
+    const user = userEvent.setup();
+    await renderDetail({ entry: PORTRAIT, canDuplicate: true });
+
+    await user.click(screen.getByRole('button', { name: 'Voir l’aperçu' }));
+    await user.click(screen.getByRole('button', { name: 'Dupliquer' }));
+
+    expect(screen.getByRole('complementary', { name: 'Portrait de verrier' })).toBeInTheDocument();
   });
 });

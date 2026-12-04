@@ -83,6 +83,18 @@ describe('FullPreview', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it('goes back under the label of the screen that opened it', async () => {
+    const onClose = vi.fn();
+    render(
+      <FullPreview open accounts={CHOSEN} backLabel="Retour au calendrier" onClose={onClose} />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retour au calendrier' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Retour à l’édition' })).toBeNull();
+  });
+
   it('runs the primary action of the mode, unless it waits', async () => {
     const onPrimary = vi.fn();
     const { rerender } = render(
