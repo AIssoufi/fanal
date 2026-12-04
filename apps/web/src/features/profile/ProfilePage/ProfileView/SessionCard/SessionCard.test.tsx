@@ -1,0 +1,56 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { findAxeViolations } from '../../../../../test/axe';
+import { SessionCard } from './SessionCard';
+
+/** A winter day of the mockups. */
+const NOW = new Date('2026-12-04T10:00:00Z');
+
+describe('SessionCard', () => {
+  it('renders the title and the button without any prop', async () => {
+    const user = userEvent.setup();
+    render(<SessionCard />);
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Session' })).toBeInTheDocument();
+    expect(screen.queryByText(/Session ouverte/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+  });
+
+  it('tells since when the session is open, in the time zone of the user', () => {
+    render(<SessionCard startedAt="2026-11-30T23:30:00Z" timeZone="Europe/Paris" now={NOW} />);
+
+    expect(
+      screen.getByText('Session ouverte sur cet ordinateur depuis le 1er décembre.'),
+    ).toBeInTheDocument();
+  });
+
+  it('leaves the line out when the API does not know the session', () => {
+    render(<SessionCard startedAt={null} now={NOW} />);
+
+    expect(screen.queryByText(/Session ouverte/)).toBeNull();
+  });
+
+  it('signs out from its button', async () => {
+    const user = userEvent.setup();
+    const onLogOut = vi.fn();
+    render(<SessionCard onLogOut={onLogOut} />);
+
+    await user.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+
+    expect(onLogOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables the button while a sign-out is on its way', () => {
+    render(<SessionCard onLogOut={vi.fn()} isLoggingOut />);
+
+    expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeDisabled();
+  });
+
+  it('has no axe violation', async () => {
+    const { container } = render(<SessionCard startedAt="2026-12-01T08:15:00Z" now={NOW} />);
+
+    expect(await findAxeViolations(container)).toEqual([]);
+  });
+});

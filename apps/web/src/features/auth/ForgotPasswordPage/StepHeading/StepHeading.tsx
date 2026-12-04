@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { useFocusOnMount } from '../hooks/useFocusOnMount/useFocusOnMount';
+import { useFocusOnMount } from '../../../../hooks/useFocusOnMount/useFocusOnMount';
 import * as styles from './StepHeading.css';
 
 /** Props of {@link StepHeading}. */

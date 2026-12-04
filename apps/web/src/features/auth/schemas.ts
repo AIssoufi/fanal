@@ -18,7 +18,7 @@ import {
 } from './utils/rules';
 
 /** Parameters of {@link checkedText}. */
-interface CheckedTextParams<Issue extends string> {
+export interface CheckedTextParams<Issue extends string> {
   /** Finds the rule that a value breaks, or `undefined` when it follows them all. */
   findIssue: (value: string) => Issue | undefined;
   /** Message of each rule. */
@@ -27,12 +27,15 @@ interface CheckedTextParams<Issue extends string> {
 
 /**
  * Builds the schema of a text field that follows the rules of the API: each value has at most one
- * error, the first rule it breaks, in the order the API checks them.
+ * error, the first rule it breaks, in the order the API checks them. The profile forms use it too.
  *
  * @param params How to find the broken rule, and the message of each rule.
  * @returns The schema of the field.
  */
-function checkedText<Issue extends string>({ findIssue, messages }: CheckedTextParams<Issue>) {
+export function checkedText<Issue extends string>({
+  findIssue,
+  messages,
+}: CheckedTextParams<Issue>) {
   return z.string().superRefine((value, context) => {
     const issue = findIssue(value);
     if (issue !== undefined) {
