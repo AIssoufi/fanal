@@ -177,7 +177,7 @@ Statut : fait
 - [x] Gestionnaires MSW des routes `/posts` ; tests Vitest ; parcours Playwright. (Mocks `GET` et `DELETE /posts` : les quatre brouillons de la maquette et une publication programmée ; les jetons de `openTestSession` sont connus des mocks. Les lectures du fuseau, du compteur et de la liste attendent une session ouverte : derrière le dialogue de session expirée, elles ne relancent plus de renouvellement. Tests Vitest des utilitaires, des hooks, des composants et de la page, axe compris ; parcours Playwright : liste, recherche, tri, suppression et rechargement sur la vraie API.)
 
 ### T10 Éditeur de publication
-Statut : en cours, découpé en six sous-étapes (une par session) ; T10a à T10e faits, T10f à faire
+Statut : fait, découpé en six sous-étapes (une par session) ; la recherche de comptes à mentionner passe au T17
 Maquettes : Main (trois modes : brouillon, maintenant, programmer), FullPreview. Doc : `docs/posts.md`.
 
 #### T10a API de l'éditeur
@@ -207,9 +207,9 @@ Statut : fait (ajouté au T10b, à valider par Adam : la maquette Main la montre
 - [x] Gras, italique et souligné : comportement à définir, les réseaux ne publient que du texte brut. (Décision d'Adam du 4 décembre 2026 : les laisser désactivés, plutôt que les retirer ou les simuler avec des lettres Unicode stylées. Ils restent dans l'ordre de tabulation (`aria-disabled`, nouveau dans `IconButton` de `@fanal/ui`), ignorent les clics et disent pourquoi au survol et aux lecteurs d'écran. Texte absent des maquettes, à valider par Adam : « Les réseaux ne publient que du texte brut : la mise en forme n’est pas disponible. ».)
 
 #### T10f Hashtags et mentions
-Statut : à faire (sorti du T10d ; décision d'Adam du 4 décembre 2026 : les hashtags maintenant, les mentions au T17)
-- [ ] Hashtags déjà utilisés par l'équipe, avec leur nombre d'usages (données à fournir par l'API, calculées depuis les publications de l'espace).
-- [ ] Bouton « Rechercher un compte à mentionner » désactivé jusqu'au T17, qui fournit les comptes à mentionner.
+Statut : fait (sorti du T10d ; décision d'Adam du 4 décembre 2026 : les hashtags maintenant, les mentions au T17)
+- [x] Hashtags déjà utilisés par l'équipe, avec leur nombre d'usages (données à fournir par l'API, calculées depuis les publications de l'espace). (Voir `docs/posts.md`, « Hashtags ». `GET /hashtags` compte les publications de l'espace, de tout statut, qui utilisent chaque hashtag dans leur texte ou leur fil, chacune une fois ; « # » ouvre les six plus utilisés, « #artisanat · 24 », et un clic l'insère au curseur. Les mocks donnent les six hashtags de la maquette. Choix à valider par Adam : un hashtag est un « # » suivi d'un mot qui contient une lettre, accents compris, sans `C#`, `#2026` ni l'ancre d'un lien ; la casse ne compte pas et l'orthographe la plus utilisée est affichée ; les brouillons comptent comme les publications parties ; le titre, interne à l'équipe, ne compte pas. Textes absents des maquettes : « Aucun hashtag pour l’instant : ceux de vos publications apparaîtront ici. », « Impossible de charger les hashtags. » avec « Réessayer ».)
+- [x] Bouton « Rechercher un compte à mentionner » désactivé jusqu'au T17, qui fournit les comptes à mentionner. (« Mentionner un compte » reste dans l'ordre de tabulation, sans effet, comme la mise en forme. Texte absent des maquettes, à valider par Adam : « La recherche de comptes à mentionner arrive bientôt. ».)
 
 ### T11 Fils de messages
 Statut : fait, découpé en deux sous-étapes (une par session)
