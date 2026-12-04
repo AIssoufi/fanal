@@ -1,0 +1,50 @@
+# Media
+
+A media is an image or a video of the library of a workspace, which its posts can show. The browser sends each file straight to the storage, at an address that the API signs, as the architecture asks for R2. Until R2 is plugged in (T12d), the API keeps the files on its own disk and plays the part of the storage. The media of a post come with T12b, and the « Ajouter un média » dialog of the editor with T12c.
+
+## Routes
+
+| Route                    | Does                                                                  | Answers                 |
+| ------------------------ | --------------------------------------------------------------------- | ----------------------- |
+| `POST /media/upload-url` | Adds a media to the library and signs the address where its file goes | 201, 401, 403, 422      |
+| `GET /media`             | Lists the library of the workspace, the last uploaded first           | 200, 401, 403           |
+| `PATCH /media/{id}`      | Changes the description of a media for the people who cannot see it   | 200, 401, 403, 404, 422 |
+
+Every route reads the access token in `Authorization: Bearer`, as the `/me` routes do ([Authentication](authentication.md#routes)), and works on the first workspace of the user. A media of another workspace answers 404. Every member reads the library; uploading and describing a media is for the admins and the editors, a viewer gets 403. Without a database, every route answers 503.
+
+Each media gives its `name`, its `kind` (`image` or `video`), its `mime_type`, its `size` in bytes, its `alt_text` (null until written), the `url` where its file is read, and its `created_at`.
+
+## Upload
+
+1. The browser asks `POST /media/upload-url` with the name, the type and the size of the file: `{"file_name": "Suspension Opaline.jpg", "mime_type": "image/jpeg", "size": 2457600}`.
+2. The API checks the type and the size, writes the media in the library and answers it with `upload`: the `url`, the `method` (`PUT`), the `headers` to send (`Content-Type`) and `expires_at`, 15 minutes later.
+3. The browser sends the file there, with these headers and no access token. The address is signed for the type and the size given: a file of another type or size is refused.
+4. The file is then read at the `url` of the media.
+
+| Kind  | Types                                                | Largest file |
+| ----- | ---------------------------------------------------- | ------------ |
+| Image | `image/jpeg`, `image/png`, `image/webp`, `image/gif` | 10 MiB       |
+| Video | `video/mp4`, `video/quicktime`                       | 200 MiB      |
+
+The type is read whatever its case and its surrounding blanks. Another type answers 422 on `mime_type` (`unsupported_type`); an empty or too large file answers 422 on `size` (`empty_file`, `too_large`).
+
+The media is named after its file, without its folders and its extension, and cut to 255 characters: `photos/Le four.png` gives `Le four`. Its file gets a key that nobody guesses, in the folder of its workspace: `<workspace id>/<random id>.jpg`, with the extension of its type rather than that of the uploaded file.
+
+The media joins the library as soon as the address is signed: a sending that fails leaves a media without a file, until a route deletes the media.
+
+## Description
+
+`PATCH /media/{id}` with `{"alt_text": "Suspension en verre soufflé ambré allumée au dessus d’une table en bois"}` describes the media for the screen readers, on the networks that allow it. The description loses its surrounding blanks; a blank one or `null` clears it. It holds 1000 characters at most, the limit of X. Making it required for the images of a post comes with T12b.
+
+## Local storage
+
+On a developer's machine, in the tests and in the CI, the API keeps the files under `MEDIA_FOLDER` (`uploads` by default, relative to the folder the API starts in: `apps/api/uploads` with `pnpm api:dev`, ignored by git). It signs the addresses with a key derived from `JWT_SECRET`: without one, the key changes at each start, which only breaks the addresses not used yet.
+
+| Route                    | Does                                                            | Answers       |
+| ------------------------ | --------------------------------------------------------------- | ------------- |
+| `PUT /media/files/{key}` | Receives the file of a signed address, which `upload.url` gives | 204, 400, 403 |
+| `GET /media/files/{key}` | Serves a file, at the `url` of its media                        | 200, 404      |
+
+These routes stand in for R2, so they stay out of the OpenAPI document. The sending needs `expires` and `signature` in its query, as given, and the `Content-Type` and the `Content-Length` that the address was signed for: otherwise 403 (`invalid-upload-url`). A body of another length than its `Content-Length` answers 400 (`upload-size-mismatch`) and leaves no file. The file appears once complete; a new sending at the same address replaces it. Reading needs no token, as on a public R2 bucket: the key is the secret. A key that the API never gives answers 404 (`media-file-not-found`), so no path leaves the folder.
+
+Online, Cloud Run forgets its disk at each start: the media need R2 there (T12d) before the editor offers them.
