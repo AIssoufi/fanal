@@ -68,11 +68,12 @@ The addresses are stored in lowercase and without surrounding blanks, so `Camill
 | Sign-ups from an IP address                | 5 within an hour     | 429 until the oldest sign-up is an hour old    |
 | Password reset requests for an address     | 3 within an hour     | 429 until the oldest request is an hour old    |
 | Password reset requests from an IP address | 10 within an hour    | Same                                           |
+| Requests of the editor role by a member    | 3 within a day       | 429 until the oldest request is a day old      |
 
 - A 429 gives the seconds to wait in `Retry-After`. A successful sign-in forgets the failures of its address, not those of its IP address.
 - A password reset request counts whether the address has an account or not, so that the limit tells nothing either. Each one may send an e-mail, and the free offer of Resend sends 100 a day.
 - A wrong current password on `POST /me/password` counts as a failed sign-in.
-- The counts live in Postgres (`auth_attempts`), so that they hold across the instances of Cloud Run and their restarts. The table keeps a SHA-256 of each address, never the address itself, and forgets the attempts older than an hour.
+- The counts live in Postgres (`auth_attempts`), so that they hold across the instances of Cloud Run and their restarts. The table keeps a SHA-256 of each address, never the address itself, and forgets the attempts older than the longest window, a day.
 - An unknown address takes as long to refuse as a wrong password: the API checks a dummy hash. The answer is the same for both (`invalid-credentials`). A sign-up tells, however, that an address is taken (409).
 - Behind Cloud Run, Uvicorn reads the IP address from `X-Forwarded-For` (`--proxy-headers`), which a client can fill in: the limit per address is the one that holds.
 

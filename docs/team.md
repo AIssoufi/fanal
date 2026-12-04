@@ -1,6 +1,6 @@
 # Team
 
-The team of a workspace is its members, each with a role: an admin manages the team and the accounts, an editor writes posts, a viewer reads. An admin invites a person by e-mail; the link of the e-mail lets them join the workspace, with a new account or the one they have. Until the web app shows the « Équipe » section of the Accounts mockup (T15b) and the page of the link (T15c), the API serves the team on its own.
+The team of a workspace is its members, each with a role: an admin manages the team and the accounts, an editor writes posts, a viewer reads. An admin invites a person by e-mail; the link of the e-mail lets them join the workspace, with a new account or the one they have. A viewer may ask an admin for the editor role.
 
 ## Routes
 
@@ -11,8 +11,9 @@ The team of a workspace is its members, each with a role: an admin manages the t
 | `POST /invitations`                | Invites an address with a role, and sends it the link by e-mail    | 201, 401, 403, 409, 422      |
 | `GET /invitations/{token}`         | Tells what the page of the link shows, without a session           | 200, 404, 422                |
 | `POST /invitations/{token}/accept` | Joins the workspace with a new account or the one of the address   | 200, 401, 404, 409, 422, 429 |
+| `POST /access-requests`            | Sends the request of a viewer for the editor role to an admin      | 202, 401, 403, 409, 429      |
 
-The `/members` routes and `POST /invitations` read the access token in `Authorization: Bearer`, as the `/me` routes do ([Authentication](authentication.md#routes)), and work on the first workspace of the user. Every member reads the team, viewers included; changing a member and inviting one is for the admins, an editor or a viewer gets 403 (`role-not-allowed`). A member of another workspace answers 404. Without a database, every route answers 503.
+The `/members` routes, `POST /invitations` and `POST /access-requests` read the access token in `Authorization: Bearer`, as the `/me` routes do ([Authentication](authentication.md#routes)), and work on the first workspace of the user. Every member reads the team, viewers included; changing a member and inviting one is for the admins, an editor or a viewer gets 403 (`role-not-allowed`). A member of another workspace answers 404. Without a database, every route answers 503.
 
 Each member gives its `user_id`, `name`, `email`, `role` (`admin`, `editor` or `viewer`), `requires_review` and `joined_at`.
 
@@ -21,6 +22,44 @@ Each member gives its `user_id`, `name`, `email`, `role` (`admin`, `editor` or `
 `PATCH /members/{user_id}` with `{"role": "editor", "requires_review": true}` changes either field; one left out keeps its value. Only the posts of an editor go through a review (« Faire valider ses publications avant envoi », T16): for an admin or a viewer, the API keeps `requires_review` at `false`, whatever the body asks. A member who becomes an editor again keeps their earlier choice only if the body gives none.
 
 The workspace keeps at least one admin. Demoting the last one, themselves included, answers 409 `last-admin`; the admins are counted under a lock, so two admins who demote each other at the same time cannot both succeed.
+
+A member whose role changes receives an e-mail through the queue, unless they changed it themselves; a change of the review alone sends none:
+
+```
+Objet : Votre rôle sur Fanal a changé
+
+Bonjour Inès Leroy,
+
+Camille Roux a changé votre rôle dans l’espace Maison Lumen : vous êtes maintenant rédacteur.
+
+Pour ouvrir Fanal :
+https://fanal.issoufi.fr/
+
+Fanal
+```
+
+## Access requests
+
+A viewer who opens a page that needs another role sees the access denied screen of the AccessDenied mockup (T15f), with « Demander l’accès rédacteur ». The button sends `POST /access-requests`, without a body:
+
+- the API queues an e-mail to the admin who joined the workspace first, and answers 202 with their name, `{"admin_name": "Camille Roux"}`, for « Demande envoyée à Camille Roux »;
+- an admin or an editor, who create posts already, gets 409 `access-not-needed`; a workspace whose admins' accounts are all gone, 409 `no-admin`;
+- a member sends 3 requests a day at most, whether they find an admin or not: past that, 429 `too-many-attempts` with `Retry-After` ([Limits on the attempts](authentication.md#limits-on-the-attempts)).
+
+The admin answers by changing the role in the team, whose change e-mails the viewer (above): that is the e-mail that the mockup promises. A request stores nothing but its attempt and its e-mail, so the team shows no pending request.
+
+```
+Objet : Inès Leroy demande l’accès rédacteur sur Fanal
+
+Bonjour Camille Roux,
+
+Inès Leroy (ines@maisonlumen.fr) a un accès en lecture à l’espace Maison Lumen et demande l’accès rédacteur, pour créer des publications.
+
+Pour lui répondre, ouvrez l’équipe :
+https://fanal.issoufi.fr/comptes
+
+Fanal
+```
 
 ## Invitations
 
@@ -66,6 +105,8 @@ Besides those of [Authentication](authentication.md#errors):
 | `last-admin`           | 409    | The change would leave the workspace without an admin    |
 | `already-member`       | 409    | The address is a member of the workspace                 |
 | `member-elsewhere`     | 409    | The address has an account in another workspace          |
+| `access-not-needed`    | 409    | An admin or an editor asks for the editor role           |
+| `no-admin`             | 409    | The workspace has no admin left to receive a request     |
 
 ## Web app
 
@@ -128,11 +169,11 @@ Besides those of [Authentication](authentication.md#errors):
 
 ## Code
 
-| Layer     | Where                                                                                                                                                        |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Domain    | `domain/workspaces.py` (who manages the team, whose posts are reviewed), `domain/invitations.py` (lifetime)                                                  |
-| Use cases | `application/team/`: `list_members.py`, `update_member.py`, `invite_member.py`, `read_invitation.py`, `accept_invitation.py`, their interfaces in `ports.py` |
-| Adapters  | `adapters/database/repositories/team.py`, `adapters/database/repositories/invitations.py`                                                                    |
-| HTTP      | `api/team/` (routes, bodies, problems)                                                                                                                       |
+| Layer     | Where                                                                                                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain    | `domain/workspaces.py` (who manages the team, whose posts are reviewed), `domain/invitations.py` (lifetime)                                                                              |
+| Use cases | `application/team/`: `list_members.py`, `update_member.py`, `invite_member.py`, `read_invitation.py`, `accept_invitation.py`, `request_editor_access.py`, their interfaces in `ports.py` |
+| Adapters  | `adapters/database/repositories/team.py`, `adapters/database/repositories/invitations.py`                                                                                                |
+| HTTP      | `api/team/` (routes, bodies, problems)                                                                                                                                                   |
 
-The use cases are tested on in-memory doubles (`tests/application/team/fakes.py`), the routes on the same doubles (`tests/api/team/test_routes.py`), then a whole invitation and the isolation of the workspaces on Postgres (`tests/api/team/test_database.py`).
+The use cases are tested on in-memory doubles (`tests/application/team/fakes.py`), the routes on the same doubles (`tests/api/team/test_routes.py`), then a whole invitation, a request of the editor role and the isolation of the workspaces on Postgres (`tests/api/team/test_database.py`).

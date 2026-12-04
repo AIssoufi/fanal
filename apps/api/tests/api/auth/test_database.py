@@ -30,6 +30,7 @@ from fanal.adapters.security.passwords import Argon2PasswordHasher
 from fanal.api.auth.cookies import REFRESH_COOKIE_NAME
 from fanal.application.emails.messages import EmailMessage
 from fanal.cli import dispatch
+from fanal.domain.attempts import LONGEST_WINDOW
 from fanal.domain.jobs import JobStatus
 from fanal.domain.workspaces import Role
 from fanal.main import create_app
@@ -276,12 +277,12 @@ def test_forgets_the_attempts_older_than_every_window(
     database_client: TestClient, db: Session, clock: FixedClock
 ) -> None:
     database_client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD})
-    clock.advance(timedelta(hours=1, seconds=1))
+    clock.advance(LONGEST_WINDOW + timedelta(seconds=1))
 
     database_client.post("/auth/login", json={"email": "hugo@maisonlumen.fr", "password": "x"})
 
     times = set(db.scalars(select(AuthAttempt.attempted_at)))
-    assert times == {START + timedelta(hours=1, seconds=1)}
+    assert times == {START + LONGEST_WINDOW + timedelta(seconds=1)}
 
 
 NEW_PASSWORD = "Phare2027"  # noqa: S105 (password of the tests)

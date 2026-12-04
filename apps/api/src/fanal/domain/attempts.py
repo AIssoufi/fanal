@@ -24,6 +24,8 @@ class AttemptKind(StrEnum):
     """A request of a password reset link for one address, whether an account has it or not."""
     PASSWORD_RESET_BY_IP = "password_reset_by_ip"  # noqa: S105 (name of a kind)
     """A request of a password reset link from one IP address, whatever the address."""
+    ACCESS_REQUEST_BY_USER = "access_request_by_user"
+    """A request of the editor role by one member, from the access denied screen."""
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,8 @@ ATTEMPT_LIMITS: dict[AttemptKind, AttemptLimit] = {
     # Each request may send an e-mail, and the free offer of Resend sends 100 a day.
     AttemptKind.PASSWORD_RESET_BY_EMAIL: AttemptLimit(count=3, window=timedelta(hours=1)),
     AttemptKind.PASSWORD_RESET_BY_IP: AttemptLimit(count=10, window=timedelta(hours=1)),
+    # Each request sends an e-mail to an admin, who needs no more than a reminder or two a day.
+    AttemptKind.ACCESS_REQUEST_BY_USER: AttemptLimit(count=3, window=timedelta(days=1)),
 }
 """Limit of each kind of attempt."""
 

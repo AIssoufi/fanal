@@ -322,7 +322,7 @@ Statut : en cours, découpé en cinq sous-étapes ; T15a et T15b faits
 Maquettes : Accounts (partie équipe), InviteMember, AccessDenied, Signup (page de l'invitation). Doc : `docs/team.md`.
 - [x] Invitation par e-mail avec lien valable 7 jours, acceptation avec création de compte ou connexion. (API au T15a, dialogue au T15b, page du lien au T15c.)
 - [ ] Changement de rôle et de « validation requise » par un admin. (API au T15a, « validation requise » au T15b, rôle au T15e.)
-- [ ] Droits vérifiés dans les cas d'usage ; écran accès refusé sur 403 ; tests par rôle. (Cas d'usage et tests par rôle de l'API au T15a, écran au T15d.)
+- [ ] Droits vérifiés dans les cas d'usage ; écran accès refusé sur 403 ; tests par rôle. (Cas d'usage et tests par rôle de l'API au T15a, demande d'accès au T15d, écran au T15f.)
 
 #### T15a API de l'équipe
 Statut : fait
@@ -340,10 +340,16 @@ Maquette : Signup (structure).
 - [x] Page `/invitation?jeton=` : espace, rôle et personne qui invite ; création du compte ou mot de passe du compte existant ; session ouverte dans l'espace. (Voir `docs/team.md`, « Web app ». Le chargeur de la route lit `GET /invitations/{token}` ; l'acceptation ouvre la session comme une connexion sans « Rester connecté », oublie les données et le brouillon d'un autre compte dans l'onglet, puis ouvre le tableau de bord. Les mocks partent d'une invitation de `lea@maisonlumen.fr`, `/invitation?jeton=mock-invitation-demo`. Les libellés des rôles passent dans `src/constants/roles.ts` et `src/utils/roles.ts`, partagés avec l'équipe ; les champs de mot de passe et l'étape de statut du mot de passe oublié remontent à la racine de `features/auth`. Choix à valider par Adam : la page reprend la structure de Signup, carte large, adresse de l'invitation en lecture seule sous l'intitulé « E-mail professionnel » ; une adresse sans compte donne son nom, un nouveau mot de passe et accepte les conditions ; l'adresse d'un compte donne son seul mot de passe, avec « Mot de passe oublié ? » et le bouton « Se connecter » de la maquette Login ; la route `/invitation` reste à ajouter à la table des routes de `docs/maquettes/README.md`, avec l'accord d'Adam. Textes absents des maquettes, à valider par Adam : le titre « Rejoindre Maison Lumen » (« Rejoindre l’équipe » sans nom), « Camille Roux vous invite avec le rôle rédacteur. » (« Camille Roux vous invite. » pour un rôle inconnu, « Votre rôle dans l’équipe : rédacteur. » sans la personne qui invite), « Renseignez votre nom. », « Raccourcissez votre nom : 120 caractères au plus. », « Mot de passe incorrect. », « Vous faites déjà partie de cet espace de travail. Connectez-vous pour y accéder. », « Votre compte travaille déjà dans un autre espace de travail. », « Ce lien d’invitation n’est plus valable : il a expiré, a déjà servi ou a été remplacé. », et le titre de l'onglet « Fanal, invitation ».)
 - [x] Lien inconnu, accepté ou expiré : message et retour à la connexion. (Un lien sans jeton, ou que l'API refuse à l'ouverture comme à l'envoi, affiche l'étape de statut du mot de passe oublié avec l'icône `link`. Parcours e2e sur la vraie API : `e2e/auth.spec.ts`, un lien inconnu ; l'acceptation, qui demande le jeton de l'e-mail, est couverte avec les mocks. Écart à valider par Adam : l'icône `link`, aucune maquette ne montrant cette étape. Textes absents des maquettes, à valider par Adam : « Ce lien d’invitation ne fonctionne plus » et « Il a expiré, a déjà servi ou une invitation plus récente l’a remplacé. Demandez-en une nouvelle à un administrateur de l’équipe. » ; « Retour à la connexion » vient de la maquette ForgotPassword.)
 
-#### T15d Accès refusé
+#### T15d API de la demande d'accès
+Statut : fait
+Maquette : AccessDenied (« Demander l’accès rédacteur » et « Demande envoyée à Camille Roux, administratrice. Vous recevrez un e-mail dès qu’elle aura répondu. »).
+- [x] `POST /access-requests` : un lecteur demande l'accès rédacteur ; l'API envoie un e-mail au premier admin de l'espace et répond son nom ; demandes limitées par membre. (Voir `docs/team.md`, « Access requests ». Réponse 202 `{"admin_name": "Camille Roux"}` ; un admin ou un rédacteur reçoit 409 `access-not-needed`, un espace sans admin 409 `no-admin` ; 3 demandes par jour et par membre, puis 429. Migration : le type de tentative `access_request_by_user` rejoint la contrainte de `auth_attempts`. Choix à valider par Adam : la demande part au seul admin entré le premier dans l'espace, celui que nomme la maquette ; elle ne laisse aucune trace dans l'équipe, l'admin y répond en changeant le rôle (liste déroulante du T15e, en attente de sa décision) ; 3 demandes par jour. Textes absents des maquettes, à valider par Adam : l'e-mail à l'admin, objet « Inès Leroy demande l’accès rédacteur sur Fanal », texte dans `docs/team.md`.)
+- [x] E-mail au membre dont un admin change le rôle, pour la réponse promise par la maquette. (Pas d'e-mail pour un admin qui change son propre rôle, ni pour un changement de la seule relecture. Texte absent des maquettes, à valider par Adam : objet « Votre rôle sur Fanal a changé », texte dans `docs/team.md`. Un refus de l'admin n'envoie rien : aucune maquette ne le prévoit.)
+
+#### T15f Écran accès refusé
 Statut : à faire
 Maquette : AccessDenied.
-- [ ] Écran accès refusé sur un 403 `role-not-allowed`, avec « Demander l’accès rédacteur ».
+- [ ] Écran accès refusé sur un 403 `role-not-allowed`, avec « Demander l’accès rédacteur » (API au T15d).
 
 #### T15e Changement de rôle
 Statut : en attente de la décision d'Adam (sorti du T15b)

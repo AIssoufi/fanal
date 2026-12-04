@@ -74,6 +74,43 @@ ROLE_NAMES: dict[Role, str] = {
 }
 """Name of each role in the e-mails, as the InviteMember mockup writes it in a sentence."""
 
+TEAM_PAGE_PATH = "/comptes"
+"""Page of the web app that shows the team, where an admin answers a request of the editor role."""
+
+HOME_PAGE_PATH = "/"
+"""Dashboard of the web app, which a member opens once their role changed."""
+
+ACCESS_REQUEST_SUBJECT = "{requester} demande l’accès rédacteur sur Fanal"
+"""Subject of the e-mail of a request of the editor role, with the name of the viewer who asks."""
+
+ACCESS_REQUEST_TEXT = """Bonjour {admin},
+
+{requester} ({email}) a un accès en lecture à l’espace {workspace} et demande l’accès \
+rédacteur, pour créer des publications.
+
+Pour lui répondre, ouvrez l’équipe :
+{link}
+
+Fanal
+"""
+"""Text of the e-mail of a request of the editor role, with the admin who receives it, the
+viewer who asks, their address, the workspace and the link to the team."""
+
+ROLE_CHANGED_SUBJECT = "Votre rôle sur Fanal a changé"
+"""Subject of the e-mail to a member whose role an admin changed."""
+
+ROLE_CHANGED_TEXT = """Bonjour {name},
+
+{admin} a changé votre rôle dans l’espace {workspace} : vous êtes maintenant {role}.
+
+Pour ouvrir Fanal :
+{link}
+
+Fanal
+"""
+"""Text of the e-mail to a member whose role an admin changed, with the member, the admin, the
+workspace, the new role and the link to the web app."""
+
 POST_PAGE_PATH = "/publier"
 """Page of the web app of a post, which shows the failure of a failed post (T13f)."""
 
@@ -120,6 +157,10 @@ class EmailTemplate(StrEnum):
     """A post failed on some of its networks, after its last try: to its author."""
     INVITATION = "invitation"
     """Link to join a workspace, valid for 7 days."""
+    ACCESS_REQUEST = "access_request"
+    """A viewer asks for the editor role: to an admin of their workspace."""
+    ROLE_CHANGED = "role_changed"
+    """An admin changed the role of a member: to that member."""
 
 
 @dataclass(frozen=True)
@@ -170,6 +211,50 @@ def invitation_payload(
         "workspace": workspace,
         "role": role.value,
         "token": token,
+    }
+
+
+def access_request_payload(
+    *, to: str, admin: str, requester: str, requester_email: str, workspace: str
+) -> JobPayload:
+    """Return the payload of the job that sends a request of the editor role to an admin.
+
+    Args:
+        to: Address of the admin.
+        admin: Name of the admin, to greet them.
+        requester: Name of the viewer who asks.
+        requester_email: Address of the viewer, so that the admin knows who asks.
+        workspace: Name of their workspace.
+    """
+    return {
+        TEMPLATE_KEY: EmailTemplate.ACCESS_REQUEST.value,
+        "to": to,
+        "admin": admin,
+        "requester": requester,
+        "requester_email": requester_email,
+        "workspace": workspace,
+    }
+
+
+def role_changed_payload(
+    *, to: str, name: str, admin: str, workspace: str, role: Role
+) -> JobPayload:
+    """Return the payload of the job that tells a member that an admin changed their role.
+
+    Args:
+        to: Address of the member.
+        name: Name of the member, to greet them.
+        admin: Name of the admin who changed the role.
+        workspace: Name of the workspace.
+        role: New role of the member.
+    """
+    return {
+        TEMPLATE_KEY: EmailTemplate.ROLE_CHANGED.value,
+        "to": to,
+        "name": name,
+        "admin": admin,
+        "workspace": workspace,
+        "role": role.value,
     }
 
 
@@ -316,6 +401,45 @@ def write_invitation(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
     )
 
 
+def write_access_request(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
+    """Return the e-mail that sends a request of the editor role to an admin.
+
+    Raises:
+        InvalidEmailPayloadError: When a value is missing.
+    """
+    requester = read_text(payload, "requester")
+    return EmailMessage(
+        to=read_text(payload, "to"),
+        subject=ACCESS_REQUEST_SUBJECT.format(requester=requester),
+        text=ACCESS_REQUEST_TEXT.format(
+            admin=read_text(payload, "admin"),
+            requester=requester,
+            email=read_text(payload, "requester_email"),
+            workspace=read_text(payload, "workspace"),
+            link=f"{web_app_url}{TEAM_PAGE_PATH}",
+        ),
+    )
+
+
+def write_role_changed(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
+    """Return the e-mail that tells a member that an admin changed their role.
+
+    Raises:
+        InvalidEmailPayloadError: When a value is missing, or the role is unknown.
+    """
+    return EmailMessage(
+        to=read_text(payload, "to"),
+        subject=ROLE_CHANGED_SUBJECT,
+        text=ROLE_CHANGED_TEXT.format(
+            name=read_text(payload, "name"),
+            admin=read_text(payload, "admin"),
+            workspace=read_text(payload, "workspace"),
+            role=ROLE_NAMES[read_role(payload)],
+            link=f"{web_app_url}{HOME_PAGE_PATH}",
+        ),
+    )
+
+
 def write_publish_failed(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
     """Return the e-mail that tells the author of a post that it failed.
 
@@ -359,6 +483,10 @@ def write_email(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
         return write_publish_failed(payload=payload, web_app_url=web_app_url)
     if template == EmailTemplate.INVITATION:
         return write_invitation(payload=payload, web_app_url=web_app_url)
+    if template == EmailTemplate.ACCESS_REQUEST:
+        return write_access_request(payload=payload, web_app_url=web_app_url)
+    if template == EmailTemplate.ROLE_CHANGED:
+        return write_role_changed(payload=payload, web_app_url=web_app_url)
     raise InvalidEmailPayloadError(f"Unknown e-mail template: {template!r}.")
 
 

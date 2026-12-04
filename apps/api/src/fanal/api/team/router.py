@@ -15,6 +15,7 @@ from fanal.api.problems import problem_responses
 from fanal.api.team.dependencies import Services
 from fanal.api.team.schemas import (
     INVITATION_TOKEN_MAX_LENGTH,
+    AccessRequestResponse,
     InvitationAcceptRequest,
     InvitationPreviewResponse,
     InvitationRequest,
@@ -28,10 +29,12 @@ from fanal.application.team.invite_member import InvitationCommand, invite_membe
 from fanal.application.team.list_members import list_members
 from fanal.application.team.ports import MemberChanges, StoredMember
 from fanal.application.team.read_invitation import read_invitation
+from fanal.application.team.request_editor_access import request_editor_access
 from fanal.application.team.update_member import update_member
 
 members_router = APIRouter(prefix="/members", tags=["team"])
 invitations_router = APIRouter(prefix="/invitations", tags=["team"])
+access_requests_router = APIRouter(prefix="/access-requests", tags=["team"])
 
 SIGNED_IN_DESCRIPTION = (
     "Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. "
@@ -214,3 +217,30 @@ async def post_invitation_acceptance(
     grant = await accept_invitation(command=command, services=services)
     set_refresh_cookie(response, grant)
     return session_response(grant)
+
+
+@access_requests_router.post(
+    "",
+    status_code=HTTPStatus.ACCEPTED,
+    summary="Ask for the editor role",
+    description=(
+        "Sends the request of a viewer for the editor role, by e-mail, to the admin who joined "
+        "the workspace first, and answers their name. An admin or an editor, who create posts "
+        "already, answers 409 `access-not-needed`; a workspace without an admin left, 409 "
+        "`no-admin`. A member asks 3 times a day at most: past that, 429 `too-many-attempts` "
+        "with `Retry-After`. Needs the access token of a session in `Authorization: Bearer`: "
+        "without a valid one, 401."
+    ),
+    response_description="The request is on its way to the admin.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.TOO_MANY_REQUESTS,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def post_access_request(caller: Caller, services: Services) -> AccessRequestResponse:
+    """Send the request of the caller for the editor role to an admin of their workspace."""
+    sent = await request_editor_access(caller=caller, services=services)
+    return AccessRequestResponse(admin_name=sent.admin_name)

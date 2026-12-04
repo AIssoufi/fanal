@@ -560,10 +560,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/access-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for the editor role
+         * @description Sends the request of a viewer for the editor role, by e-mail, to the admin who joined the workspace first, and answers their name. An admin or an editor, who create posts already, answers 409 `access-not-needed`; a workspace without an admin left, 409 `no-admin`. A member asks 3 times a day at most: past that, 429 `too-many-attempts` with `Retry-After`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         */
+        post: operations["post_access_request_access_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccessRequestResponse
+         * @description Request of the editor role sent, as "Demande envoyée à Camille Roux" tells it.
+         */
+        AccessRequestResponse: {
+            /**
+             * Admin Name
+             * @description Name of the admin who receives the request: the first who joined the workspace.
+             * @example Camille Roux
+             */
+            admin_name: string;
+        };
         /**
          * AccountListResponse
          * @description Social accounts of the workspace, in the order of the networks: Facebook, LinkedIn,
@@ -3448,6 +3480,71 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_access_request_access_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request is on its way to the admin. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Too Many Requests */

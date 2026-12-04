@@ -7,6 +7,7 @@ import pytest
 from fanal.application.emails.messages import (
     POST_START_LENGTH,
     InvalidEmailPayloadError,
+    access_request_payload,
     invitation_link,
     invitation_payload,
     list_networks,
@@ -14,6 +15,7 @@ from fanal.application.emails.messages import (
     password_reset_link,
     password_reset_payload,
     publish_failed_payload,
+    role_changed_payload,
     sent_payload,
     write_email,
 )
@@ -244,3 +246,103 @@ def test_refuses_an_invitation_payload_without_a_value(payload: dict[str, object
 
 def test_keeps_only_the_template_of_an_invitation_once_sent() -> None:
     assert sent_payload(INVITATION_PAYLOAD) == {"template": "invitation"}
+
+
+ACCESS_REQUEST_PAYLOAD = access_request_payload(
+    to="camille@maisonlumen.fr",
+    admin="Camille Roux",
+    requester="Inès Leroy",
+    requester_email="ines@maisonlumen.fr",
+    workspace="Maison Lumen",
+)
+"""Payload of the e-mail of the request of the AccessDenied mockup."""
+
+
+def test_writes_the_e_mail_of_a_request_of_the_editor_role() -> None:
+    message = write_email(payload=ACCESS_REQUEST_PAYLOAD, web_app_url=WEB_APP_URL)
+
+    assert message.to == "camille@maisonlumen.fr"
+    assert message.subject == "Inès Leroy demande l’accès rédacteur sur Fanal"
+    assert message.text == (
+        "Bonjour Camille Roux,\n"
+        "\n"
+        "Inès Leroy (ines@maisonlumen.fr) a un accès en lecture à l’espace Maison Lumen et "
+        "demande l’accès rédacteur, pour créer des publications.\n"
+        "\n"
+        "Pour lui répondre, ouvrez l’équipe :\n"
+        "https://fanal.issoufi.fr/comptes\n"
+        "\n"
+        "Fanal\n"
+    )
+
+
+@pytest.mark.parametrize("key", ["to", "admin", "requester", "requester_email", "workspace"])
+def test_refuses_a_request_payload_without_a_value(key: str) -> None:
+    payload = {name: value for name, value in ACCESS_REQUEST_PAYLOAD.items() if name != key}
+
+    with pytest.raises(InvalidEmailPayloadError):
+        write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+
+def test_keeps_only_the_template_of_a_request_once_sent() -> None:
+    assert sent_payload(ACCESS_REQUEST_PAYLOAD) == {"template": "access_request"}
+
+
+ROLE_CHANGED_PAYLOAD = role_changed_payload(
+    to="ines@maisonlumen.fr",
+    name="Inès Leroy",
+    admin="Camille Roux",
+    workspace="Maison Lumen",
+    role=Role.EDITOR,
+)
+"""Payload of the e-mail to Inès once Camille made her an editor."""
+
+
+def test_writes_the_e_mail_of_a_changed_role() -> None:
+    message = write_email(payload=ROLE_CHANGED_PAYLOAD, web_app_url=WEB_APP_URL)
+
+    assert message.to == "ines@maisonlumen.fr"
+    assert message.subject == "Votre rôle sur Fanal a changé"
+    assert message.text == (
+        "Bonjour Inès Leroy,\n"
+        "\n"
+        "Camille Roux a changé votre rôle dans l’espace Maison Lumen : vous êtes maintenant "
+        "rédacteur.\n"
+        "\n"
+        "Pour ouvrir Fanal :\n"
+        "https://fanal.issoufi.fr/\n"
+        "\n"
+        "Fanal\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("role", "name"),
+    [(Role.ADMIN, "administrateur"), (Role.EDITOR, "rédacteur"), (Role.VIEWER, "lecteur")],
+)
+def test_names_the_new_role(role: Role, name: str) -> None:
+    payload = {**ROLE_CHANGED_PAYLOAD, "role": role.value}
+
+    message = write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+    assert f"vous êtes maintenant {name}." in message.text
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {**ROLE_CHANGED_PAYLOAD, "role": "owner"},
+        {**ROLE_CHANGED_PAYLOAD, "role": None},
+        {key: value for key, value in ROLE_CHANGED_PAYLOAD.items() if key != "to"},
+        {key: value for key, value in ROLE_CHANGED_PAYLOAD.items() if key != "name"},
+        {key: value for key, value in ROLE_CHANGED_PAYLOAD.items() if key != "admin"},
+        {key: value for key, value in ROLE_CHANGED_PAYLOAD.items() if key != "workspace"},
+    ],
+)
+def test_refuses_a_role_payload_without_a_value(payload: dict[str, object]) -> None:
+    with pytest.raises(InvalidEmailPayloadError):
+        write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+
+def test_keeps_only_the_template_of_a_changed_role_once_sent() -> None:
+    assert sent_payload(ROLE_CHANGED_PAYLOAD) == {"template": "role_changed"}

@@ -7,12 +7,14 @@ from fastapi.responses import JSONResponse
 
 from fanal.api.problems import ProblemError, ValidationIssue, problem_response
 from fanal.application.team.errors import (
+    AccessNotNeededError,
     AlreadyMemberError,
     InvalidAcceptanceError,
     InvitationNotFoundError,
     LastAdminError,
     MemberElsewhereError,
     MemberNotFoundError,
+    NoAdminError,
     TeamError,
     TeamRoleNotAllowedError,
 )
@@ -54,6 +56,20 @@ def problem_for(error: TeamError) -> ProblemError:
                 status=HTTPStatus.CONFLICT,
                 code="already-member",
                 title="Already a member",
+                detail=str(error),
+            )
+        case AccessNotNeededError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="access-not-needed",
+                title="Access not needed",
+                detail=str(error),
+            )
+        case NoAdminError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="no-admin",
+                title="No admin",
                 detail=str(error),
             )
         case MemberElsewhereError():
