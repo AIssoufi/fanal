@@ -218,6 +218,14 @@ class InMemoryPosts:
             found.sort(key=lambda post: (post.scheduled_at is None, post.scheduled_at or START))
         return [self.stored(post) for post in found]
 
+    async def list_texts_with_hashtags(self, workspace_id: uuid.UUID) -> list[tuple[str, ...]]:
+        found = [
+            tuple(text for text in (post.body, *post.thread) if "#" in text)
+            for post in self.posts
+            if post.workspace_id == workspace_id
+        ]
+        return [texts for texts in found if texts]
+
     async def find(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> StoredPost | None:
         post = self.by_id(post_id)
         if post is None or post.workspace_id != workspace_id:

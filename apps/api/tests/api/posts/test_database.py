@@ -236,7 +236,12 @@ def test_keeps_each_workspace_to_itself(client: TestClient, db: Session) -> None
     ines = sign_up(client, db, email="ines@atelier-morel.fr", workspace="Atelier Morel")
     theirs = client.post(
         "/posts",
-        json={"title": "Atelier Morel", "account_ids": [str(ines.account_id)]},
+        json={
+            "title": "Atelier Morel",
+            "body": "#ceramique",
+            "thread": ["Et la #poterie"],
+            "account_ids": [str(ines.account_id)],
+        },
         headers=ines.headers,
     ).json()["id"]
 
@@ -247,6 +252,7 @@ def test_keeps_each_workspace_to_itself(client: TestClient, db: Session) -> None
     published = client.post(f"/posts/{theirs}/publish-now", headers=camille.headers)
     deleted = client.delete(f"/posts/{theirs}", headers=camille.headers)
     accounts = client.get("/accounts", headers=camille.headers)
+    hashtags = client.get("/hashtags", headers=camille.headers)
     on_their_account = client.post(
         "/posts", json={"account_ids": [str(ines.account_id)]}, headers=camille.headers
     )
@@ -255,11 +261,14 @@ def test_keeps_each_workspace_to_itself(client: TestClient, db: Session) -> None
     for refused in (read, changed, scheduled, published, deleted):
         assert_problem(refused, status=HTTPStatus.NOT_FOUND, code="post-not-found")
     assert [account["id"] for account in accounts.json()["items"]] == [str(camille.account_id)]
+    assert hashtags.json() == {"items": []}
     assert_problem(
         on_their_account, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request"
     )
     kept = client.get("/posts", headers=ines.headers).json()["items"]
-    assert [(post["id"], post["body"], post["status"]) for post in kept] == [(theirs, "", "draft")]
+    assert [(post["id"], post["body"], post["status"]) for post in kept] == [
+        (theirs, "#ceramique", "draft")
+    ]
 
 
 def test_lets_a_viewer_read_but_not_write(client: TestClient, db: Session) -> None:
@@ -794,3 +803,22 @@ def test_changes_a_failed_post_then_sends_it_where_it_failed(
     ]
     db.expire_all()
     assert db.scalars(select(Post.status)).one() is PostStatus.PUBLISHED
+
+
+def test_counts_the_hashtags_of_the_texts_and_threads(client: TestClient, db: Session) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    for values in (
+        {"body": "Arrivage #artisanat #luminaire"},
+        {"body": "Ouvert samedi", "thread": ["Sans hashtag", "#Artisanat et #faitmain"]},
+        {"body": "#artisanat 100 % fait main"},
+        {"body": "Rien à compter", "thread": ["Toujours rien"]},
+    ):
+        created = client.post("/posts", json=values, headers=camille.headers)
+        assert created.status_code == HTTPStatus.CREATED
+
+    response = client.get("/hashtags", params={"limit": 2}, headers=camille.headers)
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() == {
+        "items": [{"tag": "#artisanat", "uses": 3}, {"tag": "#faitmain", "uses": 1}]
+    }

@@ -66,6 +66,9 @@ export const POST_ITEM_QUERY_KEY = 'item';
 /** Key of the query of the social accounts of the workspace. */
 export const ACCOUNTS_QUERY_KEY = ['accounts'] as const;
 
+/** Start of the keys of the hashtags of the team in the query cache, before their limit. */
+export const HASHTAGS_QUERY_KEY = 'hashtags';
+
 /** Key of the library of media of the workspace in the query cache. */
 export const MEDIA_QUERY_KEY = ['media'] as const;
 

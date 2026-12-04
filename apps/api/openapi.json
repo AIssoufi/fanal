@@ -1511,6 +1511,92 @@
         }
       }
     },
+    "/hashtags": {
+      "get": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "List the hashtags of the team",
+        "description": "Returns the hashtags that the posts of the workspace use, in their text or their thread, whatever their status, with the number of posts that use each one: the most used first, then in alphabetical order. A hashtag is a `#` then a word that holds a letter, which a letter, a digit, `#`, `&` or `/` does not touch before; its case does not count, and the spelling that most posts use is returned. Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.",
+        "operationId": "get_hashtags_hashtags_get",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Most hashtags to return, from 1 to 100.",
+              "examples": [
+                6
+              ],
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Most hashtags to return, from 1 to 100."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hashtags, at most `limit`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HashtagListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounts": {
       "get": {
         "tags": [
@@ -1880,6 +1966,50 @@
         ],
         "title": "AccountStatus",
         "description": "Status of a connected social account."
+      },
+      "HashtagListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HashtagResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "HashtagListResponse",
+        "description": "Hashtags of the team, the most used first, then in alphabetical order."
+      },
+      "HashtagResponse": {
+        "properties": {
+          "tag": {
+            "type": "string",
+            "title": "Tag",
+            "description": "The hashtag with its `#`, in the spelling that most posts use.",
+            "examples": [
+              "#artisanat"
+            ]
+          },
+          "uses": {
+            "type": "integer",
+            "title": "Uses",
+            "description": "Number of posts of the workspace that hold it, in their text or thread.",
+            "examples": [
+              24
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "tag",
+          "uses"
+        ],
+        "title": "HashtagResponse",
+        "description": "A hashtag of the team and how many posts use it."
       },
       "HealthResponse": {
         "properties": {

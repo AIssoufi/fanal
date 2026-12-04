@@ -340,6 +340,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/hashtags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the hashtags of the team
+         * @description Returns the hashtags that the posts of the workspace use, in their text or their thread, whatever their status, with the number of posts that use each one: the most used first, then in alphabetical order. A hashtag is a `#` then a word that holds a letter, which a letter, a digit, `#`, `&` or `/` does not touch before; its case does not count, and the spelling that most posts use is returned. Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         */
+        get: operations["get_hashtags_hashtags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts": {
         parameters: {
             query?: never;
@@ -470,6 +490,32 @@ export interface components {
          * @enum {string}
          */
         AccountStatus: "connected" | "expired";
+        /**
+         * HashtagListResponse
+         * @description Hashtags of the team, the most used first, then in alphabetical order.
+         */
+        HashtagListResponse: {
+            /** Items */
+            items: components["schemas"]["HashtagResponse"][];
+        };
+        /**
+         * HashtagResponse
+         * @description A hashtag of the team and how many posts use it.
+         */
+        HashtagResponse: {
+            /**
+             * Tag
+             * @description The hashtag with its `#`, in the spelling that most posts use.
+             * @example #artisanat
+             */
+            tag: string;
+            /**
+             * Uses
+             * @description Number of posts of the workspace that hold it, in their text or thread.
+             * @example 24
+             */
+            uses: number;
+        };
         /**
          * HealthResponse
          * @description Body returned by the health check.
@@ -2416,6 +2462,65 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_hashtags_hashtags_get: {
+        parameters: {
+            query?: {
+                /** @description Most hashtags to return, from 1 to 100. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The hashtags, at most `limit`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HashtagListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from '../../../../../test/axe';
+import { createQueryWrapper } from '../../../../../test/query';
+import { openTestSession } from '../../../../../test/session';
 import { TextToolbar } from './TextToolbar';
 
 describe('TextToolbar', () => {
@@ -21,6 +23,15 @@ describe('TextToolbar', () => {
       'false',
     );
     expect(screen.getByRole('button', { name: 'Insérer un lien' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Ajouter un hashtag' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    const mention = screen.getByRole('button', { name: 'Mentionner un compte' });
+    expect(mention).toHaveAttribute('aria-disabled', 'true');
+    expect(mention).toHaveAccessibleDescription(
+      'La recherche de comptes à mentionner arrive bientôt.',
+    );
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
@@ -119,5 +130,34 @@ describe('TextToolbar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(screen.queryByRole('form', { name: 'Insérer un lien' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Insérer un lien' })).toHaveFocus();
+  });
+
+  it('inserts a hashtag of the team, then gives the focus back on Escape', async () => {
+    const onInsert = vi.fn();
+    openTestSession();
+    render(<TextToolbar onInsert={onInsert} />, { wrapper: createQueryWrapper() });
+    const hashtagButton = screen.getByRole('button', { name: 'Ajouter un hashtag' });
+
+    await userEvent.click(hashtagButton);
+    expect(hashtagButton).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(await screen.findByRole('button', { name: '#artisanat · 24' }));
+    expect(onInsert).toHaveBeenCalledWith('#artisanat');
+    expect(screen.queryByRole('group', { name: 'Hashtags' })).toBeNull();
+
+    await userEvent.click(hashtagButton);
+    (await screen.findByRole('button', { name: '#faitmain · 15' })).focus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('group', { name: 'Hashtags' })).toBeNull();
+    expect(hashtagButton).toHaveFocus();
+  });
+
+  it('opens nothing from "Mentionner un compte"', async () => {
+    const onInsert = vi.fn();
+    render(<TextToolbar onInsert={onInsert} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mentionner un compte' }));
+
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(onInsert).not.toHaveBeenCalled();
   });
 });
