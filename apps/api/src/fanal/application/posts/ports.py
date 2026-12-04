@@ -1,0 +1,163 @@
+"""What the use cases of the posts read, write and depend on."""
+
+import uuid
+from collections.abc import Collection
+from dataclasses import dataclass
+from datetime import datetime
+from enum import Enum
+from typing import Final, Protocol
+
+from fanal.application.auth.ports import Clock, SessionIdentity, StoredUser, UnitOfWork
+from fanal.domain.posts import PostSort, PostStatus, RepeatRule, TargetStatus
+from fanal.domain.social_accounts import Network
+
+
+@dataclass(frozen=True)
+class PostAuthor:
+    """Member who wrote a post."""
+
+    id: uuid.UUID
+    name: str
+
+
+@dataclass(frozen=True)
+class StoredTarget:
+    """Social account that a post goes out on, and how it went there."""
+
+    account_id: uuid.UUID
+    network: Network
+    display_name: str
+    """Name of the account on the network, such as "Maison Lumen"."""
+    handle: str
+    """Handle of the account on the network, such as "@maisonlumen"."""
+    status: TargetStatus
+
+
+@dataclass(frozen=True)
+class StoredPost:
+    """Post of a workspace, with its thread and its targets."""
+
+    id: uuid.UUID
+    title: str | None
+    body: str
+    status: PostStatus
+    scheduled_at: datetime | None
+    """Planned date, kept on a draft too; none for a post without a date."""
+    repeat_rule: RepeatRule | None
+    author: PostAuthor | None
+    """Author, or none once they deleted their account."""
+    thread: tuple[str, ...]
+    """Next messages of a thread, after the body, in their order."""
+    targets: tuple[StoredTarget, ...]
+    """Accounts of the post, in the order of the networks of the design system."""
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(frozen=True)
+class PostFilters:
+    """Which posts of a workspace a list shows, and in which order."""
+
+    statuses: frozenset[PostStatus] = frozenset()
+    """Statuses to keep; every status when empty."""
+    network: Network | None = None
+    """Network that a post must go out on, by one of its accounts at least; any when none."""
+    query: str | None = None
+    """Text that the title, the body or a message of the thread must hold, whatever the case;
+    none for any text."""
+    sort: PostSort = PostSort.UPDATED
+
+
+@dataclass(frozen=True)
+class NewPost:
+    """Values of a new post, written as a draft."""
+
+    title: str | None
+    body: str
+    scheduled_at: datetime | None
+    account_ids: tuple[uuid.UUID, ...]
+    """Social accounts of the workspace that the post will go out on."""
+
+
+class Keep(Enum):
+    """Marks a value that a change leaves as it is."""
+
+    KEEP = "keep"
+
+
+KEEP: Final = Keep.KEEP
+"""Value of a field of `PostChanges` that keeps its current value."""
+
+
+@dataclass(frozen=True)
+class PostChanges:
+    """New values of a post: `KEEP` leaves a value as it is, and none clears a title or a date."""
+
+    title: str | Keep | None = KEEP
+    body: str | Keep = KEEP
+    scheduled_at: datetime | Keep | None = KEEP
+    account_ids: tuple[uuid.UUID, ...] | Keep = KEEP
+
+
+class PostRepository(Protocol):
+    """Posts of the workspaces, their threads and their targets."""
+
+    async def search(self, *, workspace_id: uuid.UUID, filters: PostFilters) -> list[StoredPost]:
+        """Return the posts of a workspace that the filters keep, in their order."""
+        ...
+
+    async def find(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> StoredPost | None:
+        """Return a post of a workspace, or none when the workspace has no post of this id."""
+        ...
+
+    async def find_status_for_update(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID
+    ) -> PostStatus | None:
+        """Return the status of a post of a workspace, locked until the end of the transaction,
+        so that two changes run one after the other; none when the workspace has no such post."""
+        ...
+
+    async def find_account_ids(
+        self, *, workspace_id: uuid.UUID, account_ids: Collection[uuid.UUID]
+    ) -> frozenset[uuid.UUID]:
+        """Return the ids among `account_ids` of the social accounts of the workspace."""
+        ...
+
+    async def create(
+        self, *, workspace_id: uuid.UUID, author_id: uuid.UUID, post: NewPost, now: datetime
+    ) -> uuid.UUID:
+        """Save a new draft written at `now`, with one target per account, and return its id."""
+        ...
+
+    async def update(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, changes: PostChanges, now: datetime
+    ) -> None:
+        """Apply the changes to a post, changed at `now`. New accounts replace the targets."""
+        ...
+
+    async def delete(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> None:
+        """Delete a post of a workspace, with its thread, its targets, its media links and its
+        reviews."""
+        ...
+
+
+class MemberDirectory(Protocol):
+    """Users and the workspace they work in."""
+
+    async def find_identity(self, user_id: uuid.UUID) -> SessionIdentity | None:
+        """Return the user with the first workspace they joined, or none without any."""
+        ...
+
+    async def find_user_by_id(self, user_id: uuid.UUID) -> StoredUser | None:
+        """Return the user of an id, or none."""
+        ...
+
+
+@dataclass(frozen=True)
+class PostServices:
+    """Everything that the use cases of the posts depend on."""
+
+    posts: PostRepository
+    members: MemberDirectory
+    clock: Clock
+    unit_of_work: UnitOfWork

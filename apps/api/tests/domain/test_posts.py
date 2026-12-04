@@ -10,7 +10,9 @@ from fanal.domain.posts import (
     PostStatus,
     PostTransitionError,
     allowed_actions,
+    is_editable,
     next_status,
+    normalize_title,
 )
 
 ALLOWED = [
@@ -149,3 +151,34 @@ def test_stores_the_statuses_under_the_names_of_the_architecture() -> None:
         "published",
         "failed",
     ]
+
+
+@pytest.mark.parametrize(
+    ("status", "editable"),
+    [
+        (PostStatus.DRAFT, True),
+        (PostStatus.CHANGES_REQUESTED, True),
+        (PostStatus.PENDING_REVIEW, False),
+        (PostStatus.SCHEDULED, False),
+        (PostStatus.PUBLISHED, False),
+        (PostStatus.FAILED, False),
+    ],
+)
+def test_lets_the_team_change_only_the_drafts_and_the_posts_sent_back(
+    status: PostStatus, editable: bool
+) -> None:
+    assert is_editable(status) is editable
+
+
+@pytest.mark.parametrize(
+    ("title", "stored"),
+    [
+        ("  Live depuis l’atelier ", "Live depuis l’atelier"),
+        ("Bonne année 2027", "Bonne année 2027"),
+        ("\t\n", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_stores_a_title_without_its_blanks(title: str | None, stored: str | None) -> None:
+    assert normalize_title(title) == stored

@@ -12,3 +12,12 @@ class Role(StrEnum):
     """Writes and schedules posts, or submits them when their membership requires a review."""
     VIEWER = "viewer"
     """Reads the posts and the statistics, changes nothing."""
+
+
+POST_WRITER_ROLES = frozenset({Role.ADMIN, Role.EDITOR})
+"""Roles that may write, change and delete the posts of their workspace: every role but viewer."""
+
+
+def can_write_posts(role: Role) -> bool:
+    """Return whether a member with this role may write, change and delete posts."""
+    return role in POST_WRITER_ROLES

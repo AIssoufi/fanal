@@ -1,0 +1,289 @@
+"""In-memory doubles of the posts, to test their use cases alone and their routes."""
+
+import uuid
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from fanal.application.auth.ports import AccessClaims
+from fanal.application.posts.ports import (
+    KEEP,
+    NewPost,
+    PostAuthor,
+    PostChanges,
+    PostFilters,
+    PostServices,
+    StoredPost,
+    StoredTarget,
+)
+from fanal.domain.posts import PostSort, PostStatus, TargetStatus
+from fanal.domain.social_accounts import Network
+from fanal.domain.workspaces import Role
+from tests.application.auth.fakes import START, FakeServices, FakeUser, InMemoryAccounts
+
+NETWORK_ORDER = list(Network)
+"""Order of the networks of the design system, which the targets follow."""
+
+
+@dataclass
+class FakeSocialAccount:
+    """Social account of `InMemoryPosts`."""
+
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    network: Network
+    display_name: str
+    handle: str
+
+
+@dataclass
+class FakePost:
+    """Post of `InMemoryPosts`."""
+
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    author: PostAuthor | None
+    title: str | None
+    body: str
+    status: PostStatus
+    scheduled_at: datetime | None
+    account_ids: list[uuid.UUID]
+    created_at: datetime
+    updated_at: datetime
+    thread: list[str] = field(default_factory=list)
+
+
+def holds(text: str | None, query: str) -> bool:
+    """Return whether a text holds the query, whatever the case."""
+    return text is not None and query.casefold() in text.casefold()
+
+
+@dataclass
+class InMemoryPosts:
+    """Posts and social accounts in lists, which record the locks taken."""
+
+    members: InMemoryAccounts = field(default_factory=InMemoryAccounts)
+    """Users of the workspaces, who write the posts."""
+    posts: list[FakePost] = field(default_factory=list)
+    accounts: list[FakeSocialAccount] = field(default_factory=list)
+    locked: list[uuid.UUID] = field(default_factory=list)
+    """Posts whose status a use case locked, in order."""
+
+    def add_account(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        network: Network,
+        display_name: str = "Maison Lumen",
+        handle: str = "@maisonlumen",
+    ) -> FakeSocialAccount:
+        """Connect a social account to a workspace."""
+        account = FakeSocialAccount(
+            id=uuid.uuid4(),
+            workspace_id=workspace_id,
+            network=network,
+            display_name=display_name,
+            handle=handle,
+        )
+        self.accounts.append(account)
+        return account
+
+    def add_post(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        author: FakeUser | None = None,
+        title: str | None = "Live depuis l’atelier",
+        body: str = "Rendez-vous jeudi à 17 h 30.",
+        status: PostStatus = PostStatus.DRAFT,
+        scheduled_at: datetime | None = None,
+        accounts: Collection[FakeSocialAccount] = (),
+        updated_at: datetime,
+        thread: Collection[str] = (),
+    ) -> FakePost:
+        """Save a post of a workspace."""
+        post = FakePost(
+            id=uuid.uuid4(),
+            workspace_id=workspace_id,
+            author=None if author is None else PostAuthor(id=author.id, name=author.name),
+            title=title,
+            body=body,
+            status=status,
+            scheduled_at=scheduled_at,
+            account_ids=[account.id for account in accounts],
+            created_at=updated_at,
+            updated_at=updated_at,
+            thread=list(thread),
+        )
+        self.posts.append(post)
+        return post
+
+    def by_id(self, post_id: uuid.UUID) -> FakePost | None:
+        """Return the post of an id, whatever its workspace, or none."""
+        return next((post for post in self.posts if post.id == post_id), None)
+
+    def stored(self, post: FakePost) -> StoredPost:
+        """Return a post as the repository finds it."""
+        accounts = {account.id: account for account in self.accounts}
+        targets = sorted(
+            (
+                StoredTarget(
+                    account_id=account.id,
+                    network=account.network,
+                    display_name=account.display_name,
+                    handle=account.handle,
+                    status=TargetStatus.PENDING,
+                )
+                for account in (accounts[account_id] for account_id in post.account_ids)
+            ),
+            key=lambda target: (NETWORK_ORDER.index(target.network), target.display_name),
+        )
+        return StoredPost(
+            id=post.id,
+            title=post.title,
+            body=post.body,
+            status=post.status,
+            scheduled_at=post.scheduled_at,
+            repeat_rule=None,
+            author=post.author,
+            thread=tuple(post.thread),
+            targets=tuple(targets),
+            created_at=post.created_at,
+            updated_at=post.updated_at,
+        )
+
+    def keeps(self, *, post: FakePost, filters: PostFilters) -> bool:
+        """Return whether the filters keep a post."""
+        if filters.statuses and post.status not in filters.statuses:
+            return False
+        if filters.network is not None:
+            networks = {
+                account.network for account in self.accounts if account.id in post.account_ids
+            }
+            if filters.network not in networks:
+                return False
+        if filters.query is None:
+            return True
+        texts = [post.title, post.body, *post.thread]
+        return any(holds(text, filters.query) for text in texts)
+
+    async def search(self, *, workspace_id: uuid.UUID, filters: PostFilters) -> list[StoredPost]:
+        found = [
+            post
+            for post in self.posts
+            if post.workspace_id == workspace_id and self.keeps(post=post, filters=filters)
+        ]
+        found.sort(key=lambda post: post.updated_at, reverse=True)
+        if filters.sort is PostSort.SCHEDULED:
+            # Stable sort: the posts of one date stay the last changed first.
+            found.sort(key=lambda post: (post.scheduled_at is None, post.scheduled_at or START))
+        return [self.stored(post) for post in found]
+
+    async def find(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> StoredPost | None:
+        post = self.by_id(post_id)
+        if post is None or post.workspace_id != workspace_id:
+            return None
+        return self.stored(post)
+
+    async def find_status_for_update(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID
+    ) -> PostStatus | None:
+        post = self.by_id(post_id)
+        if post is None or post.workspace_id != workspace_id:
+            return None
+        self.locked.append(post_id)
+        return post.status
+
+    async def find_account_ids(
+        self, *, workspace_id: uuid.UUID, account_ids: Collection[uuid.UUID]
+    ) -> frozenset[uuid.UUID]:
+        return frozenset(
+            account.id
+            for account in self.accounts
+            if account.workspace_id == workspace_id and account.id in account_ids
+        )
+
+    async def create(
+        self, *, workspace_id: uuid.UUID, author_id: uuid.UUID, post: NewPost, now: datetime
+    ) -> uuid.UUID:
+        user = self.members.by_id(author_id)
+        saved = FakePost(
+            id=uuid.uuid4(),
+            workspace_id=workspace_id,
+            author=None if user is None else PostAuthor(id=user.id, name=user.name),
+            title=post.title,
+            body=post.body,
+            status=PostStatus.DRAFT,
+            scheduled_at=post.scheduled_at,
+            account_ids=list(post.account_ids),
+            created_at=now,
+            updated_at=now,
+        )
+        self.posts.append(saved)
+        return saved.id
+
+    async def update(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, changes: PostChanges, now: datetime
+    ) -> None:
+        post = self.by_id(post_id)
+        assert post is not None
+        assert post.workspace_id == workspace_id
+        if changes.title is not KEEP:
+            post.title = changes.title
+        if changes.body is not KEEP:
+            post.body = changes.body
+        if changes.scheduled_at is not KEEP:
+            post.scheduled_at = changes.scheduled_at
+        if changes.account_ids is not KEEP:
+            post.account_ids = list(changes.account_ids)
+        post.updated_at = now
+
+    async def delete(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> None:
+        self.posts = [
+            post for post in self.posts if post.id != post_id or post.workspace_id != workspace_id
+        ]
+
+
+@dataclass
+class FakePostServices:
+    """Doubles of a test of the posts, on the accounts of the doubles of the authentication."""
+
+    auth: FakeServices = field(default_factory=FakeServices)
+    posts: InMemoryPosts = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.posts = InMemoryPosts(members=self.auth.accounts)
+
+    @property
+    def services(self) -> PostServices:
+        """Services of the use cases of the posts, on these doubles."""
+        return PostServices(
+            posts=self.posts,
+            members=self.auth.accounts,
+            clock=self.auth.clock,
+            unit_of_work=self.auth.unit_of_work,
+        )
+
+    def add_member(
+        self, *, email: str, workspace_id: uuid.UUID, role: Role, name: str = "Hugo Martin"
+    ) -> FakeUser:
+        """Add a user who joins an existing workspace with a role."""
+        user = self.auth.accounts.add_user(email=email, workspace=None)
+        user.name = name
+        user.workspaces.append((workspace_id, "Maison Lumen", role))
+        return user
+
+
+def workspace_of(user: FakeUser) -> uuid.UUID:
+    """Return the id of the first workspace of a user of the doubles."""
+    return user.workspaces[0][0]
+
+
+def caller_of(user: FakeUser) -> AccessClaims:
+    """Return what an access token of a user tells."""
+    return AccessClaims(user_id=user.id, session_id=uuid.uuid4())
+
+
+def titles(posts: Sequence[StoredPost]) -> list[str | None]:
+    """Return the titles of the posts, in their order."""
+    return [post.title for post in posts]

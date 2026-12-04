@@ -7,6 +7,13 @@ after its last try, and a failed post can be scheduled again. A published post i
 
 from enum import StrEnum
 
+TITLE_MAX_LENGTH = 120
+"""Longest title of a post, as the lists and the calendar show it."""
+
+BODY_MAX_LENGTH = 63_206
+"""Longest text of a post: the longest that a network takes, Facebook's. The limit of each
+network applies when the post is scheduled (T10)."""
+
 
 class PostStatus(StrEnum):
     """Status of a post, as stored and as the API returns it."""
@@ -89,6 +96,38 @@ def next_status(status: PostStatus, action: PostAction) -> PostStatus:
     if target is None:
         raise PostTransitionError(status, action)
     return target
+
+
+EDITABLE_STATUSES = frozenset({PostStatus.DRAFT, PostStatus.CHANGES_REQUESTED})
+"""Statuses of the posts that their team may still change or delete: the drafts, and the posts
+sent back by a review. A submitted, scheduled or published post must leave its status first."""
+
+
+def is_editable(status: PostStatus) -> bool:
+    """Return whether a post in this status may still be changed or deleted."""
+    return status in EDITABLE_STATUSES
+
+
+def normalize_title(title: str | None) -> str | None:
+    """Return a title as stored: without its surrounding blanks, and none when nothing is left.
+
+    Example:
+        `normalize_title("  Live depuis l’atelier ")` gives `"Live depuis l’atelier"`, and
+        `normalize_title("   ")` gives none.
+    """
+    if title is None:
+        return None
+    stripped = title.strip()
+    return stripped or None
+
+
+class PostSort(StrEnum):
+    """Order of a list of posts."""
+
+    UPDATED = "updated"
+    """The last changed first."""
+    SCHEDULED = "scheduled"
+    """The earliest planned date first, the posts without a date last."""
 
 
 class TargetStatus(StrEnum):
