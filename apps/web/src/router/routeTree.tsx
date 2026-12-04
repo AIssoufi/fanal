@@ -15,6 +15,7 @@ import { LoginPage } from '../features/auth/LoginPage/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage/SignupPage';
 import { CalendarRoute } from '../features/calendar/CalendarRoute/CalendarRoute';
 import { ComposePage } from '../features/compose/ComposePage/ComposePage';
+import { ComposeRoute } from '../features/compose/ComposeRoute/ComposeRoute';
 import { DraftsPage } from '../features/drafts/DraftsPage/DraftsPage';
 import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
 import { PAGES } from './constants';
@@ -61,17 +62,21 @@ const dashboardRoute = createRoute({
   component: () => <PlaceholderPage {...PAGES.dashboard} />,
 });
 
-/** Editor of a new post: the route loads the accounts of the workspace before it shows. */
+/**
+ * Editor of a new post: the route loads the accounts of the workspace before it shows. A viewer
+ * sees the access denied screen instead (ticket T15f).
+ */
 const composeRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/publier',
   loader: ({ context }) => context.queryClient.query(accountsQueryOptions()).catch(() => undefined),
-  component: ComposePage,
+  component: ComposeRoute,
 });
 
 /**
  * Editor of a saved post: the route loads the accounts and the post before it shows. An address
- * that names no post of the workspace, gone or mistyped, shows the not found page.
+ * that names no post of the workspace, gone or mistyped, shows the not found page. A viewer reads
+ * the post there without changing it.
  */
 const composePostRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
