@@ -272,13 +272,17 @@ class SqlPostRepository:
         conditions: list[ColumnElement[bool]] = []
         if filters.statuses:
             conditions.append(Post.status.in_(filters.statuses))
-        if filters.network is not None:
+        if filters.networks:
             on_network = (
                 select(PostTarget.id)
                 .join(SocialAccount, SocialAccount.id == PostTarget.social_account_id)
-                .where(PostTarget.post_id == Post.id, SocialAccount.network == filters.network)
+                .where(PostTarget.post_id == Post.id, SocialAccount.network.in_(filters.networks))
             )
             conditions.append(exists(on_network))
+        if filters.scheduled_within is not None:
+            period = filters.scheduled_within
+            conditions.append(Post.scheduled_at >= period.start)
+            conditions.append(Post.scheduled_at < period.end)
         if filters.query is not None:
             pattern = contains_pattern(filters.query)
             in_thread = select(ThreadItem.id).where(

@@ -1597,6 +1597,126 @@
         }
       }
     },
+    "/calendar": {
+      "get": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "List the posts of a period",
+        "description": "Returns the posts of the workspace whose planned date falls in the period, from `from`, included, to `to`, excluded, whatever their status: the earliest first, then the last changed first. A draft without a date is never listed. `networks` keeps the posts that go out on one of the networks given, by one of their accounts at least. The period lasts 62 days at most: a longer one, one that does not end after it starts, or a moment without its offset, answers 422. Every member reads the calendar, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "operationId": "get_calendar_calendar_get",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Start of the period, included, with its offset.",
+              "examples": [
+                "2026-11-29T23:00:00Z"
+              ],
+              "title": "From"
+            },
+            "description": "Start of the period, included, with its offset."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "End of the period, excluded, with its offset.",
+              "examples": [
+                "2027-01-03T23:00:00Z"
+              ],
+              "title": "To"
+            },
+            "description": "End of the period, excluded, with its offset."
+          },
+          {
+            "name": "networks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Network"
+              },
+              "description": "Networks to keep, repeated for several (`networks=facebook&networks=x`); any if none.",
+              "examples": [
+                [
+                  "facebook",
+                  "x"
+                ]
+              ],
+              "default": [],
+              "title": "Networks"
+            },
+            "description": "Networks to keep, repeated for several (`networks=facebook&networks=x`); any if none."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The posts of the period, with their thread, their accounts and media.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounts": {
       "get": {
         "tags": [

@@ -2,6 +2,8 @@
 
 import uuid
 from collections.abc import Collection, Sequence
+from datetime import timedelta
+from enum import StrEnum
 
 from fanal.domain.posts import PostStatus
 from fanal.domain.publishing import PublishingIssue
@@ -99,3 +101,26 @@ class PostNotReadyError(PostError):
     def __init__(self, issues: Sequence[PublishingIssue]) -> None:
         super().__init__("The post cannot go out yet: " + ", ".join(issue.code for issue in issues))
         self.issues = tuple(issues)
+
+
+class PeriodIssue(StrEnum):
+    """Why a period of the calendar is refused."""
+
+    ORDER = "period_order"
+    """Its end does not come after its start."""
+    TOO_LONG = "period_too_long"
+    """It lasts longer than a calendar shows."""
+
+
+class InvalidPeriodError(PostError):
+    """The period asked for the calendar ends before it starts, or lasts too long."""
+
+    def __init__(self, issue: PeriodIssue, *, max_span: timedelta) -> None:
+        messages = {
+            PeriodIssue.ORDER: "The end of the period must come after its start.",
+            PeriodIssue.TOO_LONG: (
+                f"The period may last {max_span.days} days at most, as a calendar shows."
+            ),
+        }
+        super().__init__(messages[issue])
+        self.issue = issue

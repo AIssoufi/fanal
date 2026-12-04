@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from fanal.api.problems import ProblemError, ValidationIssue, problem_response
 from fanal.application.posts.errors import (
+    InvalidPeriodError,
     PostError,
     PostNotEditableError,
     PostNotFoundError,
@@ -35,6 +36,10 @@ THREAD_FIELD = "thread"
 
 MEDIA_IDS_FIELD = "media_ids"
 """Field of the media in the body of `POST /posts` and `PATCH /posts/{post_id}`."""
+
+PERIOD_END_FIELD = "query.to"
+"""Parameter of the end of the period of `GET /calendar`, named as the validation of the
+requests names a parameter of the query."""
 
 MEDIA_FIELD = "media"
 """Field of the media of a post, followed by the rank of a media from 0."""
@@ -155,6 +160,18 @@ def problem_for(error: PostError) -> ProblemError:
                 detail="Some values break the rules of the API.",
                 errors=[
                     ValidationIssue(field=MEDIA_IDS_FIELD, code="unknown_media", message=str(error))
+                ],
+            )
+        case InvalidPeriodError():
+            return ProblemError(
+                status=HTTPStatus.UNPROCESSABLE_CONTENT,
+                code="invalid-request",
+                title="Invalid request",
+                detail="Some values break the rules of the API.",
+                errors=[
+                    ValidationIssue(
+                        field=PERIOD_END_FIELD, code=error.issue.value, message=str(error)
+                    )
                 ],
             )
     raise TypeError(f"No problem answers {type(error).__name__}.")

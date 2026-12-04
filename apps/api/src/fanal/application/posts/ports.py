@@ -67,13 +67,24 @@ class StoredPost:
 
 
 @dataclass(frozen=True)
+class Period:
+    """Moments from `start`, included, to `end`, excluded."""
+
+    start: datetime
+    end: datetime
+
+
+@dataclass(frozen=True)
 class PostFilters:
     """Which posts of a workspace a list shows, and in which order."""
 
     statuses: frozenset[PostStatus] = frozenset()
     """Statuses to keep; every status when empty."""
-    network: Network | None = None
-    """Network that a post must go out on, by one of its accounts at least; any when none."""
+    networks: frozenset[Network] = frozenset()
+    """Networks that a post must go out on one of, by one of its accounts at least; any when
+    empty."""
+    scheduled_within: Period | None = None
+    """Period that the planned date of a post must fall in; any date, or none, when none."""
     query: str | None = None
     """Text that the title, the body or a message of the thread must hold, whatever the case;
     none for any text."""

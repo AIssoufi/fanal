@@ -85,7 +85,7 @@ async def test_keeps_the_posts_of_a_network(fakes: FakePostServices, camille: Fa
 
     posts = await list_posts(
         caller=caller_of(camille),
-        filters=PostFilters(network=Network.LINKEDIN),
+        filters=PostFilters(networks=frozenset({Network.LINKEDIN})),
         services=fakes.services,
     )
 
