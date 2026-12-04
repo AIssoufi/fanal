@@ -161,7 +161,7 @@ Statut : fait
 - [x] Déconnexion depuis le profil et la barre latérale. (`POST /auth/logout`, puis `/connexion`, session de l'onglet oubliée et cache vidé. Avec l'accord d'Adam : bouton icône « Se déconnecter » à droite de « Mon profil » dans la carte du bas de la barre latérale, absent de la maquette Sidebar ; bouton du profil bordé en `danger-strong`, texte en `danger`, le #E3A58C n'ayant pas de jeton. Si l'API ne répond pas, la session reste et un toast propose « Réessayer ». Les autres onglets restent connectés jusqu'à leur prochain renouvellement, que l'API refuse. Sur tablette et téléphone, la déconnexion passe par le profil jusqu'au menu mobile du T22. Parcours Playwright depuis la carte « Session » et depuis la barre latérale.)
 
 ### T09 Brouillons
-Statut : en cours, découpé en deux sous-étapes (une par session)
+Statut : fait, découpé en deux sous-étapes (une par session)
 Maquettes : Drafts, DeleteDraft. Doc : `docs/posts.md`.
 
 #### T09a API des publications
@@ -170,10 +170,10 @@ Statut : fait
 - [x] Test d'isolation : un autre espace ne voit pas ces publications. (Publication d'un autre espace en 404 `post-not-found`, comme une inconnue ; compte d'un autre espace en 422 `unknown_account` ; dépôt et routes testés sur Postgres, cas d'usage et routes sur des doublures en mémoire. `pnpm api:types` régénéré.)
 
 #### T09b Écran Brouillons
-Statut : à faire
-- [ ] Écran Brouillons conforme ; suppression avec confirmation et message court.
-- [ ] Compteur « Brouillons » de la barre latérale, caché depuis le T07.
-- [ ] Gestionnaires MSW des routes `/posts` ; tests Vitest ; parcours Playwright.
+Statut : fait
+- [x] Écran Brouillons conforme ; suppression avec confirmation et message court. (`/brouillons` lit `GET /posts?status=draft` dans le chargeur de sa route ; recherche envoyée à l'API 300 ms après la dernière touche, tri « Modifiés récemment » ou « Par date prévue », liste précédente estompée pendant la lecture ; « Reprendre » mène à `/publier/{id}`. Suppression après le dialogue de la maquette DeleteDraft, puis toast et focus sur le titre de la page ; un brouillon déjà supprimé par un autre membre compte comme supprimé ; échec réseau ou serveur : toast d'erreur avec « Réessayer ». En-tête de page partagé avec le profil (`PageHeader`). À valider par Adam : textes absents des maquettes « Sans titre », « Supprimer ce brouillon ? » (brouillon sans titre), « Brouillon supprimé. », « Ce brouillon ne peut plus être supprimé : il a été envoyé en validation ou programmé. » et le nom accessible « Trier les brouillons » du sélecteur de tri ; icône `trash` ajoutée à `@fanal/ui` ; réseaux dans l'ordre du design system (« YouTube, TikTok ») plutôt que celui de la maquette (« TikTok, YouTube ») ; année affichée pour une date prévue d'une autre année ; « il y a 2 h », « hier », « il y a 3 jours » écrits par `Intl` ; texte coupé à deux lignes par la hauteur, sans points de suspension (`-webkit-box-orient` de la maquette est déprécié et refusé par le lint) ; pastille de l'icône du dialogue en 44 px au lieu de 48 ; boutons « Nouvelle publication », « Reprendre » et « Supprimer » cachés pour un lecteur, qui lit seulement.)
+- [x] Compteur « Brouillons » de la barre latérale, caché depuis le T07. (Partage le cache de la liste de l'écran, mis à jour après une suppression ; absent tant que l'API n'a pas répondu ou si elle échoue, sans page d'erreur. Un espace sans brouillon affiche 0.)
+- [x] Gestionnaires MSW des routes `/posts` ; tests Vitest ; parcours Playwright. (Mocks `GET` et `DELETE /posts` : les quatre brouillons de la maquette et une publication programmée ; les jetons de `openTestSession` sont connus des mocks. Les lectures du fuseau, du compteur et de la liste attendent une session ouverte : derrière le dialogue de session expirée, elles ne relancent plus de renouvellement. Tests Vitest des utilitaires, des hooks, des composants et de la page, axe compris ; parcours Playwright : liste, recherche, tri, suppression et rechargement sur la vraie API.)
 
 ### T10 Éditeur de publication
 Statut : à faire
