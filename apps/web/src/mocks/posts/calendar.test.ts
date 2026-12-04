@@ -141,6 +141,7 @@ describe('listMockCalendar', () => {
       ['2026-12-05T09:00:00Z', expect.any(String)],
       ['2026-12-05T09:00:00Z', expect.any(String)],
       ['2026-12-08T08:00:00Z', 'draft'],
+      ['2026-12-10T08:30:00Z', 'pending_review'],
     ]);
   });
 });

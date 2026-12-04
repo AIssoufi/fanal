@@ -112,12 +112,16 @@ describe('listPosts', () => {
 
     const list = await listPosts({ network: 'facebook' });
 
-    expect(titlesOf(list)).toEqual([
-      'Bonne année 2027',
-      'Ouverture du week-end',
-      'Ouverture du week-end',
+    expect(list.items.map(({ title, status }) => [title, status])).toEqual([
+      ['Nouvelles suspensions', 'pending_review'],
+      ['Coulisses de l’atelier', 'published'],
+      ['Idées cadeaux de Noël', 'scheduled'],
+      ['Dernier week-end avant Noël', 'scheduled'],
+      ['Horaires des fêtes', 'scheduled'],
+      ['Bonne année 2027', 'draft'],
+      ['Ouverture du week-end', 'scheduled'],
+      ['Ouverture du week-end', 'failed'],
     ]);
-    expect(list.items.map(({ status }) => status)).toEqual(['draft', 'scheduled', 'failed']);
   });
 
   it('throws the server error of the API', async () => {

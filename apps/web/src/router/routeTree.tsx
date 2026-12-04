@@ -10,6 +10,7 @@ import { PublicLayout } from '../components/PublicLayout/PublicLayout';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage/SignupPage';
+import { CalendarRoute } from '../features/calendar/CalendarRoute/CalendarRoute';
 import { ComposePage } from '../features/compose/ComposePage/ComposePage';
 import { DraftsPage } from '../features/drafts/DraftsPage/DraftsPage';
 import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
@@ -91,7 +92,7 @@ const calendarRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/calendrier',
   validateSearch: parseCalendarSearch,
-  component: () => <PlaceholderPage {...PAGES.calendar} />,
+  component: CalendarRoute,
 });
 
 /**

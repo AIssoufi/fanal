@@ -29,10 +29,18 @@ describe('listCalendar', () => {
     const list = await listCalendar(DECEMBER);
 
     expect(entriesOf(list)).toEqual([
+      ['Coulisses de l’atelier', '2026-12-01T08:30:00Z'],
+      ['Portrait de verrier', '2026-12-03T11:00:00Z'],
+      ['Soufflage en direct', '2026-12-03T17:00:00Z'],
       ['Ouverture du week-end', '2026-12-05T09:00:00Z'],
       ['Ouverture du week-end', '2026-12-05T09:00:00Z'],
       ['Fil : 5 étapes du verre soufflé', '2026-12-08T08:00:00Z'],
+      ['Nouvelles suspensions', '2026-12-10T08:30:00Z'],
+      ['Montage d’une suspension', '2026-12-12T13:00:00Z'],
+      ['Idées cadeaux de Noël', '2026-12-15T10:00:00Z'],
       ['Live depuis l’atelier', '2026-12-17T16:30:00Z'],
+      ['Dernier week-end avant Noël', '2026-12-19T09:00:00Z'],
+      ['Horaires des fêtes', '2026-12-23T08:00:00Z'],
       ['Bonne année 2027', '2026-12-31T15:00:00Z'],
     ]);
   });
@@ -43,7 +51,13 @@ describe('listCalendar', () => {
     const list = await listCalendar({ ...DECEMBER, networks: ['youtube', 'linkedin'] });
 
     expect(entriesOf(list).map(([title]) => title)).toEqual([
+      'Coulisses de l’atelier',
+      'Portrait de verrier',
+      'Nouvelles suspensions',
+      'Montage d’une suspension',
+      'Idées cadeaux de Noël',
       'Live depuis l’atelier',
+      'Horaires des fêtes',
       'Bonne année 2027',
     ]);
   });
@@ -114,7 +128,7 @@ describe('listCalendar', () => {
 
     const list = await listCalendar({ from: '2026-12-01T00:00:00Z', to: '2027-02-01T00:00:00Z' });
 
-    expect(list.items).toHaveLength(5);
+    expect(list.items).toHaveLength(13);
   });
 
   it('needs a session', async () => {

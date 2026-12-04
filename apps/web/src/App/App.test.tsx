@@ -48,6 +48,12 @@ vi.mock('../components/PlaceholderPage/PlaceholderPage', async (importOriginal) 
   };
 });
 
+/** Thursday 3 December 2026, the day of the Calendar mockup, the month that the calendar shows. */
+const NOW = new Date('2026-12-03T08:00:00Z');
+
+/** Month view of the calendar, titled with its month. */
+const CALENDAR_MONTH_PAGE = { ...PAGES.calendar, title: 'Décembre 2026' };
+
 /**
  * Pages of a signed-in user, by address. The profile, which reads the API before it shows, has
  * its own tests in `ProfilePage.test.tsx`.
@@ -56,7 +62,7 @@ const APP_PAGES = [
   ['/', PAGES.dashboard],
   ['/publier', PAGES.compose],
   [`/publier/${MOCK_POST_SEEDS[0]?.id ?? ''}`, PAGES.compose],
-  ['/calendrier', PAGES.calendar],
+  ['/calendrier', CALENDAR_MONTH_PAGE],
   ['/calendrier?vue=semaine', PAGES.calendar],
   ['/brouillons', PAGES.drafts],
   ['/validation', PAGES.review],
@@ -76,7 +82,7 @@ const PUBLIC_PAGES = [
 /** Entries of the sidebar and the pages they lead to. */
 const SIDEBAR_PAGES = [
   ['Publications', PAGES.compose],
-  ['Calendrier', PAGES.calendar],
+  ['Calendrier', CALENDAR_MONTH_PAGE],
   ['Brouillons', PAGES.drafts],
   ['Comptes', PAGES.accounts],
   ['Statistiques', PAGES.stats],
@@ -86,10 +92,12 @@ const SIDEBAR_PAGES = [
 describe('App', () => {
   // The pages of a signed-in user need a session; the tests without one close it first.
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     openTestSession();
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     brokenPages.clear();
     readingPages.clear();
     vi.restoreAllMocks();
@@ -133,7 +141,7 @@ describe('App', () => {
     await user.click(screen.getByRole('link', { name: 'Ouvrir le calendrier' }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: PAGES.calendar.title }),
+      await screen.findByRole('heading', { level: 1, name: CALENDAR_MONTH_PAGE.title }),
     ).toBeInTheDocument();
     expect(history.location.pathname).toBe('/calendrier');
   });
@@ -207,7 +215,9 @@ describe('App', () => {
     async (search) => {
       await renderApp({ path: `/calendrier${search}` });
 
-      expect(screen.getByRole('heading', { level: 1, name: 'Calendrier' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 1, name: CALENDAR_MONTH_PAGE.title }),
+      ).toBeInTheDocument();
     },
   );
 

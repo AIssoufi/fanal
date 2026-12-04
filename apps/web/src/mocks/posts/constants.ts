@@ -34,8 +34,9 @@ export const EDITABLE_STATUSES: readonly PostStatus[] = ['draft', 'changes_reque
 
 /**
  * Posts of Maison Lumen in the mocks: the four drafts of the Drafts mockup, with their planned
- * dates of December 2026, and a scheduled post that the list of the drafts leaves out. Their
- * changes are dated from the time of the request, as the mockup tells them.
+ * dates of December 2026, the scheduled post and the failed post of the PublishFailed mockup, then
+ * the other posts of the Calendar mockup, as the demo of the API writes them. Their changes are
+ * dated from the time of the request, as the mockups tell them.
  */
 export const MOCK_POST_SEEDS: readonly MockPostSeed[] = [
   {
@@ -124,6 +125,112 @@ export const MOCK_POST_SEEDS: readonly MockPostSeed[] = [
         last_attempt_at: '2026-12-05T09:21:00Z',
       },
     },
+  },
+  {
+    id: '3f0a1b2c-0007-4d5e-9f60-718293a4b5c6',
+    title: 'Coulisses de l’atelier',
+    body: 'Une journée à l’atelier, du four à la boutique. Merci à toute l’équipe qui rend chaque pièce unique.',
+    thread: [],
+    status: 'published',
+    networks: ['facebook', 'linkedin'],
+    author: CAMILLE,
+    scheduledAt: '2026-12-01T08:30:00Z',
+    changedAgoMs: 3 * MS_PER_DAY,
+    targets: {
+      facebook: {
+        status: 'published',
+        published_at: '2026-12-01T08:30:00Z',
+        network_answer: null,
+        attempts: 1,
+        first_attempt_at: '2026-12-01T08:30:00Z',
+        last_attempt_at: '2026-12-01T08:30:00Z',
+      },
+      linkedin: {
+        status: 'published',
+        published_at: '2026-12-01T08:30:00Z',
+        network_answer: null,
+        attempts: 1,
+        first_attempt_at: '2026-12-01T08:30:00Z',
+        last_attempt_at: '2026-12-01T08:30:00Z',
+      },
+    },
+  },
+  {
+    id: '3f0a1b2c-0008-4d5e-9f60-718293a4b5c6',
+    title: 'Portrait de verrier',
+    body: 'Rencontre avec Paul, verrier chez Maison Lumen depuis douze ans. Il nous parle de son métier et de sa pièce préférée.',
+    thread: [],
+    status: 'scheduled',
+    networks: ['linkedin'],
+    author: CAMILLE,
+    scheduledAt: '2026-12-03T11:00:00Z',
+    changedAgoMs: 4 * MS_PER_DAY,
+  },
+  {
+    id: '3f0a1b2c-0009-4d5e-9f60-718293a4b5c6',
+    title: 'Soufflage en direct',
+    body: 'Ce soir, on souffle une suspension Opaline en direct de l’atelier.',
+    thread: [],
+    status: 'scheduled',
+    networks: ['tiktok'],
+    author: HUGO,
+    scheduledAt: '2026-12-03T17:00:00Z',
+    changedAgoMs: 4 * MS_PER_DAY,
+  },
+  {
+    id: '3f0a1b2c-0010-4d5e-9f60-718293a4b5c6',
+    title: 'Nouvelles suspensions',
+    body: 'Nos nouvelles suspensions en verre soufflé arrivent jeudi en boutique.\n\nL’atelier reste ouvert samedi et dimanche de 10 h à 18 h : venez les voir allumées et choisir la teinte qui vous ressemble.\n\n#artisanat #luminaire #faitmain',
+    thread: [],
+    status: 'pending_review',
+    networks: ['facebook', 'linkedin', 'x'],
+    author: HUGO,
+    scheduledAt: '2026-12-10T08:30:00Z',
+    changedAgoMs: 1 * MS_PER_DAY,
+  },
+  {
+    id: '3f0a1b2c-0011-4d5e-9f60-718293a4b5c6',
+    title: 'Montage d’une suspension',
+    body: 'Douille, câble textile, rosace : pas à pas, le montage d’une suspension Opaline, de l’établi au plafond.',
+    thread: [],
+    status: 'pending_review',
+    networks: ['youtube'],
+    author: HUGO,
+    scheduledAt: '2026-12-12T13:00:00Z',
+    changedAgoMs: 2 * MS_PER_DAY,
+  },
+  {
+    id: '3f0a1b2c-0012-4d5e-9f60-718293a4b5c6',
+    title: 'Idées cadeaux de Noël',
+    body: 'Une lampe à poser, une suspension, une veilleuse : nos idées de cadeaux faits main, à retrouver en boutique et à l’atelier. #faitmain #decoration',
+    thread: [],
+    status: 'scheduled',
+    networks: ['facebook', 'linkedin'],
+    author: CAMILLE,
+    scheduledAt: '2026-12-15T10:00:00Z',
+    changedAgoMs: 4 * MS_PER_DAY,
+  },
+  {
+    id: '3f0a1b2c-0013-4d5e-9f60-718293a4b5c6',
+    title: 'Dernier week-end avant Noël',
+    body: 'Dernier week-end avant Noël : l’atelier est ouvert samedi et dimanche de 10 h à 18 h. Emballage cadeau offert. #maisonlumen',
+    thread: [],
+    status: 'scheduled',
+    networks: ['facebook', 'x'],
+    author: HUGO,
+    scheduledAt: '2026-12-19T09:00:00Z',
+    changedAgoMs: 4 * MS_PER_DAY,
+  },
+  {
+    id: '3f0a1b2c-0014-4d5e-9f60-718293a4b5c6',
+    title: 'Horaires des fêtes',
+    body: 'Pendant les fêtes, la boutique ouvre du mardi au samedi de 11 h à 17 h. L’atelier fait une pause du 25 décembre au 3 janvier.',
+    thread: [],
+    status: 'scheduled',
+    networks: ['facebook', 'linkedin', 'x'],
+    author: CAMILLE,
+    scheduledAt: '2026-12-23T08:00:00Z',
+    changedAgoMs: 4 * MS_PER_DAY,
   },
 ];
 

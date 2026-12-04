@@ -36,6 +36,7 @@ export const title = style({
 /** Actions of the page, such as the status and the "Enregistrer" button. */
 export const actions = style({
   display: 'flex',
+  flexWrap: 'wrap',
   alignItems: 'center',
   gap: vars.space[3],
 });

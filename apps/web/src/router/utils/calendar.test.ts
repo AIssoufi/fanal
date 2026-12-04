@@ -21,6 +21,21 @@ describe('parseCalendarSearch', () => {
     expect(parseCalendarSearch({ vue: 'mois' })).toEqual({});
   });
 
+  it('keeps a day of the month or week to show', () => {
+    expect(parseCalendarSearch({ vue: 'semaine', jour: '2026-12-03' })).toEqual({
+      vue: 'semaine',
+      jour: '2026-12-03',
+    });
+    expect(parseCalendarSearch({ jour: '2027-01-01' })).toEqual({ jour: '2027-01-01' });
+  });
+
+  it.each(['2026-02-30', '2026-12-3', 'demain', '', 20261203, null])(
+    'shows today for the day %j',
+    (jour) => {
+      expect(parseCalendarSearch({ jour })).toEqual({});
+    },
+  );
+
   it.each([{}, { vue: 'jour' }, { vue: 7 }, { vue: null }, { autre: 'semaine' }])(
     'falls back to the month view for %j',
     (search) => {
