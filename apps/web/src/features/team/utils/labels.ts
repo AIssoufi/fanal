@@ -1,17 +1,7 @@
-import type { Role } from '../../../api/types';
+import { getRoleName, isRole } from '../../../utils/roles';
 import { stripBlanks } from '../../auth/utils/rules';
-import { REVIEWED_ROLES, ROLES } from '../constants/roles';
-import { INVITE_TEXTS, ROLE_LABELS, WORKSPACE_LABEL_PREFIX } from '../constants/texts';
-
-/**
- * Tells whether a value is a role that the app knows.
- *
- * @param value A role from the API or the session, of any type.
- * @returns Whether it is `admin`, `editor` or `viewer`.
- */
-export function isRole(value: unknown): value is Role {
-  return ROLES.some((role) => role === value);
-}
+import { REVIEWED_ROLES } from '../constants/roles';
+import { INVITE_TEXTS, WORKSPACE_LABEL_PREFIX } from '../constants/texts';
 
 /**
  * Writes the line that names the workspace, above the title of the Accounts page and of the
@@ -24,17 +14,6 @@ export function isRole(value: unknown): value is Role {
 export function formatWorkspaceLabel(workspaceName: unknown): string | undefined {
   const isNamed = typeof workspaceName === 'string' && stripBlanks(workspaceName) !== '';
   return isNamed ? `${WORKSPACE_LABEL_PREFIX} ${stripBlanks(workspaceName)}` : undefined;
-}
-
-/**
- * Gives the name of a role, as the pills of the team and the invitation dialog write it.
- *
- * @param role Role from the API, of any type.
- * @returns Its name, or an empty text for an unknown role.
- * @example getRoleLabel('editor') // "Rédacteur"
- */
-export function getRoleLabel(role: unknown): string {
-  return isRole(role) ? ROLE_LABELS[role] : '';
 }
 
 /**
@@ -57,7 +36,7 @@ export function formatSentTitle(email: string): string {
  * @example formatSentDetails('editor') // "Rôle rédacteur. Le lien d’invitation reste…"
  */
 export function formatSentDetails(role: unknown): string {
-  const label = getRoleLabel(role).toLocaleLowerCase('fr');
+  const label = getRoleName(role);
   const start = label === '' ? '' : `Rôle ${label}. `;
   return `${start}${INVITE_TEXTS.sentDetails}`;
 }

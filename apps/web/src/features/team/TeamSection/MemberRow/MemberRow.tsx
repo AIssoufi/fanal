@@ -4,7 +4,8 @@ import type { MemberResponse } from '../../../../api/types';
 import { Avatar } from '../../../../components/Avatar/Avatar';
 import { CheckboxField } from '../../../../components/CheckboxField/CheckboxField';
 import { TEAM_TEXTS } from '../../constants/texts';
-import { getReviewCell, getRoleLabel } from '../../utils/labels';
+import { getRoleLabel } from '../../../../utils/roles';
+import { getReviewCell } from '../../utils/labels';
 import * as styles from './MemberRow.css';
 
 /** Props of {@link MemberRow}. */
