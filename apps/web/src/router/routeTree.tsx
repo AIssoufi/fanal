@@ -1,6 +1,7 @@
-import { createRootRouteWithContext, createRoute, Outlet } from '@tanstack/react-router';
+import { createRootRouteWithContext, createRoute, notFound, Outlet } from '@tanstack/react-router';
 
-import { draftsQueryOptions } from '../api/posts';
+import { accountsQueryOptions } from '../api/accounts';
+import { draftsQueryOptions, isMissingPostError, postQueryOptions } from '../api/posts';
 import { profileQueryOptions } from '../api/profile';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
@@ -9,6 +10,7 @@ import { PublicLayout } from '../components/PublicLayout/PublicLayout';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage/SignupPage';
+import { ComposePage } from '../features/compose/ComposePage/ComposePage';
 import { DraftsPage } from '../features/drafts/DraftsPage/DraftsPage';
 import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
 import { PAGES } from './constants';
@@ -55,18 +57,33 @@ const dashboardRoute = createRoute({
   component: () => <PlaceholderPage {...PAGES.dashboard} />,
 });
 
-/** Composer of a new post (ticket T10). */
+/** Editor of a new post: the route loads the accounts of the workspace before it shows. */
 const composeRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/publier',
-  component: () => <PlaceholderPage {...PAGES.compose} />,
+  loader: ({ context }) => context.queryClient.query(accountsQueryOptions()).catch(() => undefined),
+  component: ComposePage,
 });
 
-/** Composer of an existing post (ticket T10). */
+/**
+ * Editor of a saved post: the route loads the accounts and the post before it shows. An address
+ * that names no post of the workspace, gone or mistyped, shows the not found page.
+ */
 const composePostRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/publier/$postId',
-  component: () => <PlaceholderPage {...PAGES.compose} />,
+  loader: async ({ context, params }) => {
+    const { queryClient } = context;
+    await Promise.all([
+      queryClient.query(accountsQueryOptions()).catch(() => undefined),
+      queryClient.query(postQueryOptions(params.postId)).catch((error: unknown) => {
+        if (isMissingPostError(error)) {
+          notFound({ throw: true });
+        }
+      }),
+    ]);
+  },
+  component: ComposePage,
 });
 
 /** Calendar, by month or by week with `?vue=semaine` (ticket T14). */

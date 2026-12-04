@@ -83,14 +83,11 @@ export const PROFILE_LINK = {
   documentTitle: 'Fanal, mon profil',
 } as const satisfies SidebarDestination;
 
-/** Pages under the entries of the list: a post, a view of the calendar, a social account. */
+/**
+ * Pages under the entries of the list: a view of the calendar, a social account. The address of a
+ * post, which needs a saved post, is checked by the journey of the drafts.
+ */
 export const SUB_PAGES = [
-  {
-    path: '/publier/7f3a',
-    title: 'Nouvelle publication',
-    documentTitle: 'Fanal, nouvelle publication',
-    currentEntryName: 'Publications',
-  },
   {
     path: '/calendrier?vue=semaine',
     title: 'Calendrier',

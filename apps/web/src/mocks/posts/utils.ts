@@ -1,11 +1,6 @@
 import type { PostResponse, PostSort, PostStatus } from '../../api/types';
-import {
-  EDITABLE_STATUSES,
-  MOCK_ACCOUNT_NAMES,
-  MOCK_POST_SEEDS,
-  MOCK_SOCIAL_ACCOUNTS,
-  MOCK_WORKSPACE_ID,
-} from './constants';
+import { MOCK_ACCOUNT_NAMES, MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
+import { EDITABLE_STATUSES, MOCK_POST_SEEDS, MOCK_WORKSPACE_ID } from './constants';
 import type { MockPostSeed, MockPostsState } from './types';
 
 /** Filters of `GET /posts`, read from the address of a request. */
@@ -52,25 +47,50 @@ export interface ToMockPostParams {
  * @returns The post, with its accounts and its dates in UTC.
  */
 export function toMockPost({ seed, now }: ToMockPostParams): PostResponse {
-  const changedAt = new Date(now - seed.changedAgoMs).toISOString();
+  const changedAt = getMockChangedAt({ seed, now });
   return {
     id: seed.id,
     title: seed.title,
     body: seed.body,
     status: seed.status,
     scheduled_at: seed.scheduledAt,
-    repeat_rule: null,
+    repeat_rule: seed.repeatRule ?? null,
     author: { ...seed.author },
     thread: [...seed.thread],
     targets: seed.networks.map((network) => ({
       account_id: MOCK_SOCIAL_ACCOUNTS[network],
       network,
-      ...MOCK_ACCOUNT_NAMES,
+      ...MOCK_ACCOUNT_NAMES[network],
       status: 'pending' as const,
     })),
-    created_at: changedAt,
-    updated_at: changedAt,
+    created_at: new Date(seed.createdAt ?? changedAt).toISOString(),
+    updated_at: new Date(changedAt).toISOString(),
   };
+}
+
+/**
+ * Gives the time of the last change of a post of the mocks: its own once a request changed it,
+ * otherwise its age counted back from the time of the request.
+ *
+ * @param params The post of the mocks and the time of the request.
+ * @returns The time of its last change, in milliseconds since 1970.
+ */
+export function getMockChangedAt({ seed, now }: ToMockPostParams): number {
+  return seed.changedAt ?? now - seed.changedAgoMs;
+}
+
+/**
+ * Gives the posts of the mocks as they stand: the seeds, replaced by their saved version once a
+ * request changed them, then the posts written through the mocks, without the deleted ones.
+ *
+ * @param state State of the mocks.
+ * @returns The posts, in no particular order.
+ */
+export function getCurrentMockPosts(state: MockPostsState): MockPostSeed[] {
+  const seedIds = new Set(MOCK_POST_SEEDS.map(({ id }) => id));
+  const seeds = MOCK_POST_SEEDS.map((seed) => state.savedPosts.get(seed.id) ?? seed);
+  const written = [...state.savedPosts.values()].filter(({ id }) => !seedIds.has(id));
+  return [...seeds, ...written].filter(({ id }) => !state.deletedIds.has(id));
 }
 
 /**
@@ -153,9 +173,12 @@ export function listMockPosts({ state, workspaceId, filters, now }: ListMockPost
   if (!isDemoWorkspace) {
     return { items: [] };
   }
-  const kept = MOCK_POST_SEEDS.filter(
-    (post) => !state.deletedIds.has(post.id) && keepsMockPost({ post, filters }),
-  ).sort((first, second) => first.changedAgoMs - second.changedAgoMs);
+  const kept = getCurrentMockPosts(state)
+    .filter((post) => keepsMockPost({ post, filters }))
+    .sort(
+      (first, second) =>
+        getMockChangedAt({ seed: second, now }) - getMockChangedAt({ seed: first, now }),
+    );
   if (filters.sort === 'scheduled') {
     kept.sort(compareScheduledAt);
   }
@@ -184,10 +207,10 @@ export function findMockPost({
   postId,
 }: FindMockPostParams): MockPostSeed | undefined {
   const isDemoWorkspace = workspaceId === MOCK_WORKSPACE_ID;
-  if (!isDemoWorkspace || typeof postId !== 'string' || state.deletedIds.has(postId)) {
+  if (!isDemoWorkspace || typeof postId !== 'string') {
     return undefined;
   }
-  return MOCK_POST_SEEDS.find(({ id }) => id === postId);
+  return getCurrentMockPosts(state).find(({ id }) => id === postId);
 }
 
 /**

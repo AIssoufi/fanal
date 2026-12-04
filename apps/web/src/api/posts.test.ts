@@ -1,12 +1,24 @@
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
 
+import { MOCK_SOCIAL_ACCOUNTS } from '../mocks/accounts/constants';
+import { mockAuthState } from '../mocks/auth/state';
 import { MOCK_POST_SEEDS } from '../mocks/posts/constants';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
-import { signInWithMocks } from '../test/session';
+import { openTestSession, signInWithMocks } from '../test/session';
 import { ApiError } from './ApiError';
-import { deletePost, draftsQueryOptions, listPosts, postsQueryOptions } from './posts';
+import {
+  createPost,
+  deletePost,
+  draftsQueryOptions,
+  getPost,
+  isMissingPostError,
+  listPosts,
+  postQueryOptions,
+  postsQueryOptions,
+  updatePost,
+} from './posts';
 import { getProblemCode } from './problems';
 
 /** Ids of the drafts of the mocks, the last changed first. */
@@ -179,5 +191,140 @@ describe('deletePost', () => {
     server.use(http.delete(apiUrl('/posts/{post_id}'), () => HttpResponse.error()));
 
     await expect(deletePost(DRAFT_IDS[0] ?? '')).rejects.toBeInstanceOf(TypeError);
+  });
+});
+
+/** Plays a viewer of Maison Lumen: the account of the mocks loses its right to write. */
+function becomeViewer(): void {
+  const [account] = mockAuthState.accounts;
+  if (account) {
+    account.workspace = { ...account.workspace, role: 'viewer' };
+  }
+}
+
+describe('getPost', () => {
+  it('reads a post of the workspace with its thread', async () => {
+    openTestSession();
+
+    const post = await getPost(DRAFT_IDS[0] ?? '');
+
+    expect(post).toMatchObject({ title: 'Fil : 5 étapes du verre soufflé', repeat_rule: null });
+    expect(post.thread).toHaveLength(2);
+  });
+
+  it('answers 404 for an unknown or deleted post', async () => {
+    openTestSession();
+    await deletePost(DRAFT_IDS[0] ?? '');
+
+    await expect(getPost(DRAFT_IDS[0] ?? '')).rejects.toMatchObject({ status: 404 });
+    await expect(getPost('inconnu')).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('isMissingPostError', () => {
+  it.each([
+    [404, true],
+    [422, true],
+    [400, false],
+    [403, false],
+    [421, false],
+    [423, false],
+    [500, false],
+  ])('reads a status %i as a missing post: %s', (status, expected) => {
+    expect(isMissingPostError(new ApiError({ status }))).toBe(expected);
+  });
+
+  it.each([
+    ['a lost connection', new TypeError('Failed to fetch')],
+    ['an error without status', new Error('404')],
+    ['a status alone', { status: 404 }],
+    ['nothing', undefined],
+    ['null', null],
+  ])('reads %s as no missing post', (_label, error) => {
+    expect(isMissingPostError(error)).toBe(false);
+  });
+});
+
+describe('postQueryOptions', () => {
+  it('caches a post under the key of the posts', () => {
+    expect(postQueryOptions('post-1').queryKey).toEqual(['posts', 'item', 'post-1']);
+  });
+});
+
+describe('createPost', () => {
+  it('saves a draft that the list and the reading then give', async () => {
+    openTestSession();
+
+    const created = await createPost({
+      body: 'Nos suspensions arrivent jeudi.',
+      account_ids: [MOCK_SOCIAL_ACCOUNTS.x, MOCK_SOCIAL_ACCOUNTS.facebook],
+    });
+
+    expect(created).toMatchObject({
+      status: 'draft',
+      title: null,
+      author: { name: 'Camille Roux' },
+      targets: [{ network: 'facebook' }, { network: 'x' }],
+    });
+    await expect(getPost(created.id)).resolves.toEqual(created);
+    const drafts = await listPosts({ statuses: ['draft'] });
+    expect(drafts.items[0]?.id).toBe(created.id);
+  });
+
+  it('answers 422 for an account of another workspace', async () => {
+    openTestSession();
+
+    const error = await createPost({ body: '', account_ids: ['inconnu'] }).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toMatchObject({ status: 422 });
+    expect(getProblemCode(error as ApiError)).toBe('invalid-request');
+  });
+
+  it('answers 403 to a viewer', async () => {
+    openTestSession();
+    becomeViewer();
+
+    await expect(createPost({ body: 'Non.' })).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('updatePost', () => {
+  it('changes the values given and keeps the others', async () => {
+    openTestSession();
+    const draftId = DRAFT_IDS[1] ?? '';
+
+    const changed = await updatePost({
+      postId: draftId,
+      changes: { body: 'Repris.', account_ids: [MOCK_SOCIAL_ACCOUNTS.linkedin] },
+    });
+
+    expect(changed).toMatchObject({
+      title: 'Live depuis l’atelier',
+      body: 'Repris.',
+      targets: [{ network: 'linkedin', handle: 'Page entreprise' }],
+    });
+    await expect(getPost(draftId)).resolves.toMatchObject({ body: 'Repris.' });
+  });
+
+  it('answers 409 for a post that left the drafts, and 404 for an unknown one', async () => {
+    openTestSession();
+
+    await expect(updatePost({ postId: SCHEDULED_ID, changes: {} })).rejects.toMatchObject({
+      status: 409,
+    });
+    await expect(updatePost({ postId: 'inconnu', changes: {} })).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('answers 403 to a viewer', async () => {
+    openTestSession();
+    becomeViewer();
+
+    await expect(
+      updatePost({ postId: DRAFT_IDS[0] ?? '', changes: { body: 'Non.' } }),
+    ).rejects.toMatchObject({ status: 403 });
   });
 });

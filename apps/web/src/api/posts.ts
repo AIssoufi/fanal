@@ -1,8 +1,22 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { apiClient } from './client';
-import { DRAFT_STATUSES, POSTS_QUERY_KEY } from './constants';
-import type { Network, PostListResponse, PostSort, PostStatus } from './types';
+import { ApiError } from './ApiError';
+import {
+  DRAFT_STATUSES,
+  MISSING_POST_STATUSES,
+  POST_ITEM_QUERY_KEY,
+  POSTS_QUERY_KEY,
+} from './constants';
+import type {
+  Network,
+  PostCreateRequest,
+  PostListResponse,
+  PostResponse,
+  PostSort,
+  PostStatus,
+  PostUpdateRequest,
+} from './types';
 import { ensureApiSuccess, readApiData } from './utils';
 
 /** Filters of a list of posts, as `GET /posts` takes them. Each one left out keeps every post. */
@@ -90,5 +104,87 @@ export function draftsQueryOptions({ query, sort = 'updated' }: DraftsQueryParam
 export async function deletePost(postId: string): Promise<void> {
   ensureApiSuccess(
     await apiClient.DELETE('/posts/{post_id}', { params: { path: { post_id: postId } } }),
+  );
+}
+
+/**
+ * Reads a post of the workspace (`GET /posts/{post_id}`), such as a draft to resume.
+ *
+ * @param postId Id of the post.
+ * @returns The post, with its thread and its accounts.
+ * @throws {ApiError} 404 `post-not-found` for a post of another workspace or gone, 422 for an id
+ *   that is not a UUID, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function getPost(postId: string): Promise<PostResponse> {
+  return readApiData<PostResponse>(
+    await apiClient.GET('/posts/{post_id}', { params: { path: { post_id: postId } } }),
+  );
+}
+
+/**
+ * Tells whether the read of a post failed because its id names no post of the workspace: the post
+ * is gone, belongs to another workspace, or the id is no UUID. Any other error, such as a 5xx or
+ * a lost connection, says nothing about the post.
+ *
+ * @param error Error of {@link getPost}, or any value.
+ * @returns Whether the address of the post leads nowhere.
+ * @example
+ * isMissingPostError(new ApiError({ status: 404 })); // true
+ * isMissingPostError(new TypeError('Failed to fetch')); // false
+ */
+export function isMissingPostError(error: unknown): boolean {
+  return error instanceof ApiError && MISSING_POST_STATUSES.includes(error.status);
+}
+
+/**
+ * Query of one post, under the key of the posts so that a change of any post refreshes it.
+ *
+ * @param postId Id of the post.
+ * @returns The options of the query.
+ */
+export function postQueryOptions(postId: string) {
+  return queryOptions({
+    queryKey: [POSTS_QUERY_KEY, POST_ITEM_QUERY_KEY, postId] as const,
+    queryFn: () => getPost(postId),
+  });
+}
+
+/**
+ * Saves a new draft of the signed-in user (`POST /posts`).
+ *
+ * @param values Text, accounts and other values of the draft; a value left out is empty.
+ * @returns The draft, saved, with its id.
+ * @throws {ApiError} 403 `role-not-allowed` for a viewer, 422 for a value refused (an unknown
+ *   account, a text too long), or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function createPost(values: PostCreateRequest): Promise<PostResponse> {
+  return readApiData<PostResponse>(await apiClient.POST('/posts', { body: values }));
+}
+
+/** Parameters of {@link updatePost}. */
+export interface UpdatePostParams {
+  /** Id of the post. */
+  postId: string;
+  /** Values to change; a value left out keeps its own. */
+  changes: PostUpdateRequest;
+}
+
+/**
+ * Changes a draft, or a post sent back by a review (`PATCH /posts/{post_id}`).
+ *
+ * @param params Post and values to change.
+ * @returns The post, changed.
+ * @throws {ApiError} 403 `role-not-allowed` for a viewer, 404 `post-not-found` for a post gone,
+ *   409 `post-not-editable` for a post that left the drafts, 422 for a value refused, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function updatePost({ postId, changes }: UpdatePostParams): Promise<PostResponse> {
+  return readApiData<PostResponse>(
+    await apiClient.PATCH('/posts/{post_id}', {
+      params: { path: { post_id: postId } },
+      body: changes,
+    }),
   );
 }

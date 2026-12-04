@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw/http';
 
 import type { HealthResponse } from '../api/types';
+import { accountHandlers } from './accounts/handlers';
 import { authHandlers } from './auth/handlers';
 import { postHandlers } from './posts/handlers';
 import { profileHandlers } from './profile/handlers';
@@ -19,4 +20,5 @@ export const handlers = [
   ...authHandlers,
   ...profileHandlers,
   ...postHandlers,
+  ...accountHandlers,
 ];

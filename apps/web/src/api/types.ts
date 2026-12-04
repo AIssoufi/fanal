@@ -39,6 +39,9 @@ export type Network = components['schemas']['Network'];
 /** Status of a post, from `draft` to `published` or `failed`. */
 export type PostStatus = components['schemas']['PostStatus'];
 
+/** Repetition of a post once published: `daily`, again each day at the same time. */
+export type RepeatRule = components['schemas']['RepeatRule'];
+
 /** Order of a list of posts: `updated`, the last changed first, or `scheduled`, by date. */
 export type PostSort = components['schemas']['PostSort'];
 
@@ -50,6 +53,18 @@ export type PostTargetResponse = components['schemas']['PostTargetResponse'];
 
 /** Posts that the filters of `GET /posts` keep, in the order asked. */
 export type PostListResponse = components['schemas']['PostListResponse'];
+
+/** Body of a new draft, `POST /posts`: a field left out is empty. */
+export type PostCreateRequest = components['schemas']['PostCreateRequest'];
+
+/** Body that changes a draft, `PATCH /posts/{post_id}`: a field left out keeps its value. */
+export type PostUpdateRequest = components['schemas']['PostUpdateRequest'];
+
+/** Social account connected to the workspace, without its token, as `GET /accounts` answers. */
+export type AccountResponse = components['schemas']['AccountResponse'];
+
+/** Social accounts of the workspace, in the order of the networks, then by name. */
+export type AccountListResponse = components['schemas']['AccountListResponse'];
 
 /** One value of a request that the API refused, from the `errors` of a 422 problem. */
 export interface ProblemIssue {

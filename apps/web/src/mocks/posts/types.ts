@@ -1,4 +1,4 @@
-import type { Network, PostStatus } from '../../api/types';
+import type { Network, PostStatus, RepeatRule } from '../../api/types';
 
 /** Post of the mocks, from which each request builds the answer of the API. */
 export interface MockPostSeed {
@@ -20,10 +20,18 @@ export interface MockPostSeed {
   scheduledAt: string | null;
   /** Time since its last change when a request reads it, in milliseconds. */
   changedAgoMs: number;
+  /** Time of its last change, in milliseconds since 1970, which wins over `changedAgoMs`. */
+  changedAt?: number;
+  /** Time of its writing, in milliseconds since 1970; its last change without one. */
+  createdAt?: number;
+  /** Repetition of the post, or `null` (the default) for a single publication. */
+  repeatRule?: RepeatRule | null;
 }
 
-/** State of the mocks of the `/posts` routes: the posts that a test or a user deleted. */
+/** State of the mocks of the `/posts` routes: the posts that a test or a user wrote or deleted. */
 export interface MockPostsState {
   /** Ids of the deleted posts, which the mocks no longer answer. */
   deletedIds: Set<string>;
+  /** Posts written or changed through the mocks, by id: each replaces the seed of its id. */
+  savedPosts: Map<string, MockPostSeed>;
 }
