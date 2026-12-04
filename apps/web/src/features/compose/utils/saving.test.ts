@@ -5,7 +5,10 @@ import { MOCK_SOCIAL_ACCOUNTS } from '../../../mocks/accounts/constants';
 import { MOCK_POST_SEEDS } from '../../../mocks/posts/constants';
 import { openTestSession } from '../../../test/session';
 import type { ComposeDraft } from '../store/types';
-import { hasUnsavedChanges, saveDraft } from './saving';
+import { hasUnsavedChanges, saveDraft, toDraftValues } from './saving';
+
+/** Time zone of the tests, Paris, an hour ahead of UTC in winter. */
+const TIME_ZONE = 'Europe/Paris';
 
 /** Draft of the tests, never saved. */
 const NEW_DRAFT: ComposeDraft = {
@@ -13,6 +16,10 @@ const NEW_DRAFT: ComposeDraft = {
   postId: null,
   body: 'Nos suspensions arrivent jeudi.',
   accountIds: [MOCK_SOCIAL_ACCOUNTS.x],
+  mode: 'schedule',
+  scheduledDate: '',
+  scheduledTime: '09:00',
+  repeat: false,
   revision: 1,
   savedRevision: 0,
 };
@@ -20,20 +27,67 @@ const NEW_DRAFT: ComposeDraft = {
 /** Id of the draft "Live depuis l’atelier" of the mocks. */
 const LIVE_ID = MOCK_POST_SEEDS[1]?.id ?? '';
 
+describe('toDraftValues', () => {
+  it('sends the planned date in UTC and the repetition', () => {
+    expect(
+      toDraftValues({
+        draft: { ...NEW_DRAFT, scheduledDate: '2026-12-10', scheduledTime: '09:30', repeat: true },
+        timeZone: TIME_ZONE,
+      }),
+    ).toEqual({
+      body: NEW_DRAFT.body,
+      account_ids: [MOCK_SOCIAL_ACCOUNTS.x],
+      scheduled_at: '2026-12-10T08:30:00.000Z',
+      repeat_rule: 'daily',
+    });
+  });
+
+  it('sends no planned date while the fields hold none', () => {
+    expect(toDraftValues({ draft: NEW_DRAFT, timeZone: TIME_ZONE })).toMatchObject({
+      scheduled_at: null,
+      repeat_rule: null,
+    });
+    expect(
+      toDraftValues({
+        draft: { ...NEW_DRAFT, scheduledDate: '2026-12-10', scheduledTime: '' },
+        timeZone: TIME_ZONE,
+      }).scheduled_at,
+    ).toBeNull();
+  });
+
+  it('copies the accounts, so that a later change of the draft leaves the request alone', () => {
+    const values = toDraftValues({ draft: NEW_DRAFT, timeZone: TIME_ZONE });
+
+    expect(values.account_ids).not.toBe(NEW_DRAFT.accountIds);
+  });
+});
+
 describe('saveDraft', () => {
   it('writes a new draft on its first saving', async () => {
     openTestSession();
 
-    const post = await saveDraft(NEW_DRAFT);
+    const post = await saveDraft({
+      draft: { ...NEW_DRAFT, scheduledDate: '2026-12-10', scheduledTime: '09:30', repeat: true },
+      timeZone: TIME_ZONE,
+    });
 
-    expect(post).toMatchObject({ status: 'draft', body: NEW_DRAFT.body, title: null });
+    expect(post).toMatchObject({
+      status: 'draft',
+      body: NEW_DRAFT.body,
+      title: null,
+      scheduled_at: '2026-12-10T08:30:00.000Z',
+      repeat_rule: 'daily',
+    });
     expect(post.targets.map(({ network }) => network)).toEqual(['x']);
   });
 
   it('changes the text and the accounts of a saved draft, and keeps its title', async () => {
     openTestSession();
 
-    await saveDraft({ postId: LIVE_ID, body: 'Repris.', accountIds: [] });
+    await saveDraft({
+      draft: { ...NEW_DRAFT, postId: LIVE_ID, body: 'Repris.', accountIds: [] },
+      timeZone: TIME_ZONE,
+    });
 
     await expect(getPost(LIVE_ID)).resolves.toMatchObject({
       title: 'Live depuis l’atelier',
@@ -45,7 +99,9 @@ describe('saveDraft', () => {
   it('throws the refusal of the API', async () => {
     openTestSession();
 
-    await expect(saveDraft({ ...NEW_DRAFT, postId: 'parti' })).rejects.toMatchObject({
+    await expect(
+      saveDraft({ draft: { ...NEW_DRAFT, postId: 'parti' }, timeZone: TIME_ZONE }),
+    ).rejects.toMatchObject({
       status: 404,
     });
   });

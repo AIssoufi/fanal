@@ -1,17 +1,7 @@
 import { FIRST_DAY_OF_MONTH, FIRST_DAY_ORDINAL, MS_PER_DAY } from '../../../constants/dates';
 import { APP_LOCALE } from '../../../constants/locale';
-import { toUsableTimeZone } from '../../../utils/timeZones';
-import {
-  DAYS_PER_MONTH,
-  LONG_OFFSET,
-  MINUS_SIGN,
-  MONTHS_PER_YEAR,
-  OFFSET_LOCALE,
-  PLUS_SIGN,
-  PROFILE_TIME_ZONES,
-  UTC_PREFIX,
-  WHOLE_HOUR_MINUTES,
-} from '../constants/dates';
+import { formatTimeZoneLabel, toUsableTimeZone } from '../../../utils/timeZones';
+import { DAYS_PER_MONTH, MONTHS_PER_YEAR, PROFILE_TIME_ZONES } from '../constants/dates';
 import type { TimeZoneOption } from '../types';
 
 /**
@@ -22,48 +12,6 @@ import type { TimeZoneOption } from '../types';
  */
 function isValidDate(date: Date): boolean {
   return !Number.isNaN(date.getTime());
-}
-
-/** Parameters of {@link formatUtcOffset}. */
-export interface FormatUtcOffsetParams {
-  /** IANA time zone, such as `Europe/Paris`. */
-  timeZone: string;
-  /** Date whose offset to write: it changes with summer time. */
-  date: Date;
-}
-
-/**
- * Writes the offset of a time zone from UTC on a date, as the menu of the Profile mockup does:
- * hours alone when they are whole, with the minus sign of the mockup.
- *
- * @param params The time zone and the date.
- * @returns "UTC+1", "UTC−5", "UTC+5:30" or "UTC+0", or `undefined` for a time zone or a date that
- *   `Intl` cannot read.
- * @example formatUtcOffset({ timeZone: 'America/Montreal', date }) // "UTC−5" in winter
- */
-export function formatUtcOffset({ timeZone, date }: FormatUtcOffsetParams): string | undefined {
-  if (!isValidDate(date)) {
-    return undefined;
-  }
-  let offsetName: string | undefined;
-  try {
-    offsetName = new Intl.DateTimeFormat(OFFSET_LOCALE, { timeZone, timeZoneName: 'longOffset' })
-      .formatToParts(date)
-      .find((part) => part.type === 'timeZoneName')?.value;
-  } catch {
-    return undefined;
-  }
-  const match = LONG_OFFSET.exec(offsetName ?? '');
-  if (!match) {
-    return undefined;
-  }
-  const [, sign, hours, minutes] = match;
-  if (sign === undefined || hours === undefined || minutes === undefined) {
-    return `${UTC_PREFIX}${PLUS_SIGN}0`;
-  }
-  const writtenSign = sign === '-' ? MINUS_SIGN : PLUS_SIGN;
-  const writtenMinutes = minutes === WHOLE_HOUR_MINUTES ? '' : `:${minutes}`;
-  return `${UTC_PREFIX}${writtenSign}${String(Number(hours))}${writtenMinutes}`;
 }
 
 /** Parameters of {@link getTimeZoneOptions}. */
@@ -88,10 +36,10 @@ export function getTimeZoneOptions({ current, date }: GetTimeZoneOptionsParams):
   if (hasOtherCurrent) {
     timeZones.push(current);
   }
-  return timeZones.map((timeZone) => {
-    const offset = formatUtcOffset({ timeZone, date });
-    return { value: timeZone, label: offset ? `${timeZone} (${offset})` : timeZone };
-  });
+  return timeZones.map((timeZone) => ({
+    value: timeZone,
+    label: formatTimeZoneLabel({ timeZone, date }),
+  }));
 }
 
 /** Parameters of {@link formatSessionStart}. */

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { composeDraftStore } from './composeDraftStore';
 import { COMPOSE_DRAFT_STORAGE_KEY } from './constants';
@@ -35,6 +35,10 @@ describe('composeDraftStore', () => {
       postId: null,
       body: '',
       accountIds: [],
+      mode: 'schedule',
+      scheduledDate: '',
+      scheduledTime: '09:00',
+      repeat: false,
       revision: 0,
       savedRevision: 0,
     });
@@ -44,7 +48,42 @@ describe('composeDraftStore', () => {
     composeDraftStore.getState().startDraft({ ownerId: OWNER_ID, post: POST });
 
     expect(currentDraft()).toMatchObject({ postId: 'post-1', body: 'Bonjour', revision: 0 });
+    expect(currentDraft()).toMatchObject({ scheduledDate: '', scheduledTime: '09:00' });
     expect(currentDraft().accountIds).not.toBe(POST.accountIds);
+  });
+
+  it('resumes the planned date and the repetition of a saved post', () => {
+    composeDraftStore.getState().startDraft({
+      ownerId: OWNER_ID,
+      post: { ...POST, scheduledDate: '2026-12-10', scheduledTime: '09:30', repeat: true },
+    });
+
+    expect(currentDraft()).toMatchObject({
+      mode: 'schedule',
+      scheduledDate: '2026-12-10',
+      scheduledTime: '09:30',
+      repeat: true,
+      revision: 0,
+    });
+  });
+
+  it('counts each change of the planned date and of the repetition, not of the mode', () => {
+    const store = composeDraftStore.getState();
+    store.startDraft({ ownerId: OWNER_ID });
+
+    store.changeMode('now');
+    store.changeScheduledDate('2026-12-10');
+    store.changeScheduledTime('09:30');
+    store.changeRepeat(true);
+    store.changeScheduledDate('');
+
+    expect(currentDraft()).toMatchObject({
+      mode: 'now',
+      scheduledDate: '',
+      scheduledTime: '09:30',
+      repeat: true,
+      revision: 4,
+    });
   });
 
   it('counts each change of the text and of the accounts', () => {
@@ -69,6 +108,10 @@ describe('composeDraftStore', () => {
 
     store.changeBody('Perdu');
     store.toggleAccount('x');
+    store.changeMode('draft');
+    store.changeScheduledDate('2026-12-10');
+    store.changeScheduledTime('09:30');
+    store.changeRepeat(true);
     store.markSaved({ postId: 'post-1', revision: 1 });
 
     expect(composeDraftStore.getState().draft).toBeNull();
@@ -107,5 +150,18 @@ describe('composeDraftStore', () => {
     store.clearDraft();
 
     expect(sessionStorage.getItem(COMPOSE_DRAFT_STORAGE_KEY)).not.toContain('Gardé');
+  });
+
+  it('drops a draft stored by an older version', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    sessionStorage.setItem(
+      COMPOSE_DRAFT_STORAGE_KEY,
+      JSON.stringify({ state: { draft: { ownerId: OWNER_ID, body: 'Ancien' } }, version: 1 }),
+    );
+
+    await composeDraftStore.persist.rehydrate();
+
+    expect(composeDraftStore.getState().draft).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
   });
 });

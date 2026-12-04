@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MOCK_SOCIAL_ACCOUNTS } from '../mocks/accounts/constants';
 import { mockAuthState } from '../mocks/auth/state';
@@ -17,6 +17,8 @@ import {
   listPosts,
   postQueryOptions,
   postsQueryOptions,
+  publishPostNow,
+  schedulePost,
   updatePost,
 } from './posts';
 import { getProblemCode } from './problems';
@@ -326,5 +328,63 @@ describe('updatePost', () => {
     await expect(
       updatePost({ postId: DRAFT_IDS[0] ?? '', changes: { body: 'Non.' } }),
     ).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('schedulePost and publishPostNow', () => {
+  /** Time of the tests, before the planned dates of the drafts of the mocks. */
+  const NOW = new Date('2026-12-04T09:00:00Z');
+
+  /** Id of the draft "Live depuis l’atelier", planned on 17 December at 17 h 30 in Paris. */
+  const LIVE_ID = DRAFT_IDS[1] ?? '';
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('schedules a draft for its planned date', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    openTestSession();
+
+    const post = await schedulePost(LIVE_ID);
+
+    expect(post).toMatchObject({ status: 'scheduled', scheduled_at: '2026-12-17T16:30:00Z' });
+    await expect(getPost(LIVE_ID)).resolves.toMatchObject({ status: 'scheduled' });
+  });
+
+  it('publishes a draft now', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    openTestSession();
+
+    const post = await publishPostNow(LIVE_ID);
+
+    expect(post).toMatchObject({ status: 'scheduled', scheduled_at: NOW.toISOString() });
+  });
+
+  it('answers 422 with each missing value', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    openTestSession();
+    await updatePost({
+      postId: LIVE_ID,
+      changes: { body: ' ', account_ids: [], scheduled_at: null },
+    });
+
+    const error = await schedulePost(LIVE_ID).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({ status: 422 });
+    expect(error instanceof ApiError ? error.problem?.errors : undefined).toEqual([
+      { field: 'body', code: 'no_text' },
+      { field: 'account_ids', code: 'no_account' },
+      { field: 'scheduled_at', code: 'no_date' },
+    ]);
+  });
+
+  it('answers 409 for a post out of the drafts, 404 for an unknown one, 403 to a viewer', async () => {
+    openTestSession();
+
+    await expect(schedulePost(SCHEDULED_ID)).rejects.toMatchObject({ status: 409 });
+    await expect(publishPostNow('inconnu')).rejects.toMatchObject({ status: 404 });
+    becomeViewer();
+    await expect(publishPostNow(LIVE_ID)).rejects.toMatchObject({ status: 403 });
   });
 });

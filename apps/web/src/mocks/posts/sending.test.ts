@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+
+import { MOCK_POST_SEEDS } from './constants';
+import { findMockSendingIssues, sendMockPost } from './sending';
+import type { MockPostSeed } from './types';
+
+/** Time of the requests, before the planned dates of the drafts of the mocks. */
+const NOW = Date.parse('2026-12-04T09:00:00Z');
+
+/**
+ * Gives the draft "Live depuis l’atelier", on YouTube and TikTok, planned on 17 December.
+ *
+ * @returns The seed of the draft.
+ */
+function liveDraft(): MockPostSeed {
+  const seed = MOCK_POST_SEEDS[1];
+  if (!seed) {
+    throw new Error('No seed.');
+  }
+  return seed;
+}
+
+/** The draft "Live depuis l’atelier". */
+const LIVE = liveDraft();
+
+describe('findMockSendingIssues', () => {
+  it('finds nothing missing in a draft that may go out', () => {
+    expect(findMockSendingIssues({ post: LIVE, needsDate: true, now: NOW })).toEqual([]);
+  });
+
+  it('lists each missing value in the order of the API', () => {
+    const empty = { ...LIVE, body: ' ', networks: [], scheduledAt: null };
+
+    expect(findMockSendingIssues({ post: empty, needsDate: true, now: NOW })).toEqual([
+      { field: 'body', code: 'no_text' },
+      { field: 'account_ids', code: 'no_account' },
+      { field: 'scheduled_at', code: 'no_date' },
+    ]);
+  });
+
+  it('tells each message too long for each network', () => {
+    const long = {
+      ...LIVE,
+      body: 'a'.repeat(281),
+      thread: ['b'.repeat(2201)],
+      networks: ['tiktok', 'x'],
+    } satisfies MockPostSeed;
+
+    expect(findMockSendingIssues({ post: long, needsDate: false, now: NOW })).toEqual([
+      { field: 'body', code: 'too_long' },
+      { field: 'thread.0', code: 'too_long' },
+      { field: 'thread.0', code: 'too_long' },
+    ]);
+  });
+
+  it('refuses a planned date that is not ahead of now, to schedule only', () => {
+    const past = { ...LIVE, scheduledAt: new Date(NOW).toISOString() };
+
+    expect(findMockSendingIssues({ post: past, needsDate: true, now: NOW })).toEqual([
+      { field: 'scheduled_at', code: 'past_date' },
+    ]);
+    expect(findMockSendingIssues({ post: past, needsDate: false, now: NOW })).toEqual([]);
+  });
+});
+
+describe('sendMockPost', () => {
+  it('schedules the draft at the date given, dated from the request', () => {
+    expect(
+      sendMockPost({ post: LIVE, scheduledAt: '2026-12-17T16:30:00Z', now: NOW }),
+    ).toMatchObject({
+      id: LIVE.id,
+      status: 'scheduled',
+      scheduledAt: '2026-12-17T16:30:00Z',
+      changedAt: NOW,
+    });
+  });
+});

@@ -50,9 +50,23 @@ describe('AccountsCard', () => {
     expect(onToggle).not.toHaveBeenCalled();
   });
 
+  it('tells what the choice lacks under the chips', () => {
+    render(
+      <AccountsCard accounts={MOCK_ACCOUNTS} id="comptes" error="Choisissez au moins un compte." />,
+    );
+
+    const group = screen.getByRole('group', { name: 'Publier sur' });
+    expect(group).toHaveAttribute('id', 'comptes');
+    expect(group).toHaveAccessibleDescription('Choisissez au moins un compte.');
+  });
+
   it('has no accessibility violation', async () => {
     const { container } = render(
-      <AccountsCard accounts={MOCK_ACCOUNTS} selectedIds={[MOCK_SOCIAL_ACCOUNTS.x]} />,
+      <AccountsCard
+        accounts={MOCK_ACCOUNTS}
+        selectedIds={[MOCK_SOCIAL_ACCOUNTS.x]}
+        error="Choisissez au moins un compte."
+      />,
     );
 
     expect(await findAxeViolations(container)).toEqual([]);

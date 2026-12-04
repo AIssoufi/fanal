@@ -80,8 +80,28 @@ describe('ContentCard', () => {
     expect(screen.getByRole('textbox', { name: 'Contenu' })).toHaveValue('Lu');
   });
 
+  it('tells what the text lacks under the editor, and marks it invalid', () => {
+    render(<ContentCard id="texte" error="Écrivez le texte de la publication." />);
+
+    const textArea = screen.getByRole('textbox', { name: 'Contenu' });
+    expect(textArea).toHaveAttribute('id', 'texte');
+    expect(textArea).toBeInvalid();
+    expect(textArea).toHaveAccessibleDescription('Écrivez le texte de la publication.');
+  });
+
+  it('marks nothing for a blank error', () => {
+    render(<ContentCard error=" " />);
+
+    expect(screen.getByRole('textbox', { name: 'Contenu' })).toBeValid();
+    expect(screen.getByRole('textbox', { name: 'Contenu' })).not.toHaveAttribute(
+      'aria-describedby',
+    );
+  });
+
   it('has no accessibility violation', async () => {
-    const { container } = render(<ContentCard body="Bonjour" networks={['facebook', 'x']} />);
+    const { container } = render(
+      <ContentCard body="Bonjour" networks={['facebook', 'x']} error="Trop long." />,
+    );
 
     expect(await findAxeViolations(container)).toEqual([]);
   });

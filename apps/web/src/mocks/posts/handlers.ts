@@ -7,6 +7,7 @@ import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
 import { MOCK_POST_PROBLEMS } from './constants';
 import { applyMockPostValues, newMockPost, readMockPostValues } from './saving';
+import { findMockSendingIssues, sendMockPost } from './sending';
 import { mockPostsState } from './state';
 import {
   findMockPost,
@@ -15,6 +16,54 @@ import {
   readMockPostFilters,
   toMockPost,
 } from './utils';
+
+/** Parameters of {@link sendingHandler}. */
+interface SendingHandlerParams {
+  /** Route that sends a draft out. */
+  route: '/posts/{post_id}/schedule' | '/posts/{post_id}/publish-now';
+  /** Whether the route sends the draft at its planned date, which it then needs, or now. */
+  atPlannedDate: boolean;
+}
+
+/**
+ * Mocks a route that sends a draft out, as the API does until T13: the draft becomes `scheduled`,
+ * at its planned date or now. A post out of the drafts answers 409, a missing value 422.
+ *
+ * @param params The route and when it sends the draft.
+ * @returns The handler of the route.
+ */
+function sendingHandler({ route, atPlannedDate }: SendingHandlerParams) {
+  return http.post(apiUrl(route), ({ request, params }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    const { workspace } = caller.account;
+    if (workspace.role === 'viewer') {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.roleNotAllowed });
+    }
+    const post = findMockPost({
+      state: mockPostsState,
+      workspaceId: workspace.id,
+      postId: params.post_id,
+    });
+    if (!post) {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.postNotFound });
+    }
+    if (post.status !== 'draft') {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.postNotSchedulable });
+    }
+    const now = Date.now();
+    const issues = findMockSendingIssues({ post, needsDate: atPlannedDate, now });
+    if (issues.length > 0) {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.invalidRequest, errors: issues });
+    }
+    const scheduledAt = atPlannedDate ? (post.scheduledAt ?? '') : new Date(now).toISOString();
+    const sent = sendMockPost({ post, scheduledAt, now });
+    mockPostsState.savedPosts.set(sent.id, sent);
+    return HttpResponse.json(toMockPost({ seed: sent, now }));
+  });
+}
 
 /**
  * Mocks of the `/posts` routes that the Drafts screen and the editor call, which behave as the
@@ -130,4 +179,7 @@ export const postHandlers = [
     mockPostsState.deletedIds.add(post.id);
     return new HttpResponse(null, { status: NO_CONTENT_STATUS });
   }),
+
+  sendingHandler({ route: '/posts/{post_id}/schedule', atPlannedDate: true }),
+  sendingHandler({ route: '/posts/{post_id}/publish-now', atPlannedDate: false }),
 ];

@@ -5,6 +5,7 @@ import type { Network } from '../../../../api/types';
 import { COMPOSE_TEXTS } from '../../constants/texts';
 import { countCharacters } from '../../utils/characterCount';
 import { CONTENT_ROWS } from './constants';
+import { FieldError } from '../FieldError/FieldError';
 import * as styles from './ContentCard.css';
 
 /** Props of {@link ContentCard}. */
@@ -21,20 +22,30 @@ export interface ContentCardProps {
    * @default false
    */
   readOnly?: boolean;
+  /** Id of the text area; a generated one by default. */
+  id?: string;
+  /** What the text lacks, such as "Écrivez le texte de la publication.", under the editor. */
+  error?: string;
 }
 
 /**
  * "Contenu" section of the editor, from the Main mockup: one text for every network, and under
  * it a counter per network of the post, which counts as that network does (a link counts 23 on
- * X) and turns red past its limit.
+ * X) and turns red past its limit. An error under the editor tells what the text lacks to go
+ * out.
  */
 export function ContentCard({
   body = '',
   onBodyChange,
   networks = [],
   readOnly = false,
+  id,
+  error,
 }: ContentCardProps) {
-  const textAreaId = useId();
+  const generatedId = useId();
+  const errorId = useId();
+  const textAreaId = id ?? generatedId;
+  const isInvalid = error !== undefined && error.trim() !== '';
 
   return (
     <Card>
@@ -44,16 +55,19 @@ export function ContentCard({
         </label>
         <span className={styles.hint}>{COMPOSE_TEXTS.contentHint}</span>
       </div>
-      <div className={styles.editor}>
+      <div className={isInvalid ? styles.editorInvalid : styles.editor}>
         <textarea
           id={textAreaId}
           rows={CONTENT_ROWS}
           value={body}
           readOnly={readOnly}
+          aria-invalid={isInvalid ? true : undefined}
+          aria-describedby={isInvalid ? errorId : undefined}
           onChange={(event) => onBodyChange?.(event.target.value)}
           className={styles.textArea}
         />
       </div>
+      <FieldError id={errorId} message={error} />
       {networks.length > 0 && (
         <div className={styles.counters}>
           {networks.map((network) => (

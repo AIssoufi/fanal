@@ -176,7 +176,7 @@ Statut : fait
 - [x] Gestionnaires MSW des routes `/posts` ; tests Vitest ; parcours Playwright. (Mocks `GET` et `DELETE /posts` : les quatre brouillons de la maquette et une publication programmée ; les jetons de `openTestSession` sont connus des mocks. Les lectures du fuseau, du compteur et de la liste attendent une session ouverte : derrière le dialogue de session expirée, elles ne relancent plus de renouvellement. Tests Vitest des utilitaires, des hooks, des composants et de la page, axe compris ; parcours Playwright : liste, recherche, tri, suppression et rechargement sur la vraie API.)
 
 ### T10 Éditeur de publication
-Statut : en cours, découpé en quatre sous-étapes (une par session) ; T10a et T10b faits
+Statut : en cours, découpé en cinq sous-étapes (une par session) ; T10a et T10b faits
 Maquettes : Main (trois modes : brouillon, maintenant, programmer), FullPreview. Doc : `docs/posts.md`.
 
 #### T10a API de l'éditeur
@@ -190,11 +190,15 @@ Statut : fait
 - [x] Choix des comptes cibles, texte avec compteur par réseau (limites dans `domain`), aperçu par réseau. (`features/compose/`, voir `docs/posts.md`. Le compteur suit la règle de l'API : un point de code par caractère, 23 par lien `http(s)` sur X. La section Programmation et « Aperçu plein écran » arrivent au T10c, le fil au T11, les médias et « [VOTRE PHOTO] » au T14, la barre d'outils au T10d. Écarts à valider par Adam : les onglets de l'aperçu font 44 px de haut, contre 36 px dans la maquette, pour la cible tactile ; le titre reste « Nouvelle publication » pour un brouillon repris ; un lecteur, ou une publication sortie des brouillons, s'affiche en lecture seule, sans le bouton « Enregistrer le brouillon » ; les comptes expirés restent sélectionnables ; les noms des comptes des mocks suivent désormais la maquette Main.)
 - [x] Brouillon en cours conservé dans un store Zustand persistant ; enregistrement automatique côté API. (Une seconde après la dernière modification, `POST /posts` puis `PATCH /posts/{id}`, l'un après l'autre ; une fois créé, le brouillon prend l'adresse `/publier/{id}`. Textes repris de SystemFeedback : « Brouillon enregistré », « Impossible d’enregistrer le brouillon. » avec « Réessayer ». Choix à valider par Adam : le store vit dans le `sessionStorage` de l'onglet, pas le `localStorage`, et une déconnexion l'efface ; aucun indicateur d'enregistrement automatique à l'écran, la maquette n'en montre pas ; « Nouvelle publication » repart d'une page blanche quand le brouillon en cours est déjà enregistré, il se retrouve dans les brouillons ; une adresse `/publier/{id}` qui ne désigne aucune publication, identifiant mal formé compris, affiche la page introuvable.)
 
-#### T10c Publier, programmer et aperçu en grand
-Statut : à faire
+#### T10c Publier et programmer
+Statut : en cours (découpé au T10c, à valider par Adam : l'aperçu en grand passe au T10e)
 - [ ] Mode programmer : date, heure, option « répéter chaque jour ».
-- [ ] Aperçu en grand.
 - [ ] Les boutons d'action mènent aux écrans indiqués par les liens de la maquette (la publication réelle arrive au T13 ; en attendant, le statut passe à scheduled en base).
+
+#### T10e Aperçu en grand
+Statut : à faire (sorti du T10c, à valider par Adam)
+Maquette : FullPreview.
+- [ ] Aperçu en grand, ouvert par « Aperçu plein écran », retour à l'édition et action principale du mode choisi.
 
 #### T10d Barre d'outils du texte
 Statut : à faire (ajouté au T10b, à valider par Adam : la maquette Main la montre, aucun ticket ne la couvrait)

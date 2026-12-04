@@ -1,22 +1,56 @@
 import { createPost, updatePost } from '../../../api/posts';
-import type { PostResponse } from '../../../api/types';
+import type { PostResponse, PostUpdateRequest } from '../../../api/types';
+import { fromZonedDateTime } from '../../../utils/timeZones';
 import type { ComposeDraft } from '../store/types';
+
+/** Values of a draft that the editor changes, which every saving sends. */
+export type SavedDraft = Pick<
+  ComposeDraft,
+  'postId' | 'body' | 'accountIds' | 'scheduledDate' | 'scheduledTime' | 'repeat'
+>;
+
+/** Parameters of {@link toDraftValues} and {@link saveDraft}. */
+export interface SaveDraftParams {
+  /** Draft in progress. */
+  draft: SavedDraft;
+  /** IANA time zone of the user, the clock of the "Date" and "Heure" fields. */
+  timeZone: string;
+}
+
+/**
+ * Gives the values of the draft that the API saves: the text, the accounts, the planned date in
+ * UTC, empty while the fields hold no full date, and the repetition. The title is left out: the
+ * editor does not touch it.
+ *
+ * @param params The draft and the time zone of the user.
+ * @returns The body of `POST /posts` or `PATCH /posts/{post_id}`.
+ */
+export function toDraftValues({ draft, timeZone }: SaveDraftParams) {
+  const scheduledAt = fromZonedDateTime({
+    date: draft.scheduledDate,
+    time: draft.scheduledTime,
+    timeZone,
+  });
+  return {
+    body: draft.body,
+    account_ids: [...draft.accountIds],
+    scheduled_at: scheduledAt?.toISOString() ?? null,
+    repeat_rule: draft.repeat ? 'daily' : null,
+  } satisfies PostUpdateRequest;
+}
 
 /**
  * Sends the draft in progress to the API: its first saving writes a new draft (`POST /posts`),
- * the next ones change it (`PATCH /posts/{post_id}`). Only the text and the accounts leave: the
- * editor does not touch the other values yet.
+ * the next ones change it (`PATCH /posts/{post_id}`).
  *
- * @param draft Draft in progress.
+ * @param params The draft and the time zone of the user.
  * @returns The post that the API saved.
  * @throws {ApiError} When the API refuses the saving, such as a 409 for a post that left the
  *   drafts.
  * @throws {TypeError} When the request cannot reach the API.
  */
-export async function saveDraft(
-  draft: Pick<ComposeDraft, 'postId' | 'body' | 'accountIds'>,
-): Promise<PostResponse> {
-  const values = { body: draft.body, account_ids: [...draft.accountIds] };
+export async function saveDraft({ draft, timeZone }: SaveDraftParams): Promise<PostResponse> {
+  const values = toDraftValues({ draft, timeZone });
   if (draft.postId === null) {
     return createPost(values);
   }

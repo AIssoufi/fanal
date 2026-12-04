@@ -6,6 +6,7 @@ import { isMissingPostError, postQueryOptions } from '../../../../../api/posts';
 import { sessionStore } from '../../../../../api/session/store';
 import { useCanWritePosts } from '../../../../../hooks/useCanWritePosts/useCanWritePosts';
 import { useHasSession } from '../../../../../hooks/useHasSession/useHasSession';
+import { useUserTimeZone } from '../../../../../hooks/useUserTimeZone/useUserTimeZone';
 import { composeDraftStore } from '../../../store/composeDraftStore';
 import type { ComposeDraft } from '../../../store/types';
 import { fitsNewPost, isDraftOfScreen, isEditablePost, toResumedPost } from './utils';
@@ -42,6 +43,7 @@ export function useComposeDraft({ postId }: UseComposeDraftParams = {}): UseComp
   );
   const hasSession = useHasSession();
   const canWrite = useCanWritePosts();
+  const timeZone = useUserTimeZone();
   const draft = useStore(composeDraftStore, (state) => state.draft);
   const isSavedPost = postId !== undefined;
   const postQuery = useQuery({
@@ -70,9 +72,9 @@ export function useComposeDraft({ postId }: UseComposeDraftParams = {}): UseComp
     }
     const { draft: current, startDraft } = composeDraftStore.getState();
     if (!isDraftOfScreen({ draft: current, ownerId, postId })) {
-      startDraft({ ownerId, post: toResumedPost(post) });
+      startDraft({ ownerId, post: toResumedPost({ post, timeZone }) });
     }
-  }, [isSavedPost, ownerId, postId, post]);
+  }, [isSavedPost, ownerId, postId, post, timeZone]);
 
   const isShown = isDraftOfScreen({ draft, ownerId, postId });
   const isMissing = isMissingPostError(postQuery.error);

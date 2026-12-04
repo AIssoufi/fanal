@@ -1,3 +1,9 @@
+/**
+ * Mode of the "Programmation" section of the Main mockup, which sets the primary button: publish
+ * now, schedule, or keep as a draft.
+ */
+export type ComposeMode = 'now' | 'schedule' | 'draft';
+
 /** Draft in progress in the editor, as the store keeps it between two screens. */
 export interface ComposeDraft {
   /** Id of the user who writes it: another user who signs in on the tab starts afresh. */
@@ -8,6 +14,14 @@ export interface ComposeDraft {
   body: string;
   /** Ids of the accounts the post goes out on, in the order they were chosen. */
   accountIds: string[];
+  /** Mode chosen in "Programmation"; the API does not keep it. */
+  mode: ComposeMode;
+  /** Day of the "Date" field, `YYYY-MM-DD`, on the clock of the user, or empty. */
+  scheduledDate: string;
+  /** Time of the "Heure" field, `HH:MM`, on the clock of the user, or empty. */
+  scheduledTime: string;
+  /** Whether the post repeats each day at the same time ("Répéter cette publication chaque jour"). */
+  repeat: boolean;
   /** Number of changes made in the editor, which the autosave compares with `savedRevision`. */
   revision: number;
   /** Revision that the API saved last: the draft holds unsaved changes while it is lower. */
@@ -22,6 +36,12 @@ export interface ResumedPost {
   body: string;
   /** Ids of its accounts. */
   accountIds: string[];
+  /** Day of its planned date on the clock of the user, `YYYY-MM-DD`; empty without one. */
+  scheduledDate?: string;
+  /** Time of its planned date on the clock of the user, `HH:MM`; the default time without one. */
+  scheduledTime?: string;
+  /** Whether it repeats each day. */
+  repeat?: boolean;
 }
 
 /** Parameters of `startDraft` of {@link ComposeDraftState}. */
@@ -50,6 +70,14 @@ export interface ComposeDraftState {
   changeBody: (body: string) => void;
   /** Adds an account to the draft in progress, or removes it when it is there. */
   toggleAccount: (accountId: string) => void;
+  /** Chooses the mode of "Programmation"; the autosave has nothing new to send. */
+  changeMode: (mode: ComposeMode) => void;
+  /** Changes the day of the planned date, `YYYY-MM-DD`, or empties it. */
+  changeScheduledDate: (date: string) => void;
+  /** Changes the time of the planned date, `HH:MM`, or empties it. */
+  changeScheduledTime: (time: string) => void;
+  /** Sets whether the post repeats each day. */
+  changeRepeat: (repeat: boolean) => void;
   /**
    * Records a saving of the API: the draft keeps the id of the post, and the changes up to the
    * revision sent are saved. A saving of another post, or of an older revision, changes nothing
