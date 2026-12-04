@@ -4,10 +4,12 @@ import {
   AUTH_MESSAGES,
   LOGIN_EMAIL_ISSUE_MESSAGES,
   LOGIN_PASSWORD_ISSUE_MESSAGES,
+  MEMBER_NAME_ISSUE_MESSAGES,
   NAME_ISSUE_MESSAGES,
   NEW_EMAIL_ISSUE_MESSAGES,
   NEW_PASSWORD_ISSUE_MESSAGES,
 } from './constants/messages';
+import type { InvitationFormValues } from './types';
 import {
   findLoginEmailIssue,
   findLoginPasswordIssue,
@@ -78,6 +80,11 @@ const nameSchema = checkedText({
   messages: NAME_ISSUE_MESSAGES,
 }).transform(stripBlanks);
 
+/** Schema of the box of the terms, which the Signup mockup asks to tick. */
+const termsSchema = z.boolean().refine((isAccepted) => isAccepted, {
+  error: AUTH_MESSAGES.termsNotAccepted,
+});
+
 /**
  * Sign-up form, with the rules of the API and the box of the terms. It gives the values to send,
  * the names and the address without their surrounding blanks.
@@ -90,13 +97,35 @@ export const signupSchema = z.object({
   }).transform(stripBlanks),
   password: newPasswordSchema,
   workspaceName: nameSchema,
-  terms: z.boolean().refine((isAccepted) => isAccepted, {
-    error: AUTH_MESSAGES.termsNotAccepted,
-  }),
+  terms: termsSchema,
 });
 
 /** Values that the sign-up form gives once valid, before they become the body of the API. */
 export type SignupFormOutput = z.output<typeof signupSchema>;
+
+/**
+ * Form of the page of an invitation for an address without an account: a name and a new
+ * password with the rules of the API, and the box of the terms, as the Signup mockup. The
+ * values keep their blanks: the body of the API drops them.
+ */
+export const newMemberSchema: z.ZodType<InvitationFormValues, InvitationFormValues> = z.object({
+  name: checkedText({ findIssue: findNameIssue, messages: MEMBER_NAME_ISSUE_MESSAGES }),
+  password: newPasswordSchema,
+  terms: termsSchema,
+});
+
+/**
+ * Form of the page of an invitation for the address of an account: its password alone, as a
+ * sign-in. The name and the box of the terms, absent from this form, pass as they are.
+ */
+export const accountMemberSchema: z.ZodType<InvitationFormValues, InvitationFormValues> = z.object({
+  name: z.string(),
+  password: checkedText({
+    findIssue: findLoginPasswordIssue,
+    messages: LOGIN_PASSWORD_ISSUE_MESSAGES,
+  }),
+  terms: z.boolean(),
+});
 
 /**
  * Form that asks for a password reset link: a complete address, sent without its surrounding

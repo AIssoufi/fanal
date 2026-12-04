@@ -34,6 +34,22 @@ export interface PasswordCheck {
   isMet: boolean;
 }
 
+/**
+ * Values of the form of the page of an invitation, as typed. The address of the invitation
+ * gives only its password; a new address gives a name, a new password and accepts the terms.
+ */
+export interface InvitationFormValues {
+  /** Name of a new account, "Prénom et nom". */
+  name: string;
+  /** New password, or the password of the account of the address, "Mot de passe". */
+  password: string;
+  /** Whether a new account accepts the terms of use and the privacy policy. */
+  terms: boolean;
+}
+
+/** Field of the form of the page of an invitation. */
+export type InvitationField = keyof InvitationFormValues;
+
 /** Values of the sign-in form, as typed. */
 export interface LoginFormValues {
   /** Address, "Adresse e-mail". */
