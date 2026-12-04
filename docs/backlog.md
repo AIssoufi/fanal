@@ -177,7 +177,7 @@ Statut : fait
 - [x] Gestionnaires MSW des routes `/posts` ; tests Vitest ; parcours Playwright. (Mocks `GET` et `DELETE /posts` : les quatre brouillons de la maquette et une publication programmée ; les jetons de `openTestSession` sont connus des mocks. Les lectures du fuseau, du compteur et de la liste attendent une session ouverte : derrière le dialogue de session expirée, elles ne relancent plus de renouvellement. Tests Vitest des utilitaires, des hooks, des composants et de la page, axe compris ; parcours Playwright : liste, recherche, tri, suppression et rechargement sur la vraie API.)
 
 ### T10 Éditeur de publication
-Statut : en cours, découpé en six sous-étapes (une par session) ; T10a, T10b, T10c et T10e faits, T10d fait sauf la mise en forme, qui attend une décision d'Adam
+Statut : en cours, découpé en six sous-étapes (une par session) ; T10a à T10e faits, T10f à faire
 Maquettes : Main (trois modes : brouillon, maintenant, programmer), FullPreview. Doc : `docs/posts.md`.
 
 #### T10a API de l'éditeur
@@ -202,13 +202,14 @@ Maquette : FullPreview.
 - [x] Aperçu en grand, ouvert par « Aperçu plein écran », retour à l'édition et action principale du mode choisi. (`FullPreview` couvre toute la fenêtre : une colonne par réseau de la publication, sur ordinateur ou sur mobile, avec le compteur, le texte coupé après les lignes que le réseau affiche, puis « … voir plus » quand il est coupé, et la note de la maquette sous Facebook, LinkedIn et X. « Retour à l’édition » et Échap ramènent à l’éditeur, le focus revient sur « Aperçu plein écran » ; l’action principale du mode ferme l’aperçu puis agit comme dans l’éditeur, ce qui manque s’affiche sous les champs. Un lecteur ouvre l’aperçu sans l’action. Le post est partagé avec la carte « Aperçu » (`PreviewPost`). Choix et écarts à valider par Adam : nom accessible « Affichage » du choix de l’appareil, absent de la maquette ; YouTube et TikTok, absents de la maquette, coupent le texte comme X (20 lignes) et n’ont pas de note ; sur X, la phrase du fil attend le T11, et un texte trop long remplace la note par la phrase de dépassement de SystemFeedback ; sans date complète ou hors du mode programmer, la ligne sous le titre ne donne que les comptes ; le moment du post garde l’heure (« 10 déc. à 09 h 30 »), la maquette n’écrit que le jour ; fond `surfaceSunken` (#EEEFEC) au lieu de #E9EBE7 et titre en 24 px au lieu de 20 ; le texte est coupé par la hauteur, sans points de suspension ; « [VOTRE PHOTO] » attend les médias du T12.)
 
 #### T10d Barre d'outils du texte
-Statut : en cours (ajouté au T10b, à valider par Adam : la maquette Main la montre, aucun ticket ne la couvrait ; hashtags et mentions sortis au T10f ; la mise en forme attend la décision d'Adam)
+Statut : fait (ajouté au T10b, à valider par Adam : la maquette Main la montre, aucun ticket ne la couvrait ; hashtags et mentions sortis au T10f)
 - [x] Emojis fréquents et lien inséré dans le texte (« Sur X, chaque lien compte pour 23 caractères quelle que soit sa longueur. »). (`TextToolbar` dans la carte « Contenu » : les douze emojis de la maquette, nommés pour les lecteurs d'écran, et le champ « Adresse du lien » avec « Insérer le lien » et « Annuler ». L'insertion se fait au curseur, à la place de la sélection, séparée par une espace d'un mot collé ; le focus revient dans le texte après l'insertion. Échap et « Annuler » ferment le panneau et rendent le focus à son bouton. Choix à valider par Adam : insertion au curseur, alors que la maquette ajoute à la fin du texte ; champ du lien vide au départ, avec « https:// » en exemple, la maquette le préremplit ; adresse insérée telle que tapée, sans `https://` ajouté ; le bouton « Ajouter une image ou une vidéo » attend les médias du T12 ; un texte verrouillé n'a pas de barre ; italique sans la police à empattements de la maquette, absente des jetons.)
-- [ ] Gras, italique et souligné : comportement à définir, les réseaux ne publient que du texte brut. (En attendant la décision d'Adam, les trois boutons sont affichés désactivés. Options proposées : les retirer, les simuler avec des lettres Unicode stylées (mal lues par les lecteurs d'écran, deux caractères chacune dans les limites), ou les laisser désactivés.)
+- [x] Gras, italique et souligné : comportement à définir, les réseaux ne publient que du texte brut. (Décision d'Adam du 4 décembre 2026 : les laisser désactivés, plutôt que les retirer ou les simuler avec des lettres Unicode stylées. Ils restent dans l'ordre de tabulation (`aria-disabled`, nouveau dans `IconButton` de `@fanal/ui`), ignorent les clics et disent pourquoi au survol et aux lecteurs d'écran. Texte absent des maquettes, à valider par Adam : « Les réseaux ne publient que du texte brut : la mise en forme n’est pas disponible. ».)
 
 #### T10f Hashtags et mentions
-Statut : à faire (sorti du T10d, à valider par Adam)
-- [ ] Hashtags déjà utilisés par l'équipe, avec leur nombre d'usages, et recherche d'un compte à mentionner (données à fournir par l'API). (Les hashtags peuvent se calculer depuis les publications de l'espace ; la source des comptes à mentionner reste à définir, aucun réseau n'étant connecté avant le T17.)
+Statut : à faire (sorti du T10d ; décision d'Adam du 4 décembre 2026 : les hashtags maintenant, les mentions au T17)
+- [ ] Hashtags déjà utilisés par l'équipe, avec leur nombre d'usages (données à fournir par l'API, calculées depuis les publications de l'espace).
+- [ ] Bouton « Rechercher un compte à mentionner » désactivé jusqu'au T17, qui fournit les comptes à mentionner.
 
 ### T11 Fils de messages
 Statut : fait, découpé en deux sous-étapes (une par session)
@@ -307,6 +308,7 @@ Maquettes : Accounts (partie comptes), ConnectAccount, Reconnect, AccountSetting
 - [ ] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur.
 - [ ] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion.
 - [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion.
+- [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif de comptes fourni par le Simulateur, recherche par nom ou identifiant, mention insérée au curseur (sorti du T10f, décision d'Adam du 4 décembre 2026).
 
 ### T18 LinkedIn réel (optionnel)
 Statut : à faire

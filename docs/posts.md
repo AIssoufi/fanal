@@ -121,8 +121,9 @@ the network shown and when the post goes out.
   note on how X counts links. The choice is inserted at the cursor, in place of the selection,
   separated by a space from a word that touches it (`insertToken`); the focus then goes back to
   the text, after the token (`useTextInsertion`). Escape and « Annuler » close a panel and give the
-  focus back to its button. Bold, italic and underline stay disabled until their behavior is
-  decided, and a locked text shows no toolbar.
+  focus back to its button. Bold, italic and underline stay unavailable, since the networks
+  publish plain text (Adam's choice): `aria-disabled` keeps them in the tab order, and their
+  `title` tells why on hover and to screen readers. A locked text shows no toolbar.
 - **Thread** (`ThreadCard`, `ThreadDialog`, Main and Thread mockups): « Fil de publications » lists
   the text and each reply with its rank and its count on X, under « 3 messages enchaînés, publiés en
   fil sur X ». « Modifier le fil », or « Créer un fil » for a single post, opens the « Créer un fil »
