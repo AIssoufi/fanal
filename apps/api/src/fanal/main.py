@@ -32,6 +32,8 @@ from fanal.api.posts.hashtags import router as hashtags_router
 from fanal.api.posts.router import router as posts_router
 from fanal.api.problems import install_problem_handlers, use_problem_media_type
 from fanal.api.profile.router import router as profile_router
+from fanal.api.team.errors import install_team_error_handler
+from fanal.api.team.router import invitations_router, members_router
 from fanal.composition import internal_callers_of, simulator_of
 from fanal.settings import JWT_SECRET_MIN_LENGTH, Settings
 
@@ -112,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_auth_error_handler(app)
     install_post_error_handler(app)
     install_media_error_handler(app)
+    install_team_error_handler(app)
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(profile_router)
@@ -121,6 +124,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(accounts_router)
     app.include_router(media_router)
     app.include_router(media_files_router)
+    app.include_router(members_router)
+    app.include_router(invitations_router)
     app.include_router(internal_router)
     document_problems(app)
     return app

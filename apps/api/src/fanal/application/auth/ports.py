@@ -187,6 +187,15 @@ class AccountRepository(Protocol):
         """
         ...
 
+    async def create_user(self, *, name: str, email: str, password_hash: str) -> uuid.UUID:
+        """Create a user who belongs to no workspace yet, such as the guest of an invitation,
+        and return their id.
+
+        Raises:
+            EmailTakenError: When another user has the address.
+        """
+        ...
+
     async def find_identity(self, user_id: uuid.UUID) -> SessionIdentity | None:
         """Return the user with the first workspace they joined, or none without any."""
         ...

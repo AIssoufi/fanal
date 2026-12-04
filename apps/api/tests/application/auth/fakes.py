@@ -158,6 +158,13 @@ class InMemoryAccounts:
         assert identity is not None
         return identity
 
+    async def create_user(self, *, name: str, email: str, password_hash: str) -> uuid.UUID:
+        if email in self.users:
+            raise EmailTakenError
+        user = FakeUser(id=uuid.uuid4(), email=email, name=name, password_hash=password_hash)
+        self.users[email] = user
+        return user.id
+
     async def find_identity(self, user_id: uuid.UUID) -> SessionIdentity | None:
         user = self.by_id(user_id)
         if user is None or not user.workspaces:

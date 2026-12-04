@@ -1,0 +1,153 @@
+"""Tests of the change of a member, on in-memory doubles."""
+
+import uuid
+
+import pytest
+
+from fanal.application.team.errors import (
+    LastAdminError,
+    MemberNotFoundError,
+    TeamRoleNotAllowedError,
+)
+from fanal.application.team.ports import MemberChanges
+from fanal.application.team.update_member import update_member
+from fanal.domain.workspaces import Role
+from tests.application.auth.fakes import FakeUser
+from tests.application.team.fakes import FakeTeamServices, caller_of, workspace_of
+
+pytestmark = pytest.mark.anyio
+
+
+async def test_lifts_the_review_of_an_editor(
+    fakes: FakeTeamServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    member = await update_member(
+        caller=caller_of(camille),
+        user_id=hugo.id,
+        changes=MemberChanges(requires_review=False),
+        services=fakes.services,
+    )
+
+    assert (member.role, member.requires_review) == (Role.EDITOR, False)
+    assert (workspace_of(camille), hugo.id) not in fakes.team.reviews
+    assert fakes.auth.unit_of_work.commits == 1
+    assert fakes.team.admin_locks == 0
+
+
+async def test_keeps_the_review_when_only_the_role_changes(
+    fakes: FakeTeamServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    paul = fakes.add_member(
+        email="paul@maisonlumen.fr", workspace_id=workspace_of(camille), role=Role.VIEWER
+    )
+    await update_member(
+        caller=caller_of(camille),
+        user_id=paul.id,
+        changes=MemberChanges(requires_review=True),
+        services=fakes.services,
+    )
+
+    member = await update_member(
+        caller=caller_of(camille),
+        user_id=hugo.id,
+        changes=MemberChanges(role=Role.EDITOR),
+        services=fakes.services,
+    )
+
+    assert (member.role, member.requires_review) == (Role.EDITOR, True)
+
+
+@pytest.mark.parametrize("role", [Role.ADMIN, Role.VIEWER])
+async def test_drops_the_review_of_a_role_without_one(
+    fakes: FakeTeamServices, camille: FakeUser, hugo: FakeUser, role: Role
+) -> None:
+    member = await update_member(
+        caller=caller_of(camille),
+        user_id=hugo.id,
+        changes=MemberChanges(role=role, requires_review=True),
+        services=fakes.services,
+    )
+
+    assert (member.role, member.requires_review) == (role, False)
+
+
+async def test_changes_nothing_without_changes(
+    fakes: FakeTeamServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    member = await update_member(
+        caller=caller_of(camille),
+        user_id=hugo.id,
+        changes=MemberChanges(),
+        services=fakes.services,
+    )
+
+    assert (member.role, member.requires_review) == (Role.EDITOR, True)
+
+
+@pytest.mark.parametrize("role", [Role.EDITOR, Role.VIEWER])
+async def test_refuses_a_caller_who_is_not_admin(
+    fakes: FakeTeamServices, camille: FakeUser, hugo: FakeUser, role: Role
+) -> None:
+    caller = fakes.add_member(
+        email="paul@maisonlumen.fr", workspace_id=workspace_of(camille), role=role
+    )
+
+    with pytest.raises(TeamRoleNotAllowedError):
+        await update_member(
+            caller=caller_of(caller),
+            user_id=hugo.id,
+            changes=MemberChanges(role=Role.ADMIN),
+            services=fakes.services,
+        )
+    assert fakes.auth.unit_of_work.commits == 0
+
+
+async def test_refuses_an_unknown_member_or_one_of_another_workspace(
+    fakes: FakeTeamServices, camille: FakeUser
+) -> None:
+    other = fakes.auth.accounts.add_user(email="nina@atelier-nord.fr", workspace="Atelier Nord")
+
+    for user_id in (uuid.uuid4(), other.id):
+        with pytest.raises(MemberNotFoundError):
+            await update_member(
+                caller=caller_of(camille),
+                user_id=user_id,
+                changes=MemberChanges(role=Role.VIEWER),
+                services=fakes.services,
+            )
+    assert other.workspaces[0][2] == Role.ADMIN
+
+
+async def test_keeps_the_last_admin(fakes: FakeTeamServices, camille: FakeUser) -> None:
+    with pytest.raises(LastAdminError):
+        await update_member(
+            caller=caller_of(camille),
+            user_id=camille.id,
+            changes=MemberChanges(role=Role.EDITOR),
+            services=fakes.services,
+        )
+
+    assert camille.workspaces[0][2] == Role.ADMIN
+    assert fakes.team.admin_locks == 1
+    assert fakes.auth.unit_of_work.commits == 0
+
+
+async def test_lets_an_admin_step_down_when_another_one_stays(
+    fakes: FakeTeamServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    await update_member(
+        caller=caller_of(camille),
+        user_id=hugo.id,
+        changes=MemberChanges(role=Role.ADMIN),
+        services=fakes.services,
+    )
+
+    member = await update_member(
+        caller=caller_of(camille),
+        user_id=camille.id,
+        changes=MemberChanges(role=Role.EDITOR),
+        services=fakes.services,
+    )
+
+    assert (member.role, member.requires_review) == (Role.EDITOR, False)
+    assert fakes.team.admin_locks == 1

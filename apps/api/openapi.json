@@ -2006,6 +2006,433 @@
           }
         }
       }
+    },
+    "/members": {
+      "get": {
+        "tags": [
+          "team"
+        ],
+        "summary": "List the members",
+        "description": "Returns the team of the workspace, in the order its members joined it, with the role of each and whether their posts go through a review. Every member reads it, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The members are those of the workspace of the user: a user of another workspace answers 404.",
+        "operationId": "get_members_members_get",
+        "responses": {
+          "200": {
+            "description": "The members of the workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ]
+      }
+    },
+    "/members/{user_id}": {
+      "patch": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Change the role of a member",
+        "description": "Changes the role of a member, or whether their posts go through a review. Only an editor's do: the API keeps `false` for an admin or a viewer. The workspace keeps at least one admin: demoting the last one answers 409 `last-admin`. Admins only: an editor or a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The members are those of the workspace of the user: a user of another workspace answers 404.",
+        "operationId": "patch_member_members__user_id__patch",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The member, changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invitations": {
+      "post": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Invite a member",
+        "description": "Invites an address to the workspace with a role, and sends it by e-mail a link valid for 7 days, which serves once. A new invitation of the address replaces the one still pending. An account works in one workspace only: the address of a member answers 409 `already-member`, that of an account of another workspace 409 `member-elsewhere`. Admins only: an editor or a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The members are those of the workspace of the user: a user of another workspace answers 404.",
+        "operationId": "post_invitation_invitations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The invitation is sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ]
+      }
+    },
+    "/invitations/{token}": {
+      "get": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Read an invitation",
+        "description": "Returns what the page of an invitation shows: the address, the workspace, who sent it, the role, and whether the address has an account. Needs no session. An unknown, accepted or expired invitation answers 404 `invitation-not-found`.",
+        "operationId": "get_invitation_invitations__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Token of the link of the invitation e-mail, `?jeton=` of the page.",
+              "title": "Token"
+            },
+            "description": "Token of the link of the invitation e-mail, `?jeton=` of the page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invitation, which may be accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreviewResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invitations/{token}/accept": {
+      "post": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Accept an invitation",
+        "description": "An address without an account creates it with a name and a password that follow the rules of the sign-up; an address with an account gives its password, as a sign-in does, and must belong to no workspace yet (409 `member-elsewhere`). The person joins the workspace with the role of the invitation, whose link then serves no more, and a session opens there that ends with the browser. The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads. An unknown, accepted or expired invitation answers 404 `invitation-not-found`, a wrong password 401 `invalid-credentials`.",
+        "operationId": "post_invitation_acceptance_invitations__token__accept_post",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Token of the link of the invitation e-mail, `?jeton=` of the page.",
+              "title": "Token"
+            },
+            "description": "Token of the link of the invitation e-mail, `?jeton=` of the page."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationAcceptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The invitation is accepted and the session open.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2151,6 +2578,171 @@
             "status": "ok"
           }
         ]
+      },
+      "InvitationAcceptRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "First name and last name of a new account, not blank (`blank_name`). Ignored when the address has an account.",
+            "examples": [
+              "Léa Moreau"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "description": "Password of a new account, which follows the rules of the sign-up (`password_rules`), or the password of the account of the address.",
+            "examples": [
+              "Lanterne2026"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "InvitationAcceptRequest",
+        "description": "Form of the page of an invitation.",
+        "examples": [
+          {
+            "name": "Léa Moreau",
+            "password": "Lanterne2026"
+          }
+        ]
+      },
+      "InvitationPreviewResponse": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "description": "Address that was invited.",
+            "examples": [
+              "lea@maisonlumen.fr"
+            ]
+          },
+          "workspace_name": {
+            "type": "string",
+            "title": "Workspace Name",
+            "examples": [
+              "Maison Lumen"
+            ]
+          },
+          "invited_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invited By",
+            "description": "Name of the admin who sent it; null once their account is gone.",
+            "examples": [
+              "Camille Roux"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "has_account": {
+            "type": "boolean",
+            "title": "Has Account",
+            "description": "Whether the address has an account already: it then accepts with its password, without a name."
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "workspace_name",
+          "invited_by",
+          "role",
+          "has_account"
+        ],
+        "title": "InvitationPreviewResponse",
+        "description": "What the page of an invitation shows before the person accepts it."
+      },
+      "InvitationRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email",
+            "description": "Address of the person to invite. Stored in lowercase.",
+            "examples": [
+              "lea@maisonlumen.fr"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "description": "Role that the person gets once they accept."
+          },
+          "requires_review": {
+            "type": "boolean",
+            "title": "Requires Review",
+            "description": "\"Faire valider ses publications avant envoi\". Whether the posts of the member go through a review before they go out. Only an editor's do: for an admin or a viewer, the API keeps `false`.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "role"
+        ],
+        "title": "InvitationRequest",
+        "description": "Dialog \"Inviter un membre\" of the InviteMember mockup.",
+        "examples": [
+          {
+            "email": "lea@maisonlumen.fr",
+            "requires_review": true,
+            "role": "editor"
+          }
+        ]
+      },
+      "InvitationResponse": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "examples": [
+              "lea@maisonlumen.fr"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "requires_review": {
+            "type": "boolean",
+            "title": "Requires Review",
+            "description": "Whether the posts of the member go through a review before they go out. Only an editor's do: for an admin or a viewer, the API keeps `false`."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "End of the validity of the link, 7 days on, in UTC."
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "role",
+          "requires_review",
+          "expires_at"
+        ],
+        "title": "InvitationResponse",
+        "description": "Invitation sent, as \"C’est envoyé\" tells it."
       },
       "LoginRequest": {
         "properties": {
@@ -2329,6 +2921,107 @@
         ],
         "title": "MediaUpdateRequest",
         "description": "New description of a media."
+      },
+      "MemberListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemberResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "MemberListResponse",
+        "description": "Members of the workspace, in the order they joined it."
+      },
+      "MemberResponse": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "examples": [
+              "Camille Roux"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "examples": [
+              "camille@maisonlumen.fr"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "requires_review": {
+            "type": "boolean",
+            "title": "Requires Review",
+            "description": "Whether the posts of the member go through a review before they go out. Only an editor's do: for an admin or a viewer, the API keeps `false`."
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Joined At",
+            "description": "When the member joined the workspace, in UTC."
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "name",
+          "email",
+          "role",
+          "requires_review",
+          "joined_at"
+        ],
+        "title": "MemberResponse",
+        "description": "Member of the workspace, as the \"Équipe\" section of the Accounts mockup lists them."
+      },
+      "MemberUpdateRequest": {
+        "properties": {
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "New role of the member."
+          },
+          "requires_review": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requires Review",
+            "description": "Whether the posts of the member go through a review before they go out. Only an editor's do: for an admin or a viewer, the API keeps `false`."
+          }
+        },
+        "type": "object",
+        "title": "MemberUpdateRequest",
+        "description": "What an admin changes of a member; a field left out keeps its value.",
+        "examples": [
+          {
+            "requires_review": true,
+            "role": "editor"
+          }
+        ]
       },
       "Network": {
         "type": "string",

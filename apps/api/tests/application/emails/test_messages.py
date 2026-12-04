@@ -7,6 +7,8 @@ import pytest
 from fanal.application.emails.messages import (
     POST_START_LENGTH,
     InvalidEmailPayloadError,
+    invitation_link,
+    invitation_payload,
     list_networks,
     name_post,
     password_reset_link,
@@ -16,6 +18,7 @@ from fanal.application.emails.messages import (
     write_email,
 )
 from fanal.domain.social_accounts import Network
+from fanal.domain.workspaces import Role
 
 WEB_APP_URL = "https://fanal.issoufi.fr"
 """Address of the web app in production."""
@@ -173,3 +176,71 @@ def test_names_a_post_by_its_title_or_the_start_of_its_text(
 ) -> None:
     assert name_post(title=title, body=body) == expected
     assert len(name_post(title=None, body=body)) <= POST_START_LENGTH + 1
+
+
+INVITATION_PAYLOAD = invitation_payload(
+    to="lea@maisonlumen.fr",
+    inviter="Camille Roux",
+    workspace="Maison Lumen",
+    role=Role.EDITOR,
+    token=TOKEN,
+)
+"""Payload of the e-mail of the invitation of the InviteMember mockup."""
+
+
+def test_writes_the_e_mail_of_an_invitation() -> None:
+    message = write_email(payload=INVITATION_PAYLOAD, web_app_url=WEB_APP_URL)
+
+    assert message.to == "lea@maisonlumen.fr"
+    assert message.subject == "Camille Roux vous invite sur Fanal"
+    assert message.text == (
+        "Bonjour,\n"
+        "\n"
+        "Camille Roux vous invite à rejoindre l’espace Maison Lumen sur Fanal, avec le rôle "
+        "rédacteur.\n"
+        "\n"
+        "Pour accepter l’invitation, ouvrez ce lien :\n"
+        f"https://fanal.issoufi.fr/invitation?jeton={TOKEN}\n"
+        "\n"
+        "Il reste valable 7 jours et ne sert qu’une fois. Si vous n’attendiez pas cette "
+        "invitation, ignorez ce message.\n"
+        "\n"
+        "Fanal\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("role", "name"),
+    [(Role.ADMIN, "administrateur"), (Role.EDITOR, "rédacteur"), (Role.VIEWER, "lecteur")],
+)
+def test_names_the_role_of_the_invitation(role: Role, name: str) -> None:
+    payload = {**INVITATION_PAYLOAD, "role": role.value}
+
+    message = write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+    assert f"avec le rôle {name}." in message.text
+
+
+def test_escapes_the_token_of_an_invitation() -> None:
+    link = invitation_link(web_app_url="http://localhost:5173", token=TOKEN_TO_ESCAPE)
+
+    assert link == "http://localhost:5173/invitation?jeton=a%2Bb%2Fc%3D"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {**INVITATION_PAYLOAD, "role": "owner"},
+        {**INVITATION_PAYLOAD, "role": None},
+        {key: value for key, value in INVITATION_PAYLOAD.items() if key != "inviter"},
+        {key: value for key, value in INVITATION_PAYLOAD.items() if key != "workspace"},
+        {key: value for key, value in INVITATION_PAYLOAD.items() if key != "token"},
+    ],
+)
+def test_refuses_an_invitation_payload_without_a_value(payload: dict[str, object]) -> None:
+    with pytest.raises(InvalidEmailPayloadError):
+        write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+
+def test_keeps_only_the_template_of_an_invitation_once_sent() -> None:
+    assert sent_payload(INVITATION_PAYLOAD) == {"template": "invitation"}
