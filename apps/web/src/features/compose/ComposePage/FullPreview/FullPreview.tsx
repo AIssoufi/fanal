@@ -20,8 +20,14 @@ export interface FullPreviewProps {
    * @default false
    */
   open?: boolean;
-  /** Called when the user goes back to the editor, by "Retour à l’édition" or Escape. */
+  /** Called when the user goes back, by the button of the header or Escape. */
   onClose?: () => void;
+  /**
+   * Label of the button that goes back, to the screen that opened the preview.
+   *
+   * @default 'Retour à l’édition'
+   */
+  backLabel?: string;
   /** Text of the post; empty by default. */
   body?: string;
   /**
@@ -60,12 +66,14 @@ export interface FullPreviewProps {
  * Full preview of a post, from the FullPreview mockup: over the whole window, one column per
  * network of the post, as a computer or a phone could show it, with its count, the lines that
  * the network shows and a note on how it cuts the text. "Retour à l’édition" and Escape go back
- * to the editor; the primary action of the mode stays at hand. Its content renders only while it
+ * to the editor, or to the screen that opened it under its own label, such as the calendar; the
+ * primary action of the mode stays at hand. Its content renders only while it
  * is open.
  */
 export function FullPreview({
   open = false,
   onClose,
+  backLabel = FULL_PREVIEW_TEXTS.back,
   body = '',
   messageCount = 1,
   accounts = [],
@@ -111,7 +119,7 @@ export function FullPreview({
           <header className={styles.header}>
             <div className={styles.start}>
               <Button icon="chevronLeft" onClick={onClose}>
-                {FULL_PREVIEW_TEXTS.back}
+                {backLabel}
               </Button>
               <div className={styles.titles}>
                 <h2 id={titleId} className={styles.title}>
