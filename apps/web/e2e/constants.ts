@@ -47,7 +47,8 @@ export const SIDEBAR_ENTRIES = [
     documentTitle: 'Fanal, calendrier',
   },
   {
-    linkName: 'Brouillons',
+    // The workspace of the navigation account has no draft: the sidebar counts 0.
+    linkName: 'Brouillons 0',
     path: '/brouillons',
     title: 'Brouillons',
     documentTitle: 'Fanal, brouillons',
