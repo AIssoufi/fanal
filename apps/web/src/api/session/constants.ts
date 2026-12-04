@@ -1,3 +1,5 @@
+import { PROBLEM_TYPE_BASE } from '../constants';
+
 /**
  * Time before the access token expires at which a request renews it first, in milliseconds, so
  * that no request leaves with a token that expires on the way.
@@ -21,3 +23,12 @@ export const BEARER_SCHEME = 'Bearer';
 
 /** Status of a request whose access token is missing, expired or refused. */
 export const UNAUTHORIZED_STATUS = 401;
+
+/** Status of a request that the role of the user does not allow. */
+export const FORBIDDEN_STATUS = 403;
+
+/**
+ * Problem type of a change that the role of the user does not allow, such as a viewer who writes
+ * a post: the role of the session may be older than the one an admin gave since.
+ */
+export const ROLE_NOT_ALLOWED_TYPE = `${PROBLEM_TYPE_BASE}role-not-allowed`;

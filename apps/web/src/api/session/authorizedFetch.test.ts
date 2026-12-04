@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
 
 import { MOCK_ACCESS_TOKEN_PREFIX } from '../../mocks/auth/constants';
+import { mockAuthState } from '../../mocks/auth/state';
 import { server } from '../../mocks/server';
 import { apiUrl } from '../../mocks/utils';
 import {
@@ -11,6 +12,7 @@ import {
   signInOnMocks,
 } from '../../test/session';
 import { API_BASE_URL } from '../baseUrl';
+import { PROBLEM_TYPE_BASE } from '../constants';
 import { apiClient } from '../client';
 import { authorizedFetch } from './authorizedFetch';
 import { sessionStore } from './store';
@@ -214,5 +216,103 @@ describe('authorizedFetch', () => {
     await apiClient.GET('/health');
 
     expect(authorization).toBe('Bearer mock-access-4');
+  });
+});
+
+/**
+ * Serves the protected route of the tests with a 403 of the API, counting the requests.
+ *
+ * @param code Problem code of the refusal.
+ * @returns The counter of the requests that reached the route.
+ */
+function refusePosts(code: string): { count: number } {
+  const received = { count: 0 };
+  server.use(
+    http.post(POSTS_URL, () => {
+      received.count += 1;
+      return HttpResponse.json(
+        { type: `${PROBLEM_TYPE_BASE}${code}`, status: 403, title: 'Forbidden' },
+        { status: 403, headers: { 'Content-Type': 'application/problem+json' } },
+      );
+    }),
+  );
+  return received;
+}
+
+/**
+ * Gives the demo account of the mocks a new role, as an admin would.
+ *
+ * @param role Role that the next renewal of the session answers.
+ */
+function changeDemoRole(role: 'admin' | 'editor' | 'viewer'): void {
+  const [account] = mockAuthState.accounts;
+  if (account) {
+    account.workspace = { ...account.workspace, role };
+  }
+}
+
+describe('authorizedFetch, roles changed by an admin', () => {
+  it('renews the session after a 403 role-not-allowed, which comes back to the caller', async () => {
+    await signInOnMocks();
+    openTestSession();
+    changeDemoRole('viewer');
+    const received = refusePosts('role-not-allowed');
+    const refreshes = countRefreshRequests();
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ status: 403 });
+    expect(received.count).toBe(1);
+    expect(refreshes.count).toBe(1);
+    expect(sessionStore.getState().session?.workspace.role).toBe('viewer');
+  });
+
+  it.each(['invalid-upload-url', 'role-not-allowed-elsewhere'])(
+    'renews nothing after another 403, %s',
+    async (code) => {
+      openTestSession();
+      refusePosts(code);
+      const refreshes = countRefreshRequests();
+
+      const response = await authorizedFetch(postRequest());
+
+      expect(response.status).toBe(403);
+      expect(refreshes.count).toBe(0);
+    },
+  );
+
+  it('renews once at most when the token was renewed just before', async () => {
+    await signInOnMocks();
+    openTestSession({ accessToken: 'about-to-expire', expiresInMs: 1000 });
+    refusePosts('role-not-allowed');
+    const refreshes = countRefreshRequests();
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(403);
+    expect(refreshes.count).toBe(1);
+  });
+
+  it('gives back the 403 when the renewal cannot reach the API', async () => {
+    openTestSession();
+    refusePosts('role-not-allowed');
+    server.use(http.post(apiUrl('/auth/refresh'), () => HttpResponse.error()));
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(403);
+    expect(sessionStore.getState().session?.workspace.role).toBe('admin');
+  });
+
+  it('expires the session when the API refuses its renewal', async () => {
+    openTestSession();
+    refusePosts('role-not-allowed');
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(403);
+    expect(sessionStore.getState().session).toBeNull();
+    expect(sessionStore.getState().expiredSession?.user.email).toBe('camille@maisonlumen.fr');
   });
 });

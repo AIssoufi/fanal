@@ -2,10 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { buildSessionResponse } from '../../test/session';
 import { ApiError } from '../ApiError';
+import { PROBLEM_TYPE_BASE } from '../constants';
 import { RENEWAL_LOCK_NAME, RENEWAL_MARGIN_MS } from './constants';
 import type { Session } from './types';
 import {
   isRenewalDue,
+  isRoleRefused,
   isSessionRefused,
   readLockManager,
   runWithRenewalLock,
@@ -167,5 +169,37 @@ describe('runWithRenewalLock', () => {
     await expect(runWithRenewalLock({ task: () => Promise.reject(failure), locks })).rejects.toBe(
       failure,
     );
+  });
+});
+
+/** Problem body of a role that the API refused. */
+const ROLE_REFUSAL = { type: `${PROBLEM_TYPE_BASE}role-not-allowed`, status: 403 };
+
+describe('isRoleRefused', () => {
+  it('sees a 403 role-not-allowed, and leaves its body for the caller', async () => {
+    const response = Response.json(ROLE_REFUSAL, { status: 403 });
+
+    expect(await isRoleRefused(response)).toBe(true);
+    expect(await response.json()).toEqual(ROLE_REFUSAL);
+  });
+
+  it.each([
+    [
+      'another problem of a 403',
+      Response.json({ type: `${PROBLEM_TYPE_BASE}invalid-upload-url` }, { status: 403 }),
+    ],
+    [
+      'a 403 of another API',
+      Response.json({ type: 'https://example.com/role-not-allowed' }, { status: 403 }),
+    ],
+    ['a 403 whose type is not a text', Response.json({ type: 403 }, { status: 403 })],
+    ['a 403 in text', new Response('Forbidden', { status: 403 })],
+    ['a 403 without a body', new Response(null, { status: 403 })],
+    ['a 403 whose body is a list', Response.json([ROLE_REFUSAL], { status: 403 })],
+    ['the problem with a 401', Response.json(ROLE_REFUSAL, { status: 401 })],
+    ['the problem with a 404', Response.json(ROLE_REFUSAL, { status: 404 })],
+    ['a success', Response.json(ROLE_REFUSAL, { status: 200 })],
+  ])('says nothing of the role for %s', async (_case, response) => {
+    expect(await isRoleRefused(response)).toBe(false);
   });
 });
