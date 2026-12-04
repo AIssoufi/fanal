@@ -1,5 +1,6 @@
 """Tests of the routes of the team on Postgres: a whole invitation, from the e-mail to the
-session of the new member, the change of their role, and the isolation of the workspaces."""
+session of the new member, the change of their role, a request of the editor role, and the
+isolation of the workspaces."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -129,6 +130,52 @@ def test_invites_lea_who_joins_and_changes_role(team_engine: Engine, client: Tes
         client.patch(f"/members/{lea_id}", json={"role": "editor"}, headers=lea),
         status=HTTPStatus.CONFLICT,
         code="last-admin",
+    )
+
+
+def queued_templates(engine: Engine, email: str) -> list[object]:
+    """Return the templates of the e-mails queued for an address, oldest first."""
+    with Session(engine) as session:
+        payloads = session.scalars(select(Job.payload).order_by(Job.created_at)).all()
+    return [payload.get("template") for payload in payloads if payload.get("to") == email]
+
+
+def test_sends_the_request_of_a_viewer_and_tells_her_new_role(
+    team_engine: Engine, client: TestClient
+) -> None:
+    camille = sign_up(client, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    client.post(
+        "/invitations",
+        json={"email": LEA_EMAIL, "role": "viewer", "requires_review": False},
+        headers=camille,
+    )
+    accepted = client.post(
+        f"/invitations/{sent_token(team_engine, LEA_EMAIL)}/accept",
+        json={"name": "Léa Moreau", "password": PASSWORD},
+    )
+    lea = {"Authorization": f"Bearer {accepted.json()['access_token']}"}
+
+    for _ in range(3):
+        sent = client.post("/access-requests", headers=lea)
+        assert sent.status_code == HTTPStatus.ACCEPTED
+        assert sent.json() == {"admin_name": "Camille Roux"}
+    assert_problem(
+        client.post("/access-requests", headers=lea),
+        status=HTTPStatus.TOO_MANY_REQUESTS,
+        code="too-many-attempts",
+    )
+    assert queued_templates(team_engine, "camille@maisonlumen.fr") == ["access_request"] * 3
+    with Session(team_engine) as session:
+        kinds = session.scalars(text("SELECT kind FROM auth_attempts")).all()
+    assert kinds.count("access_request_by_user") == 3
+
+    members = client.get("/members", headers=lea).json()["items"]
+    client.patch(f"/members/{members[1]['user_id']}", json={"role": "editor"}, headers=camille)
+    assert queued_templates(team_engine, LEA_EMAIL) == ["invitation", "role_changed"]
+    assert_problem(
+        client.post("/access-requests", headers=lea),
+        status=HTTPStatus.CONFLICT,
+        code="access-not-needed",
     )
 
 

@@ -295,3 +295,73 @@ def test_refuses_a_malformed_acceptance(
     response = client.post(f"/invitations/{INVITATION_TOKEN}/accept", json=body)
 
     assert_problem(response, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
+
+
+@pytest.fixture
+def ines(team_fakes: FakeTeamServices, camille: FakeUser) -> FakeUser:
+    """Inès Leroy, viewer of Maison Lumen."""
+    return team_fakes.add_member(
+        email="ines@maisonlumen.fr",
+        workspace_id=workspace_of(camille),
+        role=Role.VIEWER,
+        name="Inès Leroy",
+    )
+
+
+def test_sends_a_request_of_the_editor_role(
+    client: TestClient, fakes: FakeServices, team_fakes: FakeTeamServices, ines: FakeUser
+) -> None:
+    response = client.post("/access-requests", headers=headers_of(fakes, ines))
+
+    assert response.status_code == HTTPStatus.ACCEPTED
+    assert response.json() == {"admin_name": "Camille Roux"}
+    [job] = team_fakes.auth.jobs.jobs
+    assert job.payload["template"] == "access_request"
+
+
+def test_refuses_a_request_of_an_editor(
+    client: TestClient, fakes: FakeServices, hugo: FakeUser
+) -> None:
+    assert_problem(
+        client.post("/access-requests", headers=headers_of(fakes, hugo)),
+        status=HTTPStatus.CONFLICT,
+        code="access-not-needed",
+    )
+
+
+def test_refuses_a_request_without_an_admin(
+    client: TestClient,
+    fakes: FakeServices,
+    camille: FakeUser,
+    ines: FakeUser,
+) -> None:
+    camille.workspaces = [
+        (workspace, name, Role.EDITOR) for workspace, name, _ in camille.workspaces
+    ]
+
+    assert_problem(
+        client.post("/access-requests", headers=headers_of(fakes, ines)),
+        status=HTTPStatus.CONFLICT,
+        code="no-admin",
+    )
+
+
+def test_makes_the_fourth_request_of_a_day_wait(
+    client: TestClient, fakes: FakeServices, ines: FakeUser
+) -> None:
+    headers = headers_of(fakes, ines)
+    for _ in range(3):
+        assert client.post("/access-requests", headers=headers).status_code == HTTPStatus.ACCEPTED
+
+    response = client.post("/access-requests", headers=headers)
+
+    assert_problem(response, status=HTTPStatus.TOO_MANY_REQUESTS, code="too-many-attempts")
+    assert response.headers["Retry-After"] == str(24 * 60 * 60)
+
+
+def test_asks_for_a_session_to_request_the_editor_role(client: TestClient) -> None:
+    assert_problem(
+        client.post("/access-requests"),
+        status=HTTPStatus.UNAUTHORIZED,
+        code="invalid-access-token",
+    )

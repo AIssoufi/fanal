@@ -2433,10 +2433,105 @@
           }
         }
       }
+    },
+    "/access-requests": {
+      "post": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Ask for the editor role",
+        "description": "Sends the request of a viewer for the editor role, by e-mail, to the admin who joined the workspace first, and answers their name. An admin or an editor, who create posts already, answers 409 `access-not-needed`; a workspace without an admin left, 409 `no-admin`. A member asks 3 times a day at most: past that, 429 `too-many-attempts` with `Retry-After`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.",
+        "operationId": "post_access_request_access_requests_post",
+        "responses": {
+          "202": {
+            "description": "The request is on its way to the admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccessRequestResponse": {
+        "properties": {
+          "admin_name": {
+            "type": "string",
+            "title": "Admin Name",
+            "description": "Name of the admin who receives the request: the first who joined the workspace.",
+            "examples": [
+              "Camille Roux"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "admin_name"
+        ],
+        "title": "AccessRequestResponse",
+        "description": "Request of the editor role sent, as \"Demande envoyée à Camille Roux\" tells it."
+      },
       "AccountListResponse": {
         "properties": {
           "items": {

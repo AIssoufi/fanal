@@ -4,6 +4,7 @@ import uuid
 
 import pytest
 
+from fanal.application.emails.messages import SEND_EMAIL_JOB
 from fanal.application.team.errors import (
     LastAdminError,
     MemberNotFoundError,
@@ -12,7 +13,7 @@ from fanal.application.team.errors import (
 from fanal.application.team.ports import MemberChanges
 from fanal.application.team.update_member import update_member
 from fanal.domain.workspaces import Role
-from tests.application.auth.fakes import FakeUser
+from tests.application.auth.fakes import START, FakeUser
 from tests.application.team.fakes import FakeTeamServices, caller_of, workspace_of
 
 pytestmark = pytest.mark.anyio
@@ -32,6 +33,48 @@ async def test_lifts_the_review_of_an_editor(
     assert (workspace_of(camille), hugo.id) not in fakes.team.reviews
     assert fakes.auth.unit_of_work.commits == 1
     assert fakes.team.admin_locks == 0
+    assert fakes.auth.jobs.jobs == []
+
+
+@pytest.mark.parametrize(
+    ("role", "requires_review"), [(Role.VIEWER, None), (Role.ADMIN, None), (Role.EDITOR, False)]
+)
+async def test_tells_a_member_whose_role_changes_by_email(
+    fakes: FakeTeamServices,
+    camille: FakeUser,
+    hugo: FakeUser,
+    role: Role,
+    requires_review: bool | None,
+) -> None:
+    paul = fakes.add_member(
+        email="paul@maisonlumen.fr",
+        workspace_id=workspace_of(camille),
+        role=Role.VIEWER if role == Role.EDITOR else Role.EDITOR,
+        name="Paul Girard",
+    )
+
+    await update_member(
+        caller=caller_of(camille),
+        user_id=paul.id,
+        changes=MemberChanges(role=role, requires_review=requires_review),
+        services=fakes.services,
+    )
+
+    [job] = fakes.auth.jobs.jobs
+    assert (job.kind, job.run_at, job.workspace_id) == (
+        SEND_EMAIL_JOB,
+        START,
+        workspace_of(camille),
+    )
+    assert job.payload == {
+        "template": "role_changed",
+        "to": "paul@maisonlumen.fr",
+        "name": "Paul Girard",
+        "admin": "Camille Roux",
+        "workspace": "Maison Lumen",
+        "role": role.value,
+    }
+    assert fakes.auth.unit_of_work.commits == 1
 
 
 async def test_keeps_the_review_when_only_the_role_changes(
@@ -55,6 +98,7 @@ async def test_keeps_the_review_when_only_the_role_changes(
     )
 
     assert (member.role, member.requires_review) == (Role.EDITOR, True)
+    assert fakes.auth.jobs.jobs == []
 
 
 @pytest.mark.parametrize("role", [Role.ADMIN, Role.VIEWER])
@@ -82,6 +126,7 @@ async def test_changes_nothing_without_changes(
     )
 
     assert (member.role, member.requires_review) == (Role.EDITOR, True)
+    assert fakes.auth.jobs.jobs == []
 
 
 @pytest.mark.parametrize("role", [Role.EDITOR, Role.VIEWER])
@@ -130,6 +175,7 @@ async def test_keeps_the_last_admin(fakes: FakeTeamServices, camille: FakeUser) 
     assert camille.workspaces[0][2] == Role.ADMIN
     assert fakes.team.admin_locks == 1
     assert fakes.auth.unit_of_work.commits == 0
+    assert fakes.auth.jobs.jobs == []
 
 
 async def test_lets_an_admin_step_down_when_another_one_stays(
@@ -151,3 +197,5 @@ async def test_lets_an_admin_step_down_when_another_one_stays(
 
     assert (member.role, member.requires_review) == (Role.EDITOR, False)
     assert fakes.team.admin_locks == 1
+    [job] = fakes.auth.jobs.jobs
+    assert job.payload["to"] == hugo.email

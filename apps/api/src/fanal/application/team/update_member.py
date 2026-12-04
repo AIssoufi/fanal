@@ -3,6 +3,7 @@
 import uuid
 
 from fanal.application.auth.ports import AccessClaims
+from fanal.application.emails.messages import SEND_EMAIL_JOB, role_changed_payload
 from fanal.application.team.errors import LastAdminError, MemberNotFoundError
 from fanal.application.team.members import find_team_admin
 from fanal.application.team.ports import MemberChanges, StoredMember, TeamServices
@@ -18,7 +19,9 @@ async def update_member(
     """Change the role of a member of the caller's workspace, or their review, and return them.
 
     Only an editor's posts go through a review: an admin or a viewer keeps none. The workspace
-    keeps at least one admin, the caller included when they change their own role.
+    keeps at least one admin, the caller included when they change their own role. A member
+    whose role changes receives an e-mail through the queue, in the same transaction, unless
+    they changed it themselves.
 
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
@@ -47,6 +50,20 @@ async def update_member(
         role=role,
         requires_review=review_required(role=role, requires_review=asked_review),
     )
+    is_told_by_email = role != member.role and member.user_id != admin.user_id
+    if is_told_by_email:
+        await services.auth.jobs.enqueue(
+            kind=SEND_EMAIL_JOB,
+            payload=role_changed_payload(
+                to=member.email,
+                name=member.name,
+                admin=admin.name,
+                workspace=admin.workspace_name,
+                role=role,
+            ),
+            run_at=services.auth.clock.now(),
+            workspace_id=workspace_id,
+        )
     await services.auth.unit_of_work.commit()
     changed = await services.team.find_member(workspace_id=workspace_id, user_id=user_id)
     if changed is None:

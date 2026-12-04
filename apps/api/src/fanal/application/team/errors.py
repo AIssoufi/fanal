@@ -54,6 +54,20 @@ class InvitationNotFoundError(TeamError):
         super().__init__("This invitation does not exist, was accepted already, or expired.")
 
 
+class AccessNotNeededError(TeamError):
+    """The caller already creates posts: only a viewer asks for the editor role."""
+
+    def __init__(self) -> None:
+        super().__init__("Your role already lets you create posts: only a viewer asks for it.")
+
+
+class NoAdminError(TeamError):
+    """The workspace has no admin left to answer a request, once their accounts are gone."""
+
+    def __init__(self) -> None:
+        super().__init__("Your workspace has no admin to send the request to.")
+
+
 @dataclass(frozen=True)
 class AcceptanceIssue:
     """One value that breaks the rules of a new account, to accept an invitation."""

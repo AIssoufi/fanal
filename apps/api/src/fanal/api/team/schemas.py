@@ -89,6 +89,16 @@ class InvitationResponse(BaseModel):
     expires_at: datetime = Field(description="End of the validity of the link, 7 days on, in UTC.")
 
 
+class AccessRequestResponse(BaseModel):
+    """Request of the editor role sent, as "Demande envoyée à Camille Roux" tells it."""
+
+    admin_name: str = Field(
+        description="Name of the admin who receives the request: the first who joined the "
+        "workspace.",
+        examples=[EXAMPLE_NAME],
+    )
+
+
 class InvitationPreviewResponse(BaseModel):
     """What the page of an invitation shows before the person accepts it."""
 
