@@ -1,14 +1,16 @@
 import { vars } from '@fanal/tokens';
 import { recipe } from '@vanilla-extract/recipes';
 
-import type { PostStatus } from '../../constants/postStatuses';
+import type { PillStatus } from '../../constants/postStatuses';
 import { BORDER_WIDTH, FONT_WEIGHT } from '../../styles/constants';
 
 /**
  * Class of a status pill, by `status`.
  *
  * The base holds the published look; the `fn-tag` class of the reference CSS. The failed look
- * takes the danger tint of the badge of the PublishFailed mockup.
+ * takes the danger tint of the badge of the PublishFailed mockup. The states of a review follow
+ * the Review mockup: its amber #FDF3DF of "À valider" has no token and takes the signal color,
+ * its #FCEBE4 of "Modifications demandées" is the danger tint.
  */
 export const statusPillRecipe = recipe({
   base: {
@@ -44,6 +46,16 @@ export const statusPillRecipe = recipe({
         background: vars.color.dangerTint,
         color: vars.color.danger,
       },
-    } satisfies Record<PostStatus, object>,
+      pending_review: {
+        borderColor: vars.color.signal,
+        background: vars.color.signal,
+        color: vars.color.onSignal,
+      },
+      changes_requested: {
+        borderColor: vars.color.dangerTint,
+        background: vars.color.dangerTint,
+        color: vars.color.danger,
+      },
+    } satisfies Record<PillStatus, object>,
   },
 });

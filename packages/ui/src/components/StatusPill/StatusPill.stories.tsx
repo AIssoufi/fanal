@@ -36,3 +36,13 @@ export const Draft: Story = {
 export const Failed: Story = {
   args: { status: 'failed' },
 };
+
+/** A post that waits for the review of an admin, on the signal color. */
+export const PendingReview: Story = {
+  args: { status: 'pending_review' },
+};
+
+/** A post that an admin sent back with a comment, on the danger tint. */
+export const ChangesRequested: Story = {
+  args: { status: 'changes_requested' },
+};

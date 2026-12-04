@@ -50,7 +50,16 @@ export type { ToastTone } from './components/Toast/types';
 export { COUNT_LEVELS, type CountLevel, NEAR_LIMIT_RATIO } from './constants/characterCount';
 export { type Network, NETWORK_IDS, NETWORKS } from './constants/networks';
 export { visuallyHidden } from './styles/visuallyHidden.css';
-export { POST_STATUS_LABELS, POST_STATUSES, type PostStatus } from './constants/postStatuses';
+export {
+  PILL_STATUS_LABELS,
+  PILL_STATUSES,
+  type PillStatus,
+  POST_STATUS_LABELS,
+  POST_STATUSES,
+  type PostStatus,
+  REVIEW_STATUS_LABELS,
+  type ReviewStatus,
+} from './constants/postStatuses';
 export { getUniqueNetworks, isNetwork } from './utils/networks';
 export {
   formatCount,
@@ -58,4 +67,4 @@ export {
   getFillPercent,
   getOverLimitSentence,
 } from './utils/characterCount';
-export { isPostStatus } from './utils/postStatuses';
+export { isPillStatus, isPostStatus } from './utils/postStatuses';

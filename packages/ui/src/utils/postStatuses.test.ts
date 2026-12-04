@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { POST_STATUSES } from '../constants/postStatuses';
-import { isPostStatus } from './postStatuses';
+import { PILL_STATUSES, POST_STATUSES } from '../constants/postStatuses';
+import { isPillStatus, isPostStatus } from './postStatuses';
 
 describe('isPostStatus', () => {
   it.each(POST_STATUSES)('accepts "%s"', (status) => {
@@ -12,6 +12,19 @@ describe('isPostStatus', () => {
     'rejects %j',
     (value) => {
       expect(isPostStatus(value)).toBe(false);
+    },
+  );
+});
+
+describe('isPillStatus', () => {
+  it.each(PILL_STATUSES)('accepts "%s"', (status) => {
+    expect(isPillStatus(status)).toBe(true);
+  });
+
+  it.each(['À valider', 'pending', '', 'toString', 'hasOwnProperty', undefined, null, 0, {}])(
+    'rejects %j',
+    (value) => {
+      expect(isPillStatus(value)).toBe(false);
     },
   );
 });
