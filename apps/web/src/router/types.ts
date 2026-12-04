@@ -30,11 +30,11 @@ export interface LoginSearch {
   retour?: string;
 }
 
-/** Search parameters of the password reset page. */
-export interface ForgotPasswordSearch {
+/** Search parameters of a page opened by the link of an e-mail: password reset or invitation. */
+export interface LinkTokenSearch {
   /**
-   * Token of the password reset link that opened the page, from the e-mail; without it, the page
-   * asks for a link.
+   * Token of the link that opened the page, from the e-mail. Without it, the password reset asks
+   * for a link, and the invitation tells that the link no longer works.
    */
   jeton?: string;
 }

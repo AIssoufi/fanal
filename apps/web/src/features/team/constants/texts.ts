@@ -12,16 +12,6 @@ export const TEAM_TEXTS = {
   retry: 'Réessayer',
 } as const;
 
-/**
- * Names of the roles, those of the InviteMember mockup. The Accounts mockup writes
- * "Administratrice" for Camille Roux: the API knows no gender, so every admin is "Administrateur".
- */
-export const ROLE_LABELS: Readonly<Record<Role, string>> = {
-  admin: 'Administrateur',
-  editor: 'Rédacteur',
-  viewer: 'Lecteur',
-};
-
 /** What each role allows, as the InviteMember mockup tells it. */
 export const ROLE_DESCRIPTIONS: Readonly<Record<Role, string>> = {
   admin: 'Gère les comptes, l’équipe et publie sans validation.',

@@ -1,5 +1,7 @@
 import type {
   ApiFieldMessages,
+  InvitationField,
+  InvitationFormValues,
   LoginField,
   LoginFormValues,
   NewPasswordField,
@@ -13,6 +15,7 @@ import {
   AUTH_MESSAGES,
   LOGIN_EMAIL_ISSUE_MESSAGES,
   LOGIN_PASSWORD_ISSUE_MESSAGES,
+  MEMBER_NAME_ISSUE_MESSAGES,
   NAME_ISSUE_MESSAGES,
   NEW_EMAIL_ISSUE_MESSAGES,
   NEW_PASSWORD_ISSUE_MESSAGES,
@@ -84,6 +87,36 @@ export const SIGNUP_FIELD_ORDER: readonly SignupField[] = [
   'password',
   'terms',
 ];
+
+/**
+ * Fields of the form of an invitation in the order it tells what is missing, as the Signup
+ * mockup: the name, the password, then the terms.
+ */
+export const INVITATION_FIELD_ORDER: readonly InvitationField[] = ['name', 'password', 'terms'];
+
+/** Values of the form of an invitation when it opens. */
+export const INVITATION_DEFAULT_VALUES: InvitationFormValues = {
+  name: '',
+  password: '',
+  terms: false,
+};
+
+/**
+ * Fields of the body of an acceptance that a 422 of the API may name, with the field of the form
+ * they mark and the message of each rule; an unknown rule takes the fallback.
+ */
+export const INVITATION_API_FIELDS: Readonly<Record<string, ApiFieldMessages<InvitationField>>> = {
+  name: {
+    field: 'name',
+    messages: MEMBER_NAME_ISSUE_MESSAGES,
+    fallback: AUTH_MESSAGES.nameMissing,
+  },
+  password: {
+    field: 'password',
+    messages: NEW_PASSWORD_ISSUE_MESSAGES,
+    fallback: AUTH_MESSAGES.passwordRules,
+  },
+};
 
 /** Values of the sign-in form when it opens; "Rester connecté" is ticked, as in the mockup. */
 export const LOGIN_DEFAULT_VALUES: LoginFormValues = { email: '', password: '', remember: true };

@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
 
 import { server } from '../../../../../../mocks/server';
+import { DEMO_INVITATION } from '../../../../../../mocks/team/constants';
 import { mockTeamState } from '../../../../../../mocks/team/state';
 import { apiUrl } from '../../../../../../mocks/utils';
 import { createQueryWrapper } from '../../../../../../test/query';
@@ -55,7 +56,7 @@ describe('useInviteForm', () => {
       result.current.setEmail('lea@maisonlumen.fr');
     });
     expect(result.current.emailError).toBeUndefined();
-    expect(mockTeamState.invitations).toEqual([]);
+    expect(mockTeamState.invitations.map(({ token }) => token)).toEqual([DEMO_INVITATION.token]);
   });
 
   it('sends the invitation, then goes back to an empty address with the same role', async () => {

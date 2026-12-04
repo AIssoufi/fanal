@@ -3,13 +3,14 @@ import { createRootRouteWithContext, createRoute, notFound, Outlet } from '@tans
 import { accountsQueryOptions } from '../api/accounts';
 import { draftsQueryOptions, isMissingPostError, postQueryOptions } from '../api/posts';
 import { profileQueryOptions } from '../api/profile';
-import { membersQueryOptions } from '../api/team';
+import { invitationQueryOptions, membersQueryOptions } from '../api/team';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
 import { PlaceholderPage } from '../components/PlaceholderPage/PlaceholderPage';
 import { PublicLayout } from '../components/PublicLayout/PublicLayout';
 import { AccountsPage } from '../features/accounts/AccountsPage/AccountsPage';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage/ForgotPasswordPage';
+import { InvitationPage } from '../features/auth/InvitationPage/InvitationPage';
 import { LoginPage } from '../features/auth/LoginPage/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage/SignupPage';
 import { CalendarRoute } from '../features/calendar/CalendarRoute/CalendarRoute';
@@ -19,7 +20,7 @@ import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
 import { PAGES } from './constants';
 import type { RouterContext } from './types';
 import { parseCalendarSearch } from './utils/calendar';
-import { parseForgotPasswordSearch } from './utils/forgotPassword';
+import { parseLinkTokenSearch } from './utils/linkToken';
 import { parseLoginSearch } from './utils/returnPath';
 import { requireSession } from './utils/session';
 
@@ -181,8 +182,24 @@ const signupRoute = createRoute({
 const forgotPasswordRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/mot-de-passe-oublie',
-  validateSearch: parseForgotPasswordSearch,
+  validateSearch: parseLinkTokenSearch,
   component: ForgotPasswordPage,
+});
+
+/**
+ * Page of the link of an invitation (ticket T15c), which reads the invitation of its `jeton`
+ * before it shows. The read never fails the loader: the page reads the cache.
+ */
+const invitationRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/invitation',
+  validateSearch: parseLinkTokenSearch,
+  loaderDeps: ({ search }) => ({ token: search.jeton }),
+  loader: ({ context, deps }) =>
+    deps.token === undefined
+      ? undefined
+      : context.queryClient.query(invitationQueryOptions(deps.token)).catch(() => undefined),
+  component: InvitationPage,
 });
 
 /** Every route of the app. */
@@ -200,5 +217,5 @@ export const routeTree = rootRoute.addChildren([
     profileRoute,
     menuRoute,
   ]),
-  publicLayoutRoute.addChildren([loginRoute, signupRoute, forgotPasswordRoute]),
+  publicLayoutRoute.addChildren([loginRoute, signupRoute, forgotPasswordRoute, invitationRoute]),
 ]);

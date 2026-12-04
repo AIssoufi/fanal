@@ -1,8 +1,8 @@
 import { Field, fieldControlClass } from '@fanal/ui';
 import { useId, type ComponentPropsWithRef } from 'react';
 
-import type { PasswordCheck } from '../../types';
-import { PasswordRules } from '../PasswordRules/PasswordRules';
+import type { PasswordCheck } from '../types';
+import { PasswordRules } from './PasswordRules/PasswordRules';
 import { NEW_PASSWORD_LABEL } from './constants';
 
 /** Props of {@link NewPasswordField}: its own, then those of the native input. */

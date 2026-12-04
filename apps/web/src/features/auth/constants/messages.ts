@@ -36,6 +36,25 @@ export const AUTH_MESSAGES = {
    */
   invalidResetLink:
     'Ce lien n’est plus valable : il a expiré ou a déjà servi. Demandez-en un nouveau.',
+  /**
+   * Not in the mockups: the page of an invitation without a name; that of the Signup mockup,
+   * without the brand.
+   */
+  nameMissing: 'Renseignez votre nom.',
+  /** Not in the mockups: a name over `NAME_MAX_LENGTH` characters, on the page of an invitation. */
+  nameTooLong: 'Raccourcissez votre nom : 120 caractères au plus.',
+  /** Not in the mockups: a wrong password of the account invited (401). */
+  wrongPassword: 'Mot de passe incorrect.',
+  /** Not in the mockups: the account invited is a member of the workspace already (409). */
+  alreadyMember: 'Vous faites déjà partie de cet espace de travail. Connectez-vous pour y accéder.',
+  /** Not in the mockups: the account invited works in another workspace (409). */
+  memberElsewhere: 'Votre compte travaille déjà dans un autre espace de travail.',
+  /**
+   * Not in the mockups: an invitation unknown, replaced, accepted or expired (404
+   * `invitation-not-found`).
+   */
+  invalidInvitation:
+    'Ce lien d’invitation n’est plus valable : il a expiré, a déjà servi ou a été remplacé.',
   /** Signup mockup: the terms are not accepted. */
   termsNotAccepted: 'Acceptez les conditions pour continuer.',
   /** Not in the mockups, approved by Adam: wrong address or password (401). */
@@ -69,6 +88,13 @@ export const NAME_ISSUE_MESSAGES: Readonly<Record<NameIssue, string>> = {
   string_too_short: AUTH_MESSAGES.namesMissing,
   blank_name: AUTH_MESSAGES.namesMissing,
   string_too_long: AUTH_MESSAGES.namesTooLong,
+};
+
+/** Messages of the rules that the name of a new member breaks, on the page of an invitation. */
+export const MEMBER_NAME_ISSUE_MESSAGES: Readonly<Record<NameIssue, string>> = {
+  string_too_short: AUTH_MESSAGES.nameMissing,
+  blank_name: AUTH_MESSAGES.nameMissing,
+  string_too_long: AUTH_MESSAGES.nameTooLong,
 };
 
 /** Messages of the rules that the address of a new account breaks. */

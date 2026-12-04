@@ -1,13 +1,17 @@
 import { queryOptions } from '@tanstack/react-query';
 
+import { authClient } from './authClient';
 import { apiClient } from './client';
-import { MEMBERS_QUERY_KEY } from './constants';
+import { INVITATION_QUERY_KEY, MEMBERS_QUERY_KEY } from './constants';
 import type {
+  InvitationAcceptRequest,
+  InvitationPreviewResponse,
   InvitationRequest,
   InvitationResponse,
   MemberListResponse,
   MemberResponse,
   MemberUpdateRequest,
+  SessionResponse,
 } from './types';
 import { readApiData } from './utils';
 
@@ -76,4 +80,67 @@ export async function updateMember({
  */
 export async function inviteMember(body: InvitationRequest): Promise<InvitationResponse> {
   return readApiData<InvitationResponse>(await apiClient.POST('/invitations', { body }));
+}
+
+/**
+ * Reads what the page of the link of an invitation shows (`GET /invitations/{token}`), without a
+ * session: the address, the workspace, who invites, the role, and whether the address has an
+ * account already.
+ *
+ * @param token Token of the link, from the `jeton` parameter of the page.
+ * @returns What the page shows.
+ * @throws {ApiError} 404 `invitation-not-found` for a link unknown, replaced, accepted or expired,
+ *   422 for a token too long, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function readInvitation(token: string): Promise<InvitationPreviewResponse> {
+  return readApiData<InvitationPreviewResponse>(
+    await authClient.GET('/invitations/{token}', { params: { path: { token } } }),
+  );
+}
+
+/**
+ * Query of an invitation, which the page of its link loads before it shows: what an invitation
+ * tells does not change while it is pending, so it stays fresh.
+ *
+ * @param token Token of the link, from the `jeton` parameter of the page.
+ * @returns The options of the query, for `useQuery` or a route loader.
+ */
+export function invitationQueryOptions(token: string) {
+  return queryOptions({
+    queryKey: [INVITATION_QUERY_KEY, token] as const,
+    queryFn: () => readInvitation(token),
+    staleTime: Infinity,
+  });
+}
+
+/** Parameters of {@link acceptInvitation}. */
+export interface AcceptInvitationParams {
+  /** Token of the link, from the `jeton` parameter of the page. */
+  token: string;
+  /** Name and password of a new account, or the password alone of the account of the address. */
+  body: InvitationAcceptRequest;
+}
+
+/**
+ * Joins the workspace of an invitation (`POST /invitations/{token}/accept`), with a new account or
+ * the one of the address, and opens a session there: the API sets its cookie, as a sign-in does.
+ *
+ * @param params The token of the link and the body.
+ * @returns The session that opened.
+ * @throws {ApiError} 401 `invalid-credentials` for a wrong password, 404 `invitation-not-found`,
+ *   409 `already-member` or `member-elsewhere`, 422 for a name or a password that breaks a rule,
+ *   429, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function acceptInvitation({
+  token,
+  body,
+}: AcceptInvitationParams): Promise<SessionResponse> {
+  return readApiData<SessionResponse>(
+    await authClient.POST('/invitations/{token}/accept', {
+      params: { path: { token } },
+      body,
+    }),
+  );
 }

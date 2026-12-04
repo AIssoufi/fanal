@@ -15,6 +15,27 @@ export const MOCK_INVITATION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 /** Fewest admins that a workspace keeps, as the API. */
 export const MOCK_MIN_ADMINS = 1;
 
+/** Start of the tokens of the invitation links of the mocks, followed by a random id. */
+export const MOCK_INVITATION_TOKEN_PREFIX = 'mock-invitation-';
+
+/**
+ * Most characters of the token of an invitation link that the API reads, as
+ * `INVITATION_TOKEN_MAX_LENGTH` of `fanal/api/team/schemas.py`.
+ */
+export const INVITATION_TOKEN_MAX_LENGTH = 64;
+
+/**
+ * Invitation of the demo, pending each time the mocks start: in development,
+ * `/invitation?jeton=mock-invitation-demo` opens the invitation that Camille Roux sent to
+ * lea@maisonlumen.fr, an address without an account, as an editor whose posts go through a review.
+ */
+export const DEMO_INVITATION = {
+  token: 'mock-invitation-demo',
+  email: 'lea@maisonlumen.fr',
+  role: 'editor',
+  requiresReview: true,
+} as const;
+
 /**
  * Team of Maison Lumen in the Accounts mockup: Camille Roux, admin, then Hugo Martin, editor whose
  * posts go through a review.
@@ -53,4 +74,5 @@ export const MOCK_TEAM_PROBLEMS = {
     code: 'member-elsewhere',
     title: 'Member of another workspace',
   },
+  invitationNotFound: { status: 404, code: 'invitation-not-found', title: 'Invitation not found' },
 } as const;

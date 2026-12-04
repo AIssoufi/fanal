@@ -12,7 +12,7 @@ import { FormAlert } from '../FormAlert/FormAlert';
 import type { SignupField } from '../types';
 import { SIGNUP_TEXTS } from './constants';
 import { useSignupForm } from './hooks/useSignupForm/useSignupForm';
-import { NewPasswordField } from './NewPasswordField/NewPasswordField';
+import { NewPasswordField } from '../NewPasswordField/NewPasswordField';
 import * as styles from './SignupPage.css';
 
 /**

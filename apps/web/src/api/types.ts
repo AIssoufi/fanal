@@ -108,6 +108,19 @@ export type InvitationRequest = components['schemas']['InvitationRequest'];
 /** Invitation sent, with the end of the validity of its link. */
 export type InvitationResponse = components['schemas']['InvitationResponse'];
 
+/**
+ * What the page of the link of an invitation shows before it is accepted
+ * (`GET /invitations/{token}`): the address, the workspace, who invites, the role, and whether the
+ * address has an account already.
+ */
+export type InvitationPreviewResponse = components['schemas']['InvitationPreviewResponse'];
+
+/**
+ * Acceptance of an invitation (`POST /invitations/{token}/accept`): the name and the password of a
+ * new account, or the password alone of the account of the address.
+ */
+export type InvitationAcceptRequest = components['schemas']['InvitationAcceptRequest'];
+
 /** One value of a request that the API refused, from the `errors` of a 422 problem. */
 export interface ProblemIssue {
   /** Field of the body, such as `password`. */

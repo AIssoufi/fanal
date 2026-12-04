@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it, vi } from 'vitest';
 
 import { server } from '../../../../mocks/server';
+import { DEMO_INVITATION } from '../../../../mocks/team/constants';
 import { mockTeamState } from '../../../../mocks/team/state';
 import { apiUrl } from '../../../../mocks/utils';
 import { findAxeViolations } from '../../../../test/axe';
@@ -47,7 +48,7 @@ describe('InviteMemberDialog', () => {
       'Saisissez une adresse e-mail complète, par exemple lea@maisonlumen.fr.',
     );
     expect(email).toHaveFocus();
-    expect(mockTeamState.invitations).toEqual([]);
+    expect(mockTeamState.invitations.map(({ token }) => token)).toEqual([DEMO_INVITATION.token]);
   });
 
   it('sends Léa an invitation, then invites someone else', async () => {
@@ -92,7 +93,7 @@ describe('InviteMemberDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
 
     expect(onClose).toHaveBeenCalledOnce();
-    expect(mockTeamState.invitations).toEqual([]);
+    expect(mockTeamState.invitations.map(({ token }) => token)).toEqual([DEMO_INVITATION.token]);
   });
 
   it('waits for the API before another sending', async () => {

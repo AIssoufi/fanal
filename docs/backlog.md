@@ -320,7 +320,7 @@ Maquette : CalendarWeek.
 ### T15 Équipe, invitations et droits
 Statut : en cours, découpé en cinq sous-étapes ; T15a et T15b faits
 Maquettes : Accounts (partie équipe), InviteMember, AccessDenied, Signup (page de l'invitation). Doc : `docs/team.md`.
-- [ ] Invitation par e-mail avec lien valable 7 jours, acceptation avec création de compte ou connexion. (API au T15a, dialogue au T15b, page du lien au T15c.)
+- [x] Invitation par e-mail avec lien valable 7 jours, acceptation avec création de compte ou connexion. (API au T15a, dialogue au T15b, page du lien au T15c.)
 - [ ] Changement de rôle et de « validation requise » par un admin. (API au T15a, « validation requise » au T15b, rôle au T15e.)
 - [ ] Droits vérifiés dans les cas d'usage ; écran accès refusé sur 403 ; tests par rôle. (Cas d'usage et tests par rôle de l'API au T15a, écran au T15d.)
 
@@ -335,10 +335,10 @@ Maquettes : Accounts (partie équipe), InviteMember.
 - [x] Changement de « validation requise » par un admin : case d'un rédacteur dans sa ligne, qui suit le clic tout de suite et revient en arrière sur un échec, avec « Réessayer ».
 
 #### T15c Page de l'invitation
-Statut : à faire
+Statut : fait
 Maquette : Signup (structure).
-- [ ] Page `/invitation?jeton=` : espace, rôle et personne qui invite ; création du compte ou mot de passe du compte existant ; session ouverte dans l'espace.
-- [ ] Lien inconnu, accepté ou expiré : message et retour à la connexion.
+- [x] Page `/invitation?jeton=` : espace, rôle et personne qui invite ; création du compte ou mot de passe du compte existant ; session ouverte dans l'espace. (Voir `docs/team.md`, « Web app ». Le chargeur de la route lit `GET /invitations/{token}` ; l'acceptation ouvre la session comme une connexion sans « Rester connecté », oublie les données et le brouillon d'un autre compte dans l'onglet, puis ouvre le tableau de bord. Les mocks partent d'une invitation de `lea@maisonlumen.fr`, `/invitation?jeton=mock-invitation-demo`. Les libellés des rôles passent dans `src/constants/roles.ts` et `src/utils/roles.ts`, partagés avec l'équipe ; les champs de mot de passe et l'étape de statut du mot de passe oublié remontent à la racine de `features/auth`. Choix à valider par Adam : la page reprend la structure de Signup, carte large, adresse de l'invitation en lecture seule sous l'intitulé « E-mail professionnel » ; une adresse sans compte donne son nom, un nouveau mot de passe et accepte les conditions ; l'adresse d'un compte donne son seul mot de passe, avec « Mot de passe oublié ? » et le bouton « Se connecter » de la maquette Login ; la route `/invitation` reste à ajouter à la table des routes de `docs/maquettes/README.md`, avec l'accord d'Adam. Textes absents des maquettes, à valider par Adam : le titre « Rejoindre Maison Lumen » (« Rejoindre l’équipe » sans nom), « Camille Roux vous invite avec le rôle rédacteur. » (« Camille Roux vous invite. » pour un rôle inconnu, « Votre rôle dans l’équipe : rédacteur. » sans la personne qui invite), « Renseignez votre nom. », « Raccourcissez votre nom : 120 caractères au plus. », « Mot de passe incorrect. », « Vous faites déjà partie de cet espace de travail. Connectez-vous pour y accéder. », « Votre compte travaille déjà dans un autre espace de travail. », « Ce lien d’invitation n’est plus valable : il a expiré, a déjà servi ou a été remplacé. », et le titre de l'onglet « Fanal, invitation ».)
+- [x] Lien inconnu, accepté ou expiré : message et retour à la connexion. (Un lien sans jeton, ou que l'API refuse à l'ouverture comme à l'envoi, affiche l'étape de statut du mot de passe oublié avec l'icône `link`. Parcours e2e sur la vraie API : `e2e/auth.spec.ts`, un lien inconnu ; l'acceptation, qui demande le jeton de l'e-mail, est couverte avec les mocks. Écart à valider par Adam : l'icône `link`, aucune maquette ne montrant cette étape. Textes absents des maquettes, à valider par Adam : « Ce lien d’invitation ne fonctionne plus » et « Il a expiré, a déjà servi ou une invitation plus récente l’a remplacé. Demandez-en une nouvelle à un administrateur de l’équipe. » ; « Retour à la connexion » vient de la maquette ForgotPassword.)
 
 #### T15d Accès refusé
 Statut : à faire

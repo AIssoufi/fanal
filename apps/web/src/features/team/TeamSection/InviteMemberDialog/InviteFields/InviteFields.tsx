@@ -3,8 +3,8 @@ import { type RefObject, type SyntheticEvent, useId, useRef } from 'react';
 
 import type { Role } from '../../../../../api/types';
 import { CheckboxField } from '../../../../../components/CheckboxField/CheckboxField';
-import { ROLES } from '../../../constants/roles';
-import { INVITE_TEXTS, ROLE_DESCRIPTIONS, ROLE_LABELS } from '../../../constants/texts';
+import { ROLE_LABELS, ROLES } from '../../../../../constants/roles';
+import { INVITE_TEXTS, ROLE_DESCRIPTIONS } from '../../../constants/texts';
 import { isReviewedRole } from '../../../utils/labels';
 import * as styles from './InviteFields.css';
 import { RoleOption } from './RoleOption/RoleOption';

@@ -5,24 +5,12 @@ import {
   formatSentTitle,
   formatWorkspaceLabel,
   getReviewCell,
-  getRoleLabel,
   isReviewedRole,
-  isRole,
 } from './labels';
 
 /** End of the text of the sent step, after the role. */
 const SENT_DETAILS_END =
   'Le lien d’invitation reste valable 7 jours. Le nouveau membre apparaîtra dans l’équipe dès qu’il l’aura accepté.';
-
-describe('isRole', () => {
-  it.each(['admin', 'editor', 'viewer'])('takes %s', (value) => {
-    expect(isRole(value)).toBe(true);
-  });
-
-  it.each(['owner', 'Admin', '', null, undefined, 0, {}])('refuses %j', (value) => {
-    expect(isRole(value)).toBe(false);
-  });
-});
 
 describe('formatWorkspaceLabel', () => {
   it('names the workspace as the Accounts mockup does', () => {
@@ -35,20 +23,6 @@ describe('formatWorkspaceLabel', () => {
 
   it.each(['', '   ', undefined, null, 42])('writes nothing for %j', (name) => {
     expect(formatWorkspaceLabel(name)).toBeUndefined();
-  });
-});
-
-describe('getRoleLabel', () => {
-  it.each([
-    ['admin', 'Administrateur'],
-    ['editor', 'Rédacteur'],
-    ['viewer', 'Lecteur'],
-  ])('names %s %s', (role, label) => {
-    expect(getRoleLabel(role)).toBe(label);
-  });
-
-  it.each(['owner', undefined, null])('writes nothing for %j', (role) => {
-    expect(getRoleLabel(role)).toBe('');
   });
 });
 

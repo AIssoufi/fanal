@@ -4,6 +4,7 @@ import type { MockAccount, MockAuthState } from '../auth/types';
 import { findTextIssues, normalizeEmail, readBodyMembers } from '../auth/utils';
 import {
   MOCK_INVITATION_LIFETIME_MS,
+  MOCK_INVITATION_TOKEN_PREFIX,
   MOCK_MIN_ADMINS,
   MOCK_REVIEWED_ROLES,
   MOCK_ROLES,
@@ -218,8 +219,10 @@ export function findInvitationConflict({
 export interface AddMockInvitationParams {
   /** State of the team mocks. */
   state: MockTeamState;
-  /** Id of the workspace that invites. */
-  workspaceId: string;
+  /** Workspace that invites, as the session of the admin gives it. */
+  workspace: { id: string; name: string };
+  /** Name of the admin who invites. */
+  invitedBy: string;
   /** Invitation read from the body. */
   request: MockInvitationRequest;
   /** Time of the call, in milliseconds since the epoch. */
@@ -227,28 +230,38 @@ export interface AddMockInvitationParams {
 }
 
 /**
- * Saves an invitation in place of the pending one of the same address to the same workspace.
+ * Saves an invitation in place of the pending one of the same address to the same workspace, with
+ * a new token for its link. The accepted ones stay, as a trace.
  *
  * @param params The state, the workspace, the invitation and the time.
  * @returns The invitation, as the API answers it.
  */
 export function addMockInvitation({
   state,
-  workspaceId,
+  workspace,
+  invitedBy,
   request,
   now,
 }: AddMockInvitationParams): InvitationResponse {
   const requiresReview = reviewOf({ role: request.role, requiresReview: request.requiresReview });
   const expiresAt = new Date(now + MOCK_INVITATION_LIFETIME_MS).toISOString();
-  state.invitations = state.invitations.filter(
-    (invitation) => invitation.workspaceId !== workspaceId || invitation.email !== request.email,
-  );
+  state.invitations = state.invitations.filter((invitation) => {
+    const isReplaced =
+      !invitation.isAccepted &&
+      invitation.workspaceId === workspace.id &&
+      invitation.email === request.email;
+    return !isReplaced;
+  });
   state.invitations.push({
-    workspaceId,
+    workspaceId: workspace.id,
     email: request.email,
     role: request.role,
     requiresReview,
     expiresAt,
+    token: `${MOCK_INVITATION_TOKEN_PREFIX}${crypto.randomUUID()}`,
+    workspaceName: workspace.name,
+    invitedBy,
+    isAccepted: false,
   });
   return {
     email: request.email,

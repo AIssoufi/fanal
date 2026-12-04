@@ -1,8 +1,5 @@
 import type { Role } from '../../../api/types';
 
-/** Roles in the order of the InviteMember mockup. */
-export const ROLES: readonly Role[] = ['admin', 'editor', 'viewer'];
-
 /** Roles whose posts may go through a review, as the API allows: an editor's only. */
 export const REVIEWED_ROLES: ReadonlySet<Role> = new Set(['editor']);
 

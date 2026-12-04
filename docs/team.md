@@ -92,19 +92,39 @@ Besides those of [Authentication](authentication.md#errors):
   address and the same role, and « Terminer » closes. The address takes the focus each time the
   form shows (`hooks/useFocusWhen/`), rather than the close button that the native dialog would
   pick; the sentence of the sent step takes it when that step shows. Each opening starts a new
-  dialog. The team does not change: the new member joins once they accept the link (T15c).
+  dialog. The team does not change: the new member joins once they accept the link.
+- **Page of the link**: `/invitation?jeton=` (`apps/web/src/features/auth/InvitationPage/`) has
+  the structure of the Signup mockup, in the wide card under the brand. The loader of the route
+  reads `GET /invitations/{token}` and never fails: the page reads the cache, and a failed read
+  shows the server error page. The title « Rejoindre Maison Lumen » names the workspace, the line
+  under it tells who invites and with which role, then the address of the invitation shows, read
+  only. A new address gives « Prénom et nom », a new password with the rules of the sign-up, and
+  accepts the terms, then « Créer mon compte »; the address of an account gives its password
+  alone, with « Mot de passe oublié ? », then « Se connecter ». The button waits until every rule
+  is met and tells what is missing under it. `POST /invitations/{token}/accept` then opens the
+  session in the workspace, as a sign-in without « Rester connecté »; the app forgets the data
+  and the draft that another account left in the tab, and opens the dashboard. A wrong password
+  shows under its field; a member, an account of another workspace or a taken address, under the
+  button. A link without a token, or that the API refuses (404 `invitation-not-found`, or a 422
+  on the token), shows « Ce lien d’invitation ne fonctionne plus » with « Retour à la
+  connexion », on opening or on sending; its title takes the focus when it replaces the form.
+  Another link opened in the same tab starts the page again.
 - **Mocks**: in development, MSW answers `/members` and `/invitations` (`apps/web/src/mocks/team/`)
   with the team of the Accounts mockup: Camille Roux, admin, and Hugo Martin, editor whose posts go
   through a review. They keep the changes and the invitations in the memory of the page, answer the
-  same problems as the API, and send no e-mail.
+  same problems as the API, and send no e-mail. They start with an invitation of
+  `lea@maisonlumen.fr`, an address without an account, as an editor whose posts go through a
+  review: `/invitation?jeton=mock-invitation-demo`. Its acceptance creates the account, adds
+  the member and opens the session; a reload forgets them, and brings the link back.
 
-| Part    | Files                                                                                                                         |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Client  | `api/team.ts`: `listMembers`, `membersQueryOptions`, `updateMember`, `inviteMember`                                           |
-| Screen  | `features/accounts/AccountsPage/`, `features/team/TeamSection/` with `MemberRow` and `InviteMemberDialog`, `useMemberReview`  |
-| Texts   | `features/team/constants/texts.ts`, labels in `features/team/utils/labels.ts`                                                 |
-| Shared  | `components/Avatar/` (sizes and tones), `components/CheckboxField/` (sizes), `hooks/useCanManageTeam/`, `hooks/useFocusWhen/` |
-| Journey | `e2e/team.spec.ts`, on the real API: the team of an admin alone, then an invitation refused for a member and sent to a viewer |
+| Part    | Files                                                                                                                                                                                          |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client  | `api/team.ts`: `listMembers`, `membersQueryOptions`, `updateMember`, `inviteMember`, `readInvitation`, `invitationQueryOptions`, `acceptInvitation`                                            |
+| Screen  | `features/accounts/AccountsPage/`, `features/team/TeamSection/` with `MemberRow` and `InviteMemberDialog`, `useMemberReview`                                                                   |
+| Link    | `features/auth/InvitationPage/` with `InvitationSteps`, `InvitationForm` and `InvalidInvitation`; rules in `features/auth/utils/invitation.ts`                                                 |
+| Texts   | `features/team/constants/texts.ts`, labels in `features/team/utils/labels.ts`, `features/auth/InvitationPage/constants.ts`                                                                     |
+| Shared  | `components/Avatar/` (sizes and tones), `components/CheckboxField/` (sizes), `hooks/useCanManageTeam/`, `hooks/useFocusWhen/`, `constants/roles.ts` and `utils/roles.ts` (labels of the roles) |
+| Journey | `e2e/team.spec.ts`, on the real API: the team of an admin alone, then an invitation refused for a member and sent to a viewer; `e2e/auth.spec.ts`: an unknown link                             |
 
 ## Code
 

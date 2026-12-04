@@ -2,7 +2,7 @@ import { Button } from '@fanal/ui';
 
 import { FormAlert } from '../../FormAlert/FormAlert';
 import { FORGOT_PASSWORD_TEXTS } from '../constants';
-import { StatusStep } from '../StatusStep/StatusStep';
+import { StatusStep } from '../../StatusStep/StatusStep';
 import { useResendLink } from './hooks/useResendLink/useResendLink';
 
 /** Props of {@link CheckInboxStep}. */

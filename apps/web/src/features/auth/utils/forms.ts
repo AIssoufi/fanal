@@ -3,6 +3,37 @@ import { SIGNUP_FIELD_ORDER } from '../constants/forms';
 import { signupSchema, type SignupFormOutput } from '../schemas';
 import type { SignupFormValues } from '../types';
 
+/** Issue of a schema of a form, as Zod gives it: the field it refuses and its message. */
+export interface FormIssue {
+  /** Path of the value refused, whose first part is the field. */
+  path: readonly PropertyKey[];
+  /** Message to show. */
+  message: string;
+}
+
+/** Parameters of {@link findBlocker}. */
+export interface FindBlockerParams<Field extends string> {
+  /** Issues of the schema of the form, none when it can be sent. */
+  issues: readonly FormIssue[];
+  /** Fields in the order the form tells what is missing. */
+  order: readonly Field[];
+}
+
+/**
+ * Tells what keeps a form from being sent, as the line under the disabled button of the Signup
+ * mockup: the message of the first field, in the order of the form, that breaks a rule.
+ *
+ * @param params The issues of the schema and the order of the fields.
+ * @returns The message, or `undefined` when no field of the order breaks a rule.
+ */
+export function findBlocker<Field extends string>({
+  issues,
+  order,
+}: FindBlockerParams<Field>): string | undefined {
+  const blockingField = order.find((field) => issues.some((issue) => issue.path[0] === field));
+  return issues.find((issue) => issue.path[0] === blockingField)?.message;
+}
+
 /**
  * Tells what keeps the sign-up form from being sent, as the line under the disabled button of the
  * Signup mockup: the first field that breaks a rule, in the order of the mockup (the names, the
@@ -17,11 +48,7 @@ export function getSignupBlocker(values: SignupFormValues): string | undefined {
   if (result.success) {
     return undefined;
   }
-  const { issues } = result.error;
-  const blockingField = SIGNUP_FIELD_ORDER.find((field) =>
-    issues.some((issue) => issue.path[0] === field),
-  );
-  return issues.find((issue) => issue.path[0] === blockingField)?.message;
+  return findBlocker({ issues: result.error.issues, order: SIGNUP_FIELD_ORDER });
 }
 
 /**

@@ -84,4 +84,18 @@ test.describe('Sign-up and sign-in', () => {
     await expect(page.getByRole('alert')).toHaveText('Adresse e-mail ou mot de passe incorrect.');
     await expect(page).toHaveURL('/connexion');
   });
+
+  test('tells that an unknown invitation link no longer works, and leads back to the sign-in', async ({
+    page,
+  }) => {
+    await page.goto('/invitation?jeton=lien-inconnu');
+
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Ce lien d’invitation ne fonctionne plus' }),
+    ).toBeVisible();
+    await expect(page).toHaveTitle('Fanal, invitation');
+    expect(await findAxeViolations(page)).toEqual([]);
+    await page.getByRole('link', { name: 'Retour à la connexion', exact: true }).click();
+    await expect(page).toHaveURL('/connexion');
+  });
 });
