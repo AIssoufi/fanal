@@ -1,9 +1,9 @@
-"""Tests of the whole cycle of a session on Postgres: sign-up, renewal, sign-in, sign-out, and
-what the database keeps of them."""
+"""Tests of the whole cycle of a session on Postgres: sign-up, renewal, sign-in, sign-out, the
+reset of a forgotten password, the profile, and what the database keeps of them."""
 
 import hashlib
 from collections.abc import Iterator
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from http import HTTPStatus
 
@@ -16,10 +16,21 @@ from httpx2 import Response
 from sqlalchemy import Engine, create_engine, select, text
 from sqlalchemy.orm import Session
 
-from fanal.adapters.database.models import AuthAttempt, Membership, RefreshToken, User, Workspace
+from fanal.adapters.database.models import (
+    AuthAttempt,
+    Job,
+    Membership,
+    PasswordReset,
+    RefreshToken,
+    User,
+    Workspace,
+)
 from fanal.adapters.security.access_tokens import JwtAccessTokens
 from fanal.adapters.security.passwords import Argon2PasswordHasher
 from fanal.api.auth.cookies import REFRESH_COOKIE_NAME
+from fanal.application.emails.messages import EmailMessage
+from fanal.cli import dispatch
+from fanal.domain.jobs import JobStatus
 from fanal.domain.workspaces import Role
 from fanal.main import create_app
 from fanal.settings import Settings
@@ -42,7 +53,7 @@ SIGNUP = {
 }
 """Body of the sign-up of the tests, with capitals in the address."""
 
-TABLES = "users, workspaces, auth_attempts"
+TABLES = "users, workspaces, auth_attempts, jobs"
 """Tables that the tests empty, the others with them (`CASCADE`)."""
 
 
@@ -139,14 +150,20 @@ def test_stores_the_refresh_token_hashed(database_client: TestClient, db: Sessio
     assert (stored.persistent, stored.revoked_at, stored.replaced_at) == (False, None, None)
 
 
-def test_issues_an_access_token_that_the_api_reads(database_client: TestClient) -> None:
+def test_issues_an_access_token_that_the_api_reads(
+    database_client: TestClient, db: Session
+) -> None:
     body = database_client.post("/auth/signup", json=SIGNUP).json()
 
     app = database_client.app
     assert isinstance(app, FastAPI)
     tokens = app.state.resources.access_tokens
     assert isinstance(tokens, JwtAccessTokens)
-    assert str(tokens.read(body["access_token"], now=START)) == body["user"]["id"]
+    claims = tokens.read(body["access_token"], now=START)
+    [stored] = sessions(db)
+    assert str(claims.user_id) == body["user"]["id"]
+    assert claims.session_id == stored.session_id
+    assert stored.session_started_at == START
 
 
 def test_runs_the_whole_cycle_of_a_session(
@@ -265,3 +282,135 @@ def test_forgets_the_attempts_older_than_every_window(
 
     times = set(db.scalars(select(AuthAttempt.attempted_at)))
     assert times == {START + timedelta(hours=1, seconds=1)}
+
+
+NEW_PASSWORD = "Phare2027"  # noqa: S105 (password of the tests)
+"""Password that replaces the first one."""
+
+
+@dataclass
+class RecordingSender:
+    """Sender that keeps the e-mails instead of delivering them."""
+
+    sent: list[EmailMessage] = field(default_factory=list)
+
+    async def send(self, message: EmailMessage) -> None:
+        self.sent.append(message)
+
+
+def bearer(response: Response) -> dict[str, str]:
+    """Return the header of the access token of a session that a response opened."""
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def test_resets_a_forgotten_password_by_e_mail(
+    database_client: TestClient, db: Session, settings: Settings
+) -> None:
+    signed_up = cookie_of(database_client.post("/auth/signup", json=SIGNUP))
+    database_client.cookies.clear()
+
+    requested = database_client.post("/auth/password-reset", json={"email": EMAIL})
+
+    assert requested.status_code == HTTPStatus.ACCEPTED
+    [job] = db.scalars(select(Job)).all()
+    [link] = db.scalars(select(PasswordReset)).all()
+    token = job.payload["token"]
+    assert (job.kind, job.status, job.workspace_id) == ("send_email", JobStatus.QUEUED, None)
+    assert link.token_hash == sha256(token)
+    assert link.expires_at == START + timedelta(hours=1)
+
+    sender = RecordingSender()
+    assert dispatch(settings=settings, sender=sender) == 0
+    [message] = sender.sent
+    assert message.to == EMAIL
+    assert f"http://localhost:5173/mot-de-passe-oublie?jeton={token}" in message.text
+    db.expire_all()
+    assert db.scalars(select(Job)).one().payload == {"template": "password_reset"}
+
+    checked = database_client.post("/auth/password-reset/check", json={"token": token})
+    assert checked.json() == {"email": EMAIL}
+    confirmed = database_client.post(
+        "/auth/password-reset/confirm", json={"token": token, "password": NEW_PASSWORD}
+    )
+    assert confirmed.status_code == HTTPStatus.NO_CONTENT
+
+    assert db.scalars(select(PasswordReset)).all() == []
+    assert db.scalars(select(User)).one().password_changed_at == START
+    assert refresh_with(database_client, signed_up).status_code == HTTPStatus.UNAUTHORIZED
+    database_client.cookies.clear()
+    old = database_client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD})
+    new = database_client.post("/auth/login", json={"email": EMAIL, "password": NEW_PASSWORD})
+    assert (old.status_code, new.status_code) == (HTTPStatus.UNAUTHORIZED, HTTPStatus.OK)
+
+
+def test_sends_nothing_for_an_unknown_address(
+    database_client: TestClient, db: Session, settings: Settings
+) -> None:
+    response = database_client.post("/auth/password-reset", json={"email": EMAIL})
+
+    assert response.status_code == HTTPStatus.ACCEPTED
+    assert db.scalars(select(Job)).all() == []
+    sender = RecordingSender()
+    assert dispatch(settings=settings, sender=sender) == 0
+    assert sender.sent == []
+
+
+def test_reads_and_changes_the_profile(
+    database_client: TestClient, db: Session, clock: FixedClock
+) -> None:
+    headers = bearer(database_client.post("/auth/signup", json=SIGNUP))
+    clock.advance(timedelta(minutes=5))
+
+    profile = database_client.get("/me", headers=headers)
+    changed = database_client.patch(
+        "/me",
+        headers=headers,
+        json={"name": "Camille Roux-Martin", "email": "camille@lumen.fr", "time_zone": "UTC"},
+    )
+
+    assert profile.status_code == HTTPStatus.OK
+    assert profile.json()["session_started_at"] == "2026-12-03T09:00:00Z"
+    assert changed.status_code == HTTPStatus.OK
+    user = db.scalars(select(User)).one()
+    assert (user.name, user.email, user.timezone) == (
+        "Camille Roux-Martin",
+        "camille@lumen.fr",
+        "UTC",
+    )
+    assert changed.json()["password_changed_at"] == profile.json()["password_changed_at"]
+
+
+def test_refuses_the_address_of_another_profile(database_client: TestClient) -> None:
+    database_client.post("/auth/signup", json={**SIGNUP, "email": "hugo@maisonlumen.fr"})
+    headers = bearer(database_client.post("/auth/signup", json=SIGNUP))
+
+    response = database_client.patch("/me", headers=headers, json={"email": "Hugo@MaisonLumen.fr"})
+
+    assert response.status_code == HTTPStatus.CONFLICT
+
+
+def test_changes_the_password_and_closes_the_other_sessions(
+    database_client: TestClient, db: Session, clock: FixedClock
+) -> None:
+    signup = database_client.post("/auth/signup", json=SIGNUP)
+    this_device = cookie_of(signup)
+    database_client.cookies.clear()
+    clock.advance(timedelta(minutes=1))
+    other_device = cookie_of(
+        database_client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD})
+    )
+    database_client.cookies.clear()
+
+    response = database_client.post(
+        "/me/password",
+        headers=bearer(signup),
+        json={"current_password": PASSWORD, "new_password": NEW_PASSWORD},
+    )
+
+    assert response.status_code == HTTPStatus.NO_CONTENT
+    assert refresh_with(database_client, other_device).status_code == HTTPStatus.UNAUTHORIZED
+    renewal = refresh_with(database_client, this_device)
+    assert renewal.status_code == HTTPStatus.OK
+    profile = database_client.get("/me", headers=bearer(renewal)).json()
+    started_at, changed_at = profile["session_started_at"], profile["password_changed_at"]
+    assert (started_at, changed_at) == ("2026-12-03T09:00:00Z", "2026-12-03T09:01:00Z")

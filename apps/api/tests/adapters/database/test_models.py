@@ -19,6 +19,7 @@ TABLES = {
     "memberships",
     "invitations",
     "refresh_tokens",
+    "password_resets",
     "auth_attempts",
     "social_accounts",
     "posts",
@@ -32,9 +33,15 @@ TABLES = {
 }
 """Tables of the "Base de données" section of docs/architecture.md."""
 
-TABLES_WITHOUT_WORKSPACE = {"workspaces", "users", "refresh_tokens", "auth_attempts"}
-"""Tables above the workspaces: a user may belong to several, and their sessions and sign-in
-attempts with them."""
+TABLES_WITHOUT_WORKSPACE = {
+    "workspaces",
+    "users",
+    "refresh_tokens",
+    "password_resets",
+    "auth_attempts",
+}
+"""Tables above the workspaces: a user may belong to several, and their sessions, password reset
+links and sign-in attempts with them."""
 
 ENUM_COLUMNS: list[tuple[str, str, type[StrEnum]]] = [
     ("memberships", "role", Role),

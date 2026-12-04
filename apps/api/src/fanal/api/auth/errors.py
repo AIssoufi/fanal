@@ -7,18 +7,30 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from fanal.api.auth.cookies import clear_refresh_cookie
-from fanal.api.problems import ProblemError, problem_response
+from fanal.api.problems import ProblemError, ValidationIssue, problem_response
 from fanal.application.auth.errors import (
     AuthError,
     EmailTakenError,
+    InvalidAccessTokenError,
     InvalidCredentialsError,
+    InvalidResetLinkError,
     InvalidSessionError,
     NoWorkspaceError,
     TooManyAttemptsError,
+    WrongPasswordError,
 )
 
 RETRY_AFTER_HEADER = "Retry-After"
 """Header that tells, in seconds, when to try again after a 429."""
+
+AUTHENTICATE_HEADER = "WWW-Authenticate"
+"""Header of a 401 that tells which credentials the route expects."""
+
+BEARER_CHALLENGE = "Bearer"
+"""Credentials of the routes of a signed-in user: an access token in `Authorization: Bearer`."""
+
+CURRENT_PASSWORD_FIELD = "current_password"  # noqa: S105 (name of a field)
+"""Field of the current password in the body of `POST /me/password`."""
 
 
 def problem_for(error: AuthError) -> ProblemError:
@@ -51,6 +63,33 @@ def problem_for(error: AuthError) -> ProblemError:
                 code="invalid-session",
                 title="Session closed",
                 detail=str(error),
+            )
+        case InvalidResetLinkError():
+            return ProblemError(
+                status=HTTPStatus.BAD_REQUEST,
+                code="invalid-reset-link",
+                title="Invalid password reset link",
+                detail=str(error),
+            )
+        case InvalidAccessTokenError():
+            return ProblemError(
+                status=HTTPStatus.UNAUTHORIZED,
+                code="invalid-access-token",
+                title="Invalid access token",
+                detail=str(error),
+                headers={AUTHENTICATE_HEADER: BEARER_CHALLENGE},
+            )
+        case WrongPasswordError():
+            return ProblemError(
+                status=HTTPStatus.UNPROCESSABLE_CONTENT,
+                code="invalid-request",
+                title="Invalid request",
+                detail="Some values break the rules of the API.",
+                errors=[
+                    ValidationIssue(
+                        field=CURRENT_PASSWORD_FIELD, code="wrong_password", message=str(error)
+                    )
+                ],
             )
         case TooManyAttemptsError():
             seconds = max(1, math.ceil(error.retry_after.total_seconds()))

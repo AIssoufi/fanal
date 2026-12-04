@@ -1,11 +1,13 @@
-"""Tests of the rules of an e-mail address and of a name."""
+"""Tests of the rules of an e-mail address, of a name and of a time zone."""
 
 import pytest
 
 from fanal.domain.users import (
     EMAIL_MAX_LENGTH,
     NAME_MAX_LENGTH,
+    TIME_ZONE_MAX_LENGTH,
     is_complete_email,
+    is_known_time_zone,
     is_valid_name,
     normalize_email,
     normalize_name,
@@ -74,3 +76,27 @@ def test_accepts_a_name(name: str) -> None:
 @pytest.mark.parametrize("name", ["", "x" * (NAME_MAX_LENGTH + 1)])
 def test_refuses_an_empty_or_too_long_name(name: str) -> None:
     assert not is_valid_name(name)
+
+
+@pytest.mark.parametrize(
+    "name", ["Europe/Paris", "Indian/Comoro", "America/Montreal", "UTC", "Pacific/Chatham"]
+)
+def test_knows_the_iana_time_zones(name: str) -> None:
+    assert is_known_time_zone(name)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "",
+        "europe/paris",
+        "Europe/Lumen",
+        "Paris",
+        "UTC+1",
+        "../etc/passwd",
+        " Europe/Paris",
+        "Europe/" + "x" * TIME_ZONE_MAX_LENGTH,
+    ],
+)
+def test_refuses_any_other_time_zone(name: str) -> None:
+    assert not is_known_time_zone(name)

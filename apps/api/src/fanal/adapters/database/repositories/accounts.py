@@ -1,14 +1,21 @@
 """Users and their workspaces, in Postgres."""
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import ColumnElement
 
 from fanal.adapters.database.models import Membership, User, Workspace
 from fanal.application.auth.errors import EmailTakenError
-from fanal.application.auth.ports import SessionIdentity, StoredUser
+from fanal.application.auth.ports import (
+    ProfileChanges,
+    SessionIdentity,
+    StoredProfile,
+    StoredUser,
+)
 from fanal.domain.workspaces import Role
 
 
@@ -20,12 +27,24 @@ class SqlAccountRepository:
 
     async def find_user_by_email(self, email: str) -> StoredUser | None:
         """Return the user of a normalized address, or none."""
+        return await self._find_user(User.email == email)
+
+    async def find_user_by_id(self, user_id: uuid.UUID) -> StoredUser | None:
+        """Return the user of an id, or none."""
+        return await self._find_user(User.id == user_id)
+
+    async def _find_user(self, condition: ColumnElement[bool]) -> StoredUser | None:
+        """Return the user that matches a condition, or none."""
         row = (
             await self._session.execute(
-                select(User.id, User.password_hash).where(User.email == email)
+                select(User.id, User.email, User.name, User.password_hash).where(condition)
             )
         ).one_or_none()
-        return None if row is None else StoredUser(id=row.id, password_hash=row.password_hash)
+        if row is None:
+            return None
+        return StoredUser(
+            id=row.id, email=row.email, name=row.name, password_hash=row.password_hash
+        )
 
     async def create_owner(
         self, *, name: str, email: str, password_hash: str, workspace_name: str
@@ -89,3 +108,56 @@ class SqlAccountRepository:
         await self._session.execute(
             update(User).where(User.id == user_id).values(password_hash=password_hash)
         )
+
+    async def change_password(
+        self, *, user_id: uuid.UUID, password_hash: str, now: datetime
+    ) -> None:
+        """Replace the password of a user with a new one, chosen at `now`."""
+        await self._session.execute(
+            update(User)
+            .where(User.id == user_id)
+            .values(password_hash=password_hash, password_changed_at=now)
+        )
+
+    async def find_profile(self, user_id: uuid.UUID) -> StoredProfile | None:
+        """Return the profile of a user, or none."""
+        row = (
+            await self._session.execute(
+                select(User.email, User.name, User.timezone, User.password_changed_at).where(
+                    User.id == user_id
+                )
+            )
+        ).one_or_none()
+        if row is None:
+            return None
+        return StoredProfile(
+            user_id=user_id,
+            email=row.email,
+            name=row.name,
+            time_zone=row.timezone,
+            password_changed_at=row.password_changed_at,
+        )
+
+    async def update_profile(self, *, user_id: uuid.UUID, changes: ProfileChanges) -> None:
+        """Replace the values of a profile that `changes` gives.
+
+        Raises:
+            EmailTakenError: When another user saved the address meanwhile; the transaction
+                goes on without the change.
+        """
+        values = {
+            column: value
+            for column, value in (
+                ("name", changes.name),
+                ("email", changes.email),
+                ("timezone", changes.time_zone),
+            )
+            if value is not None
+        }
+        if not values:
+            return
+        try:
+            async with self._session.begin_nested():
+                await self._session.execute(update(User).where(User.id == user_id).values(**values))
+        except IntegrityError as error:
+            raise EmailTakenError from error

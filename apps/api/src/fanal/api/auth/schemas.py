@@ -27,6 +27,11 @@ EXAMPLE_NAME = "Camille Roux"
 EXAMPLE_EMAIL = "camille@maisonlumen.fr"
 EXAMPLE_PASSWORD = "Lanterne2026"  # noqa: S105 (example of the API documentation, of no account)
 EXAMPLE_WORKSPACE = "Maison Lumen"
+EXAMPLE_RESET_TOKEN = "q3J5mV0sZ8xL1tR7wC2nB6yK4hD9fG0aP5eU8iO3jM"  # noqa: S105 (of no link)
+
+RESET_TOKEN_MAX_LENGTH = 64
+"""Longest token of a password reset link that the API reads: those it hands out have 43
+characters."""
 
 
 def check_name(value: str) -> str:
@@ -182,3 +187,58 @@ class SessionResponse(BaseModel):
     )
     user: SessionUser
     workspace: SessionWorkspace
+
+
+Email = Annotated[str, AfterValidator(check_email)]
+"""E-mail address following the rules of `fanal.domain.users`, in lowercase, without surrounding
+blanks."""
+
+ResetToken = Annotated[
+    str,
+    Field(
+        min_length=1,
+        max_length=RESET_TOKEN_MAX_LENGTH,
+        description="Token of the link, from the `jeton` parameter of the page it opens.",
+        examples=[EXAMPLE_RESET_TOKEN],
+    ),
+]
+"""Token of a password reset link."""
+
+
+class PasswordResetRequest(BaseModel):
+    """Form "Mot de passe oublié"."""
+
+    model_config = ConfigDict(json_schema_extra={"examples": [{"email": EXAMPLE_EMAIL}]})
+
+    email: Email = Field(
+        max_length=EMAIL_MAX_LENGTH,
+        description="Address of the account, in any case.",
+        examples=[EXAMPLE_EMAIL],
+    )
+
+
+class PasswordResetLink(BaseModel):
+    """Password reset link, as the page that it opens reads it."""
+
+    model_config = ConfigDict(json_schema_extra={"examples": [{"token": EXAMPLE_RESET_TOKEN}]})
+
+    token: ResetToken
+
+
+class PasswordResetAccount(BaseModel):
+    """Account of a valid password reset link."""
+
+    email: str = Field(description="Address of the account.", examples=[EXAMPLE_EMAIL])
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    """Form "Nouveau mot de passe"."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"token": EXAMPLE_RESET_TOKEN, "password": EXAMPLE_PASSWORD}]
+        }
+    )
+
+    token: ResetToken
+    password: NewPassword

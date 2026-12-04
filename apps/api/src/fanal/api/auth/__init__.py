@@ -1,1 +1,1 @@
-"""Authentication routes: sign-up, sign-in, renewal and sign-out (ADR 0005)."""
+"""Authentication routes: sign-up, sign-in, renewal and sign-out, password reset (ADR 0005)."""

@@ -30,6 +30,8 @@ def test_keeps_the_limits_of_the_documentation() -> None:
         AttemptKind.LOGIN_FAILURE_BY_EMAIL: AttemptLimit(5, timedelta(minutes=15)),
         AttemptKind.LOGIN_FAILURE_BY_IP: AttemptLimit(20, timedelta(minutes=15)),
         AttemptKind.SIGNUP_BY_IP: AttemptLimit(5, timedelta(hours=1)),
+        AttemptKind.PASSWORD_RESET_BY_EMAIL: AttemptLimit(3, timedelta(hours=1)),
+        AttemptKind.PASSWORD_RESET_BY_IP: AttemptLimit(10, timedelta(hours=1)),
     } == ATTEMPT_LIMITS
     assert timedelta(hours=1) == LONGEST_WINDOW
 

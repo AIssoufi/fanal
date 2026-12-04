@@ -1,4 +1,5 @@
-"""Limits on the attempts to sign in and to sign up, against password guessing and abuse.
+"""Limits on the attempts to sign in, to sign up and to reset a password, against password
+guessing and abuse.
 
 Each kind of attempt is counted per key, an e-mail address or an IP address, over a sliding
 window. Once the limit is reached, the next attempt waits until the oldest one of the window
@@ -19,6 +20,10 @@ class AttemptKind(StrEnum):
     """A failed sign-in from one IP address, whatever the account."""
     SIGNUP_BY_IP = "signup_by_ip"
     """A sign-up from one IP address, whether it succeeds or not."""
+    PASSWORD_RESET_BY_EMAIL = "password_reset_by_email"  # noqa: S105 (name of a kind)
+    """A request of a password reset link for one address, whether an account has it or not."""
+    PASSWORD_RESET_BY_IP = "password_reset_by_ip"  # noqa: S105 (name of a kind)
+    """A request of a password reset link from one IP address, whatever the address."""
 
 
 @dataclass(frozen=True)
@@ -35,6 +40,9 @@ ATTEMPT_LIMITS: dict[AttemptKind, AttemptLimit] = {
     AttemptKind.LOGIN_FAILURE_BY_EMAIL: AttemptLimit(count=5, window=timedelta(minutes=15)),
     AttemptKind.LOGIN_FAILURE_BY_IP: AttemptLimit(count=20, window=timedelta(minutes=15)),
     AttemptKind.SIGNUP_BY_IP: AttemptLimit(count=5, window=timedelta(hours=1)),
+    # Each request may send an e-mail, and the free offer of Resend sends 100 a day.
+    AttemptKind.PASSWORD_RESET_BY_EMAIL: AttemptLimit(count=3, window=timedelta(hours=1)),
+    AttemptKind.PASSWORD_RESET_BY_IP: AttemptLimit(count=10, window=timedelta(hours=1)),
 }
 """Limit of each kind of attempt."""
 

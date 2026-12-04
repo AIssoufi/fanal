@@ -54,7 +54,9 @@ async def test_opens_a_session_that_ends_with_the_browser(fakes: FakeServices) -
     assert not grant.persistent
     assert not session.persistent
     assert session.expires_at == grant.refresh_token_expires_at == START + timedelta(hours=12)
-    assert grant.access_token == f"access:{grant.identity.user_id}:{int(START.timestamp())}"
+    assert session.session_started_at == START
+    user_id, session_id = grant.identity.user_id, session.session_id
+    assert grant.access_token == f"access:{user_id}:{session_id}:{int(START.timestamp())}"
     assert grant.access_token_lifetime == timedelta(minutes=15)
     assert fakes.unit_of_work.commits == 1
 

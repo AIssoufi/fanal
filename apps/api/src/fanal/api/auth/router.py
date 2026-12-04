@@ -1,4 +1,5 @@
-"""Routes of the authentication: sign-up, sign-in, renewal and sign-out of a session."""
+"""Routes of the authentication: sign-up, sign-in, renewal and sign-out of a session, and the
+reset of a forgotten password."""
 
 from http import HTTPStatus
 
@@ -8,6 +9,10 @@ from fanal.api.auth.cookies import clear_refresh_cookie, set_refresh_cookie
 from fanal.api.auth.dependencies import ClientIp, RefreshCookie, Services
 from fanal.api.auth.schemas import (
     LoginRequest,
+    PasswordResetAccount,
+    PasswordResetConfirmRequest,
+    PasswordResetLink,
+    PasswordResetRequest,
     SessionResponse,
     SessionUser,
     SessionWorkspace,
@@ -17,7 +22,13 @@ from fanal.api.problems import problem_responses
 from fanal.application.auth.login import LoginCommand, log_in
 from fanal.application.auth.logout import log_out
 from fanal.application.auth.ports import SessionGrant
+from fanal.application.auth.read_password_reset import read_password_reset
 from fanal.application.auth.refresh_session import refresh_session
+from fanal.application.auth.request_password_reset import (
+    PasswordResetCommand,
+    request_password_reset,
+)
+from fanal.application.auth.reset_password import PasswordResetConfirmation, reset_password
 from fanal.application.auth.signup import SignUpCommand, sign_up
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -144,3 +155,80 @@ async def post_logout(response: Response, services: Services, refresh_token: Ref
     """Close the session of the refresh cookie."""
     await log_out(refresh_token=refresh_token, services=services)
     clear_refresh_cookie(response)
+
+
+@router.post(
+    "/password-reset",
+    status_code=HTTPStatus.ACCEPTED,
+    response_class=Response,
+    summary="Ask for a password reset link",
+    description=(
+        "Sends a link to choose a new password to the account of the address, if there is one, "
+        "valid for an hour, in place of the previous links of the account. The answer is the "
+        "same whether the account exists or not. The e-mail leaves through the queue of jobs. "
+        "An address may ask 3 times an hour, an IP address 10 times: then 429, with the "
+        "seconds to wait in `Retry-After`."
+    ),
+    response_description="The request is taken.",
+    responses=problem_responses(
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.TOO_MANY_REQUESTS,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def post_password_reset(
+    body: PasswordResetRequest, services: Services, client_ip: ClientIp
+) -> None:
+    """Send a password reset link, if the account exists."""
+    command = PasswordResetCommand(email=body.email, client_ip=client_ip)
+    await request_password_reset(command=command, services=services)
+
+
+@router.post(
+    "/password-reset/check",
+    summary="Read a password reset link",
+    description=(
+        "Tells the address of the account of a valid link, without using it, so that the page "
+        "of the link names the account. The token goes in the body, out of the logs of the "
+        "addresses. A link that is unknown, already used, replaced by a newer one or expired "
+        "answers 400."
+    ),
+    response_description="The link is valid.",
+    responses=problem_responses(
+        HTTPStatus.BAD_REQUEST,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def post_password_reset_check(
+    body: PasswordResetLink, services: Services
+) -> PasswordResetAccount:
+    """Return the address of the account of a valid link."""
+    return PasswordResetAccount(
+        email=await read_password_reset(token=body.token, services=services)
+    )
+
+
+@router.post(
+    "/password-reset/confirm",
+    status_code=HTTPStatus.NO_CONTENT,
+    summary="Choose a new password with a reset link",
+    description=(
+        "Replaces the password of the account of a valid link, then closes every session of "
+        "the account: the user signs in again. The link and the other links of the account "
+        "stop working. A link that is unknown, already used, replaced by a newer one or expired "
+        "answers 400."
+    ),
+    response_description="The password is replaced.",
+    responses=problem_responses(
+        HTTPStatus.BAD_REQUEST,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def post_password_reset_confirm(
+    body: PasswordResetConfirmRequest, services: Services
+) -> None:
+    """Replace the password of the account of a valid link."""
+    command = PasswordResetConfirmation(token=body.token, password=body.password)
+    await reset_password(command=command, services=services)

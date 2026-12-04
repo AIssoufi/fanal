@@ -20,6 +20,7 @@ from fanal.api.auth.router import router as auth_router
 from fanal.api.dependencies import AppResources
 from fanal.api.health import router as health_router
 from fanal.api.problems import install_problem_handlers, use_problem_media_type
+from fanal.api.profile.router import router as profile_router
 from fanal.settings import JWT_SECRET_MIN_LENGTH, Settings
 
 DISTRIBUTION_NAME = "fanal-api"
@@ -93,6 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_auth_error_handler(app)
     app.include_router(health_router)
     app.include_router(auth_router)
+    app.include_router(profile_router)
     document_problems(app)
     return app
 

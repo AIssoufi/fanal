@@ -3,7 +3,6 @@
 The tests of `test_database.py` run the same routes on Postgres.
 """
 
-from collections.abc import Iterator
 from http import HTTPStatus
 from http.cookies import SimpleCookie
 
@@ -12,15 +11,9 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 
 from fanal.api.auth.cookies import REFRESH_COOKIE_NAME
-from fanal.api.auth.dependencies import get_auth_services
-from fanal.api.problems import PROBLEM_MEDIA_TYPE, PROBLEM_TYPE_BASE
 from fanal.application.auth.sessions import hash_refresh_token
-from fanal.main import create_app
-from fanal.settings import Settings
+from tests.api.utils import assert_problem
 from tests.application.auth.fakes import PASSWORD, FakeServices
-
-BASE_URL = "https://testserver"
-"""Address of the API in the tests: HTTPS, or the client would not send the `Secure` cookie."""
 
 EMAIL = "camille@maisonlumen.fr"
 """Address of the account of the tests."""
@@ -40,21 +33,6 @@ THIRTY_DAYS = 30 * 24 * 60 * 60
 """Lifetime of the cookie of a session that outlives the browser, in seconds."""
 
 
-@pytest.fixture
-def fakes() -> FakeServices:
-    """Doubles of the test, without any account."""
-    return FakeServices()
-
-
-@pytest.fixture
-def auth_client(settings: Settings, fakes: FakeServices) -> Iterator[TestClient]:
-    """Client of an application whose use cases run on the doubles."""
-    app = create_app(settings)
-    app.dependency_overrides[get_auth_services] = lambda: fakes.services
-    with TestClient(app, base_url=BASE_URL) as client:
-        yield client
-
-
 def refresh_cookie(response: Response) -> SimpleCookie:
     """Return the refresh cookie that a response sets."""
     [header] = [
@@ -70,14 +48,6 @@ def refresh_cookie(response: Response) -> SimpleCookie:
 def sign_up(client: TestClient, **changes: str) -> Response:
     """Send a sign-up, valid unless `changes` says otherwise."""
     return client.post("/auth/signup", json={**SIGNUP, **changes})
-
-
-def assert_problem(response: Response, *, status: HTTPStatus, code: str) -> None:
-    """Check that a response is the problem `code`, with its status."""
-    assert response.status_code == status
-    assert response.headers["content-type"] == PROBLEM_MEDIA_TYPE
-    assert response.json()["type"] == f"{PROBLEM_TYPE_BASE}{code}"
-    assert response.json()["status"] == status
 
 
 def test_signs_up_and_answers_the_session(auth_client: TestClient, fakes: FakeServices) -> None:

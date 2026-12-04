@@ -52,6 +52,32 @@ async def test_replaces_the_refresh_token(fakes: FakeServices) -> None:
     assert renewed.access_token != first.access_token
 
 
+async def test_keeps_the_session_and_its_start(fakes: FakeServices) -> None:
+    first = await sign_in(fakes)
+    fakes.clock.advance(timedelta(hours=2))
+    second = await refresh_session(refresh_token=first.refresh_token, services=fakes.services)
+    fakes.clock.advance(timedelta(hours=2))
+
+    await refresh_session(refresh_token=second.refresh_token, services=fakes.services)
+
+    [session_id] = {session.session_id for session in fakes.sessions.sessions}
+    assert {session.session_started_at for session in fakes.sessions.sessions} == {START}
+    assert f":{session_id}:" in second.access_token
+
+
+async def test_starts_a_new_session_at_each_sign_in(fakes: FakeServices) -> None:
+    await sign_in(fakes)
+    fakes.clock.advance(timedelta(hours=1))
+    await sign_in(fakes)
+
+    first, second = fakes.sessions.sessions
+    assert first.session_id != second.session_id
+    assert (first.session_started_at, second.session_started_at) == (
+        START,
+        START + timedelta(hours=1),
+    )
+
+
 @pytest.mark.parametrize(
     ("persistent", "lifetime"), [(True, timedelta(days=30)), (False, timedelta(hours=12))]
 )

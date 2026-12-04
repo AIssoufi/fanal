@@ -104,6 +104,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a password reset link
+         * @description Sends a link to choose a new password to the account of the address, if there is one, valid for an hour, in place of the previous links of the account. The answer is the same whether the account exists or not. The e-mail leaves through the queue of jobs. An address may ask 3 times an hour, an IP address 10 times: then 429, with the seconds to wait in `Retry-After`.
+         */
+        post: operations["post_password_reset_auth_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-reset/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a password reset link
+         * @description Tells the address of the account of a valid link, without using it, so that the page of the link names the account. The token goes in the body, out of the logs of the addresses. A link that is unknown, already used, replaced by a newer one or expired answers 400.
+         */
+        post: operations["post_password_reset_check_auth_password_reset_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose a new password with a reset link
+         * @description Replaces the password of the account of a valid link, then closes every session of the account: the user signs in again. The link and the other links of the account stop working. A link that is unknown, already used, replaced by a newer one or expired answers 400.
+         */
+        post: operations["post_password_reset_confirm_auth_password_reset_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read my profile
+         * @description Returns the name, the address and the time zone of the signed-in user, when they last chose their password, and when their session started. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
+         */
+        get: operations["get_me_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change my profile
+         * @description Replaces the name, the address or the time zone of the signed-in user: a field left out keeps its value. The address changes at once; one that another account uses answers 409. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
+         */
+        patch: operations["patch_me_me_patch"];
+        trace?: never;
+    };
+    "/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change my password
+         * @description Replaces the password of the signed-in user once their current one is checked, then closes every other session of theirs: the session of the access token stays open. A wrong current password answers 422 on `current_password` and counts as a failed sign-in: after 5 for the address, or 20 from an IP address, within 15 minutes, 429. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
+         */
+        post: operations["post_me_password_me_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -153,6 +257,92 @@ export interface components {
             remember: boolean;
         };
         /**
+         * PasswordChangeRequest
+         * @description Form "Modifier le mot de passe" of the profile.
+         * @example {
+         *       "current_password": "Lanterne2026",
+         *       "new_password": "Phare2027"
+         *     }
+         */
+        PasswordChangeRequest: {
+            /**
+             * Current Password
+             * @description Password of the account now.
+             * @example Lanterne2026
+             */
+            current_password: string;
+            /**
+             * New Password
+             * @description 8 to 256 characters, with a digit (0-9) and a capital letter (A-Z).
+             * @example Lanterne2026
+             */
+            new_password: string;
+        };
+        /**
+         * PasswordResetAccount
+         * @description Account of a valid password reset link.
+         */
+        PasswordResetAccount: {
+            /**
+             * Email
+             * @description Address of the account.
+             * @example camille@maisonlumen.fr
+             */
+            email: string;
+        };
+        /**
+         * PasswordResetConfirmRequest
+         * @description Form "Nouveau mot de passe".
+         * @example {
+         *       "password": "Lanterne2026",
+         *       "token": "q3J5mV0sZ8xL1tR7wC2nB6yK4hD9fG0aP5eU8iO3jM"
+         *     }
+         */
+        PasswordResetConfirmRequest: {
+            /**
+             * Token
+             * @description Token of the link, from the `jeton` parameter of the page it opens.
+             * @example q3J5mV0sZ8xL1tR7wC2nB6yK4hD9fG0aP5eU8iO3jM
+             */
+            token: string;
+            /**
+             * Password
+             * @description 8 to 256 characters, with a digit (0-9) and a capital letter (A-Z).
+             * @example Lanterne2026
+             */
+            password: string;
+        };
+        /**
+         * PasswordResetLink
+         * @description Password reset link, as the page that it opens reads it.
+         * @example {
+         *       "token": "q3J5mV0sZ8xL1tR7wC2nB6yK4hD9fG0aP5eU8iO3jM"
+         *     }
+         */
+        PasswordResetLink: {
+            /**
+             * Token
+             * @description Token of the link, from the `jeton` parameter of the page it opens.
+             * @example q3J5mV0sZ8xL1tR7wC2nB6yK4hD9fG0aP5eU8iO3jM
+             */
+            token: string;
+        };
+        /**
+         * PasswordResetRequest
+         * @description Form "Mot de passe oublié".
+         * @example {
+         *       "email": "camille@maisonlumen.fr"
+         *     }
+         */
+        PasswordResetRequest: {
+            /**
+             * Email
+             * @description Address of the account, in any case.
+             * @example camille@maisonlumen.fr
+             */
+            email: string;
+        };
+        /**
          * Problem
          * @description Error of the API (RFC 9457).
          * @example {
@@ -184,6 +374,71 @@ export interface components {
              * @description What went wrong this time.
              */
             detail?: string | null;
+        };
+        /**
+         * ProfileResponse
+         * @description Profile of the signed-in user, as the page "Mon profil" shows it.
+         */
+        ProfileResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Email
+             * @example camille@maisonlumen.fr
+             */
+            email: string;
+            /**
+             * Name
+             * @example Camille Roux
+             */
+            name: string;
+            /**
+             * Time Zone
+             * @description IANA time zone that the dates of the interface follow.
+             * @example Europe/Paris
+             */
+            time_zone: string;
+            /**
+             * Password Changed At
+             * Format: date-time
+             * @description When the user last chose their password, in UTC.
+             * @example 2026-09-03T07:30:00Z
+             */
+            password_changed_at: string;
+            /**
+             * Session Started At
+             * @description When the user signed in on this device, in UTC: the start of the session of the access token. None when the API no longer knows the session.
+             * @example 2026-12-01T08:15:00Z
+             */
+            session_started_at: string | null;
+        };
+        /**
+         * ProfileUpdateRequest
+         * @description Form "Informations" of the profile. A field left out, or null, keeps its value.
+         * @example {
+         *       "email": "camille@maisonlumen.fr",
+         *       "name": "Camille Roux",
+         *       "time_zone": "Europe/Paris"
+         *     }
+         */
+        ProfileUpdateRequest: {
+            /**
+             * Name
+             * @description First name and last name.
+             * @example Camille Roux
+             */
+            name?: string | null;
+            /**
+             * Email
+             * @description E-mail address, which signs in, changed at once without a confirmation. Stored in lowercase.
+             * @example camille@maisonlumen.fr
+             */
+            email?: string | null;
+            /** Time Zone */
+            time_zone?: string | null;
         };
         /**
          * Role
@@ -568,6 +823,311 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_password_reset_auth_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description The request is taken. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_password_reset_check_auth_password_reset_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetLink"];
+            };
+        };
+        responses: {
+            /** @description The link is valid. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetAccount"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_password_reset_confirm_auth_password_reset_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description The password is replaced. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_me_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The profile of the user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patch_me_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The profile, changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_me_password_me_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description The password is replaced. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
             /** @description Service Unavailable */
             503: {

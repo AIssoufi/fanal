@@ -5,7 +5,7 @@ body, take the same format. The `type` of a problem specific to Fanal is a URI u
 `PROBLEM_TYPE_BASE`, which names the problem: the web app reads it to pick its message.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from http import HTTPStatus
 from typing import Any
 
@@ -100,6 +100,7 @@ class ProblemError(Exception):
         title: Short summary of the kind of problem.
         detail: What went wrong this time.
         headers: Headers of the response, such as `Retry-After`.
+        errors: Each invalid value, for a problem about the values of the request.
     """
 
     def __init__(
@@ -110,10 +111,16 @@ class ProblemError(Exception):
         title: str,
         detail: str | None = None,
         headers: Mapping[str, str] | None = None,
+        errors: Sequence[ValidationIssue] = (),
     ) -> None:
         super().__init__(detail or title)
-        self.problem = Problem(
-            type=f"{PROBLEM_TYPE_BASE}{code}", title=title, status=status, detail=detail
+        problem_type = f"{PROBLEM_TYPE_BASE}{code}"
+        self.problem = (
+            ValidationProblem(
+                type=problem_type, title=title, status=status, detail=detail, errors=list(errors)
+            )
+            if errors
+            else Problem(type=problem_type, title=title, status=status, detail=detail)
         )
         self.headers = dict(headers or {})
 
