@@ -1,5 +1,6 @@
 """Tests of the repositories of the authentication on the migrated database, for what the HTTP
-tests cannot reach: two sign-ups racing for one address, several workspaces, locks."""
+tests cannot reach: two sign-ups racing for one address, several workspaces, sessions and links
+of several users."""
 
 import uuid
 from collections.abc import AsyncIterator
@@ -12,8 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from fanal.adapters.database.models import Membership, User, Workspace
 from fanal.adapters.database.repositories.accounts import SqlAccountRepository
 from fanal.adapters.database.repositories.attempts import SqlAttemptLog
+from fanal.adapters.database.repositories.password_resets import SqlPasswordResetRepository
 from fanal.adapters.database.repositories.sessions import SqlSessionRepository
 from fanal.application.auth.errors import EmailTakenError
+from fanal.application.auth.ports import ProfileChanges, StoredPasswordReset, StoredProfile
 from fanal.domain.attempts import AttemptKind
 from fanal.domain.workspaces import Role
 
@@ -133,7 +136,14 @@ async def test_replaces_revokes_and_finds_sessions(session: AsyncSession) -> Non
     other = await add_user(session, email="hugo@maisonlumen.fr")
     sessions = SqlSessionRepository(session)
     for token_hash, owner in (("a" * 64, user), ("b" * 64, user), ("c" * 64, other)):
-        await sessions.add(user_id=owner.id, token_hash=token_hash, expires_at=NOW, persistent=True)
+        await sessions.add(
+            user_id=owner.id,
+            token_hash=token_hash,
+            expires_at=NOW,
+            persistent=True,
+            session_id=uuid.uuid4(),
+            session_started_at=NOW,
+        )
 
     first = await sessions.find_for_update("a" * 64)
     assert first is not None
@@ -176,3 +186,134 @@ async def test_counts_clears_and_forgets_attempts(session: AsyncSession) -> None
     assert (
         await attempts.summarize(kind=by_ip, key_hash="k" * 64, since=NOW - timedelta(1))
     ).count == 0
+
+
+async def add_session(
+    sessions: SqlSessionRepository,
+    *,
+    user: User,
+    token_hash: str,
+    session_id: uuid.UUID,
+    started_at: datetime = NOW,
+) -> None:
+    """Store a refresh token of a session of the user."""
+    await sessions.add(
+        user_id=user.id,
+        token_hash=token_hash,
+        expires_at=NOW + timedelta(days=1),
+        persistent=False,
+        session_id=session_id,
+        session_started_at=started_at,
+    )
+
+
+async def test_keeps_one_session_when_closing_the_others(session: AsyncSession) -> None:
+    user = await add_user(session)
+    other = await add_user(session, email="hugo@maisonlumen.fr")
+    sessions = SqlSessionRepository(session)
+    kept, closed = uuid.uuid4(), uuid.uuid4()
+    await add_session(sessions, user=user, token_hash="a" * 64, session_id=kept)
+    await add_session(sessions, user=user, token_hash="b" * 64, session_id=closed)
+    await add_session(sessions, user=other, token_hash="c" * 64, session_id=uuid.uuid4())
+
+    await sessions.revoke_all(user_id=user.id, now=NOW, except_session_id=kept)
+
+    states = {}
+    for token_hash in ("a" * 64, "b" * 64, "c" * 64):
+        found = await sessions.find_for_update(token_hash)
+        assert found is not None
+        states[token_hash[0]] = found.revoked_at
+    assert states == {"a": None, "b": NOW, "c": None}
+
+
+async def test_finds_when_a_renewed_session_started(session: AsyncSession) -> None:
+    user = await add_user(session)
+    sessions = SqlSessionRepository(session)
+    session_id = uuid.uuid4()
+    started_at = NOW - timedelta(days=2)
+    for token_hash in ("a" * 64, "b" * 64):
+        await add_session(
+            sessions, user=user, token_hash=token_hash, session_id=session_id, started_at=started_at
+        )
+
+    found = await sessions.find_for_update("b" * 64)
+
+    assert found is not None
+    assert (found.session_id, found.session_started_at) == (session_id, started_at)
+    assert await sessions.find_started_at(session_id) == started_at
+    assert await sessions.find_started_at(uuid.uuid4()) is None
+
+
+async def test_finds_a_user_by_id_and_changes_their_password(session: AsyncSession) -> None:
+    user = await add_user(session)
+    accounts = SqlAccountRepository(session)
+
+    await accounts.change_password(user_id=user.id, password_hash=STRONGER_HASH, now=NOW)
+
+    found = await accounts.find_user_by_id(user.id)
+    assert found is not None
+    assert (found.email, found.name, found.password_hash) == (EMAIL, "Camille Roux", STRONGER_HASH)
+    profile = await accounts.find_profile(user.id)
+    assert profile is not None
+    assert profile.password_changed_at == NOW
+    assert await accounts.find_user_by_id(uuid.uuid4()) is None
+    assert await accounts.find_profile(uuid.uuid4()) is None
+
+
+async def test_reads_and_updates_a_profile(session: AsyncSession) -> None:
+    user = await add_user(session)
+    accounts = SqlAccountRepository(session)
+
+    await accounts.update_profile(
+        user_id=user.id,
+        changes=ProfileChanges(name="Camille Roux-Martin", time_zone="Indian/Comoro"),
+    )
+    await accounts.update_profile(user_id=user.id, changes=ProfileChanges())
+
+    profile = await accounts.find_profile(user.id)
+    assert profile == StoredProfile(
+        user_id=user.id,
+        email=EMAIL,
+        name="Camille Roux-Martin",
+        time_zone="Indian/Comoro",
+        password_changed_at=user.password_changed_at,
+    )
+
+
+async def test_refuses_an_address_of_another_profile_and_goes_on(session: AsyncSession) -> None:
+    user = await add_user(session)
+    await add_user(session, email="hugo@maisonlumen.fr")
+    accounts = SqlAccountRepository(session)
+
+    with pytest.raises(EmailTakenError):
+        await accounts.update_profile(
+            user_id=user.id, changes=ProfileChanges(email="hugo@maisonlumen.fr")
+        )
+    await accounts.update_profile(user_id=user.id, changes=ProfileChanges(email="camille@lumen.fr"))
+
+    profile = await accounts.find_profile(user.id)
+    assert profile is not None
+    assert profile.email == "camille@lumen.fr"
+
+
+async def test_replaces_finds_and_deletes_password_reset_links(session: AsyncSession) -> None:
+    user = await add_user(session)
+    other = await add_user(session, email="hugo@maisonlumen.fr")
+    links = SqlPasswordResetRepository(session)
+    expires_at = NOW + timedelta(hours=1)
+    await links.replace(user_id=user.id, token_hash="a" * 64, expires_at=expires_at)
+    await links.replace(user_id=user.id, token_hash="b" * 64, expires_at=expires_at)
+    await links.replace(user_id=other.id, token_hash="c" * 64, expires_at=expires_at)
+
+    assert await links.find("a" * 64) is None
+    assert await links.find("b" * 64) == StoredPasswordReset(
+        user_id=user.id, email=EMAIL, expires_at=expires_at
+    )
+    locked = await links.find_for_update("c" * 64)
+    assert locked is not None
+    assert locked.email == "hugo@maisonlumen.fr"
+
+    await links.delete_for_user(user.id)
+
+    assert await links.find("b" * 64) is None
+    assert await links.find("c" * 64) is not None

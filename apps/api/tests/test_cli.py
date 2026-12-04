@@ -114,3 +114,23 @@ def test_reports_a_server_it_cannot_reach_to_recreate(
 
     assert exit_code == 1
     assert "Could not reach the database server" in capsys.readouterr().err
+
+
+def test_asks_for_a_database_to_dispatch_when_none_is_set(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    exit_code = main(["dispatch"], settings=settings)
+
+    assert exit_code == 1
+    assert "Set DATABASE_URL" in capsys.readouterr().err
+
+
+def test_reports_a_database_it_cannot_reach_to_dispatch(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = settings.model_copy(update={"database_url": UNREACHABLE_URL})
+
+    exit_code = main(["dispatch"], settings=settings)
+
+    assert exit_code == 1
+    assert "Could not reach the database" in capsys.readouterr().err

@@ -1,18 +1,27 @@
 """In-memory doubles of the interfaces of the authentication, to test the use cases alone."""
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from fanal.application.auth.errors import EmailTakenError
+from fanal.application.auth.errors import EmailTakenError, InvalidAccessTokenError
 from fanal.application.auth.ports import (
+    AccessClaims,
     AttemptSummary,
     AuthServices,
+    ProfileChanges,
     SessionIdentity,
+    StoredPasswordReset,
+    StoredProfile,
     StoredSession,
     StoredUser,
 )
+from fanal.application.auth.tokens import hash_token
+from fanal.application.jobs.ports import JobPayload, StoredJob
 from fanal.domain.attempts import AttemptKind
+from fanal.domain.jobs import JobStatus
+from fanal.domain.sessions import ACCESS_TOKEN_LIFETIME
 from fanal.domain.workspaces import Role
 
 START = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
@@ -26,6 +35,9 @@ HASH_PREFIX = "hashed:"
 
 OLD_HASH_PREFIX = "old:"
 """Start of a hash made with older settings, which `needs_rehash` reports."""
+
+SIGNED_UP_AT = START - timedelta(days=90)
+"""Time the accounts of the doubles chose their password: three months before the tests."""
 
 
 @dataclass
@@ -63,10 +75,21 @@ class PlainPasswordHasher:
 
 
 class FakeAccessTokens:
-    """Issuer of readable access tokens: the user and the time of issue."""
+    """Issuer of readable access tokens: the user, the session and the time of issue."""
 
-    def issue(self, *, user_id: uuid.UUID, now: datetime) -> str:
-        return f"access:{user_id}:{int(now.timestamp())}"
+    def issue(self, *, user_id: uuid.UUID, session_id: uuid.UUID, now: datetime) -> str:
+        return f"access:{user_id}:{session_id}:{int(now.timestamp())}"
+
+    def read(self, token: str, *, now: datetime) -> AccessClaims:
+        try:
+            prefix, user_id, session_id, issued_at = token.split(":")
+            claims = AccessClaims(user_id=uuid.UUID(user_id), session_id=uuid.UUID(session_id))
+            expires_at = datetime.fromtimestamp(int(issued_at), UTC) + ACCESS_TOKEN_LIFETIME
+        except ValueError as error:
+            raise InvalidAccessTokenError(str(error)) from error
+        if prefix != "access" or expires_at <= now:
+            raise InvalidAccessTokenError("The access token has expired.")
+        return claims
 
 
 @dataclass
@@ -79,6 +102,14 @@ class FakeUser:
     password_hash: str | None
     workspaces: list[tuple[uuid.UUID, str, Role]] = field(default_factory=list)
     """Workspaces of the user, in the order they joined them: id, name and role."""
+    time_zone: str = "Europe/Paris"
+    password_changed_at: datetime = SIGNED_UP_AT
+
+    def stored(self) -> StoredUser:
+        """Return the user as the repository finds them."""
+        return StoredUser(
+            id=self.id, email=self.email, name=self.name, password_hash=self.password_hash
+        )
 
 
 @dataclass
@@ -109,7 +140,11 @@ class InMemoryAccounts:
 
     async def find_user_by_email(self, email: str) -> StoredUser | None:
         user = self.users.get(email)
-        return None if user is None else StoredUser(id=user.id, password_hash=user.password_hash)
+        return None if user is None else user.stored()
+
+    async def find_user_by_id(self, user_id: uuid.UUID) -> StoredUser | None:
+        user = self.by_id(user_id)
+        return None if user is None else user.stored()
 
     async def create_owner(
         self, *, name: str, email: str, password_hash: str, workspace_name: str
@@ -142,6 +177,38 @@ class InMemoryAccounts:
         assert user is not None
         user.password_hash = password_hash
 
+    async def change_password(
+        self, *, user_id: uuid.UUID, password_hash: str, now: datetime
+    ) -> None:
+        user = self.by_id(user_id)
+        assert user is not None
+        user.password_hash = password_hash
+        user.password_changed_at = now
+
+    async def find_profile(self, user_id: uuid.UUID) -> StoredProfile | None:
+        user = self.by_id(user_id)
+        if user is None:
+            return None
+        return StoredProfile(
+            user_id=user.id,
+            email=user.email,
+            name=user.name,
+            time_zone=user.time_zone,
+            password_changed_at=user.password_changed_at,
+        )
+
+    async def update_profile(self, *, user_id: uuid.UUID, changes: ProfileChanges) -> None:
+        user = self.by_id(user_id)
+        assert user is not None
+        if changes.email is not None and changes.email != user.email:
+            if changes.email in self.users:
+                raise EmailTakenError
+            del self.users[user.email]
+            user.email = changes.email
+            self.users[user.email] = user
+        user.name = changes.name if changes.name is not None else user.name
+        user.time_zone = changes.time_zone if changes.time_zone is not None else user.time_zone
+
 
 @dataclass
 class FakeSession:
@@ -152,6 +219,8 @@ class FakeSession:
     token_hash: str
     expires_at: datetime
     persistent: bool
+    session_id: uuid.UUID
+    session_started_at: datetime
     revoked_at: datetime | None = None
     replaced_at: datetime | None = None
 
@@ -167,7 +236,14 @@ class InMemorySessions:
         return [session for session in self.sessions if session.revoked_at is None]
 
     async def add(
-        self, *, user_id: uuid.UUID, token_hash: str, expires_at: datetime, persistent: bool
+        self,
+        *,
+        user_id: uuid.UUID,
+        token_hash: str,
+        expires_at: datetime,
+        persistent: bool,
+        session_id: uuid.UUID,
+        session_started_at: datetime,
     ) -> None:
         self.sessions.append(
             FakeSession(
@@ -176,6 +252,8 @@ class InMemorySessions:
                 token_hash=token_hash,
                 expires_at=expires_at,
                 persistent=persistent,
+                session_id=session_id,
+                session_started_at=session_started_at,
             )
         )
 
@@ -190,6 +268,8 @@ class InMemorySessions:
             revoked_at=session.revoked_at,
             replaced_at=session.replaced_at,
             persistent=session.persistent,
+            session_id=session.session_id,
+            session_started_at=session.session_started_at,
         )
 
     async def revoke(self, *, session_id: uuid.UUID, now: datetime) -> None:
@@ -202,10 +282,104 @@ class InMemorySessions:
             if session.id == session_id and session.revoked_at is None:
                 session.revoked_at = session.replaced_at = now
 
-    async def revoke_all(self, *, user_id: uuid.UUID, now: datetime) -> None:
+    async def revoke_all(
+        self, *, user_id: uuid.UUID, now: datetime, except_session_id: uuid.UUID | None = None
+    ) -> None:
         for session in self.sessions:
-            if session.user_id == user_id and session.revoked_at is None:
+            is_kept = session.session_id == except_session_id
+            if session.user_id == user_id and session.revoked_at is None and not is_kept:
                 session.revoked_at = now
+
+    async def find_started_at(self, session_id: uuid.UUID) -> datetime | None:
+        starts = [s.session_started_at for s in self.sessions if s.session_id == session_id]
+        return min(starts, default=None)
+
+
+@dataclass
+class FakePasswordReset:
+    """Link of `InMemoryPasswordResets`."""
+
+    user_id: uuid.UUID
+    token_hash: str
+    expires_at: datetime
+
+
+@dataclass
+class InMemoryPasswordResets:
+    """Password reset links in a list, with the accounts that their users have."""
+
+    accounts: "InMemoryAccounts"
+    links: list[FakePasswordReset] = field(default_factory=list)
+    locked: list[str] = field(default_factory=list)
+    """Hash of each link read to be used."""
+
+    def add_link(self, *, user_id: uuid.UUID, token: str, expires_at: datetime) -> None:
+        """Store a link of a user, as a request would."""
+        self.links.append(FakePasswordReset(user_id, hash_token(token), expires_at))
+
+    async def replace(self, *, user_id: uuid.UUID, token_hash: str, expires_at: datetime) -> None:
+        await self.delete_for_user(user_id)
+        self.links.append(FakePasswordReset(user_id, token_hash, expires_at))
+
+    async def find(self, token_hash: str) -> StoredPasswordReset | None:
+        link = next((link for link in self.links if link.token_hash == token_hash), None)
+        user = None if link is None else self.accounts.by_id(link.user_id)
+        if link is None or user is None:
+            return None
+        return StoredPasswordReset(user_id=user.id, email=user.email, expires_at=link.expires_at)
+
+    async def find_for_update(self, token_hash: str) -> StoredPasswordReset | None:
+        self.locked.append(token_hash)
+        return await self.find(token_hash)
+
+    async def delete_for_user(self, user_id: uuid.UUID) -> None:
+        self.links = [link for link in self.links if link.user_id != user_id]
+
+
+@dataclass
+class FakeJob:
+    """Job of `InMemoryJobs`."""
+
+    id: uuid.UUID
+    kind: str
+    payload: JobPayload
+    run_at: datetime
+    status: JobStatus = JobStatus.QUEUED
+    attempts: int = 0
+    last_error: str | None = None
+
+
+@dataclass
+class InMemoryJobs:
+    """Queue of jobs in a list, in the order they were added."""
+
+    jobs: list[FakeJob] = field(default_factory=list)
+
+    async def enqueue(self, *, kind: str, payload: JobPayload, run_at: datetime) -> None:
+        self.jobs.append(FakeJob(id=uuid.uuid4(), kind=kind, payload=payload, run_at=run_at))
+
+    async def take_next_due(self, *, kinds: Collection[str], now: datetime) -> StoredJob | None:
+        due = [
+            job
+            for job in self.jobs
+            if job.status == JobStatus.QUEUED and job.kind in kinds and job.run_at <= now
+        ]
+        job = min(due, key=lambda job: job.run_at, default=None)
+        if job is None:
+            return None
+        return StoredJob(id=job.id, kind=job.kind, payload=dict(job.payload), attempts=job.attempts)
+
+    async def mark_done(self, *, job_id: uuid.UUID, payload: JobPayload) -> None:
+        job = self.by_id(job_id)
+        job.status, job.attempts, job.payload = JobStatus.DONE, job.attempts + 1, payload
+
+    async def mark_failed(self, *, job_id: uuid.UUID, error: str) -> None:
+        job = self.by_id(job_id)
+        job.status, job.attempts, job.last_error = JobStatus.FAILED, job.attempts + 1, error
+
+    def by_id(self, job_id: uuid.UUID) -> FakeJob:
+        """Return the job of an id."""
+        return next(job for job in self.jobs if job.id == job_id)
 
 
 @dataclass
@@ -251,9 +425,15 @@ class FakeServices:
     accounts: InMemoryAccounts = field(default_factory=InMemoryAccounts)
     sessions: InMemorySessions = field(default_factory=InMemorySessions)
     attempts: InMemoryAttempts = field(default_factory=InMemoryAttempts)
+    jobs: InMemoryJobs = field(default_factory=InMemoryJobs)
     passwords: PlainPasswordHasher = field(default_factory=PlainPasswordHasher)
     clock: FixedClock = field(default_factory=FixedClock)
     unit_of_work: CountingUnitOfWork = field(default_factory=CountingUnitOfWork)
+    access_tokens: FakeAccessTokens = field(default_factory=FakeAccessTokens)
+    password_resets: InMemoryPasswordResets = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.password_resets = InMemoryPasswordResets(accounts=self.accounts)
 
     @property
     def services(self) -> AuthServices:
@@ -261,9 +441,11 @@ class FakeServices:
         return AuthServices(
             accounts=self.accounts,
             sessions=self.sessions,
+            password_resets=self.password_resets,
             attempts=self.attempts,
+            jobs=self.jobs,
             passwords=self.passwords,
-            access_tokens=FakeAccessTokens(),
+            access_tokens=self.access_tokens,
             clock=self.clock,
             unit_of_work=self.unit_of_work,
         )

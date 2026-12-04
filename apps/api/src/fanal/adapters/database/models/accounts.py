@@ -1,5 +1,5 @@
 """Tables of the people and their workspaces: workspaces, users, memberships, invitations, the
-refresh tokens of their sessions and the attempts to sign in or up."""
+refresh tokens of their sessions, their password reset links and the attempts to sign in or up."""
 
 import uuid
 from datetime import datetime
@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     false,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,7 +28,7 @@ from fanal.adapters.database.base import (
     workspace_foreign_key,
 )
 from fanal.domain.attempts import AttemptKind
-from fanal.domain.users import EMAIL_MAX_LENGTH, NAME_MAX_LENGTH
+from fanal.domain.users import EMAIL_MAX_LENGTH, NAME_MAX_LENGTH, TIME_ZONE_MAX_LENGTH
 from fanal.domain.workspaces import Role
 
 TOKEN_HASH_LENGTH = 64
@@ -62,7 +63,13 @@ class User(IdMixin, TimestampsMixin, Base):
     """Argon2id hash; none for an account that signs in another way (ticket T25)."""
     name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH))
     locale: Mapped[str] = mapped_column(String(16), server_default=DEFAULT_LOCALE)
-    timezone: Mapped[str] = mapped_column(String(64), server_default=DEFAULT_TIMEZONE)
+    timezone: Mapped[str] = mapped_column(
+        String(TIME_ZONE_MAX_LENGTH), server_default=DEFAULT_TIMEZONE
+    )
+    password_changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    """When the user last chose their password: at sign-up, then at each change or reset."""
 
 
 class Membership(IdMixin, CreatedAtMixin, Base):
@@ -116,6 +123,26 @@ class RefreshToken(IdMixin, CreatedAtMixin, Base):
     back was copied: the API then closes every session of the user."""
     persistent: Mapped[bool] = mapped_column(Boolean, server_default=false())
     """Whether the user chose to stay signed in on this computer: the renewed tokens keep it."""
+    session_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    """Session that the token belongs to, the same for the tokens that replace it. The access
+    tokens carry it, so that a route without the cookie knows the session of its caller."""
+    session_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    """When the user signed in or up, the same for the tokens that replace it."""
+
+
+class PasswordReset(IdMixin, CreatedAtMixin, Base):
+    """Link sent to a user who forgot their password, hashed, until it is used or expires.
+
+    Using a link deletes those of its user, and a new request replaces them: a link serves once.
+    """
+
+    __tablename__ = "password_resets"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(TOKEN_HASH_LENGTH), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class AuthAttempt(IdMixin, Base):

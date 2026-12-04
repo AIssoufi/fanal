@@ -42,3 +42,24 @@ class TooManyAttemptsError(AuthError):
         super().__init__("Too many attempts: try again later.")
         self.retry_after = retry_after
         """How long the client must wait before the next attempt."""
+
+
+class InvalidResetLinkError(AuthError):
+    """The password reset link is unknown, already used, replaced or expired."""
+
+    def __init__(self) -> None:
+        super().__init__("This password reset link is no longer valid: ask for a new one.")
+
+
+class InvalidAccessTokenError(AuthError):
+    """The access token is missing, malformed, forged, expired or names no account."""
+
+    def __init__(self, reason: str = "Send a valid access token.") -> None:
+        super().__init__(reason)
+
+
+class WrongPasswordError(AuthError):
+    """The current password given to change it is wrong."""
+
+    def __init__(self) -> None:
+        super().__init__("The current password is wrong.")

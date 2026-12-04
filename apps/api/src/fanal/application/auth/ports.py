@@ -9,17 +9,42 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Protocol
 
+from fanal.application.jobs.ports import JobQueue
 from fanal.domain.attempts import AttemptKind
 from fanal.domain.workspaces import Role
 
 
 @dataclass(frozen=True)
 class StoredUser:
-    """User found by their e-mail address, with what signing in checks."""
+    """User found by their id or their e-mail address, with what signing in checks."""
 
     id: uuid.UUID
+    email: str
+    name: str
     password_hash: str | None
     """Argon2id hash; none for an account that signs in another way."""
+
+
+@dataclass(frozen=True)
+class StoredProfile:
+    """What a user tells of themselves on their profile."""
+
+    user_id: uuid.UUID
+    email: str
+    name: str
+    time_zone: str
+    """IANA time zone that the dates of the interface follow, such as `Europe/Paris`."""
+    password_changed_at: datetime
+    """When the user last chose their password."""
+
+
+@dataclass(frozen=True)
+class ProfileChanges:
+    """Values of a profile to replace, already normalized; none keeps the current one."""
+
+    name: str | None = None
+    email: str | None = None
+    time_zone: str | None = None
 
 
 @dataclass(frozen=True)
@@ -46,6 +71,28 @@ class StoredSession:
     replaced_at: datetime | None
     """When a renewal replaced the token; none if it was not replaced."""
     persistent: bool
+    session_id: uuid.UUID
+    """Session of the token, the same for the tokens that replace it."""
+    session_started_at: datetime
+    """When the user signed in or up, the same for the tokens that replace it."""
+
+
+@dataclass(frozen=True)
+class AccessClaims:
+    """What a valid access token tells: the user who sends it, and the session it comes from."""
+
+    user_id: uuid.UUID
+    session_id: uuid.UUID
+
+
+@dataclass(frozen=True)
+class StoredPasswordReset:
+    """Password reset link found by the hash of its token, with the user it belongs to."""
+
+    user_id: uuid.UUID
+    email: str
+    """Current address of the user."""
+    expires_at: datetime
 
 
 @dataclass(frozen=True)
@@ -102,8 +149,20 @@ class PasswordHasher(Protocol):
 class AccessTokenIssuer(Protocol):
     """Makes the access tokens that the web app sends with each call."""
 
-    def issue(self, *, user_id: uuid.UUID, now: datetime) -> str:
-        """Return a signed access token of the user, valid from `now`."""
+    def issue(self, *, user_id: uuid.UUID, session_id: uuid.UUID, now: datetime) -> str:
+        """Return a signed access token of the user and their session, valid from `now`."""
+        ...
+
+
+class AccessTokens(AccessTokenIssuer, Protocol):
+    """Makes the access tokens, and reads those that the calls send."""
+
+    def read(self, token: str, *, now: datetime) -> AccessClaims:
+        """Return what a token valid at `now` tells.
+
+        Raises:
+            InvalidAccessTokenError: When the token is malformed, forged or expired.
+        """
         ...
 
 
@@ -112,6 +171,10 @@ class AccountRepository(Protocol):
 
     async def find_user_by_email(self, email: str) -> StoredUser | None:
         """Return the user of a normalized address, or none."""
+        ...
+
+    async def find_user_by_id(self, user_id: uuid.UUID) -> StoredUser | None:
+        """Return the user of an id, or none."""
         ...
 
     async def create_owner(
@@ -132,14 +195,39 @@ class AccountRepository(Protocol):
         """Replace the password hash of a user, such as with stronger settings."""
         ...
 
+    async def change_password(
+        self, *, user_id: uuid.UUID, password_hash: str, now: datetime
+    ) -> None:
+        """Replace the password of a user with a new one, chosen at `now`."""
+        ...
+
+    async def find_profile(self, user_id: uuid.UUID) -> StoredProfile | None:
+        """Return the profile of a user, or none."""
+        ...
+
+    async def update_profile(self, *, user_id: uuid.UUID, changes: ProfileChanges) -> None:
+        """Replace the values of a profile that `changes` gives.
+
+        Raises:
+            EmailTakenError: When another user has the new address.
+        """
+        ...
+
 
 class SessionRepository(Protocol):
     """Refresh tokens of the open sessions, stored hashed."""
 
     async def add(
-        self, *, user_id: uuid.UUID, token_hash: str, expires_at: datetime, persistent: bool
+        self,
+        *,
+        user_id: uuid.UUID,
+        token_hash: str,
+        expires_at: datetime,
+        persistent: bool,
+        session_id: uuid.UUID,
+        session_started_at: datetime,
     ) -> None:
-        """Store a new refresh token."""
+        """Store a new refresh token of a session."""
         ...
 
     async def find_for_update(self, token_hash: str) -> StoredSession | None:
@@ -155,8 +243,36 @@ class SessionRepository(Protocol):
         """Mark one refresh token as replaced by a renewal, and so no longer valid."""
         ...
 
-    async def revoke_all(self, *, user_id: uuid.UUID, now: datetime) -> None:
-        """Mark every valid refresh token of a user as no longer valid."""
+    async def revoke_all(
+        self, *, user_id: uuid.UUID, now: datetime, except_session_id: uuid.UUID | None = None
+    ) -> None:
+        """Mark every valid refresh token of a user as no longer valid, except those of the
+        session `except_session_id` when given."""
+        ...
+
+    async def find_started_at(self, session_id: uuid.UUID) -> datetime | None:
+        """Return when a session started, or none for an unknown one."""
+        ...
+
+
+class PasswordResetRepository(Protocol):
+    """Password reset links, stored hashed."""
+
+    async def replace(self, *, user_id: uuid.UUID, token_hash: str, expires_at: datetime) -> None:
+        """Store a new link of a user, in place of their previous ones."""
+        ...
+
+    async def find(self, token_hash: str) -> StoredPasswordReset | None:
+        """Return the link of a token hash, or none."""
+        ...
+
+    async def find_for_update(self, token_hash: str) -> StoredPasswordReset | None:
+        """Return the link of a token hash, locked until the end of the transaction, so that
+        two uses of one link run one after the other."""
+        ...
+
+    async def delete_for_user(self, user_id: uuid.UUID) -> None:
+        """Delete every link of a user."""
         ...
 
 
@@ -197,7 +313,9 @@ class AuthServices:
 
     accounts: AccountRepository
     sessions: SessionRepository
+    password_resets: PasswordResetRepository
     attempts: AttemptLog
+    jobs: JobQueue
     passwords: PasswordHasher
     access_tokens: AccessTokenIssuer
     clock: Clock

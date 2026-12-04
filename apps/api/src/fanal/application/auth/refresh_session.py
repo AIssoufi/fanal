@@ -4,7 +4,7 @@ import logging
 
 from fanal.application.auth.errors import InvalidSessionError
 from fanal.application.auth.ports import AuthServices, SessionGrant
-from fanal.application.auth.sessions import hash_refresh_token, open_session
+from fanal.application.auth.sessions import SessionStart, hash_refresh_token, open_session
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,11 @@ async def refresh_session(*, refresh_token: str | None, services: AuthServices) 
 
     await services.sessions.replace(session_id=session.id, now=now)
     grant = await open_session(
-        services=services, identity=identity, persistent=session.persistent, now=now
+        services=services,
+        identity=identity,
+        persistent=session.persistent,
+        now=now,
+        session=SessionStart(id=session.session_id, started_at=session.session_started_at),
     )
     await services.unit_of_work.commit()
     return grant

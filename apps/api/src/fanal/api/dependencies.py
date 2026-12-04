@@ -10,7 +10,7 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fanal.api.problems import ProblemError
-from fanal.application.auth.ports import AccessTokenIssuer, Clock, PasswordHasher
+from fanal.application.auth.ports import AccessTokens, Clock, PasswordHasher
 
 
 @dataclass(frozen=True)
@@ -20,7 +20,7 @@ class AppResources:
     database_sessions: async_sessionmaker[AsyncSession] | None
     """Factory of the database sessions; none without `DATABASE_URL`."""
     passwords: PasswordHasher
-    access_tokens: AccessTokenIssuer
+    access_tokens: AccessTokens
     clock: Clock
 
 

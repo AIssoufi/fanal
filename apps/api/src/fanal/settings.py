@@ -18,6 +18,9 @@ ORIGIN_SEPARATOR = ","
 JWT_SECRET_MIN_LENGTH = 32
 """Fewest characters of `JWT_SECRET`: 32 bytes, as long as the SHA-256 that signs the tokens."""
 
+LOCAL_WEB_APP_URL = "http://localhost:5173"
+"""Address of the web app on a developer's machine, served by `pnpm dev`."""
+
 
 class Settings(BaseSettings):
     """Settings of the API. A missing variable takes its default: the API starts without any."""
@@ -56,6 +59,15 @@ class Settings(BaseSettings):
         ),
     )
 
+    web_app_url: str = Field(
+        default=LOCAL_WEB_APP_URL,
+        min_length=1,
+        description=(
+            "Address of the web app, where the links of the e-mails lead, such as "
+            "`https://fanal.issoufi.fr`. The web app of a developer's machine by default."
+        ),
+    )
+
     @field_validator("database_url", "sentry_dsn", "jwt_secret", mode="before")
     @classmethod
     def drop_blank_values(cls, value: object) -> object:
@@ -72,3 +84,12 @@ class Settings(BaseSettings):
             return value
         origins = (origin.strip().rstrip("/") for origin in value.split(ORIGIN_SEPARATOR))
         return [origin for origin in origins if origin]
+
+    @field_validator("web_app_url", mode="before")
+    @classmethod
+    def drop_trailing_slash(cls, value: object) -> object:
+        """Drop the blanks and a trailing slash, which the paths of the links would double. A
+        blank address then breaks the minimum length."""
+        if not isinstance(value, str):
+            return value
+        return value.strip().rstrip("/")

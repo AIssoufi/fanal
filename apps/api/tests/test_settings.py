@@ -3,10 +3,11 @@
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from fanal.settings import Settings
 
-VARIABLES = ("DATABASE_URL", "SENTRY_DSN", "SENTRY_ENVIRONMENT", "CORS_ORIGINS")
+VARIABLES = ("DATABASE_URL", "SENTRY_DSN", "SENTRY_ENVIRONMENT", "CORS_ORIGINS", "WEB_APP_URL")
 """Environment variables that the settings read."""
 
 DSN = "https://public-key@o1.ingest.sentry.io/1"
@@ -29,6 +30,7 @@ def test_defaults_without_any_variable() -> None:
     assert settings.sentry_dsn is None
     assert settings.sentry_environment == "development"
     assert settings.cors_origins == []
+    assert settings.web_app_url == "http://localhost:5173"
 
 
 def test_reads_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -36,6 +38,7 @@ def test_reads_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SENTRY_DSN", DSN)
     monkeypatch.setenv("SENTRY_ENVIRONMENT", "production")
     monkeypatch.setenv("CORS_ORIGINS", "https://fanal.issoufi.fr")
+    monkeypatch.setenv("WEB_APP_URL", "https://fanal.issoufi.fr")
 
     settings = Settings(_env_file=None)
 
@@ -43,6 +46,24 @@ def test_reads_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.sentry_dsn == DSN
     assert settings.sentry_environment == "production"
     assert settings.cors_origins == ["https://fanal.issoufi.fr"]
+    assert settings.web_app_url == "https://fanal.issoufi.fr"
+
+
+@pytest.mark.parametrize("value", ["https://fanal.issoufi.fr/", " https://fanal.issoufi.fr// "])
+def test_drops_the_trailing_slash_of_the_web_app(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("WEB_APP_URL", value)
+
+    assert Settings(_env_file=None).web_app_url == "https://fanal.issoufi.fr"
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_refuses_a_blank_web_app(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("WEB_APP_URL", value)
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
 
 
 @pytest.mark.parametrize("value", ["", "   ", "\t\n"])

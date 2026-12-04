@@ -1,0 +1,103 @@
+"""Tests of the queue of jobs on the migrated database: which job is due, how it is settled, and
+how two dispatchers share the queue."""
+
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import Engine, select, text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+
+from fanal.adapters.database.models import Job
+from fanal.adapters.database.repositories.jobs import SqlJobs
+from fanal.domain.jobs import JobStatus
+
+pytestmark = [pytest.mark.database, pytest.mark.anyio]
+
+NOW = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
+"""Time of the tests."""
+
+EMAIL_KINDS = {"send_email"}
+"""Kinds of jobs that the tests take."""
+
+
+@pytest.fixture
+async def engine(migrated_engine: Engine) -> AsyncIterator[AsyncEngine]:
+    """Async engine on the migrated database, whose jobs are deleted after the test.
+
+    The jobs are committed, so that two connections see them, as two dispatchers would.
+    """
+    async_engine = create_async_engine(migrated_engine.url.render_as_string(hide_password=False))
+    yield async_engine
+    async with async_engine.begin() as connection:
+        await connection.execute(text("TRUNCATE jobs"))
+    await async_engine.dispose()
+
+
+async def enqueue(engine: AsyncEngine, *jobs: tuple[str, dict[str, str], datetime]) -> None:
+    """Add and commit jobs: kind, payload and time they are due."""
+    async with AsyncSession(engine) as session:
+        queue = SqlJobs(session)
+        for kind, payload, run_at in jobs:
+            await queue.enqueue(kind=kind, payload=payload, run_at=run_at)
+        await session.commit()
+
+
+async def test_takes_the_oldest_due_job_of_the_kinds(engine: AsyncEngine) -> None:
+    await enqueue(
+        engine,
+        ("send_email", {"n": "later"}, NOW + timedelta(minutes=1)),
+        ("send_email", {"n": "second"}, NOW - timedelta(minutes=1)),
+        ("publish_target", {"n": "other kind"}, NOW - timedelta(hours=1)),
+        ("send_email", {"n": "first"}, NOW - timedelta(minutes=2)),
+    )
+
+    async with AsyncSession(engine) as session:
+        job = await SqlJobs(session).take_next_due(kinds=EMAIL_KINDS, now=NOW)
+
+    assert job is not None
+    assert (job.kind, job.payload, job.attempts) == ("send_email", {"n": "first"}, 0)
+
+
+async def test_settles_jobs_that_ran_or_failed(engine: AsyncEngine) -> None:
+    await enqueue(
+        engine,
+        ("send_email", {"token": "secret", "n": "1"}, NOW - timedelta(minutes=2)),
+        ("send_email", {"n": "2"}, NOW - timedelta(minutes=1)),
+    )
+
+    async with AsyncSession(engine) as session:
+        queue = SqlJobs(session)
+        done = await queue.take_next_due(kinds=EMAIL_KINDS, now=NOW)
+        assert done is not None
+        await queue.mark_done(job_id=done.id, payload={"n": "1"})
+        failed = await queue.take_next_due(kinds=EMAIL_KINDS, now=NOW)
+        assert failed is not None
+        await queue.mark_failed(job_id=failed.id, error="TimeoutError: no answer")
+        assert await queue.take_next_due(kinds=EMAIL_KINDS, now=NOW) is None
+        await session.commit()
+
+        rows = {
+            job.id: job
+            for job in await session.scalars(select(Job).execution_options(populate_existing=True))
+        }
+    assert (rows[done.id].status, rows[done.id].attempts) == (JobStatus.DONE, 1)
+    assert rows[done.id].payload == {"n": "1"}
+    assert (rows[failed.id].status, rows[failed.id].attempts) == (JobStatus.FAILED, 1)
+    assert rows[failed.id].last_error == "TimeoutError: no answer"
+
+
+async def test_skips_a_job_that_another_dispatcher_holds(engine: AsyncEngine) -> None:
+    await enqueue(
+        engine,
+        ("send_email", {"n": "first"}, NOW - timedelta(minutes=2)),
+        ("send_email", {"n": "second"}, NOW - timedelta(minutes=1)),
+    )
+
+    async with AsyncSession(engine) as holder, AsyncSession(engine) as other:
+        held = await SqlJobs(holder).take_next_due(kinds=EMAIL_KINDS, now=NOW)
+        taken = await SqlJobs(other).take_next_due(kinds=EMAIL_KINDS, now=NOW)
+
+        assert held is not None
+        assert taken is not None
+        assert (held.payload, taken.payload) == ({"n": "first"}, {"n": "second"})

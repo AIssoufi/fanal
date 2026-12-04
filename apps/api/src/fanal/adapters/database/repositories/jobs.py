@@ -1,0 +1,63 @@
+"""Queue of the background jobs, in Postgres."""
+
+import uuid
+from collections.abc import Collection
+from datetime import datetime
+
+from sqlalchemy import insert, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from fanal.adapters.database.models import Job
+from fanal.application.jobs.ports import JobPayload, StoredJob
+from fanal.domain.jobs import JobStatus
+
+
+class SqlJobs:
+    """Jobs read and written in a database session: added by the use cases, taken and settled
+    by the dispatcher."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def enqueue(self, *, kind: str, payload: JobPayload, run_at: datetime) -> None:
+        """Add a job, due from `run_at`."""
+        await self._session.execute(insert(Job).values(kind=kind, payload=payload, run_at=run_at))
+
+    async def take_next_due(self, *, kinds: Collection[str], now: datetime) -> StoredJob | None:
+        """Return the oldest queued job of these kinds due at `now`, locked until the end of
+        the transaction, or none.
+
+        `SKIP LOCKED` passes over the jobs that another dispatcher holds, instead of waiting.
+        """
+        row = (
+            await self._session.execute(
+                select(Job.id, Job.kind, Job.payload, Job.attempts)
+                .where(
+                    Job.status == JobStatus.QUEUED,
+                    Job.kind.in_(kinds),
+                    Job.run_at <= now,
+                )
+                .order_by(Job.run_at, Job.id)
+                .limit(1)
+                .with_for_update(skip_locked=True)
+            )
+        ).one_or_none()
+        if row is None:
+            return None
+        return StoredJob(id=row.id, kind=row.kind, payload=row.payload, attempts=row.attempts)
+
+    async def mark_done(self, *, job_id: uuid.UUID, payload: JobPayload) -> None:
+        """Record that a job ran, keeping only `payload` of what it held."""
+        await self._session.execute(
+            update(Job)
+            .where(Job.id == job_id)
+            .values(status=JobStatus.DONE, attempts=Job.attempts + 1, payload=payload)
+        )
+
+    async def mark_failed(self, *, job_id: uuid.UUID, error: str) -> None:
+        """Record that a job failed, with the reason, so that it does not run again."""
+        await self._session.execute(
+            update(Job)
+            .where(Job.id == job_id)
+            .values(status=JobStatus.FAILED, attempts=Job.attempts + 1, last_error=error)
+        )

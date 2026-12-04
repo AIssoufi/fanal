@@ -80,7 +80,7 @@ Architecture en couches :
 
 | Ressource | Routes principales | Écrans |
 | --- | --- | --- |
-| auth | POST /auth/signup, /auth/login, /auth/refresh, /auth/logout, /auth/password-reset, /auth/password-reset/confirm | Connexion, Créer un compte, Mot de passe oublié |
+| auth | POST /auth/signup, /auth/login, /auth/refresh, /auth/logout, /auth/password-reset, /auth/password-reset/check, /auth/password-reset/confirm | Connexion, Créer un compte, Mot de passe oublié |
 | posts | GET et POST /posts, PATCH et DELETE /posts/{id}, POST /posts/{id}/schedule, /publish-now, /submit, /approve, /request-changes | Nouvelle publication, Créer un fil, Brouillons, Relire |
 | calendar | GET /calendar?from=&to=&networks= | Calendrier mois et semaine |
 | media | POST /media/upload-url, GET /media, PATCH /media/{id} | Ajouter un média |
@@ -106,10 +106,11 @@ Postgres chez Neon (offre gratuite : 1 Go et 100 heures de calcul par mois par p
 | Table | Rôle | Champs clés |
 | --- | --- | --- |
 | workspaces | Espace de travail d’une marque | id, name |
-| users | Personnes inscrites | id, email, password_hash, name, locale, timezone |
+| users | Personnes inscrites | id, email, password_hash, name, locale, timezone, password_changed_at |
 | memberships | Lien personne ↔ espace | workspace_id, user_id, role (admin, editor, viewer), requires_review |
 | invitations | Invitations en attente | email, role, token_hash, expires_at |
-| refresh_tokens | Sessions ouvertes | user_id, token_hash, expires_at, revoked_at, replaced_at, persistent |
+| refresh_tokens | Sessions ouvertes | user_id, token_hash, expires_at, revoked_at, replaced_at, persistent, session_id, session_started_at |
+| password_resets | Liens de mot de passe oublié, valables une heure | user_id, token_hash, expires_at |
 | auth_attempts | Tentatives de connexion et d’inscription, comptées contre les limites | kind, key_hash, attempted_at |
 | social_accounts | Comptes réseaux connectés | workspace_id, network, display_name, handle, token_encrypted, expires_at, status, settings |
 | posts | Une publication | workspace_id, author_id, title, body, status, scheduled_at, repeat_rule |

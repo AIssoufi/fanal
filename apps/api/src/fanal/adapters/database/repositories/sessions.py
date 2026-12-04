@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from fanal.adapters.database.models import RefreshToken
@@ -17,15 +17,24 @@ class SqlSessionRepository:
         self._session = session
 
     async def add(
-        self, *, user_id: uuid.UUID, token_hash: str, expires_at: datetime, persistent: bool
+        self,
+        *,
+        user_id: uuid.UUID,
+        token_hash: str,
+        expires_at: datetime,
+        persistent: bool,
+        session_id: uuid.UUID,
+        session_started_at: datetime,
     ) -> None:
-        """Store a new refresh token."""
+        """Store a new refresh token of a session."""
         await self._session.execute(
             insert(RefreshToken).values(
                 user_id=user_id,
                 token_hash=token_hash,
                 expires_at=expires_at,
                 persistent=persistent,
+                session_id=session_id,
+                session_started_at=session_started_at,
             )
         )
 
@@ -40,6 +49,8 @@ class SqlSessionRepository:
                     RefreshToken.revoked_at,
                     RefreshToken.replaced_at,
                     RefreshToken.persistent,
+                    RefreshToken.session_id,
+                    RefreshToken.session_started_at,
                 )
                 .where(RefreshToken.token_hash == token_hash)
                 .with_for_update()
@@ -54,6 +65,8 @@ class SqlSessionRepository:
             revoked_at=row.revoked_at,
             replaced_at=row.replaced_at,
             persistent=row.persistent,
+            session_id=row.session_id,
+            session_started_at=row.session_started_at,
         )
 
     async def revoke(self, *, session_id: uuid.UUID, now: datetime) -> None:
@@ -72,10 +85,22 @@ class SqlSessionRepository:
             .values(revoked_at=now, replaced_at=now)
         )
 
-    async def revoke_all(self, *, user_id: uuid.UUID, now: datetime) -> None:
-        """Mark every valid refresh token of a user as no longer valid."""
-        await self._session.execute(
-            update(RefreshToken)
-            .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
-            .values(revoked_at=now)
+    async def revoke_all(
+        self, *, user_id: uuid.UUID, now: datetime, except_session_id: uuid.UUID | None = None
+    ) -> None:
+        """Mark every valid refresh token of a user as no longer valid, except those of the
+        session `except_session_id` when given."""
+        statement = update(RefreshToken).where(
+            RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None)
+        )
+        if except_session_id is not None:
+            statement = statement.where(RefreshToken.session_id != except_session_id)
+        await self._session.execute(statement.values(revoked_at=now))
+
+    async def find_started_at(self, session_id: uuid.UUID) -> datetime | None:
+        """Return when a session started, or none for an unknown one."""
+        return await self._session.scalar(
+            select(func.min(RefreshToken.session_started_at)).where(
+                RefreshToken.session_id == session_id
+            )
         )
