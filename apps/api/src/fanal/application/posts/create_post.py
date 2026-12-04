@@ -5,14 +5,15 @@ from fanal.application.posts.list_posts import read_saved_post
 from fanal.application.posts.members import find_writer
 from fanal.application.posts.ports import NewPost, PostServices, StoredPost
 from fanal.application.posts.targets import check_accounts, unique_ids
-from fanal.domain.posts import normalize_title
+from fanal.domain.posts import normalize_thread, normalize_title
 
 
 async def create_post(*, caller: AccessClaims, post: NewPost, services: PostServices) -> StoredPost:
     """Save a new draft of the caller in their workspace, and return it.
 
-    The title loses its surrounding blanks, and each account counts once. The draft keeps its
-    planned date and its repetition, if any, without being scheduled.
+    The title loses its surrounding blanks, the thread its blank messages, and each account
+    counts once. The draft keeps its planned date and its repetition, if any, without being
+    scheduled.
 
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
@@ -31,6 +32,7 @@ async def create_post(*, caller: AccessClaims, post: NewPost, services: PostServ
         scheduled_at=post.scheduled_at,
         account_ids=account_ids,
         repeat_rule=post.repeat_rule,
+        thread=normalize_thread(post.thread),
     )
     post_id = await services.posts.create(
         workspace_id=member.workspace_id,

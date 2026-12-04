@@ -8,6 +8,7 @@ from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 
 from fanal.domain.posts import (
     BODY_MAX_LENGTH,
+    THREAD_MAX_COUNT,
     TITLE_MAX_LENGTH,
     PostStatus,
     RepeatRule,
@@ -26,6 +27,7 @@ EXAMPLE_AUTHOR_ID = uuid.UUID("5a1c3e2b-8d4f-4b6a-9c7e-1f2d3b4a5c6d")
 EXAMPLE_ACCOUNT_ID = uuid.UUID("9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b")
 EXAMPLE_TITLE = "Live depuis l’atelier"
 EXAMPLE_BODY = "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier."
+EXAMPLE_REPLY = "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne."
 EXAMPLE_SCHEDULED_AT = datetime(2026, 12, 4, 16, 30, tzinfo=UTC)
 EXAMPLE_UPDATED_AT = datetime(2026, 12, 3, 8, 15, tzinfo=UTC)
 
@@ -86,6 +88,21 @@ AccountIds = Annotated[
     ),
 ]
 """Social accounts of a post."""
+
+Thread = Annotated[
+    list[Annotated[str, StringConstraints(max_length=BODY_MAX_LENGTH)]],
+    Field(
+        max_length=THREAD_MAX_COUNT,
+        description=(
+            f"Next messages of a thread, after the body, in their order: up to "
+            f"{THREAD_MAX_COUNT}, each as long as a body. Blank messages are dropped; an empty "
+            "list makes the post a single one. On X the messages go out one after the other; on "
+            "Facebook and LinkedIn the next ones become comments."
+        ),
+        examples=[[EXAMPLE_REPLY]],
+    ),
+]
+"""Next messages of a thread."""
 
 
 Repeat = Annotated[
@@ -174,6 +191,7 @@ class PostCreateRequest(BaseModel):
                     "body": EXAMPLE_BODY,
                     "scheduled_at": "2026-12-04T17:30:00+01:00",
                     "account_ids": [str(EXAMPLE_ACCOUNT_ID)],
+                    "thread": [EXAMPLE_REPLY],
                 }
             ]
         }
@@ -184,18 +202,20 @@ class PostCreateRequest(BaseModel):
     scheduled_at: PlannedDate | None = None
     account_ids: AccountIds = Field(default_factory=list)
     repeat_rule: Repeat = None
+    thread: Thread = Field(default_factory=list)
 
 
 class PostUpdateRequest(BaseModel):
     """New values of a post. A field left out keeps its value; `title`, `scheduled_at` and
-    `repeat_rule` set to null are cleared, while `body` and `account_ids` set to null are
-    kept."""
+    `repeat_rule` set to null are cleared, while `body`, `account_ids` and `thread` set to null
+    are kept. A new thread replaces every old message."""
 
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [
                 {"title": EXAMPLE_TITLE, "scheduled_at": None},
                 {"body": EXAMPLE_BODY, "account_ids": [str(EXAMPLE_ACCOUNT_ID)]},
+                {"thread": [EXAMPLE_REPLY]},
             ]
         }
     )
@@ -205,3 +225,4 @@ class PostUpdateRequest(BaseModel):
     scheduled_at: PlannedDate | None = None
     account_ids: AccountIds | None = None
     repeat_rule: Repeat = None
+    thread: Thread | None = None

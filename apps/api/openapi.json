@@ -758,7 +758,7 @@
           "posts"
         ],
         "summary": "Write a post",
-        "description": "Saves a new draft written by the signed-in user, on the accounts given. Its planned date, if any, is kept without scheduling it. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "description": "Saves a new draft written by the signed-in user, on the accounts given, with its thread if any. Its planned date, if any, is kept without scheduling it. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
         "operationId": "post_posts_posts_post",
         "security": [
           {
@@ -922,7 +922,7 @@
           "posts"
         ],
         "summary": "Change a post",
-        "description": "Replaces the values given: a field left out keeps its value, a null title or date is cleared, and new accounts replace those of the post. Only a draft or a post sent back by a review can change: any other answers 409. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "description": "Replaces the values given: a field left out keeps its value, a null title or date is cleared, new accounts replace those of the post, and a new thread its old messages. Only a draft or a post sent back by a review can change: any other answers 409. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
         "operationId": "patch_post_posts__post_id__patch",
         "security": [
           {
@@ -1765,6 +1765,21 @@
             "examples": [
               "daily"
             ]
+          },
+          "thread": {
+            "items": {
+              "type": "string",
+              "maxLength": 63206
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Thread",
+            "description": "Next messages of a thread, after the body, in their order: up to 24, each as long as a body. Blank messages are dropped; an empty list makes the post a single one. On X the messages go out one after the other; on Facebook and LinkedIn the next ones become comments.",
+            "examples": [
+              [
+                "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne."
+              ]
+            ]
           }
         },
         "type": "object",
@@ -1777,6 +1792,9 @@
             ],
             "body": "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier.",
             "scheduled_at": "2026-12-04T17:30:00+01:00",
+            "thread": [
+              "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne."
+            ],
             "title": "Live depuis l’atelier"
           }
         ]
@@ -2079,11 +2097,33 @@
             "examples": [
               "daily"
             ]
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 63206
+                },
+                "type": "array",
+                "maxItems": 24,
+                "description": "Next messages of a thread, after the body, in their order: up to 24, each as long as a body. Blank messages are dropped; an empty list makes the post a single one. On X the messages go out one after the other; on Facebook and LinkedIn the next ones become comments.",
+                "examples": [
+                  [
+                    "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne."
+                  ]
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
           }
         },
         "type": "object",
         "title": "PostUpdateRequest",
-        "description": "New values of a post. A field left out keeps its value; `title`, `scheduled_at` and\n`repeat_rule` set to null are cleared, while `body` and `account_ids` set to null are\nkept.",
+        "description": "New values of a post. A field left out keeps its value; `title`, `scheduled_at` and\n`repeat_rule` set to null are cleared, while `body`, `account_ids` and `thread` set to null\nare kept. A new thread replaces every old message.",
         "examples": [
           {
             "title": "Live depuis l’atelier"
@@ -2093,6 +2133,11 @@
               "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"
             ],
             "body": "Rendez-vous jeudi à 17 h 30 pour un live depuis l’atelier."
+          },
+          {
+            "thread": [
+              "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne."
+            ]
           }
         ]
       },

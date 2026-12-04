@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from fanal.api.posts.schemas import ACCOUNT_IDS_MAX_COUNT, QUERY_MAX_LENGTH
-from fanal.domain.posts import BODY_MAX_LENGTH, TITLE_MAX_LENGTH, PostStatus
+from fanal.domain.posts import BODY_MAX_LENGTH, THREAD_MAX_COUNT, TITLE_MAX_LENGTH, PostStatus
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 from tests.api.posts.utils import LATER, PLANNED_AT, headers_of, member_headers, utc_text
@@ -167,6 +167,7 @@ def test_writes_a_draft(
             "body": "Rendez-vous jeudi.",
             "scheduled_at": "2026-12-04T17:30:00+01:00",
             "account_ids": [str(tiktok.id), str(tiktok.id)],
+            "thread": ["Étape 2", " ", "Étape 3"],
         },
         headers=headers,
     )
@@ -180,6 +181,7 @@ def test_writes_a_draft(
     )
     assert body["author"] == {"id": str(camille.id), "name": "Camille Roux"}
     assert [target["account_id"] for target in body["targets"]] == [str(tiktok.id)]
+    assert body["thread"] == ["Étape 2", "Étape 3"]
     assert post_fakes.posts.by_id(uuid.UUID(body["id"])) is not None
 
 
@@ -194,6 +196,7 @@ def test_writes_an_empty_draft(client: TestClient, headers: dict[str, str]) -> N
         None,
         [],
     )
+    assert body["thread"] == []
 
 
 @pytest.mark.parametrize(
@@ -206,6 +209,11 @@ def test_writes_an_empty_draft(client: TestClient, headers: dict[str, str]) -> N
         ({"scheduled_at": "demain"}, "scheduled_at"),
         ({"account_ids": ["pas-un-id"]}, "account_ids.0"),
         ({"account_ids": [str(uuid.uuid4())] * (ACCOUNT_IDS_MAX_COUNT + 1)}, "account_ids"),
+        ({"thread": ["Étape"] * (THREAD_MAX_COUNT + 1)}, "thread"),
+        ({"thread": ["Étape", "a" * (BODY_MAX_LENGTH + 1)]}, "thread.1"),
+        ({"thread": ["Étape", None]}, "thread.1"),
+        ({"thread": "Étape 2"}, "thread"),
+        ({"thread": None}, "thread"),
     ],
 )
 def test_refuses_values_that_break_the_rules(
@@ -215,6 +223,15 @@ def test_refuses_values_that_break_the_rules(
 
     assert_problem(response, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
     assert field in [issue["field"] for issue in response.json()["errors"]]
+
+
+def test_accepts_the_longest_thread(client: TestClient, headers: dict[str, str]) -> None:
+    thread = ["a" * BODY_MAX_LENGTH] * THREAD_MAX_COUNT
+
+    response = client.post("/posts", json={"thread": thread}, headers=headers)
+
+    assert response.status_code == HTTPStatus.CREATED
+    assert len(response.json()["thread"]) == THREAD_MAX_COUNT
 
 
 def test_accepts_the_longest_title_once_trimmed(
@@ -279,6 +296,7 @@ def test_changes_the_values_given_and_keeps_the_others(
         utc_text(PLANNED_AT),
     )
     assert len(body["targets"]) == 1
+    assert body["thread"] == ["Étape 2"]
     assert body["updated_at"] == utc_text(START + LATER)
 
 
@@ -287,17 +305,37 @@ def test_clears_the_title_and_the_date_set_to_null(
 ) -> None:
     response = client.patch(
         f"/posts/{draft.id}",
-        json={"title": None, "scheduled_at": None, "body": None, "account_ids": []},
+        json={
+            "title": None,
+            "scheduled_at": None,
+            "body": None,
+            "account_ids": [],
+            "thread": None,
+        },
         headers=headers,
     )
 
     body = response.json()
+    assert body["thread"] == ["Étape 2"]
     assert (body["title"], body["scheduled_at"], body["body"], body["targets"]) == (
         None,
         None,
         "Rendez-vous jeudi à 17 h 30.",
         [],
     )
+
+
+def test_replaces_then_removes_the_thread(
+    client: TestClient, headers: dict[str, str], draft: FakePost
+) -> None:
+    replaced = client.patch(
+        f"/posts/{draft.id}", json={"thread": ["Réponse 2", "Réponse 1"]}, headers=headers
+    )
+    removed = client.patch(f"/posts/{draft.id}", json={"thread": []}, headers=headers)
+
+    assert replaced.json()["thread"] == ["Réponse 2", "Réponse 1"]
+    assert removed.status_code == HTTPStatus.OK
+    assert removed.json()["thread"] == []
 
 
 @pytest.mark.parametrize("method", ["PATCH", "DELETE"])

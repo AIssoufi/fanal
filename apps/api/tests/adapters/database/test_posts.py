@@ -106,6 +106,7 @@ async def write(
     networks: tuple[Network, ...] = (),
     at: datetime = NOW,
     repeat_rule: RepeatRule | None = None,
+    thread: tuple[str, ...] = (),
 ) -> uuid.UUID:
     """Save a draft of the admin of a brand, written at `at`, and return its id."""
     return await posts.create(
@@ -117,6 +118,7 @@ async def write(
             scheduled_at=scheduled_at,
             account_ids=tuple(brand.accounts[network] for network in networks),
             repeat_rule=repeat_rule,
+            thread=thread,
         ),
         now=at,
     )
@@ -180,6 +182,73 @@ async def test_reads_the_thread_in_its_order(session: AsyncSession, lumen: Brand
     post = await read(posts, lumen, post_id)
 
     assert post.thread == ("Étape 2", "Étape 3")
+
+
+async def thread_rows(session: AsyncSession, post_id: uuid.UUID) -> list[tuple[int, str]]:
+    """Return the positions and the texts of the thread of a post, as stored."""
+    rows = await session.execute(
+        select(ThreadItem.position, ThreadItem.body)
+        .where(ThreadItem.post_id == post_id)
+        .order_by(ThreadItem.position)
+    )
+    return [(position, body) for position, body in rows]
+
+
+async def test_saves_replaces_keeps_and_removes_a_thread(
+    session: AsyncSession, lumen: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    post_id = await write(posts, lumen, thread=("Étape 2", "Étape 3", "Étape 4"))
+    assert await thread_rows(session, post_id) == [(1, "Étape 2"), (2, "Étape 3"), (3, "Étape 4")]
+
+    await posts.update(
+        workspace_id=lumen.workspace_id,
+        post_id=post_id,
+        changes=PostChanges(thread=("Étape 4", "Étape 2")),
+        now=NOW,
+    )
+    assert (await read(posts, lumen, post_id)).thread == ("Étape 4", "Étape 2")
+    assert await thread_rows(session, post_id) == [(1, "Étape 4"), (2, "Étape 2")]
+
+    await posts.update(
+        workspace_id=lumen.workspace_id,
+        post_id=post_id,
+        changes=PostChanges(body="Autre texte."),
+        now=NOW,
+    )
+    assert (await read(posts, lumen, post_id)).thread == ("Étape 4", "Étape 2")
+
+    await posts.update(
+        workspace_id=lumen.workspace_id, post_id=post_id, changes=PostChanges(thread=()), now=NOW
+    )
+    assert await thread_rows(session, post_id) == []
+    assert (await read(posts, lumen, post_id)).thread == ()
+
+
+async def test_replaces_only_the_thread_of_its_post(
+    session: AsyncSession, lumen: Brand, morel: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    changed = await write(posts, lumen, thread=("Étape 2",))
+    other = await write(posts, lumen, thread=("Autre fil",))
+    theirs = await write(posts, morel, thread=("Leur fil",))
+
+    await posts.update(
+        workspace_id=morel.workspace_id,
+        post_id=changed,
+        changes=PostChanges(thread=("Intrus",)),
+        now=NOW,
+    )
+    await posts.update(
+        workspace_id=lumen.workspace_id,
+        post_id=changed,
+        changes=PostChanges(thread=("Étape 3",)),
+        now=NOW,
+    )
+
+    assert await thread_rows(session, changed) == [(1, "Étape 3")]
+    assert await thread_rows(session, other) == [(1, "Autre fil")]
+    assert await thread_rows(session, theirs) == [(1, "Leur fil")]
 
 
 async def test_keeps_a_post_whose_author_left(session: AsyncSession, lumen: Brand) -> None:

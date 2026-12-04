@@ -157,3 +157,27 @@ async def test_keeps_the_daily_repetition_without_scheduling_the_draft(
 
     assert post.repeat_rule is RepeatRule.DAILY
     assert post.status is PostStatus.DRAFT
+
+
+async def test_saves_the_thread_without_its_blank_messages(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    values = NewPost(
+        title=None,
+        body="Comment naît une suspension en verre soufflé ?",
+        scheduled_at=None,
+        account_ids=(),
+        thread=("Le verrier cueille le verre.", "  ", "On monte la douille."),
+    )
+
+    post = await create_post(caller=caller_of(camille), post=values, services=fakes.services)
+
+    assert post.thread == ("Le verrier cueille le verre.", "On monte la douille.")
+
+
+async def test_saves_a_single_post_without_thread(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    post = await create_post(caller=caller_of(camille), post=new_post(), services=fakes.services)
+
+    assert post.thread == ()

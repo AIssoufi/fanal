@@ -5,6 +5,7 @@ schedules it, or asks for changes. A scheduled post is published by the dispatch
 after its last try, and a failed post can be scheduled again. A published post is final.
 """
 
+from collections.abc import Iterable
 from enum import StrEnum
 
 TITLE_MAX_LENGTH = 120
@@ -13,6 +14,9 @@ TITLE_MAX_LENGTH = 120
 BODY_MAX_LENGTH = 63_206
 """Longest text of a post: the longest that a network takes, Facebook's. The limit of each
 network applies when the post is scheduled (T10)."""
+
+THREAD_MAX_COUNT = 24
+"""Most next messages of a thread, after the text of the post: 25 messages in all."""
 
 
 class PostStatus(StrEnum):
@@ -119,6 +123,17 @@ def normalize_title(title: str | None) -> str | None:
         return None
     stripped = title.strip()
     return stripped or None
+
+
+def normalize_thread(thread: Iterable[str]) -> tuple[str, ...]:
+    """Return the next messages of a thread as stored: in their order, each as written, without
+    the blank ones, which no network publishes.
+
+    Example:
+        `normalize_thread(["Étape 2", "  ", "Étape 3"])` gives `("Étape 2", "Étape 3")`, and
+        `normalize_thread([])` gives an empty thread: a single post.
+    """
+    return tuple(message for message in thread if message.strip() != "")
 
 
 class PostSort(StrEnum):

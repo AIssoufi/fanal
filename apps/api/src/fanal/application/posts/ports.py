@@ -80,6 +80,8 @@ class NewPost:
     """Social accounts of the workspace that the post will go out on."""
     repeat_rule: RepeatRule | None = None
     """How the post comes back after its publication; none for a single one."""
+    thread: tuple[str, ...] = ()
+    """Next messages of a thread, after the body, in their order; empty for a single post."""
 
 
 class Keep(Enum):
@@ -94,14 +96,16 @@ KEEP: Final = Keep.KEEP
 
 @dataclass(frozen=True)
 class PostChanges:
-    """New values of a post: `KEEP` leaves a value as it is, and none clears a title, a date or
-    a repetition."""
+    """New values of a post: `KEEP` leaves a value as it is, none clears a title, a date or a
+    repetition, and an empty thread makes the post a single one."""
 
     title: str | Keep | None = KEEP
     body: str | Keep = KEEP
     scheduled_at: datetime | Keep | None = KEEP
     account_ids: tuple[uuid.UUID, ...] | Keep = KEEP
     repeat_rule: RepeatRule | Keep | None = KEEP
+    thread: tuple[str, ...] | Keep = KEEP
+    """Next messages of a thread, after the body, in their order: they replace the old ones."""
 
 
 class PostRepository(Protocol):

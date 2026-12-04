@@ -12,6 +12,7 @@ from fanal.domain.posts import (
     allowed_actions,
     is_editable,
     next_status,
+    normalize_thread,
     normalize_title,
 )
 
@@ -182,3 +183,19 @@ def test_lets_the_team_change_only_the_drafts_and_the_posts_sent_back(
 )
 def test_stores_a_title_without_its_blanks(title: str | None, stored: str | None) -> None:
     assert normalize_title(title) == stored
+
+
+@pytest.mark.parametrize(
+    ("thread", "stored"),
+    [
+        (["Étape 2", "Étape 3"], ("Étape 2", "Étape 3")),
+        (["  Étape 2 ", "", "\t\n", "Étape 3"], ("  Étape 2 ", "Étape 3")),
+        (["   "], ()),
+        ([], ()),
+        (("Étape 2",), ("Étape 2",)),
+    ],
+)
+def test_stores_a_thread_without_its_blank_messages(
+    thread: list[str] | tuple[str, ...], stored: tuple[str, ...]
+) -> None:
+    assert normalize_thread(thread) == stored

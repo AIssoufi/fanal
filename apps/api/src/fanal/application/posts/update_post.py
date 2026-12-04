@@ -9,17 +9,18 @@ from fanal.application.posts.list_posts import read_saved_post
 from fanal.application.posts.members import find_writer
 from fanal.application.posts.ports import KEEP, PostChanges, PostServices, StoredPost
 from fanal.application.posts.targets import check_accounts, unique_ids
-from fanal.domain.posts import PostStatus, is_editable, normalize_title
+from fanal.domain.posts import PostStatus, is_editable, normalize_thread, normalize_title
 
 
 def normalize_changes(changes: PostChanges) -> PostChanges:
     """Return the changes as stored: a title without its surrounding blanks, none when only
-    blanks are left, and each account once."""
+    blanks are left, each account once, and a thread without its blank messages."""
     title = changes.title if changes.title is KEEP else normalize_title(changes.title)
     account_ids = changes.account_ids
     if account_ids is not KEEP:
         account_ids = unique_ids(account_ids)
-    return replace(changes, title=title, account_ids=account_ids)
+    thread = changes.thread if changes.thread is KEEP else normalize_thread(changes.thread)
+    return replace(changes, title=title, account_ids=account_ids, thread=thread)
 
 
 async def find_editable_status(
@@ -46,7 +47,7 @@ async def update_post(
     """Apply the changes to a post of the workspace of the caller, and return it.
 
     Any writer of the workspace changes any of its drafts, not only theirs. New accounts replace
-    the targets of the post.
+    the targets of the post, and a new thread its old messages.
 
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
