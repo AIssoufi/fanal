@@ -2,9 +2,13 @@ import { vars } from '@fanal/tokens';
 import { FONT_WEIGHT } from '@fanal/ui/styles';
 import { recipe } from '@vanilla-extract/recipes';
 
+import type { AvatarSize, AvatarTone } from './constants';
+
 /**
- * Initials in a signal-colored circle, by `size`: `md` (36 px) for the workspace in the sidebar,
- * `lg` (44 px) for the profile in the tablet rail and on the profile page.
+ * Initials in a circle, by `size`: `md` (36 px) for the workspace in the sidebar, `list` (40 px)
+ * for a member of the team, `lg` (44 px) for the profile in the tablet rail and on the profile
+ * page. By `tone`: the signal of the signed-in user, or the accent tint of the other members, as
+ * in the Accounts mockup.
  */
 export const avatarRecipe = recipe({
   base: {
@@ -23,12 +27,22 @@ export const avatarRecipe = recipe({
   variants: {
     size: {
       md: {},
+      list: {
+        ...vars.text.body,
+        fontWeight: FONT_WEIGHT.bold,
+        width: vars.size.controlMd,
+        height: vars.size.controlMd,
+      },
       lg: {
         ...vars.text.body,
         fontWeight: FONT_WEIGHT.bold,
         width: vars.size.controlLg,
         height: vars.size.controlLg,
       },
-    },
+    } satisfies Record<AvatarSize, object>,
+    tone: {
+      signal: {},
+      tint: { background: vars.color.accentTint, color: vars.color.ink },
+    } satisfies Record<AvatarTone, object>,
   },
 });

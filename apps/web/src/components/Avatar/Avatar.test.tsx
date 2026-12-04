@@ -33,4 +33,24 @@ describe('Avatar', () => {
       'extra',
     );
   });
+
+  it('draws another member in the list size and the tint', () => {
+    const { container } = render(<Avatar name="Hugo Martin" size="list" tone="tint" />);
+
+    expect(container.firstElementChild).toHaveClass(
+      avatarRecipe.classNames.variants.size.list,
+      avatarRecipe.classNames.variants.tone.tint,
+    );
+  });
+
+  it('falls back to the medium size and the signal for unknown values', () => {
+    const { container } = render(
+      <Avatar name="Hugo Martin" size={'xl' as 'md'} tone={'rouge' as 'tint'} />,
+    );
+
+    expect(container.firstElementChild).toHaveClass(
+      avatarRecipe.classNames.variants.size.md,
+      avatarRecipe.classNames.variants.tone.signal,
+    );
+  });
 });
