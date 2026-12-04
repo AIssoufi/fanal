@@ -115,7 +115,12 @@ export const FREQUENT_EMOJIS = [
 /** Texts of the "Ajouter un média" dialog, word for word from the MediaPicker mockup. */
 export const MEDIA_PICKER_TEXTS = {
   title: 'Ajouter un média',
+  library: 'Bibliothèque',
+  upload: 'Importer',
   intro: 'Images et vidéos déjà utilisées par l’équipe. Choisissez jusqu’à 4 médias.',
+  dropTitle: 'Déposez vos fichiers ici',
+  dropHint: 'Images ou vidéos depuis votre ordinateur',
+  browse: 'Parcourir les fichiers',
   photo: 'Photo',
   video: 'Vidéo',
   altTextLabel: 'Description de l’image pour les personnes malvoyantes',
@@ -135,6 +140,19 @@ export const MEDIA_PICKER_TEXTS = {
   /** Not in the mockups: a description that the API did not save; the dialog stays open. */
   describeFailed: 'Impossible d’enregistrer la description. Réessayez.',
   retry: 'Réessayer',
+  /** Not in the mockups: files on their way to the library. */
+  uploading: 'Envoi en cours…',
+} as const;
+
+/**
+ * End of the message of a file that does not join the library, after its name in quotes: « Le
+ * four.pdf » n’est pas… Not in the mockups (à valider par Adam).
+ */
+export const UPLOAD_ISSUE_TEXTS = {
+  unsupported_type: 'n’est pas une image ou une vidéo acceptée : JPEG, PNG, WebP, GIF, MP4 ou MOV.',
+  empty_file: 'est vide.',
+  too_large: 'dépasse la taille permise : 10 Mo pour une image, 200 Mo pour une vidéo.',
+  failed: 'n’a pas pu être envoyé. Réessayez.',
 } as const;
 
 /** Toasts of the saving of a draft, word for word from the SystemFeedback mockup. */

@@ -72,7 +72,14 @@ describe('MediaPicker', () => {
     expect(screen.getByRole('button', { name: /^Soufflage en accéléré/ })).toHaveAccessibleName(
       'Soufflage en accéléré Vidéo · 24 nov.',
     );
-    expect(within(dialog()).getAllByRole('button', { pressed: false })).toHaveLength(8);
+    expect(within(dialog()).getByRole('list')).toBeInTheDocument();
+    expect(
+      within(within(dialog()).getByRole('list')).getAllByRole('button', { pressed: false }),
+    ).toHaveLength(8);
+    expect(screen.getByRole('button', { name: 'Bibliothèque' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(screen.getByRole('status')).toHaveTextContent('Aucun média choisi');
     expect(screen.getByRole('button', { name: 'Ajouter le média' })).toBeEnabled();
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -208,6 +215,70 @@ describe('MediaPicker', () => {
 
     expect(onClose).toHaveBeenCalledOnce();
     expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it('uploads files of the computer, then chooses them in the library', async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    renderOpen({ onAdd, selectedIds: [IDS['Suspension Opaline'] ?? ''] });
+    await findOption('Suspension Opaline');
+
+    await user.click(screen.getByRole('button', { name: 'Importer' }));
+    expect(screen.getByRole('button', { name: 'Importer' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.queryByText(/^Images et vidéos déjà utilisées/u)).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await user.upload(screen.getByLabelText('Parcourir les fichiers'), [
+      new File(['png'], 'Le verre.png', { type: 'image/png' }),
+    ]);
+
+    expect(await findOption('Le verre')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Bibliothèque' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('2 sur 4 choisis');
+    await user.type(
+      screen.getByRole('textbox', { name: `${ALT_LABEL} · Le verre` }),
+      'Verre soufflé ambré',
+    );
+    await user.click(screen.getByRole('button', { name: 'Ajouter 2 médias' }));
+    expect(onAdd).toHaveBeenCalledWith([IDS['Suspension Opaline'], expect.any(String)]);
+  });
+
+  it('stays on "Importer" to tell the refused files', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    renderOpen();
+
+    await user.click(screen.getByRole('button', { name: 'Importer' }));
+    await user.upload(screen.getByLabelText('Parcourir les fichiers'), [
+      new File(['pdf'], 'Notes.pdf', { type: 'application/pdf' }),
+    ]);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '« Notes.pdf » n’est pas une image ou une vidéo acceptée',
+    );
+    expect(screen.getByRole('button', { name: 'Importer' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('opens on the library each time', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderOpen();
+
+    await user.click(screen.getByRole('button', { name: 'Importer' }));
+    rerender(<MediaPicker open={false} />);
+    rerender(<MediaPicker open />);
+
+    expect(screen.getByRole('button', { name: 'Bibliothèque' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(await findOption('Suspension Opaline')).toBeInTheDocument();
   });
 
   it('tells a library without media', async () => {

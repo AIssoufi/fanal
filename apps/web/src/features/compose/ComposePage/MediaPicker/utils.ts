@@ -36,6 +36,27 @@ export function getAltTextChanges({
   });
 }
 
+/** Parameters of {@link addLibraryMedia}. */
+export interface AddLibraryMediaParams {
+  /** Library in the cache, or `undefined` before it was read. */
+  library: MediaListResponse | undefined;
+  /** Media just uploaded, in the order of their sending. */
+  added: readonly MediaResponse[];
+}
+
+/**
+ * Puts the media just uploaded first in the library of the cache, the last one first, as
+ * `GET /media` orders them. A media already there is not repeated.
+ *
+ * @param params The library and the media uploaded.
+ * @returns The new library; the media alone when none was read.
+ */
+export function addLibraryMedia({ library, added }: AddLibraryMediaParams): MediaListResponse {
+  const newest = [...added].reverse();
+  const isNew = (item: MediaResponse) => !newest.some(({ id }) => id === item.id);
+  return { ...library, items: [...newest, ...(library?.items ?? []).filter(isNew)] };
+}
+
 /** Parameters of {@link replaceLibraryMedia}. */
 export interface ReplaceLibraryMediaParams {
   /** Library in the cache, or `undefined` before it was read. */

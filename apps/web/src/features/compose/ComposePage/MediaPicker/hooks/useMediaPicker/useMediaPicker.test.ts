@@ -46,6 +46,16 @@ describe('useMediaPicker', () => {
     expect(result.current).toMatchObject({ isAdding: false, hasFailed: false });
   });
 
+  it('chooses media after the others while room is left', () => {
+    const { result } = renderPicker({ initialIds: [OVEN.id] });
+
+    act(() => {
+      result.current.choose([LAMP.id, OVEN.id, 'a', 'b', 'c']);
+    });
+
+    expect(result.current.selectedIds).toEqual([OVEN.id, LAMP.id, 'a', 'b']);
+  });
+
   it('gives the description typed, or the one of the library', () => {
     const { result } = renderPicker();
 

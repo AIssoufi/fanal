@@ -76,6 +76,42 @@ export function toggleMediaId({
   return isFull ? [...mediaIds] : [...mediaIds, mediaId];
 }
 
+/** Parameters of {@link chooseMediaIds}. */
+export interface ChooseMediaIdsParams {
+  /** Ids of the media chosen, in the order they were chosen. */
+  mediaIds: readonly string[];
+  /** Ids of the media to choose after them, such as the ones just uploaded. */
+  added: readonly string[];
+  /**
+   * Most media that may be chosen.
+   *
+   * @default 4
+   */
+  maxCount?: number;
+}
+
+/**
+ * Chooses media after the others while room is left; a media already chosen keeps its place.
+ *
+ * @param params The media chosen, the ones to add and the most media.
+ * @returns The new ids, in their order.
+ * @example chooseMediaIds({ mediaIds: ['a'], added: ['a', 'b'] }) // ['a', 'b']
+ */
+export function chooseMediaIds({
+  mediaIds,
+  added,
+  maxCount = POST_MEDIA_MAX_COUNT,
+}: ChooseMediaIdsParams): string[] {
+  const chosen = [...mediaIds];
+  for (const mediaId of added) {
+    const hasRoom = chosen.length < maxCount;
+    if (hasRoom && !chosen.includes(mediaId)) {
+      chosen.push(mediaId);
+    }
+  }
+  return chosen;
+}
+
 /** Parameters of {@link formatMediaMeta}. */
 export interface FormatMediaMetaParams {
   /** Kind of the media and when it was uploaded. */

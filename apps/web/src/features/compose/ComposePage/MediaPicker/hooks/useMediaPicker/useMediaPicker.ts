@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { describeMedia, mediaQueryOptions } from '../../../../../../api/media';
 import type { MediaResponse } from '../../../../../../api/types';
-import { getDraftMedia, toggleMediaId } from '../../../../utils/media';
+import { chooseMediaIds, getDraftMedia, toggleMediaId } from '../../../../utils/media';
 import { getAltTextChanges, replaceLibraryMedia } from '../../utils';
 
 /** Parameters of {@link useMediaPicker}. */
@@ -32,6 +32,8 @@ export interface MediaPickerState {
   selectedIds: string[];
   /** Chooses a media after the others, or leaves it out when it is chosen. */
   toggle: (mediaId: string) => void;
+  /** Chooses media after the others, such as the ones just uploaded, while room is left. */
+  choose: (mediaIds: readonly string[]) => void;
   /** Gives the description of an image: the one typed, or the one of the library. */
   getAltText: (media: MediaResponse) => string;
   /** Keeps the description typed for an image, until "Ajouter le média" saves it. */
@@ -85,6 +87,11 @@ export function useMediaPicker({
     setSelectedIds((current) => toggleMediaId({ mediaIds: current, mediaId }));
   }
 
+  /** Chooses media after the others, those already chosen kept in place. */
+  function choose(mediaIds: readonly string[]) {
+    setSelectedIds((current) => chooseMediaIds({ mediaIds: current, added: mediaIds }));
+  }
+
   /** Gives the description typed for an image, or the one of the library. */
   function getAltText(media: MediaResponse): string {
     return altTexts[media.id] ?? media.alt_text ?? '';
@@ -114,5 +121,5 @@ export function useMediaPicker({
     }
   }
 
-  return { selectedIds, toggle, getAltText, changeAltText, add, isAdding, hasFailed };
+  return { selectedIds, toggle, choose, getAltText, changeAltText, add, isAdding, hasFailed };
 }

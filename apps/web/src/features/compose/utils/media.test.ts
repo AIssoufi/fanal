@@ -7,6 +7,7 @@ import {
   formatChosenCount,
   formatMediaMeta,
   getAltTextLabel,
+  chooseMediaIds,
   getDraftMedia,
   needsAltText,
   toggleMediaId,
@@ -86,6 +87,27 @@ describe('toggleMediaId', () => {
     const mediaIds = ['a', 'b', 'c', 'd'];
 
     expect(toggleMediaId({ mediaIds, mediaId: 'e' })).not.toBe(mediaIds);
+  });
+});
+
+describe('chooseMediaIds', () => {
+  it('chooses the media after the others, each once', () => {
+    expect(chooseMediaIds({ mediaIds: ['a'], added: ['b', 'a', 'c', 'b'] })).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+    expect(chooseMediaIds({ mediaIds: [], added: [] })).toEqual([]);
+  });
+
+  it('stops once the most media are chosen', () => {
+    expect(chooseMediaIds({ mediaIds: ['a', 'b', 'c'], added: ['d', 'e'] })).toEqual([
+      'a',
+      'b',
+      'c',
+      'd',
+    ]);
+    expect(chooseMediaIds({ mediaIds: ['a'], added: ['b'], maxCount: 1 })).toEqual(['a']);
   });
 });
 
