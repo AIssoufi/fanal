@@ -161,11 +161,19 @@ Statut : fait
 - [x] Déconnexion depuis le profil et la barre latérale. (`POST /auth/logout`, puis `/connexion`, session de l'onglet oubliée et cache vidé. Avec l'accord d'Adam : bouton icône « Se déconnecter » à droite de « Mon profil » dans la carte du bas de la barre latérale, absent de la maquette Sidebar ; bouton du profil bordé en `danger-strong`, texte en `danger`, le #E3A58C n'ayant pas de jeton. Si l'API ne répond pas, la session reste et un toast propose « Réessayer ». Les autres onglets restent connectés jusqu'à leur prochain renouvellement, que l'API refuse. Sur tablette et téléphone, la déconnexion passe par le profil jusqu'au menu mobile du T22. Parcours Playwright depuis la carte « Session » et depuis la barre latérale.)
 
 ### T09 Brouillons
+Statut : en cours, découpé en deux sous-étapes (une par session)
+Maquettes : Drafts, DeleteDraft. Doc : `docs/posts.md`.
+
+#### T09a API des publications
+Statut : fait
+- [x] API posts : liste filtrable (statut, réseau, recherche), création, modification, suppression. (`GET /posts?status=&network=&q=&sort=updated|scheduled`, `POST /posts`, `PATCH` et `DELETE /posts/{post_id}`, voir `docs/posts.md`. Choix à valider par Adam : réponse `{"items": [...]}` sans pagination ; recherche `ILIKE` sur le titre, le texte et les messages du fil, sensible aux accents ; `POST` crée toujours un brouillon, qui garde sa date prévue sans être programmé ; seuls les brouillons et les publications à corriger (`changes_requested`) se modifient ou se suppriment, les autres en 409 ; tout admin ou éditeur modifie les brouillons de l'équipe, un lecteur reçoit 403 ; dans `PATCH`, `title` ou `scheduled_at` à null les efface, `body` ou `account_ids` à null les gardent ; texte limité à 63 206 caractères, la limite de Facebook, les limites par réseau venant au T10 ; 50 comptes au plus par requête. Édition du fil et de la répétition laissée au T11 et au T10.)
+- [x] Test d'isolation : un autre espace ne voit pas ces publications. (Publication d'un autre espace en 404 `post-not-found`, comme une inconnue ; compte d'un autre espace en 422 `unknown_account` ; dépôt et routes testés sur Postgres, cas d'usage et routes sur des doublures en mémoire. `pnpm api:types` régénéré.)
+
+#### T09b Écran Brouillons
 Statut : à faire
-Maquettes : Drafts, DeleteDraft.
-- [ ] API posts : liste filtrable (statut, réseau, recherche), création, modification, suppression.
 - [ ] Écran Brouillons conforme ; suppression avec confirmation et message court.
-- [ ] Test d'isolation : un autre espace ne voit pas ces publications.
+- [ ] Compteur « Brouillons » de la barre latérale, caché depuis le T07.
+- [ ] Gestionnaires MSW des routes `/posts` ; tests Vitest ; parcours Playwright.
 
 ### T10 Éditeur de publication
 Statut : à faire
