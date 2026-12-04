@@ -1,3 +1,4 @@
+import type { MediaKind } from '../../api/types';
 import type { MockMediaSeed } from './types';
 
 /** Description of the first photo, as the MediaPicker mockup writes it. */
@@ -83,11 +84,43 @@ export const MOCK_MEDIA_SEEDS: readonly MockMediaSeed[] = [
   },
 ];
 
+/** Bytes in a mebibyte, the unit of the largest files. */
+const MIB_BYTES = 1024 * 1024;
+
+/** Kind and extension of each type of file that the API takes, as `domain/media.py` lists them. */
+export const MOCK_UPLOAD_TYPES: Readonly<Record<string, { kind: MediaKind; extension: string }>> = {
+  'image/jpeg': { kind: 'image', extension: '.jpg' },
+  'image/png': { kind: 'image', extension: '.png' },
+  'image/webp': { kind: 'image', extension: '.webp' },
+  'image/gif': { kind: 'image', extension: '.gif' },
+  'video/mp4': { kind: 'video', extension: '.mp4' },
+  'video/quicktime': { kind: 'video', extension: '.mov' },
+};
+
+/** Largest file of each kind, in bytes: 10 MiB for an image, 200 MiB for a video. */
+export const MOCK_MAX_SIZES: Readonly<Record<MediaKind, number>> = {
+  image: 10 * MIB_BYTES,
+  video: 200 * MIB_BYTES,
+};
+
+/** Longest name of a media, as the API cuts it. */
+export const MOCK_MEDIA_NAME_MAX_LENGTH = 255;
+
+/** Time for which an upload address of the mocks stays valid: 15 minutes, as the API signs it. */
+export const MOCK_UPLOAD_LIFETIME_MS = 15 * 60 * 1000;
+
+/** Signature of the upload addresses of the mocks, which only the mocks read. */
+export const MOCK_UPLOAD_SIGNATURE = 'mock-signature';
+
+/** Path of the files of the storage that the API stands in for, after its address. */
+export const MOCK_FILES_PATH = '/media/files';
+
 /** Problems of the mocks of the `/media` routes, as the API answers them. */
 export const MOCK_MEDIA_PROBLEMS = {
   invalidRequest: { status: 422, code: 'invalid-request', title: 'Invalid request' },
   mediaNotFound: { status: 404, code: 'media-not-found', title: 'Media not found' },
   roleNotAllowed: { status: 403, code: 'role-not-allowed', title: 'Role not allowed' },
+  invalidUploadUrl: { status: 403, code: 'invalid-upload-url', title: 'Invalid upload URL' },
 } as const;
 
 /** Longest description of a media, the limit of X, as the API takes it. */

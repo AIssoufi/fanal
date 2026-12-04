@@ -82,13 +82,14 @@ export function toMockMedia({ seed, state }: ToMockMediaParams): MediaResponse {
 }
 
 /**
- * Lists the library of the mocks as `GET /media` does: the last uploaded first.
+ * Lists the library of the mocks as `GET /media` does, the media uploaded through the mocks with
+ * the others: the last uploaded first.
  *
  * @param state State of the mocks.
  * @returns The media, with their descriptions.
  */
 export function listMockMedia(state: MockMediaState): MediaResponse[] {
-  return [...MOCK_MEDIA_SEEDS]
+  return [...state.uploaded, ...MOCK_MEDIA_SEEDS]
     .sort((first, second) => second.createdAt.localeCompare(first.createdAt))
     .map((seed) => toMockMedia({ seed, state }));
 }
@@ -102,13 +103,13 @@ export interface FindMockMediaParams {
 }
 
 /**
- * Finds a media of the library of the mocks.
+ * Finds a media of the library of the mocks, one uploaded through the mocks too.
  *
  * @param params The id asked and the state of the mocks.
  * @returns The media, or `undefined` for an id that names none.
  */
 export function findMockMedia({ mediaId, state }: FindMockMediaParams): MediaResponse | undefined {
-  const seed = MOCK_MEDIA_SEEDS.find(({ id }) => id === mediaId);
+  const seed = [...state.uploaded, ...MOCK_MEDIA_SEEDS].find(({ id }) => id === mediaId);
   return seed && toMockMedia({ seed, state });
 }
 

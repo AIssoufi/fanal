@@ -75,6 +75,15 @@ export type MediaResponse = components['schemas']['MediaResponse'];
 /** Library of the workspace, the last uploaded first, as `GET /media` answers. */
 export type MediaListResponse = components['schemas']['MediaListResponse'];
 
+/** File to upload, `POST /media/upload-url`: its name, its type and its size in bytes. */
+export type UploadUrlRequest = components['schemas']['UploadUrlRequest'];
+
+/** Where the browser sends a file: the address, the method and the headers to send. */
+export type UploadTargetResponse = components['schemas']['UploadTargetResponse'];
+
+/** Media added to the library, with where its file goes, as `POST /media/upload-url` answers. */
+export type UploadUrlResponse = components['schemas']['UploadUrlResponse'];
+
 /** One value of a request that the API refused, from the `errors` of a 422 problem. */
 export interface ProblemIssue {
   /** Field of the body, such as `password`. */

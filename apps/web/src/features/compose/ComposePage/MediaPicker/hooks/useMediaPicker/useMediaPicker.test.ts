@@ -15,7 +15,7 @@ import { useMediaPicker, type UseMediaPickerParams } from './useMediaPicker';
 
 /** Library of the mocks, as the API answers it. */
 const LIBRARY: MediaResponse[] = MOCK_MEDIA_SEEDS.map((seed) =>
-  toMockMedia({ seed, state: { altTexts: new Map() } }),
+  toMockMedia({ seed, state: { altTexts: new Map(), uploaded: [] } }),
 );
 
 /** The photo of the lamp, described, and the one of the oven, not described. */

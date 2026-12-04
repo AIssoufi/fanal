@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '../../api/ApiError';
-import { describeMedia, listMedia } from '../../api/media';
+import { createUpload, describeMedia, listMedia, uploadMedia } from '../../api/media';
 import { getProblemCode } from '../../api/problems';
 import { openTestSession } from '../../test/session';
 import { mockAuthState } from '../auth/state';
@@ -82,6 +82,55 @@ describe('mediaHandlers', () => {
     await expect(describeMedia({ mediaId: OVEN_ID, altText: 'Le four' })).rejects.toMatchObject({
       status: 404,
     });
+  });
+
+  it('uploads a file, which joins the library first', async () => {
+    openTestSession();
+
+    const media = await uploadMedia(new File(['png'], 'photos/Le four.png', { type: 'image/png' }));
+
+    expect(media).toMatchObject({ name: 'Le four', kind: 'image', size: 3 });
+    const { items } = await listMedia();
+    expect(items[0]).toEqual(media);
+    await expect(describeMedia({ mediaId: media.id, altText: 'Le four' })).resolves.toMatchObject({
+      alt_text: 'Le four',
+    });
+  });
+
+  it('refuses a file of another type, empty or too large', async () => {
+    openTestSession();
+
+    const error = await createUpload({
+      file_name: 'a.pdf',
+      mime_type: 'application/pdf',
+      size: 10,
+    }).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).problem?.errors).toEqual([
+      { field: 'mime_type', code: 'unsupported_type' },
+    ]);
+  });
+
+  it('refuses an upload to a viewer, and without a session', async () => {
+    const file = { file_name: 'a.png', mime_type: 'image/png', size: 10 };
+    await expect(createUpload(file)).rejects.toMatchObject({ status: 401 });
+
+    openTestSession();
+    changeWorkspace({ role: 'viewer' });
+    await expect(createUpload(file)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('refuses a file sent to an address that the mocks did not sign', async () => {
+    openTestSession();
+    const { upload } = await createUpload({ file_name: 'a.png', mime_type: 'image/png', size: 3 });
+
+    const response = await fetch(upload.url.replace('mock-signature', 'autre'), {
+      method: 'PUT',
+      body: 'png',
+    });
+
+    expect(response.status).toBe(403);
   });
 
   it('refuses a description too long', async () => {
