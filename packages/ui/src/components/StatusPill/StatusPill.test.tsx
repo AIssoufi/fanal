@@ -12,7 +12,7 @@ describe('StatusPill', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it.each(['failed', 'pending_review', ''])(
+  it.each(['changes_requested', 'pending_review', ''])(
     'renders nothing for the undrawn status %j',
     (status) => {
       const { container } = render(<StatusPill status={status as PostStatus} />);

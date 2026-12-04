@@ -7,7 +7,8 @@ import { BORDER_WIDTH, FONT_WEIGHT } from '../../styles/constants';
 /**
  * Class of a status pill, by `status`.
  *
- * The base holds the published look; the `fn-tag` class of the reference CSS.
+ * The base holds the published look; the `fn-tag` class of the reference CSS. The failed look
+ * takes the danger tint of the badge of the PublishFailed mockup.
  */
 export const statusPillRecipe = recipe({
   base: {
@@ -37,6 +38,11 @@ export const statusPillRecipe = recipe({
         borderColor: vars.color.draftBorder,
         background: vars.color.surface,
         color: vars.color.inkSoft,
+      },
+      failed: {
+        borderColor: vars.color.dangerTint,
+        background: vars.color.dangerTint,
+        color: vars.color.danger,
       },
     } satisfies Record<PostStatus, object>,
   },

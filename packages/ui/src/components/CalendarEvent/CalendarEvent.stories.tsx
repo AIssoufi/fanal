@@ -41,3 +41,8 @@ export const Scheduled: Story = {
 export const Draft: Story = {
   args: { status: 'draft', time: '17:30', title: 'Live depuis l’atelier', networks: ['tiktok'] },
 };
+
+/** A post that a network refused. */
+export const Failed: Story = {
+  args: { status: 'failed', time: '10:00', title: 'Ouverture du week-end', networks: ['x'] },
+};

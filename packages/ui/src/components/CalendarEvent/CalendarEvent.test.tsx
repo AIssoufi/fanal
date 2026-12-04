@@ -14,7 +14,9 @@ describe('CalendarEvent', () => {
   });
 
   it('renders nothing for a status the design system does not draw', () => {
-    const { container } = render(<CalendarEvent status={'failed' as PostStatus} time="09:30" />);
+    const { container } = render(
+      <CalendarEvent status={'pending_review' as PostStatus} time="09:30" />,
+    );
 
     expect(container).toBeEmptyDOMElement();
   });
@@ -52,6 +54,12 @@ describe('CalendarEvent', () => {
     expect(screen.getAllByRole('img', { name: 'TikTok' })).toHaveLength(1);
     expect(container.firstElementChild?.children).toHaveLength(2);
     expect(container.firstElementChild?.firstElementChild).toHaveTextContent(/^Brouillon$/);
+  });
+
+  it('writes the failed state in full', () => {
+    render(<CalendarEvent status="failed" time="10:00" title="Ouverture du week-end" />);
+
+    expect(screen.getByText('10:00 · Échec')).toBeInTheDocument();
   });
 
   it('draws no badge row without networks', () => {
