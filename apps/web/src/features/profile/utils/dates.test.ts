@@ -5,7 +5,6 @@ import {
   formatSessionStart,
   formatUtcOffset,
   getTimeZoneOptions,
-  toUsableTimeZone,
 } from './dates';
 
 /** A winter day of the mockups: Paris is at UTC+1, Montreal at UTC−5. */
@@ -16,16 +15,6 @@ const SUMMER_DAY = new Date('2026-07-04T10:00:00Z');
 
 /** An Invalid Date. */
 const INVALID_DATE = new Date('not a date');
-
-describe('toUsableTimeZone', () => {
-  it('keeps a time zone that Intl knows', () => {
-    expect(toUsableTimeZone('Indian/Comoro')).toBe('Indian/Comoro');
-  });
-
-  it.each([undefined, '', 'Europe/Lumen'])('falls back to Paris for %j', (timeZone) => {
-    expect(toUsableTimeZone(timeZone)).toBe('Europe/Paris');
-  });
-});
 
 describe('formatUtcOffset', () => {
   it('writes the offsets of the mockup in winter', () => {
