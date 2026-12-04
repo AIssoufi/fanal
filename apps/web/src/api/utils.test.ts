@@ -7,6 +7,7 @@ import {
   ensureApiSuccess,
   getApiBaseUrl,
   isClientError,
+  isRefusalError,
   isServerError,
   readApiData,
   shouldRetryRead,
@@ -209,6 +210,23 @@ describe('shouldShowServerErrorPage', () => {
     'leaves %j to the screen that reads',
     (error) => {
       expect(shouldShowServerErrorPage({ error, hasData: false })).toBe(false);
+    },
+  );
+});
+
+describe('isRefusalError', () => {
+  it.each([409, 422])('tells a refusal of the API, %s', (status) => {
+    expect(isRefusalError(new ApiError({ status }))).toBe(true);
+  });
+
+  it.each([400, 403, 404, 500, 503])('leaves out another status, %s', (status) => {
+    expect(isRefusalError(new ApiError({ status }))).toBe(false);
+  });
+
+  it.each([new TypeError('Failed to fetch'), { status: 409 }, undefined, null])(
+    'leaves out what is no error of the API, %s',
+    (error) => {
+      expect(isRefusalError(error)).toBe(false);
     },
   );
 });
