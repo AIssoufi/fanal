@@ -2,7 +2,7 @@ import { buttonRecipe } from '@fanal/ui';
 import { Link } from '@tanstack/react-router';
 
 import { FORGOT_PASSWORD_TEXTS } from '../constants';
-import { StatusStep } from '../StatusStep/StatusStep';
+import { StatusStep } from '../../StatusStep/StatusStep';
 
 /** Class of the link "Se connecter", drawn as the primary button of the mockup. */
 const LOG_IN_CLASS_NAME = buttonRecipe({ variant: 'primary' });

@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { findAxeViolations } from '../../../../test/axe';
-import { getPasswordChecks } from '../../utils/rules';
+import { findAxeViolations } from '../../../test/axe';
+import { getPasswordChecks } from '../utils/rules';
 import { NewPasswordField } from './NewPasswordField';
 
 describe('NewPasswordField', () => {

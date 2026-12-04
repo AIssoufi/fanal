@@ -11,7 +11,7 @@ import { BrandPanel } from './BrandPanel/BrandPanel';
 import { LOGIN_TEXTS } from './constants';
 import { useLoginForm } from '../hooks/useLoginForm/useLoginForm';
 import * as styles from './LoginPage.css';
-import { PasswordInput } from './PasswordInput/PasswordInput';
+import { PasswordInput } from '../PasswordInput/PasswordInput';
 
 /**
  * Sign-in page (`/connexion`), from the Login mockup: the brand panel, then the form with the

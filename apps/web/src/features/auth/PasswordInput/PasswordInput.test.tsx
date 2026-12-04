@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { findAxeViolations } from '../../../../test/axe';
+import { findAxeViolations } from '../../../test/axe';
 import { PasswordInput } from './PasswordInput';
 
 describe('PasswordInput', () => {

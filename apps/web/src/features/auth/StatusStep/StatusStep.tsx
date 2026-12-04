@@ -1,7 +1,7 @@
 import { Icon, type IconName } from '@fanal/ui';
 import type { ReactNode } from 'react';
 
-import { useFocusOnMount } from '../../../../hooks/useFocusOnMount/useFocusOnMount';
+import { useFocusOnMount } from '../../../hooks/useFocusOnMount/useFocusOnMount';
 import * as styles from './StatusStep.css';
 
 /** Props of {@link StatusStep}. */
@@ -23,9 +23,10 @@ export interface StatusStepProps {
 }
 
 /**
- * Step of the password reset that tells what happened, from the ForgotPassword mockup: a round
- * mark with an icon, the title of the page, a text, then its actions, all centered. "Vérifiez
- * votre boîte mail" and "Mot de passe modifié" use it.
+ * Step of an account page that tells what happened, from the ForgotPassword mockup: a round mark
+ * with an icon, the title of the page, a text, then its actions, all centered. "Vérifiez votre
+ * boîte mail" and "Mot de passe modifié" use it, and the link of an invitation that no longer
+ * works.
  */
 export function StatusStep({
   icon,
