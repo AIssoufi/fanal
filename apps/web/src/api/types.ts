@@ -66,6 +66,15 @@ export type AccountResponse = components['schemas']['AccountResponse'];
 /** Social accounts of the workspace, in the order of the networks, then by name. */
 export type AccountListResponse = components['schemas']['AccountListResponse'];
 
+/** Kind of a media: `image` or `video`. */
+export type MediaKind = components['schemas']['MediaKind'];
+
+/** Image or video of the library of the workspace, with the address of its file. */
+export type MediaResponse = components['schemas']['MediaResponse'];
+
+/** Library of the workspace, the last uploaded first, as `GET /media` answers. */
+export type MediaListResponse = components['schemas']['MediaListResponse'];
+
 /** One value of a request that the API refused, from the `errors` of a 422 problem. */
 export interface ProblemIssue {
   /** Field of the body, such as `password`. */

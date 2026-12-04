@@ -1,5 +1,6 @@
 import type { Network, ProblemIssue, RepeatRule } from '../../api/types';
 import { MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
+import { MOCK_MEDIA_SEEDS } from '../media/constants';
 import type { MockPostSeed } from './types';
 
 /** Networks in the order of the design system, which the accounts of a post follow. */
@@ -7,6 +8,9 @@ const NETWORK_ORDER: readonly Network[] = ['facebook', 'linkedin', 'youtube', 't
 
 /** Field of the accounts in the bodies of `POST /posts` and `PATCH /posts/{post_id}`. */
 const ACCOUNT_IDS_FIELD = 'account_ids';
+
+/** Field of the media in the bodies of `POST /posts` and `PATCH /posts/{post_id}`. */
+const MEDIA_IDS_FIELD = 'media_ids';
 
 /** Values of a post that a body of `POST /posts` or `PATCH /posts/{post_id}` gives. */
 export interface MockPostValues {
@@ -22,6 +26,8 @@ export interface MockPostValues {
   repeatRule?: RepeatRule | null;
   /** New next messages of the thread, without the blank ones; null keeps them. */
   thread?: readonly string[] | null;
+  /** Ids of the new media, each once, in their order; null keeps them. */
+  mediaIds?: readonly string[] | null;
 }
 
 /** What {@link readMockPostValues} reads from a body: the values, or the issues of a 422. */
@@ -72,8 +78,9 @@ export function findMockNetworks(accountIds: readonly unknown[]): Network[] | un
 
 /**
  * Reads the values of a post from the body of a request, as the API does: only the fields given
- * count, a blank title becomes none, and an account that is not one of Maison Lumen answers a
- * 422 `unknown_account` on `account_ids`. The other checks of the API are left out.
+ * count, a blank title becomes none, each media counts once, and an account or a media that is not
+ * one of Maison Lumen answers a 422 `unknown_account` on `account_ids` or `unknown_media` on
+ * `media_ids`. The other checks of the API are left out.
  *
  * @param body JSON body of the request.
  * @returns The values given, or the issues of the request.
@@ -107,6 +114,14 @@ export function readMockPostValues(body: unknown): MockPostValuesResult {
     }
     values.networks = networks;
   }
+  if (Array.isArray(body.media_ids)) {
+    const mediaIds = [...new Set<unknown>(body.media_ids)];
+    const isKnownMedia = (mediaId: unknown) => MOCK_MEDIA_SEEDS.some(({ id }) => id === mediaId);
+    if (!mediaIds.every(isKnownMedia)) {
+      return { issues: [{ field: MEDIA_IDS_FIELD, code: 'unknown_media' }] };
+    }
+    values.mediaIds = mediaIds.filter((mediaId) => typeof mediaId === 'string');
+  }
   return { values };
 }
 
@@ -122,7 +137,7 @@ export interface ApplyMockPostValuesParams {
 
 /**
  * Gives a post with the values of a request: a value left out keeps its own, a null body, null
- * accounts or a null thread too, as `PATCH /posts/{post_id}` does.
+ * accounts, a null thread or null media too, as `PATCH /posts/{post_id}` does.
  *
  * @param params The post, the values and the time of the request.
  * @returns The changed post, dated from the request.
@@ -146,6 +161,9 @@ export function applyMockPostValues({ post, values, now }: ApplyMockPostValuesPa
   }
   if (values.thread) {
     changed.thread = [...values.thread];
+  }
+  if (values.mediaIds) {
+    changed.mediaIds = [...values.mediaIds];
   }
   return changed;
 }

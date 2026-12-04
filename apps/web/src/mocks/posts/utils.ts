@@ -1,5 +1,7 @@
 import type { PostResponse, PostSort, PostStatus } from '../../api/types';
 import { MOCK_ACCOUNT_NAMES, MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
+import { mockMediaState } from '../media/state';
+import { findMockMedia } from '../media/utils';
 import { EDITABLE_STATUSES, MOCK_POST_SEEDS, MOCK_WORKSPACE_ID } from './constants';
 import type { MockPostSeed, MockPostsState } from './types';
 
@@ -44,7 +46,7 @@ export interface ToMockPostParams {
  * Builds the post that the API answers from a post of the mocks.
  *
  * @param params The post of the mocks and the time of the request.
- * @returns The post, with its accounts, without media until the mocks hold a library, and its
+ * @returns The post, with its accounts, its media as the library of the mocks gives them, and its
  * dates in UTC.
  */
 export function toMockPost({ seed, now }: ToMockPostParams): PostResponse {
@@ -64,7 +66,10 @@ export function toMockPost({ seed, now }: ToMockPostParams): PostResponse {
       ...MOCK_ACCOUNT_NAMES[network],
       status: 'pending' as const,
     })),
-    media: [],
+    media: (seed.mediaIds ?? []).flatMap((mediaId) => {
+      const media = findMockMedia({ mediaId, state: mockMediaState });
+      return media ? [media] : [];
+    }),
     created_at: new Date(seed.createdAt ?? changedAt).toISOString(),
     updated_at: new Date(changedAt).toISOString(),
   };

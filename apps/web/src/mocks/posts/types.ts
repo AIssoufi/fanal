@@ -26,6 +26,8 @@ export interface MockPostSeed {
   createdAt?: number;
   /** Repetition of the post, or `null` (the default) for a single publication. */
   repeatRule?: RepeatRule | null;
+  /** Ids of the media of the library that the post shows, in their order; none by default. */
+  mediaIds?: readonly string[];
 }
 
 /** State of the mocks of the `/posts` routes: the posts that a test or a user wrote or deleted. */

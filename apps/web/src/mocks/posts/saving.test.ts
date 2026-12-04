@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
+import { MOCK_MEDIA_SEEDS } from '../media/constants';
 import { CAMILLE } from './constants';
 import { applyMockPostValues, findMockNetworks, newMockPost, readMockPostValues } from './saving';
 
 /** Time of the requests of the tests: 3 December 2026, 08:00 UTC. */
 const NOW = Date.UTC(2026, 11, 3, 8);
+
+/** Ids of the first two media of the library of the mocks. */
+const [LAMP_ID = '', OVEN_ID = ''] = MOCK_MEDIA_SEEDS.map(({ id }) => id);
 
 describe('findMockNetworks', () => {
   it('gives the networks of the accounts in the order of the design system, each once', () => {
@@ -86,6 +90,23 @@ describe('readMockPostValues', () => {
     expect(readMockPostValues({ thread: [] })).toEqual({ values: { thread: [] } });
     expect(readMockPostValues({ thread: null })).toEqual({ values: {} });
   });
+
+  it('reads the media in their order, each once', () => {
+    expect(readMockPostValues({ media_ids: [OVEN_ID, LAMP_ID, OVEN_ID] })).toEqual({
+      values: { mediaIds: [OVEN_ID, LAMP_ID] },
+    });
+    expect(readMockPostValues({ media_ids: [] })).toEqual({ values: { mediaIds: [] } });
+    expect(readMockPostValues({ media_ids: null })).toEqual({ values: {} });
+  });
+
+  it.each([[['inconnu']], [[LAMP_ID, 42]], [[null]]])(
+    'answers the issue of a media that is not one of Maison Lumen (%j)',
+    (mediaIds) => {
+      expect(readMockPostValues({ media_ids: mediaIds })).toEqual({
+        issues: [{ field: 'media_ids', code: 'unknown_media' }],
+      });
+    },
+  );
 });
 
 describe('applyMockPostValues', () => {
@@ -145,6 +166,22 @@ describe('applyMockPostValues', () => {
   it('removes every account with an empty list', () => {
     expect(
       applyMockPostValues({ post: draft, values: { networks: [] }, now: NOW }).networks,
+    ).toEqual([]);
+  });
+
+  it('replaces the media, keeps them when null, and removes them with an empty list', () => {
+    const illustrated = applyMockPostValues({
+      post: draft,
+      values: { mediaIds: [OVEN_ID, LAMP_ID] },
+      now: NOW,
+    });
+
+    expect(illustrated.mediaIds).toEqual([OVEN_ID, LAMP_ID]);
+    expect(
+      applyMockPostValues({ post: illustrated, values: { mediaIds: null }, now: NOW }).mediaIds,
+    ).toEqual([OVEN_ID, LAMP_ID]);
+    expect(
+      applyMockPostValues({ post: illustrated, values: { mediaIds: [] }, now: NOW }).mediaIds,
     ).toEqual([]);
   });
 });
