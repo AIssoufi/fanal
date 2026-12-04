@@ -54,7 +54,12 @@ export const AUTH_MESSAGES = {
   minute: 'minute',
   /** Unit of a wait of several minutes. */
   minutes: 'minutes',
+  /** SystemFeedback mockup: the action of an error toast, which tries again. */
+  retry: 'Réessayer',
 } as const;
+
+/** Profile and MobileMenu mockups: the button that signs out, in the profile and the sidebar. */
+export const LOG_OUT_LABEL = 'Se déconnecter';
 
 /** Seconds in a minute, to tell the wait of a 429 in minutes. */
 export const SECONDS_PER_MINUTE = 60;

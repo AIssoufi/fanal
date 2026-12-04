@@ -1,15 +1,7 @@
 import { http, HttpResponse } from 'msw/http';
 
-import { PROBLEM_TYPE_BASE } from '../../api/constants';
-import type { ProblemIssue } from '../../api/types';
 import { apiUrl } from '../utils';
-import {
-  ACCEPTED_STATUS,
-  CREATED_STATUS,
-  MOCK_PROBLEMS,
-  NO_CONTENT_STATUS,
-  PROBLEM_MEDIA_TYPE,
-} from './constants';
+import { ACCEPTED_STATUS, CREATED_STATUS, MOCK_PROBLEMS, NO_CONTENT_STATUS } from './constants';
 import {
   createMockResetLink,
   findResetCheckIssues,
@@ -18,6 +10,7 @@ import {
   findResetRequestIssues,
   resetMockPassword,
 } from './passwordReset';
+import { problemResponse, readJson } from './responses';
 import { mockAuthState } from './state';
 import {
   closeMockSession,
@@ -29,45 +22,6 @@ import {
   renewMockSession,
   toMockAccount,
 } from './utils';
-
-/** Problem that a mock answers, from {@link MOCK_PROBLEMS}. */
-type MockProblem = (typeof MOCK_PROBLEMS)[keyof typeof MOCK_PROBLEMS];
-
-/** Parameters of {@link problemResponse}. */
-interface ProblemResponseParams {
-  /** Problem to answer. */
-  problem: MockProblem;
-  /** Refused values, for a 422. */
-  errors?: ProblemIssue[];
-}
-
-/**
- * Answers a problem as the API does (RFC 9457).
- *
- * @param params The problem and, for a 422, the refused values.
- * @returns The response.
- */
-function problemResponse({ problem, errors }: ProblemResponseParams) {
-  const { status, code, title } = problem;
-  return HttpResponse.json(
-    { type: `${PROBLEM_TYPE_BASE}${code}`, title, status, ...(errors && { errors }) },
-    { status, headers: { 'Content-Type': PROBLEM_MEDIA_TYPE } },
-  );
-}
-
-/**
- * Reads the JSON body of a request, or nothing when it is not JSON.
- *
- * @param request Request received by a mock.
- * @returns The parsed body, or `undefined`.
- */
-async function readJson(request: Request): Promise<unknown> {
-  try {
-    return await request.json();
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * Mocks of the `/auth` routes, which behave as the API: the demo account signs in, a sign-up

@@ -47,7 +47,10 @@ vi.mock('../components/PlaceholderPage/PlaceholderPage', async (importOriginal) 
   };
 });
 
-/** Pages of a signed-in user, by address. */
+/**
+ * Pages of a signed-in user, by address. The profile, which reads the API before it shows, has
+ * its own tests in `ProfilePage.test.tsx`.
+ */
 const APP_PAGES = [
   ['/', PAGES.dashboard],
   ['/publier', PAGES.compose],
@@ -59,7 +62,6 @@ const APP_PAGES = [
   ['/comptes', PAGES.accounts],
   ['/comptes/maison-lumen-facebook', PAGES.accountSettings],
   ['/statistiques', PAGES.stats],
-  ['/profil', PAGES.profile],
   ['/menu', PAGES.menu],
 ] as const;
 

@@ -1,5 +1,6 @@
 import { createRootRouteWithContext, createRoute, Outlet } from '@tanstack/react-router';
 
+import { profileQueryOptions } from '../api/profile';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
 import { PlaceholderPage } from '../components/PlaceholderPage/PlaceholderPage';
@@ -7,6 +8,7 @@ import { PublicLayout } from '../components/PublicLayout/PublicLayout';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage/SignupPage';
+import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
 import { PAGES } from './constants';
 import type { RouterContext } from './types';
 import { parseCalendarSearch } from './utils/calendar';
@@ -108,11 +110,16 @@ const statsRoute = createRoute({
   component: () => <PlaceholderPage {...PAGES.stats} />,
 });
 
-/** Profile of the signed-in user (ticket T08). */
+/**
+ * Profile of the signed-in user (ticket T08c), read before the page shows. The loader never
+ * fails: the page reads the cache, and its query takes a failed read to the server error page,
+ * whose "Réessayer" reads again, which a failed loader would not.
+ */
 const profileRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/profil',
-  component: () => <PlaceholderPage {...PAGES.profile} />,
+  loader: ({ context }) => context.queryClient.query(profileQueryOptions()).catch(() => undefined),
+  component: ProfilePage,
 });
 
 /** Menu of the other pages, behind the "Menu" tab on a phone (ticket T22). */

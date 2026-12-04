@@ -17,15 +17,20 @@ const COMPOSE_CLASS_NAME = `${buttonRecipe({ variant: 'signal' })} ${styles.comp
 export interface SidebarProps {
   /** User, workspace and counts to show. Without them, the counts and the card are left out. */
   session?: SessionSummary;
+  /** Signs the user out, from the workspace card. Without it, the card has no sign-out button. */
+  onLogOut?: () => unknown;
+  /** Whether a sign-out is on its way, which disables the sign-out button. */
+  isLoggingOut?: boolean;
   /** Class added to the sidebar, to place it. */
   className?: string;
 }
 
 /**
  * Desktop navigation, from the Sidebar mockup: the logo, the link to the composer, the main
- * pages with their counts, and the card of the workspace and of the profile at the bottom.
+ * pages with their counts, and the card of the workspace and of the profile at the bottom, with
+ * the button that signs out.
  */
-export function Sidebar({ session, className }: SidebarProps) {
+export function Sidebar({ session, onLogOut, isLoggingOut, className }: SidebarProps) {
   return (
     <nav
       aria-label={NAVIGATION_LABEL}
@@ -52,7 +57,7 @@ export function Sidebar({ session, className }: SidebarProps) {
           </li>
         ))}
       </ul>
-      <WorkspaceCard session={session} />
+      <WorkspaceCard session={session} onLogOut={onLogOut} isLoggingOut={isLoggingOut} />
     </nav>
   );
 }

@@ -43,6 +43,12 @@ describe('createMockAuthState', () => {
 
     expect(state.accounts.map((account) => account.email)).toEqual([DEMO_ACCOUNT.email]);
     expect(state.refreshTokens.size).toBe(0);
+    expect(state.sessions.size).toBe(0);
+    expect(state.accessTokens.size).toBe(0);
+    expect(state.accounts[0]).toMatchObject({
+      timeZone: 'Europe/Paris',
+      passwordChangedAt: '2026-09-03T07:30:00Z',
+    });
     expect([...state.resetLinks]).toEqual([
       ['mock-reset-demo', { accountId: DEMO_ACCOUNT.id, status: 'active' }],
     ]);
@@ -158,9 +164,18 @@ describe('toMockAccount', () => {
       email: 'ines@atelier-morel.fr',
       name: 'Inès Morel',
       password: 'Atelier2026',
+      timeZone: 'Europe/Paris',
       workspace: { name: 'Atelier Morel', role: 'admin' },
     });
     expect(account.id).not.toBe(account.workspace.id);
+  });
+
+  it('dates the password of the new account from now', () => {
+    const before = Date.now();
+
+    const account = toMockAccount(VALID_SIGNUP);
+
+    expect(Date.parse(account.passwordChangedAt)).toBeGreaterThanOrEqual(before);
   });
 
   it('reads the missing members as empty texts', () => {
@@ -211,9 +226,45 @@ describe('openMockSession', () => {
     expect(state.cookie).toBe('mock-refresh-1');
     expect(state.refreshTokens.get('mock-refresh-1')).toEqual({
       accountId: account.id,
+      sessionId: 'mock-session-1',
       persistent: true,
       status: 'active',
     });
+  });
+
+  it('opens a session started now, which its access token names', () => {
+    const state = createMockAuthState();
+    const [account] = state.accounts;
+    if (!account) {
+      throw new Error('The demo account is missing');
+    }
+    const before = Date.now();
+
+    openMockSession({ state, account, persistent: false });
+
+    const session = state.sessions.get('mock-session-1');
+    expect(session?.accountId).toBe(account.id);
+    expect(Date.parse(session?.startedAt ?? '')).toBeGreaterThanOrEqual(before);
+    expect(state.accessTokens.get('mock-access-1')).toEqual({
+      accountId: account.id,
+      sessionId: 'mock-session-1',
+    });
+  });
+
+  it('keeps the session it is given, and when it started', () => {
+    const state = createMockAuthState();
+    const [account] = state.accounts;
+    if (!account) {
+      throw new Error('The demo account is missing');
+    }
+    state.sessions.set('mock-session-7', { accountId: account.id, startedAt: '2026-12-01T08:15Z' });
+
+    openMockSession({ state, account, persistent: false, sessionId: 'mock-session-7' });
+
+    expect(state.sessions.get('mock-session-7')?.startedAt).toBe('2026-12-01T08:15Z');
+    expect(state.sessions.has('mock-session-1')).toBe(false);
+    expect(state.refreshTokens.get('mock-refresh-1')?.sessionId).toBe('mock-session-7');
+    expect(state.accessTokens.get('mock-access-1')?.sessionId).toBe('mock-session-7');
   });
 });
 
@@ -228,6 +279,18 @@ describe('renewMockSession', () => {
     expect(renewMockSession(state)?.access_token).toBe('mock-access-2');
     expect(token?.status).toBe('replaced');
     expect(state.refreshTokens.get('mock-refresh-2')?.persistent).toBe(true);
+  });
+
+  it('keeps the session of the token, and when it started', () => {
+    const state = signedInState();
+    const startedAt = state.sessions.get('mock-session-1')?.startedAt;
+
+    renewMockSession(state);
+
+    expect(state.refreshTokens.get('mock-refresh-2')?.sessionId).toBe('mock-session-1');
+    expect(state.accessTokens.get('mock-access-2')?.sessionId).toBe('mock-session-1');
+    expect([...state.sessions.keys()]).toEqual(['mock-session-1']);
+    expect(state.sessions.get('mock-session-1')?.startedAt).toBe(startedAt);
   });
 
   it('closes every session of the user when a replaced token comes back', () => {

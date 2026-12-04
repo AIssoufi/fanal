@@ -30,6 +30,9 @@ export const AFTER_LOGIN_PATH = '/';
  */
 export const AFTER_SIGNUP_PATH = '/comptes';
 
+/** Where the app goes once the user signed out: the sign-in page, as the Profile mockup links. */
+export const AFTER_LOGOUT_PATH = '/connexion';
+
 /**
  * Fields of the sign-in body that a 422 of the API may name, with the field of the form they
  * mark and the message of each rule; an unknown rule takes the fallback.

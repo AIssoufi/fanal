@@ -1,10 +1,11 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { sessionStore } from '../../api/session/store';
 import { setNetwork } from '../../test/network';
 import { renderWithRouter } from '../../test/router';
-import { openTestSession } from '../../test/session';
+import { openTestSession, signInWithMocks } from '../../test/session';
 import { AppLayout } from './AppLayout';
 import * as styles from './AppLayout.css';
 
@@ -57,6 +58,19 @@ describe('AppLayout', () => {
     expect(sidebar.getByText('Maison Lumen')).toBeInTheDocument();
     expect(sidebar.getByRole('link', { name: 'Brouillons' })).toBeInTheDocument();
     expect(sidebar.getByRole('link', { name: 'Comptes' })).toBeInTheDocument();
+  });
+
+  it('signs out from the sidebar, to the sign-in page', async () => {
+    const user = userEvent.setup();
+    await signInWithMocks();
+    const { router } = await renderWithRouter({ ui: <AppLayout />, path: '/calendrier' });
+
+    await user.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/connexion');
+    });
+    expect(sessionStore.getState().session).toBeNull();
   });
 
   it('keeps showing the session under the dialog once it expires', async () => {

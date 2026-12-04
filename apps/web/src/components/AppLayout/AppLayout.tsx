@@ -1,5 +1,6 @@
 import { Outlet } from '@tanstack/react-router';
 
+import { useLogOut } from '../../features/auth/hooks/useLogOut/useLogOut';
 import { SessionExpiredDialog } from '../../features/auth/SessionExpiredDialog/SessionExpiredDialog';
 import * as styles from './AppLayout.css';
 import { ConnectionBanner } from './ConnectionBanner/ConnectionBanner';
@@ -12,18 +13,20 @@ import { TabletRail } from './TabletRail/TabletRail';
  * Layout of the pages of a signed-in user: the navigation that fits the screen (sidebar, tablet
  * rail or tab bar), with the user and the workspace of the session, and the page of the current
  * route in the main landmark, under the banner of the network when it is lost or just back. The
- * three navigations share the name "Navigation principale"; the styles show one at a time.
+ * three navigations share the name "Navigation principale"; the styles show one at a time. The
+ * sidebar also signs the user out.
  *
  * When the API refuses to renew the session, the session expired dialog opens over the page,
  * which stays as it was.
  */
 export function AppLayout() {
   const session = useSessionSummary();
+  const { logOut, isLoggingOut } = useLogOut();
 
   return (
     <div className={styles.layout}>
       <div className={styles.sidebarSlot}>
-        <Sidebar session={session} />
+        <Sidebar session={session} onLogOut={logOut} isLoggingOut={isLoggingOut} />
       </div>
       <div className={styles.railSlot}>
         <TabletRail session={session} />

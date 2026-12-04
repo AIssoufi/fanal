@@ -141,7 +141,7 @@ Statut : fait
 - [x] Tests : Playwright inscription puis connexion, sur l'API et Postgres lancés dans le job E2E de la CI ; le parcours de navigation se connecte d'abord. (Chaque passage vide puis migre la base `fanal_e2e`, à côté de celle de `docker compose` en local ou du service Postgres de la CI, avec `uv run fanal recreate-database`, qui ne vide qu'une base finissant par `_e2e`. Le compte des parcours de navigation est créé par l'API dans un projet `setup` ; chaque parcours ouvre sa propre session.)
 
 ### T08 Mot de passe oublié, profil, déconnexion
-Statut : en cours, découpé en trois sous-étapes (une par session)
+Statut : fait, découpé en trois sous-étapes (une par session)
 Maquettes : ForgotPassword, Profile.
 
 #### T08a API du mot de passe oublié et du profil
@@ -156,9 +156,9 @@ Statut : fait
 - [x] Gestionnaires MSW des routes de réinitialisation ; tests Vitest des formulaires. (Ouvrir un lien recharge la page, ce qui vide les mocks : plutôt que d'écrire le lien dans la console, comme prévu au plan, les mocks donnent au compte de démo le lien `/mot-de-passe-oublie?jeton=mock-reset-demo`. Un lien sert une fois, n'expire pas, un plus récent le remplace, et le nouveau mot de passe ferme les sessions du compte. Tests des schémas, des erreurs, des hooks, de chaque étape et des parcours complets, axe compris.)
 
 #### T08c Profil et déconnexion
-Statut : à faire
-- [ ] Profil : nom, e-mail, fuseau, changement de mot de passe qui ferme les autres sessions.
-- [ ] Déconnexion depuis le profil et la barre latérale.
+Statut : fait
+- [x] Profil : nom, e-mail, fuseau, changement de mot de passe qui ferme les autres sessions. (`/profil` lit `GET /me` dans le chargeur de sa route ; une lecture échouée mène à la page d'erreur serveur. Le nom enregistré apparaît aussitôt dans la barre latérale. Menu des fuseaux : les trois de la maquette, plus celui de l'utilisateur s'il est autre, avec le décalage du jour. Avec l'accord d'Adam : « Langue », « Changer la photo » et la carte « Notifications par e-mail » cachés ; avatar de 64 px en 44 px, la taille du kit la plus proche ; « Connectée sur cet ordinateur » devient « Session ouverte sur cet ordinateur depuis le 1er décembre. », qui ne suppose pas de genre. Textes absents de la maquette validés par Adam : « Renseignez votre prénom et votre nom. », « Raccourcissez votre nom : 120 caractères au plus. », « Un autre compte utilise déjà cette adresse. Choisissez-en une autre. », « Saisissez votre mot de passe actuel. », « Mot de passe actuel incorrect. », « Le mot de passe doit faire 8 caractères minimum, dont un chiffre et une majuscule. » ; les autres reprennent des textes déjà validés. Mocks des routes `/me`, qui reconnaissent la session de chaque jeton d'accès. Tests Vitest des schémas, des hooks, des cartes et de la page, axe compris ; parcours Playwright : renommage et fuseau gardés après un rechargement, mauvais mot de passe actuel, changement qui renvoie un autre navigateur à la connexion, puis reconnexion avec le nouveau mot de passe seulement.)
+- [x] Déconnexion depuis le profil et la barre latérale. (`POST /auth/logout`, puis `/connexion`, session de l'onglet oubliée et cache vidé. Avec l'accord d'Adam : bouton icône « Se déconnecter » à droite de « Mon profil » dans la carte du bas de la barre latérale, absent de la maquette Sidebar ; bouton du profil bordé en `danger-strong`, texte en `danger`, le #E3A58C n'ayant pas de jeton. Si l'API ne répond pas, la session reste et un toast propose « Réessayer ». Les autres onglets restent connectés jusqu'à leur prochain renouvellement, que l'API refuse. Sur tablette et téléphone, la déconnexion passe par le profil jusqu'au menu mobile du T22. Parcours Playwright depuis la carte « Session » et depuis la barre latérale.)
 
 ### T09 Brouillons
 Statut : à faire

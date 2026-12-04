@@ -41,21 +41,31 @@ export interface RenderWithRouterParams {
   ui: ReactNode;
   /** Current address, which sets the current link. */
   path?: string;
+  /** Client of the data layer: a new test client by default. */
+  queryClient?: QueryClient;
 }
 
 /**
  * Renders an element inside a router with a single route, so that its links work and know which
- * one is current, and inside a data layer of its own.
+ * one is current, and inside a data layer of its own. Every other address keeps the element on
+ * screen, so that a test reads where a navigation led from the router.
  *
- * @param params The element and the current address.
- * @returns The render result.
+ * @param params The element, the current address and the client of the data layer.
+ * @returns The render result, with the router.
  */
-export async function renderWithRouter({ ui, path = '/' }: RenderWithRouterParams) {
+export async function renderWithRouter({
+  ui,
+  path = '/',
+  queryClient = createTestQueryClient(),
+}: RenderWithRouterParams) {
   const rootRoute = createRootRoute({ component: () => ui, notFoundComponent: () => null });
   const router = createRouter({
     routeTree: rootRoute,
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   await router.load();
-  return render(<RouterProvider router={router} />, { wrapper: createQueryWrapper() });
+  const view = render(<RouterProvider router={router} />, {
+    wrapper: createQueryWrapper(queryClient),
+  });
+  return { router, ...view };
 }

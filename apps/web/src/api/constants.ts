@@ -39,3 +39,6 @@ export const HEALTH_QUERY_KEY = ['health'] as const;
 
 /** Start of the key of a password reset link in the query cache, before its token. */
 export const PASSWORD_RESET_LINK_QUERY_KEY = 'password-reset-link';
+
+/** Key of the profile of the signed-in user in the query cache. */
+export const PROFILE_QUERY_KEY = ['profile'] as const;

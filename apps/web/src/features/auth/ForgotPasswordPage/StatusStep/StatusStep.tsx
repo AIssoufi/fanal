@@ -1,7 +1,7 @@
 import { Icon, type IconName } from '@fanal/ui';
 import type { ReactNode } from 'react';
 
-import { useFocusOnMount } from '../hooks/useFocusOnMount/useFocusOnMount';
+import { useFocusOnMount } from '../../../../hooks/useFocusOnMount/useFocusOnMount';
 import * as styles from './StatusStep.css';
 
 /** Props of {@link StatusStep}. */

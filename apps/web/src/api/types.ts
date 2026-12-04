@@ -24,6 +24,15 @@ export type PasswordResetAccount = components['schemas']['PasswordResetAccount']
 /** Body that chooses the new password of a link, `POST /auth/password-reset/confirm`. */
 export type PasswordResetConfirmRequest = components['schemas']['PasswordResetConfirmRequest'];
 
+/** Profile of the signed-in user, as `GET /me` and `PATCH /me` answer it. */
+export type ProfileResponse = components['schemas']['ProfileResponse'];
+
+/** Body that changes the name, the address or the time zone of the user, `PATCH /me`. */
+export type ProfileUpdateRequest = components['schemas']['ProfileUpdateRequest'];
+
+/** Body that changes the password of the signed-in user, `POST /me/password`. */
+export type PasswordChangeRequest = components['schemas']['PasswordChangeRequest'];
+
 /** One value of a request that the API refused, from the `errors` of a 422 problem. */
 export interface ProblemIssue {
   /** Field of the body, such as `password`. */

@@ -12,6 +12,7 @@ import {
   checkPasswordResetLink,
   confirmPasswordReset,
   logIn,
+  logOut,
   passwordResetLinkQueryOptions,
   refreshSession,
   requestPasswordReset,
@@ -107,6 +108,37 @@ describe('refreshSession', () => {
 
   it('throws a 401 without a cookie', async () => {
     await expect(refreshSession()).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe('logOut', () => {
+  it('closes the session of the cookie, which then renews no more', async () => {
+    await logIn(DEMO_LOGIN);
+
+    await logOut();
+
+    expect(mockAuthState.cookie).toBeUndefined();
+    expect(mockAuthState.refreshTokens.get('mock-refresh-1')?.status).toBe('closed');
+    await expect(refreshSession()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('succeeds without a cookie', async () => {
+    await expect(logOut()).resolves.toBeUndefined();
+  });
+
+  it('throws the server error of the API', async () => {
+    server.use(http.post(apiUrl('/auth/logout'), () => new HttpResponse(null, { status: 502 })));
+
+    const error: unknown = await logOut().catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 502 });
+  });
+
+  it('throws a TypeError when the API cannot be reached', async () => {
+    server.use(http.post(apiUrl('/auth/logout'), () => HttpResponse.error()));
+
+    await expect(logOut()).rejects.toBeInstanceOf(TypeError);
   });
 });
 

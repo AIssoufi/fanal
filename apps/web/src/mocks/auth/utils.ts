@@ -1,4 +1,5 @@
 import type { ProblemIssue, SessionResponse } from '../../api/types';
+import { DEFAULT_TIME_ZONE } from '../../constants/locale';
 import { EMAIL_MAX_LENGTH } from '../../features/auth/constants/rules';
 import {
   countCharacters,
@@ -14,6 +15,7 @@ import {
   MOCK_ACCESS_TOKEN_LIFETIME_SECONDS,
   MOCK_ACCESS_TOKEN_PREFIX,
   MOCK_REFRESH_TOKEN_PREFIX,
+  MOCK_SESSION_ID_PREFIX,
 } from './constants';
 import type { MockAccount, MockAuthState } from './types';
 
@@ -27,6 +29,8 @@ export function createMockAuthState(): MockAuthState {
   return {
     accounts: [{ ...DEMO_ACCOUNT, workspace: { ...DEMO_ACCOUNT.workspace } }],
     refreshTokens: new Map(),
+    sessions: new Map(),
+    accessTokens: new Map(),
     resetLinks: new Map([[DEMO_RESET_TOKEN, { accountId: DEMO_ACCOUNT.id, status: 'active' }]]),
     cookie: undefined,
     tokenCount: 0,
@@ -126,27 +130,47 @@ export interface OpenMockSessionParams {
   account: MockAccount;
   /** Whether the session outlives the browser. */
   persistent: boolean;
+  /**
+   * Session that a renewal keeps. Left out, as for a sign-in or a sign-up, a new session opens,
+   * started now.
+   */
+  sessionId?: string;
 }
 
 /**
- * Opens a session as the API does: a new refresh token goes in the cookie, and the session comes
- * back with a new access token.
+ * Opens a session as the API does, or keeps it through a renewal: a new refresh token goes in the
+ * cookie, and the session comes back with a new access token, which the `/me` routes then know.
  *
- * @param params The state, the account and how long the session lasts.
+ * @param params The state, the account, how long the session lasts and the session to keep.
  * @returns The body of the session.
  */
 export function openMockSession({
   state,
   account,
   persistent,
+  sessionId,
 }: OpenMockSessionParams): SessionResponse {
   state.tokenCount += 1;
   const number = String(state.tokenCount);
+  const keptSessionId = sessionId ?? `${MOCK_SESSION_ID_PREFIX}${number}`;
+  if (!state.sessions.has(keptSessionId)) {
+    state.sessions.set(keptSessionId, {
+      accountId: account.id,
+      startedAt: new Date().toISOString(),
+    });
+  }
   const refreshToken = `${MOCK_REFRESH_TOKEN_PREFIX}${number}`;
-  state.refreshTokens.set(refreshToken, { accountId: account.id, persistent, status: 'active' });
+  state.refreshTokens.set(refreshToken, {
+    accountId: account.id,
+    sessionId: keptSessionId,
+    persistent,
+    status: 'active',
+  });
   state.cookie = refreshToken;
+  const accessToken = `${MOCK_ACCESS_TOKEN_PREFIX}${number}`;
+  state.accessTokens.set(accessToken, { accountId: account.id, sessionId: keptSessionId });
   return {
-    access_token: `${MOCK_ACCESS_TOKEN_PREFIX}${number}`,
+    access_token: accessToken,
     token_type: 'bearer',
     expires_in: MOCK_ACCESS_TOKEN_LIFETIME_SECONDS,
     user: { id: account.id, email: account.email, name: account.name },
@@ -195,7 +219,8 @@ export function renewMockSession(state: MockAuthState): SessionResponse | undefi
     return undefined;
   }
   token.status = 'replaced';
-  return openMockSession({ state, account, persistent: token.persistent });
+  const { persistent, sessionId } = token;
+  return openMockSession({ state, account, persistent, sessionId });
 }
 
 /**
@@ -233,7 +258,7 @@ function readText({ members, field }: ReadTextParams): string {
 /**
  * Builds the account that a valid sign-up creates, as the API stores it: the names and the
  * address without surrounding blanks, the address in lowercase, the user admin of a new
- * workspace.
+ * workspace, in the time zone of Paris, their password chosen now.
  *
  * @param body Body of the sign-up, already checked by {@link findSignupIssues}.
  * @returns The new account.
@@ -245,6 +270,8 @@ export function toMockAccount(body: unknown): MockAccount {
     email: normalizeEmail(readText({ members, field: 'email' })),
     name: stripBlanks(readText({ members, field: 'name' })),
     password: readText({ members, field: 'password' }),
+    timeZone: DEFAULT_TIME_ZONE,
+    passwordChangedAt: new Date().toISOString(),
     workspace: {
       id: crypto.randomUUID(),
       name: stripBlanks(readText({ members, field: 'workspace_name' })),

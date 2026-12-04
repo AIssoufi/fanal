@@ -4,7 +4,7 @@ import { recipe } from '@vanilla-extract/recipes';
 
 /**
  * Initials in a signal-colored circle, by `size`: `md` (36 px) for the workspace in the sidebar,
- * `lg` (44 px) for the profile in the tablet rail.
+ * `lg` (44 px) for the profile in the tablet rail and on the profile page.
  */
 export const avatarRecipe = recipe({
   base: {

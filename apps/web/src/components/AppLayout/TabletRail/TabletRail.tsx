@@ -1,7 +1,7 @@
 import { Icon, LogoMark } from '@fanal/ui';
 import { Link } from '@tanstack/react-router';
 
-import { Avatar } from '../Avatar/Avatar';
+import { Avatar } from '../../Avatar/Avatar';
 import { COMPOSE_LABEL, NAVIGATION_LABEL } from '../constants';
 import type { SessionSummary } from '../types';
 import { getProfileLabel, isName } from '../utils';
