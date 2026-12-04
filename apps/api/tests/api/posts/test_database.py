@@ -1,18 +1,20 @@
 """Tests of the routes of the posts and of the social accounts on Postgres: a whole draft
-cycle, its scheduling, and the isolation of the workspaces, which no post nor account
-crosses."""
+cycle, its scheduling, its publishing by the dispatcher and the repetition of a daily post, and
+the isolation of the workspaces, which no post nor account crosses."""
 
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
+from typing import Any
 
 import anyio
 import pytest
 from alembic import command
 from argon2.profiles import CHEAPEST
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import Engine, create_engine, delete, select, text
 from sqlalchemy.orm import Session
 
@@ -22,8 +24,10 @@ from fanal.adapters.database.models import (
     Media,
     Membership,
     Post,
+    PostMedia,
     PostTarget,
     SocialAccount,
+    ThreadItem,
     User,
 )
 from fanal.adapters.database.repositories.jobs import SqlJobs
@@ -35,12 +39,13 @@ from fanal.application.jobs.dispatch import DispatchReport, dispatch_due_jobs
 from fanal.application.jobs.services import DispatchServices
 from fanal.application.publishing.ports import PublishedPost, Publisher, PublishRequest
 from fanal.domain.jobs import JobStatus
-from fanal.domain.posts import PostStatus, TargetStatus
+from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 from fanal.main import create_app
 from fanal.settings import Settings
 from tests.adapters.database.utils import DatabaseFactory, alembic_config
+from tests.adapters.security.scheduler_keys import INTERNAL_SECRET
 from tests.api.posts.utils import utc_text
 from tests.api.utils import BASE_URL, assert_problem
 from tests.application.auth.fakes import PASSWORD, START, FixedClock
@@ -76,6 +81,7 @@ def posts_engine(make_database: DatabaseFactory) -> Iterator[Engine]:
 def client(settings: Settings, posts_engine: Engine) -> Iterator[TestClient]:
     """Client of an application on the test database, emptied after the test."""
     settings.database_url = posts_engine.url.render_as_string(hide_password=False)
+    settings.internal_secret = SecretStr(INTERNAL_SECRET)
     app = create_app(settings)
     app.state.resources = replace(
         app.state.resources, passwords=Argon2PasswordHasher(CHEAPEST), clock=FixedClock()
@@ -353,17 +359,21 @@ async def dispatch_twice_at_once(*, engine: Engine, publisher: Publisher) -> lis
     return reports
 
 
-def publish_now(client: TestClient, member: Member, *account_ids: uuid.UUID) -> str:
-    """Write a post with a thread on these accounts and publish it now; return its id."""
-    post_id: str = client.post(
+def publish_now(client: TestClient, member: Member, *account_ids: uuid.UUID, **values: Any) -> str:
+    """Write a post with a thread on these accounts, with some other values, and publish it
+    now; return its id."""
+    created = client.post(
         "/posts",
         json={
             "body": "Nos suspensions arrivent jeudi.",
             "account_ids": [str(account_id) for account_id in account_ids],
             "thread": ["Étape 2"],
+            **values,
         },
         headers=member.headers,
-    ).json()["id"]
+    )
+    assert created.status_code == HTTPStatus.CREATED, created.json()
+    post_id: str = created.json()["id"]
     response = client.post(f"/posts/{post_id}/publish-now", headers=member.headers)
     assert response.status_code == HTTPStatus.OK
     return post_id
@@ -469,3 +479,140 @@ def test_two_dispatchers_settle_a_post_whose_targets_they_share(
     assert len(publisher.requests) == 2
     assert set(db.scalars(select(PostTarget.status)).all()) == {TargetStatus.PUBLISHED}
     assert db.scalars(select(Post.status)).one() is PostStatus.PUBLISHED
+
+
+def dispatch_through_the_route(client: TestClient) -> dict[str, int]:
+    """Call `POST /internal/dispatch` as a developer, with the shared secret."""
+    response = client.post(
+        "/internal/dispatch", headers={"Authorization": f"Bearer {INTERNAL_SECRET}"}
+    )
+    assert response.status_code == HTTPStatus.OK
+    answer: dict[str, int] = response.json()
+    return answer
+
+
+def posts_by_date(db: Session) -> list[Post]:
+    """Return the posts of the database, by their planned date."""
+    db.expire_all()
+    return list(db.scalars(select(Post).order_by(Post.scheduled_at)))
+
+
+def test_publishes_a_daily_post_through_the_route_then_the_next_day(
+    client: TestClient, db: Session
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    media = Media(
+        workspace_id=camille.workspace_id,
+        name="Suspension Opaline",
+        r2_key=f"{camille.workspace_id}/{uuid.uuid4()}.jpg",
+        mime_type="image/jpeg",
+        size=2_457_600,
+        alt_text="Suspension ambrée",
+        created_at=START,
+    )
+    db.add(media)
+    db.commit()
+    publish_now(
+        client,
+        camille,
+        camille.account_id,
+        title="Arrivage du jeudi",
+        repeat_rule="daily",
+        media_ids=[str(media.id)],
+    )
+
+    assert dispatch_through_the_route(client) == {
+        "done": 1,
+        "skipped": 0,
+        "retried": 0,
+        "failed": 0,
+    }
+
+    published, tomorrow = posts_by_date(db)
+    assert published.status is PostStatus.PUBLISHED
+    assert (tomorrow.status, tomorrow.scheduled_at, tomorrow.repeat_rule) == (
+        PostStatus.SCHEDULED,
+        START + timedelta(days=1),
+        RepeatRule.DAILY,
+    )
+    assert (tomorrow.title, tomorrow.body, tomorrow.author_id, tomorrow.workspace_id) == (
+        published.title,
+        published.body,
+        published.author_id,
+        camille.workspace_id,
+    )
+    assert db.scalars(select(ThreadItem.body).where(ThreadItem.post_id == tomorrow.id)).all() == [
+        "Étape 2"
+    ]
+    assert db.scalars(select(PostMedia.media_id).where(PostMedia.post_id == tomorrow.id)).all() == [
+        media.id
+    ]
+    target = db.scalars(select(PostTarget).where(PostTarget.post_id == tomorrow.id)).one()
+    assert (target.social_account_id, target.status, target.workspace_id) == (
+        camille.account_id,
+        TargetStatus.PENDING,
+        camille.workspace_id,
+    )
+    job = db.scalars(select(Job).where(Job.status == JobStatus.QUEUED)).one()
+    assert (job.payload, job.run_at, job.workspace_id) == (
+        {"post_id": str(tomorrow.id), "account_id": str(camille.account_id)},
+        START + timedelta(days=1),
+        camille.workspace_id,
+    )
+    read = client.get(f"/posts/{tomorrow.id}", headers=camille.headers).json()
+    assert (read["status"], read["repeat_rule"], read["thread"]) == (
+        "scheduled",
+        "daily",
+        ["Étape 2"],
+    )
+
+    clock = client.app.state.resources.clock  # type: ignore[attr-defined]
+    clock.advance(timedelta(days=1))
+    assert dispatch_through_the_route(client)["done"] == 1
+
+    assert [(post.status, post.scheduled_at) for post in posts_by_date(db)] == [
+        (PostStatus.PUBLISHED, START),
+        (PostStatus.PUBLISHED, START + timedelta(days=1)),
+        (PostStatus.SCHEDULED, START + timedelta(days=2)),
+    ]
+
+
+MARCH_13_2027 = datetime(2027, 3, 13, 15, 0, tzinfo=UTC)
+"""10 a.m. in New York and 4 p.m. in Paris, the day before New York goes to summer time."""
+
+
+@pytest.mark.parametrize(
+    ("time_zone", "has_author", "expected"),
+    [
+        ("America/New_York", True, datetime(2027, 3, 14, 14, 0, tzinfo=UTC)),
+        ("Europe/Paris", True, datetime(2027, 3, 14, 15, 0, tzinfo=UTC)),
+        ("America/New_York", False, datetime(2027, 3, 14, 15, 0, tzinfo=UTC)),
+    ],
+    ids=["author in new york", "author in paris", "author gone"],
+)
+def test_repeats_a_daily_post_at_the_time_of_its_author(
+    client: TestClient,
+    db: Session,
+    posts_engine: Engine,
+    time_zone: str,
+    has_author: bool,
+    expected: datetime,
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    post_id = publish_now(client, camille, camille.account_id, repeat_rule="daily")
+    author = db.scalars(select(User)).one()
+    author.timezone = time_zone
+    post = db.get_one(Post, uuid.UUID(post_id))
+    post.scheduled_at = MARCH_13_2027
+    if not has_author:
+        post.author_id = None
+    db.commit()
+
+    report = anyio.run(
+        lambda: dispatch_once(
+            engine=posts_engine, publisher=SimulatorPublisher(), now=MARCH_13_2027
+        )
+    )
+
+    assert report == DispatchReport(done=1)
+    assert [post.scheduled_at for post in posts_by_date(db)] == [MARCH_13_2027, expected]

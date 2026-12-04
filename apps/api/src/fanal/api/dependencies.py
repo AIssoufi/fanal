@@ -9,9 +9,12 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from fanal.adapters.security.internal_callers import InternalCallers
 from fanal.adapters.storage.local import LocalMediaFiles
 from fanal.api.problems import ProblemError
 from fanal.application.auth.ports import AccessTokens, Clock, PasswordHasher
+from fanal.application.emails.ports import EmailSender
+from fanal.application.publishing.ports import Publisher
 
 
 @dataclass(frozen=True)
@@ -25,6 +28,14 @@ class AppResources:
     clock: Clock
     media_files: LocalMediaFiles
     """Files of the media, on the disk until the R2 storage comes."""
+    internal_callers: InternalCallers
+    """Check of the callers of the `/internal` routes."""
+    publisher: Publisher
+    """Connector of the networks that the dispatcher publishes through."""
+    email_sender: EmailSender
+    """Delivers the e-mails of the queue: the logs until Resend comes (T05c)."""
+    web_app_url: str
+    """Address of the web app, where the links of the e-mails lead, without a trailing slash."""
 
 
 def get_resources(request: Request) -> AppResources:

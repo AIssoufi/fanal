@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from fanal.adapters.clock import SystemClock
 from fanal.adapters.database.engine import create_database_engine, create_session_factory
+from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.error_tracking import start_error_tracking
 from fanal.adapters.security.access_tokens import JwtAccessTokens
 from fanal.adapters.security.passwords import Argon2PasswordHasher
@@ -21,6 +22,7 @@ from fanal.api.auth.errors import RETRY_AFTER_HEADER, install_auth_error_handler
 from fanal.api.auth.router import router as auth_router
 from fanal.api.dependencies import AppResources
 from fanal.api.health import router as health_router
+from fanal.api.internal.router import router as internal_router
 from fanal.api.media.errors import install_media_error_handler
 from fanal.api.media.files import router as media_files_router
 from fanal.api.media.router import router as media_router
@@ -28,6 +30,7 @@ from fanal.api.posts.errors import install_post_error_handler
 from fanal.api.posts.router import router as posts_router
 from fanal.api.problems import install_problem_handlers, use_problem_media_type
 from fanal.api.profile.router import router as profile_router
+from fanal.composition import internal_callers_of, simulator_of
 from fanal.settings import JWT_SECRET_MIN_LENGTH, Settings
 
 DISTRIBUTION_NAME = "fanal-api"
@@ -87,6 +90,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         access_tokens=JwtAccessTokens(secret=secret),
         clock=SystemClock(),
         media_files=LocalMediaFiles(folder=settings.media_folder, secret=secret),
+        internal_callers=internal_callers_of(settings),
+        publisher=simulator_of(settings),
+        email_sender=LoggingEmailSender(),
+        web_app_url=settings.web_app_url,
     )
     # The web app calls the API from another origin: only the listed origins may read its answers.
     # It reads `Retry-After` to tell how long to wait after a 429, a header browsers hide unless
@@ -110,6 +117,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(accounts_router)
     app.include_router(media_router)
     app.include_router(media_files_router)
+    app.include_router(internal_router)
     document_problems(app)
     return app
 

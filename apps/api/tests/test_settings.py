@@ -14,6 +14,9 @@ VARIABLES = (
     "CORS_ORIGINS",
     "WEB_APP_URL",
     "MEDIA_FOLDER",
+    "INTERNAL_SECRET",
+    "SCHEDULER_AUDIENCE",
+    "SCHEDULER_SERVICE_ACCOUNT",
 )
 """Environment variables that the settings read."""
 
@@ -131,3 +134,64 @@ def test_reads_the_env_file_under_the_environment(
 
     assert settings.sentry_environment == "production"
     assert settings.cors_origins == ["http://localhost:5173"]
+
+
+INTERNAL_SECRET = "d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f"  # noqa: S105 (secret of the tests)
+"""Shared secret of 32 characters, the fewest allowed."""
+
+SCHEDULER_AUDIENCE = "https://api.fanal.issoufi.fr"
+"""Audience of the tokens of Cloud Scheduler."""
+
+SCHEDULER_SERVICE_ACCOUNT = "fanal-scheduler@fanal-demo.iam.gserviceaccount.com"
+"""Service account of Cloud Scheduler."""
+
+
+def test_lets_nobody_call_the_internal_routes_by_default() -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.internal_secret is None
+    assert settings.scheduler_audience is None
+    assert settings.scheduler_service_account is None
+
+
+def test_reads_the_callers_of_the_internal_routes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INTERNAL_SECRET", INTERNAL_SECRET)
+    monkeypatch.setenv("SCHEDULER_AUDIENCE", SCHEDULER_AUDIENCE)
+    monkeypatch.setenv("SCHEDULER_SERVICE_ACCOUNT", SCHEDULER_SERVICE_ACCOUNT)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.internal_secret is not None
+    assert settings.internal_secret.get_secret_value() == INTERNAL_SECRET
+    assert INTERNAL_SECRET not in repr(settings)
+    assert settings.scheduler_audience == SCHEDULER_AUDIENCE
+    assert settings.scheduler_service_account == SCHEDULER_SERVICE_ACCOUNT
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_reads_blank_callers_as_none(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    for variable in ("INTERNAL_SECRET", "SCHEDULER_AUDIENCE", "SCHEDULER_SERVICE_ACCOUNT"):
+        monkeypatch.setenv(variable, value)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.internal_secret is None
+    assert settings.scheduler_audience is None
+    assert settings.scheduler_service_account is None
+
+
+def test_refuses_a_short_internal_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INTERNAL_SECRET", INTERNAL_SECRET[:-1])
+
+    with pytest.raises(ValidationError, match="internal_secret"):
+        Settings(_env_file=None)
+
+
+@pytest.mark.parametrize(
+    "variable", ["SCHEDULER_AUDIENCE", "SCHEDULER_SERVICE_ACCOUNT"], ids=["audience", "account"]
+)
+def test_refuses_half_of_cloud_scheduler(monkeypatch: pytest.MonkeyPatch, variable: str) -> None:
+    monkeypatch.setenv(variable, SCHEDULER_AUDIENCE)
+
+    with pytest.raises(ValidationError, match="together"):
+        Settings(_env_file=None)

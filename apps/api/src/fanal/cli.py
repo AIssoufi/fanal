@@ -12,7 +12,7 @@ import logging
 import re
 import sys
 from collections.abc import Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from psycopg.errors import UndefinedColumn, UndefinedTable
 from sqlalchemy import create_engine, make_url, text
@@ -27,11 +27,11 @@ from fanal.adapters.database.engine import create_database_engine, create_sessio
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.publishing import SqlPublishing
 from fanal.adapters.email.logging_sender import LoggingEmailSender
-from fanal.adapters.publishers.simulator import SimulatorPublisher
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.dispatch import DISPATCH_BATCH_SIZE, DispatchReport, dispatch_due_jobs
 from fanal.application.jobs.services import DispatchServices
 from fanal.application.publishing.ports import Publisher
+from fanal.composition import simulator_of
 from fanal.settings import Settings
 
 EXIT_SUCCESS = 0
@@ -191,14 +191,6 @@ def recreate_database(*, settings: Settings) -> int:
         server.dispose()
     print(f"Recreated the empty database {name}.")
     return EXIT_SUCCESS
-
-
-def simulator_of(settings: Settings) -> SimulatorPublisher:
-    """Return the Simulator with the latency and the share of refusals of the settings."""
-    return SimulatorPublisher(
-        latency=timedelta(milliseconds=settings.simulator_latency_ms),
-        failure_rate=settings.simulator_failure_rate,
-    )
 
 
 async def run_due_jobs(
