@@ -318,10 +318,10 @@ Maquette : CalendarWeek.
 ## Phase 3 : équipe et réseaux
 
 ### T15 Équipe, invitations et droits
-Statut : en cours, découpé en quatre sous-étapes ; T15a fait
+Statut : en cours, découpé en cinq sous-étapes ; T15a et T15b faits
 Maquettes : Accounts (partie équipe), InviteMember, AccessDenied, Signup (page de l'invitation). Doc : `docs/team.md`.
 - [ ] Invitation par e-mail avec lien valable 7 jours, acceptation avec création de compte ou connexion. (API au T15a, dialogue au T15b, page du lien au T15c.)
-- [ ] Changement de rôle et de « validation requise » par un admin. (API au T15a, écran au T15b.)
+- [ ] Changement de rôle et de « validation requise » par un admin. (API au T15a, « validation requise » au T15b, rôle au T15e.)
 - [ ] Droits vérifiés dans les cas d'usage ; écran accès refusé sur 403 ; tests par rôle. (Cas d'usage et tests par rôle de l'API au T15a, écran au T15d.)
 
 #### T15a API de l'équipe
@@ -329,10 +329,10 @@ Statut : fait
 - [x] Membres : `GET /members`, `PATCH /members/{user_id}` ; invitations : `POST /invitations`, `GET /invitations/{token}`, `POST /invitations/{token}/accept`. (Voir `docs/team.md`. Aucune migration : les tables `memberships` et `invitations` existaient. `GET /invitations/{token}` rejoint la table des routes de `docs/architecture.md`, pour que la page du lien affiche l'espace et l'adresse avant l'acceptation. Les droits sont vérifiés dans les cas d'usage, testés par rôle et sur Postgres, avec un test d'isolation des espaces. Choix à valider par Adam : un compte ne travaille que dans un espace, puisque la session s'ouvre toujours dans le premier et qu'aucune maquette ne montre de sélecteur d'espace ; inviter ou faire accepter l'adresse d'un membre répond 409 `already-member`, celle d'un compte d'un autre espace 409 `member-elsewhere` ; un compte sans espace accepte avec son mot de passe, une adresse nouvelle crée son compte (nom et mot de passe, règles de l'inscription) ; la session ouverte par l'acceptation se ferme avec le navigateur, comme une connexion sans « Rester connecté » ; une nouvelle invitation de la même adresse remplace celle en attente ; les invitations en attente ne sont pas listées, la maquette ne montrant que les membres ; seule la publication d'un éditeur passe par une relecture, l'API garde `requires_review` à `false` pour un admin ou un lecteur ; l'espace garde au moins un admin (409 `last-admin`) ; tous les membres lisent l'équipe, lecteurs compris ; le lien de l'e-mail mène à `/invitation?jeton=`, route à ajouter à la table des routes de `docs/maquettes/README.md` avec l'accord d'Adam au T15c. Texte absent des maquettes, à valider par Adam : l'e-mail d'invitation, objet « Camille Roux vous invite sur Fanal », texte dans `docs/team.md`.)
 
 #### T15b Écran de l'équipe
-Statut : à faire
+Statut : fait
 Maquettes : Accounts (partie équipe), InviteMember.
-- [ ] Section « Équipe » de `/comptes` : membres, rôles, « validation requise » ; dialogue « Inviter un membre » et son état « C’est envoyé ».
-- [ ] Changement de rôle et de la relecture par un admin, absent de la maquette : à proposer à Adam.
+- [x] Section « Équipe » de `/comptes` : membres, rôles, « validation requise » ; dialogue « Inviter un membre » et son état « C’est envoyé ». (Voir `docs/team.md`, « Web app ». La page lit `GET /members` dans le chargeur de sa route ; le dialogue envoie `POST /invitations`, et l'équipe ne change qu'à l'acceptation du lien (T15c). Parcours e2e sur la vraie API : `e2e/team.spec.ts`. Choix à valider par Adam : les rôles gardent un libellé unique, « Administrateur », « Rédacteur », « Lecteur », là où la maquette écrit « Administratrice » pour Camille Roux ; les initiales de l'utilisateur prennent la couleur signal, celles des autres la teinte ; la case de relecture d'un lecteur reste vide ; un rédacteur ou un lecteur lit l'équipe sans case ni bouton « Inviter un membre » ; le champ de l'adresse part vide, sans l'adresse préremplie de la maquette ; l'adresse prend le focus à l'ouverture du dialogue, plutôt que le bouton de fermeture ; un échec reprend le message des brouillons, « Le serveur ne répond pas. Vérifiez votre connexion puis réessayez. » ; « Connecter un compte » et la liste des comptes viennent au T17. Écarts à valider par Adam : le dialogue prend la largeur `md` (560 px) au lieu de 600 ; la pastille du rôle passe de 28 à 24 px de haut ; les marges de 14 px prennent `space[4]` ; le fond #F7F8F6 des cartes de rôle prend `surfaceMuted`. Textes absents des maquettes, à valider par Adam : « Cette personne fait déjà partie de l’équipe. » et « Cette adresse a déjà un compte dans un autre espace de travail. », sous l'adresse.)
+- [x] Changement de « validation requise » par un admin : case d'un rédacteur dans sa ligne, qui suit le clic tout de suite et revient en arrière sur un échec, avec « Réessayer ».
 
 #### T15c Page de l'invitation
 Statut : à faire
@@ -344,6 +344,11 @@ Maquette : Signup (structure).
 Statut : à faire
 Maquette : AccessDenied.
 - [ ] Écran accès refusé sur un 403 `role-not-allowed`, avec « Demander l’accès rédacteur ».
+
+#### T15e Changement de rôle
+Statut : en attente de la décision d'Adam (sorti du T15b)
+Maquette : aucune, la maquette Accounts ne montre que la pastille du rôle.
+- [ ] Changement de rôle d'un membre par un admin (`PATCH /members/{user_id}`, prêt au T15a) : liste déroulante à la place de la pastille, ou plus tard, à décider par Adam.
 
 ### T16 Validation des publications
 Statut : à faire

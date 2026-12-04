@@ -7,6 +7,7 @@ import { hashtagHandlers } from './hashtags/handlers';
 import { mediaHandlers } from './media/handlers';
 import { postHandlers } from './posts/handlers';
 import { profileHandlers } from './profile/handlers';
+import { teamHandlers } from './team/handlers';
 import { apiUrl } from './utils';
 
 /** Healthy answer of the API. */
@@ -25,4 +26,5 @@ export const handlers = [
   ...accountHandlers,
   ...hashtagHandlers,
   ...mediaHandlers,
+  ...teamHandlers,
 ];

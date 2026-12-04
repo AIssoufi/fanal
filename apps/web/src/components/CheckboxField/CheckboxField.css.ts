@@ -3,10 +3,14 @@ import { FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import type { CheckboxFieldSize } from './constants';
+
 /**
  * Row of the box and its label, the whole row clickable. `body` is the "Rester connecté" row of
  * the Login mockup, 44 px high; `small` the terms of the Signup mockup, whose 13 px take the
- * size of `label` in a regular weight.
+ * size of `label` in a regular weight; `label` the review of a member in the Accounts mockup, 13
+ * px in the ink, 44 px high. The 10 px of the mockup between the box and its label take
+ * `space[3]`.
  */
 export const row = recipe({
   base: {
@@ -28,7 +32,14 @@ export const row = recipe({
         alignItems: 'flex-start',
         color: vars.color.inkSoft,
       },
-    },
+      label: {
+        ...vars.text.label,
+        fontWeight: FONT_WEIGHT.regular,
+        alignItems: 'center',
+        minHeight: vars.size.controlLg,
+        color: vars.color.ink,
+      },
+    } satisfies Record<CheckboxFieldSize, object>,
   },
   defaultVariants: { size: 'body' },
 });

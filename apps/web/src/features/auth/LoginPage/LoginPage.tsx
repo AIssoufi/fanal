@@ -4,7 +4,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { PAGES } from '../../../router/constants';
 import { AuthLink } from '../AuthLink/AuthLink';
-import { CheckboxField } from '../CheckboxField/CheckboxField';
+import { CheckboxField } from '../../../components/CheckboxField/CheckboxField';
 import { AFTER_LOGIN_PATH } from '../constants/forms';
 import { FormAlert } from '../FormAlert/FormAlert';
 import { BrandPanel } from './BrandPanel/BrandPanel';

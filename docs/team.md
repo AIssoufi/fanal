@@ -67,6 +67,45 @@ Besides those of [Authentication](authentication.md#errors):
 | `already-member`       | 409    | The address is a member of the workspace                 |
 | `member-elsewhere`     | 409    | The address has an account in another workspace          |
 
+## Web app
+
+- **Screen**: `/comptes` (`apps/web/src/features/accounts/AccountsPage/`) shows « Comptes et
+  équipe » under the name of the workspace, then the « Équipe » section
+  (`features/team/TeamSection/`). The loader of the route reads `GET /members` and never fails:
+  the section reads the cache, and a failed read shows the server error page. The connected
+  accounts of the Accounts mockup come with T17.
+- **Members**: each row shows the initials, in the signal color for the user and in the tint for
+  the others, the name and the address, the role in a pill, then the review. An admin « Publie
+  sans validation »; an editor « Validation requise avant publication » or « Publie sans
+  validation »; a viewer publishes nothing, so their cell stays empty.
+- **Review**: an admin ticks or unticks the box of an editor, described by their name, which sends
+  `PATCH /members/{user_id}` (`features/team/hooks/useMemberReview/`). The box follows the click
+  at once; a failure puts it back, and a toast offers « Réessayer ». Editors and viewers read the
+  team without the box nor « Inviter un membre » (`hooks/useCanManageTeam/`).
+- **Invitation**: « Inviter un membre » opens the dialog of the InviteMember mockup
+  (`TeamSection/InviteMemberDialog/`): the address, the role among three cards, « Rédacteur » by
+  default, and for an editor « Faire valider ses publications avant envoi », ticked by default.
+  « Envoyer l’invitation », or Enter, sends `POST /invitations`. An incomplete address is refused
+  before, and the address of a member or of an account of another workspace under the field; any
+  other failure shows above the buttons. Once sent, « C’est envoyé » tells the address, the role
+  and the 7 days of the link; « Inviter quelqu’un d’autre » goes back to the form with an empty
+  address and the same role, and « Terminer » closes. The address takes the focus each time the
+  form shows (`hooks/useFocusWhen/`), rather than the close button that the native dialog would
+  pick; the sentence of the sent step takes it when that step shows. Each opening starts a new
+  dialog. The team does not change: the new member joins once they accept the link (T15c).
+- **Mocks**: in development, MSW answers `/members` and `/invitations` (`apps/web/src/mocks/team/`)
+  with the team of the Accounts mockup: Camille Roux, admin, and Hugo Martin, editor whose posts go
+  through a review. They keep the changes and the invitations in the memory of the page, answer the
+  same problems as the API, and send no e-mail.
+
+| Part    | Files                                                                                                                         |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Client  | `api/team.ts`: `listMembers`, `membersQueryOptions`, `updateMember`, `inviteMember`                                           |
+| Screen  | `features/accounts/AccountsPage/`, `features/team/TeamSection/` with `MemberRow` and `InviteMemberDialog`, `useMemberReview`  |
+| Texts   | `features/team/constants/texts.ts`, labels in `features/team/utils/labels.ts`                                                 |
+| Shared  | `components/Avatar/` (sizes and tones), `components/CheckboxField/` (sizes), `hooks/useCanManageTeam/`, `hooks/useFocusWhen/` |
+| Journey | `e2e/team.spec.ts`, on the real API: the team of an admin alone, then an invitation refused for a member and sent to a viewer |
+
 ## Code
 
 | Layer     | Where                                                                                                                                                        |

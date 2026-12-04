@@ -6,7 +6,7 @@ import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTit
 import { PAGES } from '../../../router/constants';
 import { AuthCardPage } from '../AuthCardPage/AuthCardPage';
 import { AuthLink } from '../AuthLink/AuthLink';
-import { CheckboxField } from '../CheckboxField/CheckboxField';
+import { CheckboxField } from '../../../components/CheckboxField/CheckboxField';
 import { AFTER_SIGNUP_PATH, SERVER_ERROR_TYPE } from '../constants/forms';
 import { FormAlert } from '../FormAlert/FormAlert';
 import type { SignupField } from '../types';

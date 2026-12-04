@@ -87,6 +87,9 @@ export const HASHTAGS_QUERY_KEY = 'hashtags';
 /** Key of the library of media of the workspace in the query cache. */
 export const MEDIA_QUERY_KEY = ['media'] as const;
 
+/** Key of the query of the members of the workspace. */
+export const MEMBERS_QUERY_KEY = ['members'] as const;
+
 /** Statuses of the posts of the Drafts screen and of the count of the sidebar. */
 export const DRAFT_STATUSES = ['draft'] as const;
 

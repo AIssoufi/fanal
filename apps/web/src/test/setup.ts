@@ -8,6 +8,7 @@ import { composeDraftStore } from '../features/compose/store/composeDraftStore';
 import { resetMockAuth } from '../mocks/auth/state';
 import { resetMockMedia } from '../mocks/media/state';
 import { resetMockPosts } from '../mocks/posts/state';
+import { resetMockTeam } from '../mocks/team/state';
 import { server } from '../mocks/server';
 
 // Every request of a test meets the mocks of the API; one that no handler answers fails the
@@ -31,6 +32,7 @@ afterEach(() => {
   resetMockAuth();
   resetMockPosts();
   resetMockMedia();
+  resetMockTeam();
 });
 
 afterAll(() => {

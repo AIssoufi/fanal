@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { findAxeViolations } from '../../../test/axe';
+import { findAxeViolations } from '../../test/axe';
 import { CheckboxField } from './CheckboxField';
 
 describe('CheckboxField', () => {
@@ -47,5 +47,20 @@ describe('CheckboxField', () => {
     render(<CheckboxField size={'huge' as 'body'}>Choix</CheckboxField>);
 
     expect(screen.getByRole('checkbox', { name: 'Choix' })).toBeInTheDocument();
+  });
+
+  it('draws each size its own way, and an unknown size as the body', () => {
+    const { rerender } = render(<CheckboxField size="body">Choix</CheckboxField>);
+    const rowClassOf = () => screen.getByText('Choix').closest('label')?.className;
+    const bodyClass = rowClassOf();
+
+    rerender(<CheckboxField size="label">Choix</CheckboxField>);
+    const labelClass = rowClassOf();
+    rerender(<CheckboxField size="small">Choix</CheckboxField>);
+    const smallClass = rowClassOf();
+    rerender(<CheckboxField size={'huge' as 'body'}>Choix</CheckboxField>);
+
+    expect(new Set([bodyClass, labelClass, smallClass]).size).toBe(3);
+    expect(rowClassOf()).toBe(bodyClass);
   });
 });
