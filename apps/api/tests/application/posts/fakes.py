@@ -195,11 +195,18 @@ class InMemoryPosts:
         """Return whether the filters keep a post."""
         if filters.statuses and post.status not in filters.statuses:
             return False
-        if filters.network is not None:
+        if filters.networks:
             networks = {
                 account.network for account in self.accounts if account.id in post.account_ids
             }
-            if filters.network not in networks:
+            if not networks & filters.networks:
+                return False
+        if filters.scheduled_within is not None:
+            period = filters.scheduled_within
+            is_within = (
+                post.scheduled_at is not None and period.start <= post.scheduled_at < period.end
+            )
+            if not is_within:
                 return False
         if filters.query is None:
             return True

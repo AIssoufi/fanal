@@ -290,10 +290,22 @@ Maquette : PublishFailed.
 - [x] Écran d'échec (PublishFailed) sur une publication en échec : réponse du réseau, tentatives, « Réessayer tel quel » et « Modifier pour X ». (Voir `docs/posts.md`, « Failure screen ». Le lien de l'e-mail, `/publier/<id>`, ouvre le dialogue par-dessus l'éditeur ; « Réessayer tel quel » appelle `retry` et suit la publication jusqu'à « Tout est en ligne » ; « Modifier pour X » appelle `unschedule` et rend la publication modifiable dans l'éditeur ; fermer le dialogue ouvre le tableau de bord. Les mocks gagnent la publication en échec de la maquette et la route `retry`, qui publie tout de suite. Le libellé d'un compte X passe par son identifiant, « X · @maisonlumen », dans ce dialogue et dans « Publication envoyée », comme les maquettes Published et PublishFailed. Écarts à valider par Adam : le fond #FDF6F3 de la ligne en échec prend `surfaceMuted` et la bordure #F1C9B8 de la réponse `dangerTint` ; la publication en échec des mocks reprend le titre de la publication programmée « Ouverture du week-end », comme la maquette. Textes absents des maquettes, à valider par Adam : le pluriel « Échec sur 2 réseaux » ; « 1 tentative à 10 h 00 » ; « Nouvel essai en cours », en badge et sous le compte, pendant le nouvel essai ; « Impossible de relancer la publication. Réessayez dans un instant. », « Cette publication ne peut plus être relancée telle quelle : elle n’est plus en échec. », « Impossible de remettre la publication en brouillon. Réessayez dans un instant. », « Cette publication ne peut plus être modifiée : elle n’est plus en échec. ».)
 
 ### T14 Calendrier
-Statut : à faire
+Statut : en cours, découpé en trois sous-étapes (une par session) ; T14a fait, T14b et T14c à faire
 Maquettes : Calendar, CalendarWeek (TabletCalendar et MobileCalendar au T22).
-- [ ] `GET /calendar` sur une période, filtres par réseau.
-- [ ] Vue mois et vue semaine, aujourd'hui mis en avant, publications colorées par statut, navigation mois précédent et suivant.
+
+#### T14a Route du calendrier
+Statut : fait
+- [x] `GET /calendar` sur une période, filtres par réseau. (Voir `docs/posts.md`, « Calendar ». `from` inclus et `to` exclu, avec leur décalage horaire, 62 jours au plus ; `networks` répété garde les publications qui partent sur l'un d'eux. Toutes les publications datées de la période, quel que soit leur statut, la plus proche d'abord ; un brouillon sans date n'y figure jamais ; une publication publiée garde la date prévue. Même réponse que `GET /posts`. Client `listCalendar` et route des mocks. Choix à valider par Adam : la limite de 62 jours, deux mois, au-delà des six semaines d'une grille ; le filtre `network` de `GET /posts` passe par le même filtre de plusieurs réseaux.)
+
+#### T14b Calendrier, vue mois
+Statut : à faire
+Maquette : Calendar.
+- [ ] Vue mois : grille du lundi au dimanche, aujourd'hui mis en avant, publications colorées par statut, navigation mois précédent et suivant, « Aujourd’hui », filtres par réseau, compteurs et « À venir ».
+
+#### T14c Calendrier, vue semaine
+Statut : à faire
+Maquette : CalendarWeek.
+- [ ] Vue semaine : heures de 8 h à 20 h, publication choisie détaillée à droite, bascule Semaine et Mois.
 - [ ] Clic sur une publication : ouverture dans l'éditeur.
 
 ## Phase 3 : équipe et réseaux

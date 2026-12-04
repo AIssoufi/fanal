@@ -1,0 +1,135 @@
+import { http, HttpResponse } from 'msw/http';
+import { describe, expect, it } from 'vitest';
+
+import { signInWithMocks } from '../test/session';
+import { server } from '../mocks/server';
+import { apiUrl } from '../mocks/utils';
+import { calendarQueryOptions, listCalendar } from './calendar';
+import { CALENDAR_QUERY_KEY, POSTS_QUERY_KEY } from './constants';
+
+/** Grid of December 2026 in Paris, from Monday 30 November to Monday 4 January at midnight. */
+const DECEMBER = { from: '2026-11-29T23:00:00Z', to: '2027-01-03T23:00:00Z' };
+
+/**
+ * Gives the titles and dates of a list of posts, in their order.
+ *
+ * @param list Answer of the API.
+ * @returns Each post as its title and its planned date.
+ */
+function entriesOf(
+  list: Awaited<ReturnType<typeof listCalendar>>,
+): [string | null, string | null][] {
+  return list.items.map(({ title, scheduled_at }) => [title, scheduled_at]);
+}
+
+describe('listCalendar', () => {
+  it('lists the posts of the period, the earliest first, without the drafts without a date', async () => {
+    await signInWithMocks();
+
+    const list = await listCalendar(DECEMBER);
+
+    expect(entriesOf(list)).toEqual([
+      ['Ouverture du week-end', '2026-12-05T09:00:00Z'],
+      ['Ouverture du week-end', '2026-12-05T09:00:00Z'],
+      ['Fil : 5 étapes du verre soufflé', '2026-12-08T08:00:00Z'],
+      ['Live depuis l’atelier', '2026-12-17T16:30:00Z'],
+      ['Bonne année 2027', '2026-12-31T15:00:00Z'],
+    ]);
+  });
+
+  it('keeps the posts of one of the networks asked', async () => {
+    await signInWithMocks();
+
+    const list = await listCalendar({ ...DECEMBER, networks: ['youtube', 'linkedin'] });
+
+    expect(entriesOf(list).map(([title]) => title)).toEqual([
+      'Live depuis l’atelier',
+      'Bonne année 2027',
+    ]);
+  });
+
+  it('includes the start of the period and excludes its end', async () => {
+    await signInWithMocks();
+
+    const fromStart = await listCalendar({
+      from: '2026-12-05T09:00:00Z',
+      to: '2026-12-08T08:00:00Z',
+    });
+
+    expect(entriesOf(fromStart).map(([, scheduledAt]) => scheduledAt)).toEqual([
+      '2026-12-05T09:00:00Z',
+      '2026-12-05T09:00:00Z',
+    ]);
+  });
+
+  it('sends the period and every network asked', async () => {
+    await signInWithMocks();
+    let query: URLSearchParams | undefined;
+    server.use(
+      http.get(apiUrl('/calendar'), ({ request }) => {
+        query = new URL(request.url).searchParams;
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+
+    await listCalendar({ ...DECEMBER, networks: ['facebook', 'x'] });
+    expect(query?.get('from')).toBe(DECEMBER.from);
+    expect(query?.get('to')).toBe(DECEMBER.to);
+    expect(query?.getAll('networks')).toEqual(['facebook', 'x']);
+
+    await listCalendar({ ...DECEMBER, networks: [] });
+    expect(query?.has('networks')).toBe(false);
+  });
+
+  it.each([
+    ['ends before it starts', { from: DECEMBER.to, to: DECEMBER.from }, 'period_order'],
+    ['ends as it starts', { from: DECEMBER.from, to: DECEMBER.from }, 'period_order'],
+    [
+      'lasts more than 62 days',
+      { from: '2026-12-01T00:00:00Z', to: '2027-02-01T00:00:01Z' },
+      'period_too_long',
+    ],
+  ])('refuses a period that %s', async (_case, period, code) => {
+    await signInWithMocks();
+
+    await expect(listCalendar(period)).rejects.toMatchObject({
+      status: 422,
+      problem: { errors: [{ field: 'query.to', code }] },
+    });
+  });
+
+  it('refuses a moment without its offset', async () => {
+    await signInWithMocks();
+
+    await expect(
+      listCalendar({ from: '2026-12-01T00:00:00', to: DECEMBER.to }),
+    ).rejects.toMatchObject({
+      status: 422,
+      problem: { errors: [{ field: 'query.from', code: 'timezone_aware' }] },
+    });
+  });
+
+  it('reads 62 days at most', async () => {
+    await signInWithMocks();
+
+    const list = await listCalendar({ from: '2026-12-01T00:00:00Z', to: '2027-02-01T00:00:00Z' });
+
+    expect(list.items).toHaveLength(5);
+  });
+
+  it('needs a session', async () => {
+    await expect(listCalendar(DECEMBER)).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe('calendarQueryOptions', () => {
+  it('caches the calendar by its filters, under the key of the posts', () => {
+    const filters = { ...DECEMBER, networks: ['x' as const] };
+
+    expect(calendarQueryOptions(filters).queryKey).toEqual([
+      POSTS_QUERY_KEY,
+      CALENDAR_QUERY_KEY,
+      filters,
+    ]);
+  });
+});

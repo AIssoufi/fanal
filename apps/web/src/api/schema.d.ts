@@ -360,6 +360,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the posts of a period
+         * @description Returns the posts of the workspace whose planned date falls in the period, from `from`, included, to `to`, excluded, whatever their status: the earliest first, then the last changed first. A draft without a date is never listed. `networks` keeps the posts that go out on one of the networks given, by one of their accounts at least. The period lasts 62 days at most: a longer one, one that does not end after it starts, or a moment without its offset, answers 422. Every member reads the calendar, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         */
+        get: operations["get_calendar_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts": {
         parameters: {
             query?: never;
@@ -2538,6 +2558,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HashtagListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_calendar_calendar_get: {
+        parameters: {
+            query: {
+                /** @description Start of the period, included, with its offset. */
+                from: string;
+                /** @description End of the period, excluded, with its offset. */
+                to: string;
+                /** @description Networks to keep, repeated for several (`networks=facebook&networks=x`); any if none. */
+                networks?: components["schemas"]["Network"][];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The posts of the period, with their thread, their accounts and media. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostListResponse"];
                 };
             };
             /** @description Unauthorized */

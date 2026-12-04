@@ -231,6 +231,39 @@ def test_refuses_a_draft_too_long_for_its_network(client: TestClient, db: Sessio
     assert db.scalars(select(Post.status)).all() == [PostStatus.DRAFT]
 
 
+CALENDAR_PERIOD = {"from": "2030-11-30T23:00:00Z", "to": "2031-01-04T23:00:00Z"}
+"""Grid of December 2030 in Paris, from Monday 1 December to Monday 5 January at midnight."""
+
+
+def test_lists_the_posts_of_a_period_on_their_networks(client: TestClient, db: Session) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    facebook = add_facebook(db, camille)
+    for title, scheduled_at, account_id in (
+        ("Lundi 1er", "2030-11-30T23:00:00Z", camille.account_id),
+        ("Noël", "2030-12-25T09:00:00Z", facebook),
+        ("Lundi 5", "2031-01-04T23:00:00Z", camille.account_id),
+        ("Sans date", None, facebook),
+    ):
+        created = client.post(
+            "/posts",
+            json={"title": title, "scheduled_at": scheduled_at, "account_ids": [str(account_id)]},
+            headers=camille.headers,
+        )
+        assert created.status_code == HTTPStatus.CREATED
+    client.post(f"/posts/{created.json()['id']}/schedule", headers=camille.headers)
+
+    month = client.get("/calendar", params=CALENDAR_PERIOD, headers=camille.headers)
+    on_facebook = client.get(
+        "/calendar", params={**CALENDAR_PERIOD, "networks": "facebook"}, headers=camille.headers
+    )
+
+    assert [(post["title"], post["status"]) for post in month.json()["items"]] == [
+        ("Lundi 1er", "draft"),
+        ("Noël", "draft"),
+    ]
+    assert [post["title"] for post in on_facebook.json()["items"]] == ["Noël"]
+
+
 def test_keeps_each_workspace_to_itself(client: TestClient, db: Session) -> None:
     camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
     ines = sign_up(client, db, email="ines@atelier-morel.fr", workspace="Atelier Morel")
@@ -253,6 +286,7 @@ def test_keeps_each_workspace_to_itself(client: TestClient, db: Session) -> None
     deleted = client.delete(f"/posts/{theirs}", headers=camille.headers)
     accounts = client.get("/accounts", headers=camille.headers)
     hashtags = client.get("/hashtags", headers=camille.headers)
+    calendar = client.get("/calendar", params=CALENDAR_PERIOD, headers=camille.headers)
     on_their_account = client.post(
         "/posts", json={"account_ids": [str(ines.account_id)]}, headers=camille.headers
     )
@@ -262,6 +296,7 @@ def test_keeps_each_workspace_to_itself(client: TestClient, db: Session) -> None
         assert_problem(refused, status=HTTPStatus.NOT_FOUND, code="post-not-found")
     assert [account["id"] for account in accounts.json()["items"]] == [str(camille.account_id)]
     assert hashtags.json() == {"items": []}
+    assert calendar.json() == {"items": []}
     assert_problem(
         on_their_account, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request"
     )

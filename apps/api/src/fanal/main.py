@@ -26,6 +26,7 @@ from fanal.api.internal.router import router as internal_router
 from fanal.api.media.errors import install_media_error_handler
 from fanal.api.media.files import router as media_files_router
 from fanal.api.media.router import router as media_router
+from fanal.api.posts.calendar import router as calendar_router
 from fanal.api.posts.errors import install_post_error_handler
 from fanal.api.posts.hashtags import router as hashtags_router
 from fanal.api.posts.router import router as posts_router
@@ -116,6 +117,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(profile_router)
     app.include_router(posts_router)
     app.include_router(hashtags_router)
+    app.include_router(calendar_router)
     app.include_router(accounts_router)
     app.include_router(media_router)
     app.include_router(media_files_router)

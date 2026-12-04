@@ -167,7 +167,8 @@ async def get_posts(
     ] = PostSort.UPDATED,
 ) -> PostListResponse:
     """Return the posts of the workspace of the caller that the filters keep."""
-    filters = PostFilters(statuses=frozenset(status), network=network, query=q, sort=sort)
+    networks = frozenset() if network is None else frozenset({network})
+    filters = PostFilters(statuses=frozenset(status), networks=networks, query=q, sort=sort)
     posts = await list_posts(caller=caller, filters=filters, services=services)
     return PostListResponse(items=[post_response(post, storage) for post in posts])
 

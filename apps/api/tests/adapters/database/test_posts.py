@@ -26,6 +26,7 @@ from fanal.adapters.database.models import (
 from fanal.adapters.database.repositories.posts import SqlPostRepository, contains_pattern
 from fanal.application.posts.ports import (
     NewPost,
+    Period,
     PostAuthor,
     PostChanges,
     PostFilters,
@@ -328,16 +329,50 @@ async def test_keeps_the_statuses_and_the_network_asked(
     await session.flush()
 
     drafts = await search_titles(posts, lumen, PostFilters(statuses=frozenset({PostStatus.DRAFT})))
-    on_linkedin = await search_titles(posts, lumen, PostFilters(network=Network.LINKEDIN))
+    on_linkedin = await search_titles(
+        posts, lumen, PostFilters(networks=frozenset({Network.LINKEDIN}))
+    )
     drafts_on_x = await search_titles(
         posts,
         lumen,
-        PostFilters(statuses=frozenset({PostStatus.DRAFT}), network=Network.X),
+        PostFilters(statuses=frozenset({PostStatus.DRAFT}), networks=frozenset({Network.X})),
     )
 
     assert set(drafts) == {"LinkedIn", "TikTok et X"}
     assert set(on_linkedin) == {"LinkedIn", "Programmé"}
     assert drafts_on_x == ["TikTok et X"]
+
+
+async def test_keeps_the_posts_planned_in_a_period_on_one_of_the_networks(
+    session: AsyncSession, lumen: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    week = Period(start=NOW, end=NOW + timedelta(days=7))
+    for title, scheduled_at, networks in (
+        ("Début", NOW, (Network.LINKEDIN,)),
+        ("Juste avant la fin", week.end - timedelta(microseconds=1), (Network.X,)),
+        ("Fin", week.end, (Network.LINKEDIN,)),
+        ("Veille", NOW - timedelta(microseconds=1), (Network.LINKEDIN,)),
+        ("Sans date", None, (Network.LINKEDIN,)),
+        ("TikTok", NOW + timedelta(days=1), (Network.TIKTOK,)),
+    ):
+        await write(posts, lumen, title=title, scheduled_at=scheduled_at, networks=networks)
+
+    in_week = await search_titles(
+        posts, lumen, PostFilters(scheduled_within=week, sort=PostSort.SCHEDULED)
+    )
+    on_linkedin_or_x = await search_titles(
+        posts,
+        lumen,
+        PostFilters(
+            networks=frozenset({Network.LINKEDIN, Network.X}),
+            scheduled_within=week,
+            sort=PostSort.SCHEDULED,
+        ),
+    )
+
+    assert in_week == ["Début", "TikTok", "Juste avant la fin"]
+    assert on_linkedin_or_x == ["Début", "Juste avant la fin"]
 
 
 @pytest.mark.parametrize(
