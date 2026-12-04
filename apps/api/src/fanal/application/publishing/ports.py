@@ -1,0 +1,125 @@
+"""What publishing a target needs from the outside, as interfaces, and the records they
+exchange."""
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Protocol
+
+from fanal.domain.posts import PostStatus, TargetStatus
+from fanal.domain.social_accounts import Network
+
+
+@dataclass(frozen=True)
+class PublishMedia:
+    """Image or video that a post shows, in its order."""
+
+    key: str
+    """Key of the file in the storage."""
+    mime_type: str
+    alt_text: str | None
+    """Description for the people who cannot see the image; none for a video."""
+
+
+@dataclass(frozen=True)
+class PublishRequest:
+    """A post to publish on one social account."""
+
+    idempotency_key: uuid.UUID
+    """Key of the target, the same at each try: a network that already took it answers its post
+    instead of publishing it twice."""
+    network: Network
+    handle: str
+    """Handle of the account on the network."""
+    body: str
+    thread: tuple[str, ...]
+    """Next messages, published after the body as a thread."""
+    media: tuple[PublishMedia, ...]
+
+
+@dataclass(frozen=True)
+class PublishedPost:
+    """What a network answers once it published a post."""
+
+    external_id: str
+    """Id of the post on the network."""
+
+
+class PublishError(Exception):
+    """A network refused the post, or could not be reached: the job tries again later.
+
+    Its message is the answer of the network, which the failure screen shows to the team.
+    """
+
+
+class Publisher(Protocol):
+    """Connector of the networks: the Simulator for every network until T17."""
+
+    async def publish(self, request: PublishRequest) -> PublishedPost:
+        """Publish a post on one account, and return its id on the network.
+
+        Raises:
+            PublishError: When the network refuses the post or cannot be reached.
+        """
+        ...
+
+
+@dataclass(frozen=True)
+class TargetKey:
+    """A post on one social account, as a `publish_target` job names it."""
+
+    workspace_id: uuid.UUID
+    post_id: uuid.UUID
+    account_id: uuid.UUID
+
+
+@dataclass(frozen=True)
+class TargetToPublish:
+    """A target as the dispatcher reads it, with its post and its account."""
+
+    id: uuid.UUID
+    """Id of the target, its idempotency key."""
+    post_id: uuid.UUID
+    post_status: PostStatus
+    status: TargetStatus
+    network: Network
+    handle: str
+    body: str
+    thread: tuple[str, ...]
+    media: tuple[PublishMedia, ...]
+
+
+class PublishingRepository(Protocol):
+    """Targets and posts, as the dispatcher reads and settles them."""
+
+    async def find_target_for_update(self, key: TargetKey) -> TargetToPublish | None:
+        """Return a target with its post and its account, the post and the target locked until
+        the end of the transaction, or none when the post or the account is gone.
+
+        Locking the post makes the jobs of its targets run one after the other, so that the last
+        one sees every status when it settles the post.
+        """
+        ...
+
+    async def save_published(
+        self, *, target_id: uuid.UUID, external_id: str, published_at: datetime
+    ) -> None:
+        """Record that a target is published, with its id on the network."""
+        ...
+
+    async def save_failure(
+        self, *, target_id: uuid.UUID, answer: str | None, is_final: bool
+    ) -> None:
+        """Record the answer of the network to a try that failed; a final failure makes the
+        target failed, otherwise it stays pending for its next try."""
+        ...
+
+    async def list_target_statuses(self, post_id: uuid.UUID) -> list[TargetStatus]:
+        """Return the status of every target of a post."""
+        ...
+
+    async def save_post_status(
+        self, *, post_id: uuid.UUID, status: PostStatus, now: datetime
+    ) -> None:
+        """Change the status of a post, changed at `now`."""
+        ...

@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from typing import Any, Protocol
 
 type JobPayload = dict[str, Any]
@@ -19,14 +20,37 @@ class StoredJob:
     payload: JobPayload
     attempts: int
     """Tries made before this one."""
+    workspace_id: uuid.UUID | None = None
+    """Workspace of the job; none for a job outside any, such as a password reset e-mail."""
 
 
 class JobQueue(Protocol):
     """Adds jobs to the queue, in the transaction of the use case that asks for them."""
 
-    async def enqueue(self, *, kind: str, payload: JobPayload, run_at: datetime) -> None:
-        """Add a job, due from `run_at`."""
+    async def enqueue(
+        self,
+        *,
+        kind: str,
+        payload: JobPayload,
+        run_at: datetime,
+        workspace_id: uuid.UUID | None = None,
+    ) -> None:
+        """Add a job, due from `run_at`, of a workspace or of none, such as a password reset
+        e-mail; the jobs of a workspace leave with it."""
         ...
+
+
+class JobOutcome(StrEnum):
+    """What running a job did, as the dispatcher counts it."""
+
+    DONE = "done"
+    """The job did its work."""
+    SKIPPED = "skipped"
+    """Nothing was left to do, such as a target already published or a post deleted."""
+    RETRIED = "retried"
+    """The job failed and waits for its next try."""
+    FAILED = "failed"
+    """The job failed for good, after its last try or with a payload it cannot read."""
 
 
 class JobStore(Protocol):
@@ -43,4 +67,8 @@ class JobStore(Protocol):
 
     async def mark_failed(self, *, job_id: uuid.UUID, error: str) -> None:
         """Record that a job failed, with the reason, so that it does not run again."""
+        ...
+
+    async def retry(self, *, job_id: uuid.UUID, run_at: datetime, error: str) -> None:
+        """Record that a try of a job failed, with the reason, and queue it again for `run_at`."""
         ...

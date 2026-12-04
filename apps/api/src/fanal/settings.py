@@ -25,6 +25,9 @@ LOCAL_WEB_APP_URL = "http://localhost:5173"
 DEFAULT_MEDIA_FOLDER = Path("uploads")
 """Folder of the media files on a developer's machine, in the folder the API starts in."""
 
+SIMULATOR_MAX_LATENCY_MS = 60_000
+"""Longest wait of the Simulator, a minute: past it, a run of the dispatcher would last too long."""
+
 
 class Settings(BaseSettings):
     """Settings of the API. A missing variable takes its default: the API starts without any."""
@@ -78,6 +81,26 @@ class Settings(BaseSettings):
             "Folder where the API keeps the files of the media on a developer's machine, in "
             "place of R2, such as `uploads`: relative to the folder the API starts in, created "
             "at the first upload."
+        ),
+    )
+
+    simulator_latency_ms: int = Field(
+        default=0,
+        ge=0,
+        le=SIMULATOR_MAX_LATENCY_MS,
+        description=(
+            "Time that the Simulator takes to publish each target, in milliseconds, as a network "
+            "would: none by default."
+        ),
+    )
+
+    simulator_failure_rate: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Share of the tries that the Simulator refuses, from 0 (none, the default) to 1 "
+            "(all), to see the new tries and the failures."
         ),
     )
 

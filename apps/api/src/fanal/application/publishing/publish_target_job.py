@@ -1,0 +1,95 @@
+"""Running a `publish_target` job of the queue: a post on one social account."""
+
+import logging
+
+from fanal.application.jobs.failures import describe_error, settle_failure
+from fanal.application.jobs.ports import JobOutcome, StoredJob
+from fanal.application.jobs.services import DispatchServices
+from fanal.application.publishing.jobs import read_target_key
+from fanal.application.publishing.ports import (
+    PublishError,
+    PublishRequest,
+    TargetToPublish,
+)
+from fanal.domain.posts import PostStatus, TargetStatus, next_status, settled_action
+
+logger = logging.getLogger(__name__)
+
+
+def to_request(target: TargetToPublish) -> PublishRequest:
+    """Return what the connector of the network receives for a target."""
+    return PublishRequest(
+        idempotency_key=target.id,
+        network=target.network,
+        handle=target.handle,
+        body=target.body,
+        thread=target.thread,
+        media=target.media,
+    )
+
+
+def is_publishable(target: TargetToPublish) -> bool:
+    """Return whether a target still has to go out: pending, on a post still scheduled. A
+    published target is never sent again."""
+    return target.status is TargetStatus.PENDING and target.post_status is PostStatus.SCHEDULED
+
+
+async def settle_post(*, target: TargetToPublish, services: DispatchServices) -> None:
+    """Publish or fail the post of a target once every target of the post is settled."""
+    statuses = await services.publishing.list_target_statuses(target.post_id)
+    action = settled_action(statuses)
+    if action is None:
+        return
+    await services.publishing.save_post_status(
+        post_id=target.post_id,
+        status=next_status(target.post_status, action),
+        now=services.clock.now(),
+    )
+
+
+async def publish_target_job(*, job: StoredJob, services: DispatchServices) -> JobOutcome:
+    """Publish the post of a `publish_target` job on its social account.
+
+    A target already published, a post no longer scheduled or gone, are skipped. A try that
+    fails is tried again after 1, 5, then 15 minutes, 5 times in all; the target keeps the
+    answer of the network meanwhile, and fails with its post after the last try. Once every
+    target is settled, the post is published, or failed when one target failed.
+
+    Returns:
+        `DONE` once published, `SKIPPED` when nothing was left to do, `RETRIED` or `FAILED`
+        when the network refused the post, and `FAILED` for a job whose payload is unreadable.
+    """
+    try:
+        key = read_target_key(payload=job.payload, workspace_id=job.workspace_id)
+    except ValueError as error:
+        logger.error("The job %s names no target: %s", job.id, error)
+        await services.jobs.mark_failed(job_id=job.id, error=describe_error(error))
+        return JobOutcome.FAILED
+    target = await services.publishing.find_target_for_update(key)
+    if target is None or not is_publishable(target):
+        await services.jobs.mark_done(job_id=job.id, payload=job.payload)
+        return JobOutcome.SKIPPED
+    try:
+        published = await services.publisher.publish(to_request(target))
+    except Exception as error:
+        if isinstance(error, PublishError):
+            logger.warning("The network refused the target %s: %s", target.id, error)
+        else:
+            logger.exception("The target %s could not be published.", target.id)
+        answer = str(error) if isinstance(error, PublishError) else None
+        outcome = await settle_failure(
+            job=job, error=error, jobs=services.jobs, now=services.clock.now()
+        )
+        is_final = outcome is JobOutcome.FAILED
+        await services.publishing.save_failure(
+            target_id=target.id, answer=answer, is_final=is_final
+        )
+        if is_final:
+            await settle_post(target=target, services=services)
+        return outcome
+    await services.publishing.save_published(
+        target_id=target.id, external_id=published.external_id, published_at=services.clock.now()
+    )
+    await services.jobs.mark_done(job_id=job.id, payload=job.payload)
+    await settle_post(target=target, services=services)
+    return JobOutcome.DONE

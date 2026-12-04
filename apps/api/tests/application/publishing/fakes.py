@@ -1,0 +1,147 @@
+"""In-memory doubles of the publishing: targets, posts and a connector that records its calls."""
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from fanal.application.publishing.ports import (
+    PublishedPost,
+    PublishError,
+    PublishMedia,
+    PublishRequest,
+    TargetKey,
+    TargetToPublish,
+)
+from fanal.domain.posts import PostStatus, TargetStatus
+from fanal.domain.social_accounts import Network
+
+WORKSPACE_ID = uuid.UUID("0b6f3c1e-7d4a-4c2b-9e8f-1a2b3c4d5e6f")
+"""Workspace of the posts of the doubles."""
+
+
+@dataclass
+class FakeTarget:
+    """Target of `InMemoryPublishing`."""
+
+    key: TargetKey
+    id: uuid.UUID = field(default_factory=uuid.uuid4)
+    network: Network = Network.X
+    handle: str = "@maisonlumen"
+    status: TargetStatus = TargetStatus.PENDING
+    external_id: str | None = None
+    published_at: datetime | None = None
+    last_error: str | None = None
+
+
+@dataclass
+class FakePost:
+    """Post of `InMemoryPublishing`."""
+
+    id: uuid.UUID
+    status: PostStatus
+    body: str
+    thread: tuple[str, ...] = ()
+    media: tuple[PublishMedia, ...] = ()
+    updated_at: datetime | None = None
+
+
+@dataclass
+class InMemoryPublishing:
+    """Posts and their targets in lists, with the keys of the targets locked."""
+
+    posts: list[FakePost] = field(default_factory=list)
+    targets: list[FakeTarget] = field(default_factory=list)
+    locked: list[TargetKey] = field(default_factory=list)
+
+    def add_post(
+        self,
+        *,
+        networks: tuple[Network, ...] = (Network.X,),
+        status: PostStatus = PostStatus.SCHEDULED,
+        body: str = "Nos suspensions arrivent jeudi.",
+        thread: tuple[str, ...] = (),
+        media: tuple[PublishMedia, ...] = (),
+    ) -> list[FakeTarget]:
+        """Add a post with one target per network, and return its targets."""
+        post = FakePost(id=uuid.uuid4(), status=status, body=body, thread=thread, media=media)
+        self.posts.append(post)
+        targets = [
+            FakeTarget(
+                key=TargetKey(workspace_id=WORKSPACE_ID, post_id=post.id, account_id=uuid.uuid4()),
+                network=network,
+            )
+            for network in networks
+        ]
+        self.targets.extend(targets)
+        return targets
+
+    def post_of(self, target: FakeTarget) -> FakePost:
+        """Return the post of a target."""
+        return next(post for post in self.posts if post.id == target.key.post_id)
+
+    async def find_target_for_update(self, key: TargetKey) -> TargetToPublish | None:
+        self.locked.append(key)
+        target = next((target for target in self.targets if target.key == key), None)
+        post = next((post for post in self.posts if post.id == key.post_id), None)
+        if target is None or post is None:
+            return None
+        return TargetToPublish(
+            id=target.id,
+            post_id=post.id,
+            post_status=post.status,
+            status=target.status,
+            network=target.network,
+            handle=target.handle,
+            body=post.body,
+            thread=post.thread,
+            media=post.media,
+        )
+
+    async def save_published(
+        self, *, target_id: uuid.UUID, external_id: str, published_at: datetime
+    ) -> None:
+        target = self._by_id(target_id)
+        target.status, target.external_id = TargetStatus.PUBLISHED, external_id
+        target.published_at, target.last_error = published_at, None
+
+    async def save_failure(
+        self, *, target_id: uuid.UUID, answer: str | None, is_final: bool
+    ) -> None:
+        target = self._by_id(target_id)
+        target.status = TargetStatus.FAILED if is_final else TargetStatus.PENDING
+        target.last_error = answer
+
+    async def list_target_statuses(self, post_id: uuid.UUID) -> list[TargetStatus]:
+        return [target.status for target in self.targets if target.key.post_id == post_id]
+
+    async def save_post_status(
+        self, *, post_id: uuid.UUID, status: PostStatus, now: datetime
+    ) -> None:
+        post = next(post for post in self.posts if post.id == post_id)
+        post.status, post.updated_at = status, now
+
+    def _by_id(self, target_id: uuid.UUID) -> FakeTarget:
+        return next(target for target in self.targets if target.id == target_id)
+
+
+@dataclass
+class RecordingPublisher:
+    """Connector that keeps the requests, refuses the networks it is told, or breaks."""
+
+    requests: list[PublishRequest] = field(default_factory=list)
+    refusing: set[Network] = field(default_factory=set)
+    refusals_left: int = 0
+    """Tries to refuse before publishing, whatever the network."""
+    crash: Exception | None = None
+    """Error to raise instead of answering, such as a bug of a connector."""
+
+    async def publish(self, request: PublishRequest) -> PublishedPost:
+        self.requests.append(request)
+        if self.crash is not None:
+            raise self.crash
+        if self.refusals_left > 0:
+            self.refusals_left -= 1
+            raise PublishError("X a refusé la publication : réessayez plus tard.")
+        if request.network in self.refusing:
+            raise PublishError(f"{request.network} a refusé la publication.")
+        return PublishedPost(external_id=f"ext-{request.idempotency_key}")
