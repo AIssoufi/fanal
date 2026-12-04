@@ -99,8 +99,8 @@ export const PROFILE_LINK = {
  */
 export const SUB_PAGES = [
   {
-    path: '/calendrier?vue=semaine',
-    title: 'Calendrier',
+    path: '/calendrier?vue=semaine&jour=2026-12-03',
+    title: 'Semaine du 30 novembre',
     documentTitle: 'Fanal, calendrier',
     currentEntryName: 'Calendrier',
   },

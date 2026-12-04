@@ -71,7 +71,10 @@ describe('MonthGrid', () => {
 
     const link = within(dayCell('jeudi 3 décembre')).getByRole('link');
     expect(link).toHaveTextContent('12:00 · ProgramméePortrait de verrier');
-    expect(link).toHaveAttribute('href', '/calendrier?vue=semaine&jour=2026-12-03');
+    expect(link).toHaveAttribute(
+      'href',
+      '/calendrier?vue=semaine&jour=2026-12-03&publication=portrait',
+    );
     expect(within(link).getByRole('img', { name: 'LinkedIn' })).toBeInTheDocument();
   });
 

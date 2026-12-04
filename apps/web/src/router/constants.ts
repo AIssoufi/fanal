@@ -31,6 +31,9 @@ export const PAGES = {
 /** Views of the calendar, the value of its `vue` search parameter. */
 export const CALENDAR_VIEWS = ['mois', 'semaine'] as const;
 
+/** Form of the id of a post in an address, a UUID, as the API writes it. */
+export const POST_ID_PATTERN = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
+
 /** Address of the dashboard, where the app goes once signed in when no other page waits. */
 export const DASHBOARD_PATH = '/';
 

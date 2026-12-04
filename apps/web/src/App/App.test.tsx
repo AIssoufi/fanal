@@ -54,6 +54,9 @@ const NOW = new Date('2026-12-03T08:00:00Z');
 /** Month view of the calendar, titled with its month. */
 const CALENDAR_MONTH_PAGE = { ...PAGES.calendar, title: 'Décembre 2026' };
 
+/** Week view of the calendar, titled with its Monday. */
+const CALENDAR_WEEK_PAGE = { ...PAGES.calendar, title: 'Semaine du 30 novembre' };
+
 /**
  * Pages of a signed-in user, by address. The profile, which reads the API before it shows, has
  * its own tests in `ProfilePage.test.tsx`.
@@ -63,7 +66,7 @@ const APP_PAGES = [
   ['/publier', PAGES.compose],
   [`/publier/${MOCK_POST_SEEDS[0]?.id ?? ''}`, PAGES.compose],
   ['/calendrier', CALENDAR_MONTH_PAGE],
-  ['/calendrier?vue=semaine', PAGES.calendar],
+  ['/calendrier?vue=semaine', CALENDAR_WEEK_PAGE],
   ['/brouillons', PAGES.drafts],
   ['/validation', PAGES.review],
   ['/comptes', PAGES.accounts],
@@ -254,17 +257,19 @@ describe('App without a session', () => {
 
   it('keeps the page asked for, then opens it once signed in', async () => {
     const user = userEvent.setup();
-    const { history } = await renderApp({ path: '/calendrier?vue=semaine' });
-    expect(history.location.search).toBe('?retour=%2Fcalendrier%3Fvue%3Dsemaine');
+    const { history } = await renderApp({ path: '/calendrier?vue=semaine&jour=2026-12-03' });
+    expect(history.location.search).toBe(
+      '?retour=%2Fcalendrier%3Fvue%3Dsemaine%26jour%3D2026-12-03',
+    );
 
     await user.type(screen.getByLabelText('Adresse e-mail'), 'camille@maisonlumen.fr');
     await user.type(screen.getByLabelText('Mot de passe'), 'Lanterne2026');
     await user.click(screen.getByRole('button', { name: 'Se connecter' }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: PAGES.calendar.title }),
+      await screen.findByRole('heading', { level: 1, name: CALENDAR_WEEK_PAGE.title }),
     ).toBeInTheDocument();
-    expect(history.location.href).toBe('/calendrier?vue=semaine');
+    expect(history.location.href).toBe('/calendrier?vue=semaine&jour=2026-12-03');
     expect(screen.getByRole('link', { name: 'Camille Roux, Mon profil' })).toBeInTheDocument();
   });
 

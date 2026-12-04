@@ -11,6 +11,7 @@ import { toZonedDateTime } from '../../../utils/timeZones';
 import { UPCOMING_LIMIT } from '../constants/calendar';
 import { CALENDAR_TEXTS } from '../constants/texts';
 import type { CalendarCounts, CalendarEntry } from '../types';
+import { capitalizeFirst, formatDayLabel } from './days';
 
 /**
  * State that the calendar draws for each status of the API. A post to review, already dated and
@@ -151,13 +152,63 @@ export function getUpcomingEntries({ entries, today }: GetUpcomingEntriesParams)
 }
 
 /**
+ * Writes a time as the calendar does, « 12 h 00 ».
+ *
+ * @param time The time, `HH:MM`.
+ * @returns The time with « h » between the hours and the minutes.
+ */
+export function formatHour(time: string): string {
+  return time.replace(':', ` ${CALENDAR_TEXTS.hour} `);
+}
+
+/**
+ * Writes the moment of a post, as the detail of the week does: « Jeudi 3 décembre à 12 h 00 ».
+ *
+ * @param entry The post.
+ * @returns Its day in full, then its time.
+ */
+export function formatEntryMoment(entry: Pick<CalendarEntry, 'date' | 'time'>): string {
+  return `${capitalizeFirst(formatDayLabel(entry.date))} ${CALENDAR_TEXTS.at} ${formatHour(entry.time)}`;
+}
+
+/** Parameters of {@link getSelectedEntry}. */
+export interface GetSelectedEntryParams {
+  /** Posts of the week, the earliest first. */
+  entries: readonly CalendarEntry[];
+  /** Id of the post asked for, from the address. */
+  selectedId?: string;
+  /** Day and time it is on the clock of the user, `YYYY-MM-DD` and `HH:MM`. */
+  now?: Pick<CalendarEntry, 'date' | 'time'>;
+}
+
+/**
+ * Picks the post that the week details: the one asked for, or else the next one to go out, as
+ * « Portrait de verrier » in the CalendarWeek mockup, or else the first one of the week.
+ *
+ * @param params The posts, the id asked for and the time it is.
+ * @returns The post, or `undefined` for a week without a post.
+ */
+export function getSelectedEntry({
+  entries,
+  selectedId,
+  now,
+}: GetSelectedEntryParams): CalendarEntry | undefined {
+  const asked = entries.find(({ id }) => id === selectedId);
+  if (asked) {
+    return asked;
+  }
+  const moment = now ? `${now.date}T${now.time}` : '';
+  return entries.find(({ date, time }) => `${date}T${time}` >= moment) ?? entries[0];
+}
+
+/**
  * Writes the line under the title of an upcoming entry: its time, then its networks.
  *
  * @param entry Entry of « À venir ».
  * @returns « 12 h 00 · LinkedIn », or « 12 h 00 » without a network.
  */
 export function formatUpcomingMeta(entry: Pick<CalendarEntry, 'time' | 'networks'>): string {
-  const time = entry.time.replace(':', ` ${CALENDAR_TEXTS.hour} `);
+  const time = formatHour(entry.time);
   const names = entry.networks.map((network) => NETWORKS[network].name);
   if (names.length === 0) {
     return time;

@@ -6,7 +6,10 @@ import { toMockPost } from '../../../mocks/posts/utils';
 import type { CalendarEntry } from '../types';
 import {
   countEntries,
+  formatEntryMoment,
+  formatHour,
   formatUpcomingMeta,
+  getSelectedEntry,
   getUpcomingEntries,
   groupEntriesByDay,
   keepVisibleNetworks,
@@ -190,5 +193,56 @@ describe('formatUpcomingMeta', () => {
     [[], '12 h 00'],
   ] as const)('writes the networks %j', (networks, expected) => {
     expect(formatUpcomingMeta({ time: '12:00', networks: [...networks] })).toBe(expected);
+  });
+});
+
+describe('formatHour', () => {
+  it.each([
+    ['12:00', '12 h 00'],
+    ['09:30', '09 h 30'],
+  ])('writes %s as %s', (time, expected) => {
+    expect(formatHour(time)).toBe(expected);
+  });
+});
+
+describe('formatEntryMoment', () => {
+  it.each([
+    ['2026-12-03', '12:00', 'Jeudi 3 décembre à 12 h 00'],
+    ['2026-12-01', '09:30', 'Mardi 1er décembre à 09 h 30'],
+  ])('writes %s at %s as %j', (date, time, expected) => {
+    expect(formatEntryMoment({ date, time })).toBe(expected);
+  });
+});
+
+describe('getSelectedEntry', () => {
+  const entries = [
+    entry({ id: 'monday', date: '2026-11-30', time: '09:00' }),
+    entry({ id: 'noon', date: '2026-12-03', time: '12:00' }),
+    entry({ id: 'evening', date: '2026-12-03', time: '18:00' }),
+  ];
+
+  it('picks the post asked for', () => {
+    expect(getSelectedEntry({ entries, selectedId: 'monday' })?.id).toBe('monday');
+  });
+
+  it('picks the next post to go out when none is asked for, or an unknown one', () => {
+    const now = { date: '2026-12-03', time: '09:00' };
+
+    expect(getSelectedEntry({ entries, now })?.id).toBe('noon');
+    expect(getSelectedEntry({ entries, selectedId: 'other', now })?.id).toBe('noon');
+    expect(getSelectedEntry({ entries, now: { date: '2026-12-03', time: '12:00' } })?.id).toBe(
+      'noon',
+    );
+  });
+
+  it('picks the first post of a past week, or without the time', () => {
+    expect(getSelectedEntry({ entries, now: { date: '2026-12-10', time: '08:00' } })?.id).toBe(
+      'monday',
+    );
+    expect(getSelectedEntry({ entries })?.id).toBe('monday');
+  });
+
+  it('picks nothing in a week without a post', () => {
+    expect(getSelectedEntry({ entries: [] })).toBeUndefined();
   });
 });

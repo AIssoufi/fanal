@@ -1,15 +1,14 @@
-import { Button, IconButton, SegmentedControl } from '@fanal/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { calendarQueryOptions } from '../../../api/calendar';
-import { PageHeader } from '../../../components/PageHeader/PageHeader';
 import { useCanWritePosts } from '../../../hooks/useCanWritePosts/useCanWritePosts';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
-import { CALENDAR_TEXTS } from '../constants/texts';
+import { CalendarHeader } from '../components/CalendarHeader/CalendarHeader';
+import { MONTH_STEP } from '../constants/calendar';
 import { useHiddenNetworks } from '../hooks/useHiddenNetworks/useHiddenNetworks';
 import {
   countEntries,
@@ -18,15 +17,9 @@ import {
   keepVisibleNetworks,
   toCalendarEntries,
 } from '../utils/entries';
-import {
-  formatMonthTitle,
-  getMonthGrid,
-  getMonthPeriod,
-  getToday,
-  shiftMonth,
-} from '../utils/month';
+import { getToday } from '../utils/days';
+import { formatMonthTitle, getMonthGrid, getMonthPeriod, shiftMonth } from '../utils/month';
 import * as styles from './CalendarPage.css';
-import { MONTH_STEP, NEW_POST_CLASS_NAME, VIEW_OPTIONS } from './constants';
 import { MonthGrid } from './MonthGrid/MonthGrid';
 import { MonthSummary } from './MonthSummary/MonthSummary';
 import { NetworkFilters } from './NetworkFilters/NetworkFilters';
@@ -77,51 +70,22 @@ export function CalendarPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        eyebrow={CALENDAR_TEXTS.eyebrow}
+      <CalendarHeader
         title={formatMonthTitle(day)}
-        actions={
-          <>
-            <div className={styles.navigation}>
-              <IconButton
-                label={CALENDAR_TEXTS.previousMonth}
-                icon="chevronLeft"
-                variant="outlined"
-                onClick={() => {
-                  showMonth(shiftMonth({ day, months: -MONTH_STEP }));
-                }}
-              />
-              <Button
-                onClick={() => {
-                  showMonth(undefined);
-                }}
-              >
-                {CALENDAR_TEXTS.today}
-              </Button>
-              <IconButton
-                label={CALENDAR_TEXTS.nextMonth}
-                icon="chevronRight"
-                variant="outlined"
-                onClick={() => {
-                  showMonth(shiftMonth({ day, months: MONTH_STEP }));
-                }}
-              />
-            </div>
-            <SegmentedControl
-              label={CALENDAR_TEXTS.views}
-              options={VIEW_OPTIONS}
-              value="mois"
-              onChange={(view) => {
-                void navigate({ to: '/calendrier', search: { vue: view, jour: day } });
-              }}
-            />
-            {canWrite && (
-              <Link to="/publier" className={NEW_POST_CLASS_NAME}>
-                {CALENDAR_TEXTS.newPost}
-              </Link>
-            )}
-          </>
-        }
+        view="mois"
+        onPrevious={() => {
+          showMonth(shiftMonth({ day, months: -MONTH_STEP }));
+        }}
+        onToday={() => {
+          showMonth(undefined);
+        }}
+        onNext={() => {
+          showMonth(shiftMonth({ day, months: MONTH_STEP }));
+        }}
+        onViewChange={(view) => {
+          void navigate({ to: '/calendrier', search: { vue: view, jour: day } });
+        }}
+        canWrite={canWrite}
       />
       <NetworkFilters hidden={hidden} onToggle={toggle} />
       <div className={styles.body}>

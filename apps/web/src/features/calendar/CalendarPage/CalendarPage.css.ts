@@ -17,12 +17,6 @@ export const page = style({
   },
 });
 
-/** « Mois précédent », « Aujourd’hui » and « Mois suivant », side by side. */
-export const navigation = style({
-  display: 'flex',
-  gap: vars.space[1],
-});
-
 /** The grid and the summary, side by side on a wide screen. */
 export const body = style({
   display: 'flex',

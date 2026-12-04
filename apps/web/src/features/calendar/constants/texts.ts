@@ -7,6 +7,18 @@ export const CALENDAR_TEXTS = {
   previousMonth: 'Mois précédent',
   today: 'Aujourd’hui',
   nextMonth: 'Mois suivant',
+  previousWeek: 'Semaine précédente',
+  nextWeek: 'Semaine suivante',
+  /** « Semaine du 30 novembre », the title of a week. */
+  weekOf: 'Semaine du',
+  weekGrid: 'Semaine',
+  /** « Par Camille Roux », the author of the post detailed in the week. */
+  by: 'Par',
+  /** « Jeudi 3 décembre à 12 h 00 », the moment of the post detailed in the week. */
+  at: 'à',
+  edit: 'Modifier',
+  /** Not in the mockups: the detail of a week without a post. */
+  noPostThisWeek: 'Aucune publication cette semaine.',
   /** Not in the mockups: the accessible name of the switch between the two views. */
   views: 'Vue du calendrier',
   week: 'Semaine',

@@ -1,13 +1,25 @@
 import type { Network, PostStatus as EventStatus } from '@fanal/ui';
 
-/** A day of the grid of a month. */
-export interface CalendarDay {
+/** A day of a week. */
+export interface WeekDay {
   /** The day, `YYYY-MM-DD`. */
   date: string;
   /** Its number in its month, 1 to 31. */
   dayNumber: number;
+}
+
+/** A day of the grid of a month. */
+export interface CalendarDay extends WeekDay {
   /** Whether it belongs to the month shown, rather than to the weeks around it. */
   isInMonth: boolean;
+}
+
+/** Period of the calendar, as `GET /calendar` takes it. */
+export interface CalendarPeriod {
+  /** Midnight of its first day, on the clock of the user, in UTC. */
+  from: string;
+  /** Midnight of the day after its last one, on the clock of the user, in UTC. */
+  to: string;
 }
 
 /** A post on the calendar, on the clock of the user. */
