@@ -2,8 +2,7 @@ import { TOOLBAR_TEXTS } from '../../../constants/texts';
 
 /**
  * Buttons of the formatting of the text, with the glyph that each draws (Main mockup). They stay
- * disabled while the behavior is to define: the networks publish plain text (à valider par
- * Adam).
+ * unavailable, since the networks publish plain text: Adam's choice of December 4, 2026.
  */
 export const FORMAT_BUTTONS = [
   { format: 'bold', label: TOOLBAR_TEXTS.bold, glyph: 'B' },

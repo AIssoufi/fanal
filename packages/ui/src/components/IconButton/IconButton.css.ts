@@ -24,8 +24,10 @@ export const iconButtonRecipe = recipe({
     color: vars.color.inkSoft,
     cursor: 'pointer',
     selectors: {
-      '&:hover:not(:disabled)': { background: vars.color.surfaceSunken },
-      '&:disabled': { opacity: DISABLED_OPACITY, cursor: 'not-allowed' },
+      '&:hover:not(:disabled):not([aria-disabled="true"])': {
+        background: vars.color.surfaceSunken,
+      },
+      '&:disabled, &[aria-disabled="true"]': { opacity: DISABLED_OPACITY, cursor: 'not-allowed' },
     },
   },
   variants: {
