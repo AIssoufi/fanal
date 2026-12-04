@@ -4,6 +4,9 @@
  */
 export type ComposeMode = 'now' | 'schedule' | 'draft';
 
+/** Mode that sends the post out of the drafts: publish now, or schedule. */
+export type SendingMode = Exclude<ComposeMode, 'draft'>;
+
 /** Draft in progress in the editor, as the store keeps it between two screens. */
 export interface ComposeDraft {
   /** Id of the user who writes it: another user who signs in on the tab starts afresh. */

@@ -98,7 +98,6 @@ export const SCHEDULED_TEXTS = {
   title: 'Publication programmée',
   subtitle:
     'Tout est prêt. Fanal publiera automatiquement à l’heure prévue, même si votre ordinateur est éteint.',
-  tag: 'Programmée',
   notice: 'Une notification vous prévient si un réseau refuse la publication.',
   calendar: 'Voir dans le calendrier',
   newPost: 'Nouvelle publication',

@@ -80,6 +80,35 @@ describe('useComposeDraft', () => {
     expect(result.current.draft).toMatchObject({ postId: 'post-ecrit', body: 'Écrit' });
   });
 
+  it('starts an empty draft once the one of a new post is sent and forgotten', () => {
+    openTestSession();
+    const { result } = renderComposeDraft();
+    act(() => {
+      composeDraftStore.getState().changeBody('Envoyé');
+      composeDraftStore.getState().markSaved({ postId: 'post-envoye', revision: 1 });
+    });
+
+    act(() => {
+      composeDraftStore.getState().clearDraft();
+    });
+
+    expect(result.current.draft).toMatchObject({ postId: null, body: '', revision: 0 });
+  });
+
+  it('resumes the planned date of a saved post on the clock of the user', async () => {
+    openTestSession();
+
+    const { result } = renderComposeDraft({ postId: MOCK_POST_SEEDS[1]?.id });
+
+    await waitFor(() => {
+      expect(result.current.draft).toMatchObject({
+        scheduledDate: '2026-12-17',
+        scheduledTime: '17:30',
+        repeat: false,
+      });
+    });
+  });
+
   it('resumes a saved post from the API', async () => {
     openTestSession();
 

@@ -53,7 +53,9 @@ export function useComposeDraft({ postId }: UseComposeDraftParams = {}): UseComp
   const post = postQuery.data;
 
   // Once per opening of a new post, before it shows: a draft saved meanwhile stays in the drafts,
-  // and the one that the autosave writes on this screen stays on it.
+  // and the one that the autosave writes on this screen stays on it. A draft forgotten on this
+  // screen, once sent out, gives way to an empty one.
+  const hasDraft = draft !== null;
   useLayoutEffect(() => {
     const isNewPost = !isSavedPost && ownerId !== undefined;
     if (!isNewPost) {
@@ -63,8 +65,10 @@ export function useComposeDraft({ postId }: UseComposeDraftParams = {}): UseComp
     if (!fitsNewPost({ draft: current, ownerId })) {
       startDraft({ ownerId });
     }
-  }, [isSavedPost, ownerId]);
+  }, [isSavedPost, ownerId, hasDraft]);
 
+  // A saved post resumes once loaded, and again once its draft is sent and forgotten: it then
+  // shows as it left the drafts.
   useEffect(() => {
     const isPostToResume = isSavedPost && ownerId !== undefined && post !== undefined;
     if (!isPostToResume) {
@@ -74,7 +78,7 @@ export function useComposeDraft({ postId }: UseComposeDraftParams = {}): UseComp
     if (!isDraftOfScreen({ draft: current, ownerId, postId })) {
       startDraft({ ownerId, post: toResumedPost({ post, timeZone }) });
     }
-  }, [isSavedPost, ownerId, postId, post, timeZone]);
+  }, [isSavedPost, ownerId, postId, post, timeZone, hasDraft]);
 
   const isShown = isDraftOfScreen({ draft, ownerId, postId });
   const isMissing = isMissingPostError(postQuery.error);

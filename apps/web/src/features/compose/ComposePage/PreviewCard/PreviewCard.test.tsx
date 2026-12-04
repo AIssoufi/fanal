@@ -53,6 +53,12 @@ describe('PreviewCard', () => {
     expect(screen.getByText('Page entreprise · brouillon')).toBeInTheDocument();
   });
 
+  it('tells when the post goes out', () => {
+    render(<PreviewCard body="Bonjour" accounts={CHOSEN} when="10 déc. à 09 h 30" />);
+
+    expect(screen.getByText('@maisonlumen · 10 déc. à 09 h 30')).toBeInTheDocument();
+  });
+
   it('goes back to the first network once the one shown leaves the post', async () => {
     const { rerender } = render(<PreviewCard body="Bonjour" accounts={CHOSEN} />);
     await userEvent.click(screen.getByRole('button', { name: 'X' }));
