@@ -48,8 +48,26 @@ const DRAFTS = [
 /** Text that the journey writes in the editor. */
 const EDITOR_TEXT = 'Fermeture exceptionnelle de la boutique lundi.';
 
+/** Reply that the journey adds to the thread of its draft. */
+const THREAD_REPLY = 'Ouverture mardi à 10 h, comme chaque semaine.';
+
 /** Address of the editor of a saved post, `/publier/` followed by its id. */
 const POST_ADDRESS = /\/publier\/[\da-f-]{36}$/u;
+
+/**
+ * Signs in to the API as the account of the journey.
+ *
+ * @param request Client of the API of the test.
+ * @returns The access token of the session.
+ */
+async function signInToApi(request: APIRequestContext): Promise<string> {
+  const login = await request.post(`${API_URL}/auth/login`, {
+    data: { email: DRAFTS_ACCOUNT.email, password: DRAFTS_ACCOUNT.password, remember: false },
+  });
+  expect(login.status(), await login.text()).toBe(OK_STATUS);
+  const { access_token: accessToken } = (await login.json()) as { access_token: string };
+  return accessToken;
+}
 
 /**
  * Writes the drafts of the journey through the API, faster than the editor.
@@ -57,11 +75,7 @@ const POST_ADDRESS = /\/publier\/[\da-f-]{36}$/u;
  * @param request Client of the API of the test.
  */
 async function writeDrafts(request: APIRequestContext): Promise<void> {
-  const login = await request.post(`${API_URL}/auth/login`, {
-    data: { email: DRAFTS_ACCOUNT.email, password: DRAFTS_ACCOUNT.password, remember: false },
-  });
-  expect(login.status(), await login.text()).toBe(OK_STATUS);
-  const { access_token: accessToken } = (await login.json()) as { access_token: string };
+  const accessToken = await signInToApi(request);
   for (const draft of DRAFTS) {
     const response = await request.post(`${API_URL}/posts`, {
       data: draft,
@@ -69,6 +83,24 @@ async function writeDrafts(request: APIRequestContext): Promise<void> {
     });
     expect(response.status(), await response.text()).toBe(CREATED_STATUS);
   }
+}
+
+/**
+ * Reads the thread of a post as the API saved it.
+ *
+ * @param request Client of the API of the test.
+ * @param address Address of the editor of the post, which ends with its id.
+ * @returns The next messages of its thread.
+ */
+async function readThread(request: APIRequestContext, address: string): Promise<string[]> {
+  const postId = new URL(address).pathname.split('/').at(-1) ?? '';
+  const accessToken = await signInToApi(request);
+  const response = await request.get(`${API_URL}/posts/${postId}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  expect(response.status(), await response.text()).toBe(OK_STATUS);
+  const { thread } = (await response.json()) as { thread: string[] };
+  return thread;
 }
 
 /**
@@ -212,4 +244,19 @@ test('lists, searches, sorts and deletes the drafts, then writes one in the edit
   await page.getByRole('button', { name: 'étincelles' }).click();
   await expect(content).toHaveValue(`${EDITOR_TEXT} ✨`);
   await expect(content).toBeFocused();
+
+  // The "Créer un fil" dialog adds a reply, which the draft saves and keeps after a reload.
+  const createThread = page.getByRole('button', { name: 'Créer un fil' });
+  await createThread.click();
+  const threadDialog = page.getByRole('dialog', { name: 'Créer un fil' });
+  await threadDialog.getByRole('textbox', { name: 'Réponse 1' }).fill(THREAD_REPLY);
+  expect(await findAxeViolations(page)).toEqual([]);
+  await threadDialog.getByRole('button', { name: 'Insérer le fil' }).click();
+  await expect(threadDialog).toBeHidden();
+  const editThread = page.getByRole('button', { name: 'Modifier le fil' });
+  await expect(editThread).toBeFocused();
+  await expect(page.getByText('2 messages enchaînés, publiés en fil sur X')).toBeVisible();
+  await expect.poll(() => readThread(request, page.url())).toEqual([THREAD_REPLY]);
+  await page.reload();
+  await expect(page.getByText(THREAD_REPLY)).toBeVisible();
 });

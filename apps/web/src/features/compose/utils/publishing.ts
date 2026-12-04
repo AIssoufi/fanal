@@ -5,9 +5,13 @@ import type { Network, ProblemIssue } from '../../../api/types';
 import { PUBLISH_ISSUE_TEXTS } from '../constants/texts';
 import type { ComposeMode } from '../store/types';
 import { countCharacters } from './characterCount';
+import { countTooLongMessages, formatTooLongMessages } from './thread';
 
 /** Fields of the editor that a post may lack to go out, named as the API names them. */
-export type PublishIssueField = 'account_ids' | 'body' | 'scheduled_at';
+export type PublishIssueField = 'account_ids' | 'body' | 'thread' | 'scheduled_at';
+
+/** Start of the field of a message of the thread in a refusal of the API, `thread.0`. */
+const THREAD_FIELD_PREFIX = 'thread.';
 
 /** What a post lacks to go out: one message per field, under that field. */
 export type PublishIssues = Partial<Record<PublishIssueField, string>>;
@@ -43,6 +47,8 @@ export function formatTooLongMessage({ network, count }: FormatTooLongMessagePar
 export interface GetPublishIssuesParams {
   /** Text of the post. */
   body: string;
+  /** Next messages of the thread, after the text; none for a single post. */
+  thread?: readonly string[];
   /** Networks of the chosen accounts. */
   networks: readonly Network[];
   /** Mode chosen in "Programmation": only "Programmer" needs a planned date. */
@@ -55,14 +61,15 @@ export interface GetPublishIssuesParams {
 
 /**
  * Lists what a post lacks to go out, as the API checks it (`domain/publishing.py`): an account,
- * a text that fits each network, and to schedule it a planned date ahead of now. A draft lacks
- * nothing.
+ * a text and next messages of its thread that fit each network, and to schedule it a planned
+ * date ahead of now. A draft lacks nothing.
  *
  * @param params The post, its mode and the time of the check.
  * @returns One message per field that lacks something; empty when the post may go out.
  */
 export function getPublishIssues({
   body,
+  thread = [],
   networks,
   mode,
   scheduledAt,
@@ -83,6 +90,13 @@ export function getPublishIssues({
     issues.body = PUBLISH_ISSUE_TEXTS.noText;
   } else if (tooLong.length > 0) {
     issues.body = tooLong.join(' ');
+  }
+  const tooLongThread = networks
+    .map((network) => ({ network, count: countTooLongMessages({ messages: thread, network }) }))
+    .filter(({ count }) => count > 0)
+    .map(formatTooLongMessages);
+  if (tooLongThread.length > 0) {
+    issues.thread = tooLongThread.join(', ');
   }
   if (mode === 'schedule') {
     const isPast = scheduledAt !== undefined && scheduledAt.getTime() <= now.getTime();
@@ -106,18 +120,22 @@ const API_ISSUES: Readonly<Record<string, { field: PublishIssueField; message: s
 
 /**
  * Reads the refusal of a sending by the API, for a rule that the editor did not check the same
- * way. The first issue of a field wins; an unknown code is left out.
+ * way. A message of the thread (`thread.0`) goes under the thread. The first issue of a field
+ * wins; an unknown code is left out.
  *
  * @param issues Issues of the problem details, possibly missing.
  * @returns One message per field.
  */
 export function readApiPublishIssues(issues: readonly ProblemIssue[] | undefined): PublishIssues {
   const read: PublishIssues = {};
-  for (const { code } of issues ?? []) {
+  for (const { field, code } of issues ?? []) {
     const known = Object.hasOwn(API_ISSUES, code) ? API_ISSUES[code] : undefined;
-    if (known && read[known.field] === undefined) {
-      read[known.field] = known.message;
+    if (!known) {
+      continue;
     }
+    const isThreadMessage = typeof field === 'string' && field.startsWith(THREAD_FIELD_PREFIX);
+    const target = isThreadMessage ? 'thread' : known.field;
+    read[target] ??= known.message;
   }
   return read;
 }

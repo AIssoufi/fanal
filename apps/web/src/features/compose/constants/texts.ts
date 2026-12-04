@@ -43,6 +43,39 @@ export const NETWORK_NOTES = {
   linkedin:
     'LinkedIn n’affiche que les 3 premières lignes : la première phrase doit donner envie de lire la suite.',
   xFits: 'Le texte tient dans la limite de X.',
+  xThreadStart: 'Le fil de',
+  xThreadEnd: 'messages sera publié juste après.',
+} as const;
+
+/**
+ * Texts of the thread: the "Fil de publications" card of the Main mockup and the "Créer un fil"
+ * dialog of the Thread mockup. `emptySummary` comes from the tip of the Main mockup; the
+ * singulars, the plural of `manyTooLong` and the move buttons are not in the mockups (à valider
+ * par Adam).
+ */
+export const THREAD_TEXTS = {
+  cardTitle: 'Fil de publications',
+  summaryEnd: 'messages enchaînés, publiés en fil sur X',
+  emptySummary: 'Sur X, un texte long passe mieux découpé en fil.',
+  edit: 'Modifier le fil',
+  create: 'Créer un fil',
+  dialogTitle: 'Créer un fil',
+  dialogDescription:
+    'Sur X, les messages sont publiés à la suite. Sur Facebook et LinkedIn, seul le premier est publié et les suivants deviennent des commentaires.',
+  main: 'Message principal',
+  reply: 'Réponse',
+  remove: 'Retirer',
+  moveUp: 'Monter',
+  moveDown: 'Descendre',
+  add: 'Ajouter une réponse',
+  oneMessage: 'message dans le fil',
+  manyMessages: 'messages dans le fil',
+  oneTooLong: 'message trop long pour',
+  manyTooLong: 'messages trop longs pour',
+  cancel: 'Annuler',
+  insert: 'Insérer le fil',
+  separator: ' · ',
+  actionSeparator: ' : ',
 } as const;
 
 /** Texts of the toolbar of the text, word for word from the Main mockup. */

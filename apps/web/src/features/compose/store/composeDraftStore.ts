@@ -36,6 +36,7 @@ export const composeDraftStore = createStore<ComposeDraftState>()(
             ownerId,
             postId: post?.id ?? null,
             body: post?.body ?? '',
+            thread: post?.thread ? [...post.thread] : [],
             accountIds: post ? [...post.accountIds] : [],
             mode: DEFAULT_COMPOSE_MODE,
             scheduledDate: post?.scheduledDate ?? '',
@@ -50,6 +51,12 @@ export const composeDraftStore = createStore<ComposeDraftState>()(
         const { draft } = get();
         if (draft) {
           set({ draft: withChange(draft, { body }) });
+        }
+      },
+      changeThread: ({ body, thread }) => {
+        const { draft } = get();
+        if (draft) {
+          set({ draft: withChange(draft, { body, thread: [...thread] }) });
         }
       },
       toggleAccount: (accountId) => {

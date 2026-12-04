@@ -32,10 +32,15 @@ import { usePublishPost } from './hooks/usePublishPost/usePublishPost';
 import { PreviewCard } from './PreviewCard/PreviewCard';
 import { ScheduleCard } from './ScheduleCard/ScheduleCard';
 import { SentDialog } from './SentDialog/SentDialog';
+import { ThreadCard } from './ThreadCard/ThreadCard';
+import { ThreadDialog } from './ThreadDialog/ThreadDialog';
+
+/** Thread of a post that has none, or before the draft arrives. */
+const NO_THREAD: readonly string[] = [];
 
 /**
  * Editor of a post, from the Main mockup: the accounts it goes out on, one text with a counter
- * per network, "Programmation", and a preview per network. The post comes from the address:
+ * per network, its thread, "Programmation", and a preview per network. The post comes from the address:
  * `/publier` for a new one, `/publier/$postId` for a saved one.
  *
  * The draft saves itself one second after each change; a new one then takes the address of its
@@ -43,11 +48,11 @@ import { SentDialog } from './SentDialog/SentDialog';
  * follows the mode of "Programmation": "Programmer" and "Publier maintenant" check what the post
  * lacks, tell it under the fields, then send it and open the dialog of the Scheduled or Published
  * mockup; "Enregistrer le brouillon" saves it at once and opens the drafts. "Aperçu plein écran"
- * opens the posts of each network over the whole window, with the same primary action. Viewers,
+ * opens the posts of each network over the whole window, with the same primary action. "Fil de
+ * publications" lists the messages of the thread, which the "Créer un fil" dialog writes. Viewers,
  * and a post that left the drafts, read it without changing it.
  *
- * The thread, the hashtags and mentions, and the media come with the next tickets (T11, T10f,
- * T12).
+ * The hashtags and mentions, and the media come with the next tickets (T10f, T12).
  */
 export function ComposePage() {
   useDocumentTitle(PAGES.compose.documentTitle);
@@ -58,13 +63,15 @@ export function ComposePage() {
   const timeZone = useUserTimeZone();
   const accountsId = useId();
   const contentId = useId();
+  const threadId = useId();
   const dateId = useId();
   const fieldIds = useMemo(
-    () => ({ account_ids: accountsId, body: contentId, scheduled_at: dateId }),
-    [accountsId, contentId, dateId],
+    () => ({ account_ids: accountsId, body: contentId, thread: threadId, scheduled_at: dateId }),
+    [accountsId, contentId, threadId, dateId],
   );
   const [isLeaving, setIsLeaving] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isThreadOpen, setIsThreadOpen] = useState(false);
   const { draft, isEditable, isMissing } = useComposeDraft({ postId });
   const { data } = useQuery({ ...accountsQueryOptions(), enabled: hasSession });
   const { saveNow } = useAutosaveDraft({
@@ -88,6 +95,7 @@ export function ComposePage() {
   const chosenAccounts = getChosenAccounts({ accounts, accountIds: draft?.accountIds ?? [] });
   const networks = getNetworksOf(chosenAccounts);
   const body = draft?.body ?? '';
+  const thread = draft?.thread ?? NO_THREAD;
   const mode = draft?.mode ?? DEFAULT_COMPOSE_MODE;
   const scheduledDate = draft?.scheduledDate ?? '';
   const scheduledTime = draft?.scheduledTime ?? '';
@@ -163,6 +171,16 @@ export function ComposePage() {
             readOnly={isLocked}
             error={issues.body}
           />
+          <ThreadCard
+            id={threadId}
+            body={body}
+            thread={thread}
+            readOnly={isLocked}
+            error={issues.thread}
+            onEdit={() => {
+              setIsThreadOpen(true);
+            }}
+          />
           <ScheduleCard
             mode={mode}
             onModeChange={store.changeMode}
@@ -197,6 +215,7 @@ export function ComposePage() {
           setIsPreviewOpen(false);
         }}
         body={body}
+        messageCount={thread.length + 1}
         accounts={chosenAccounts}
         mode={mode}
         date={scheduledDate}
@@ -204,6 +223,18 @@ export function ComposePage() {
         primaryLabel={isEditable ? PRIMARY_LABELS[mode] : undefined}
         primaryDisabled={isBusy}
         onPrimary={runPrimaryActionFromPreview}
+      />
+      <ThreadDialog
+        open={isThreadOpen}
+        body={body}
+        thread={thread}
+        onInsert={(values) => {
+          store.changeThread(values);
+          setIsThreadOpen(false);
+        }}
+        onClose={() => {
+          setIsThreadOpen(false);
+        }}
       />
       <SentDialog post={sent?.post} mode={sent?.mode} timeZone={timeZone} onClose={dismissSent} />
     </div>

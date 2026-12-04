@@ -72,9 +72,19 @@ describe('readMockPostValues', () => {
   );
 
   it('ignores the values of the wrong type', () => {
-    expect(readMockPostValues({ body: 3, repeat_rule: 'weekly', account_ids: 'x' })).toEqual({
+    expect(
+      readMockPostValues({ body: 3, repeat_rule: 'weekly', account_ids: 'x', thread: 'Fil' }),
+    ).toEqual({
       values: {},
     });
+  });
+
+  it('reads the thread without its blank messages, nor the values that are not texts', () => {
+    expect(readMockPostValues({ thread: ['Réponse 1', ' ', 2, null, 'Réponse 2'] })).toEqual({
+      values: { thread: ['Réponse 1', 'Réponse 2'] },
+    });
+    expect(readMockPostValues({ thread: [] })).toEqual({ values: { thread: [] } });
+    expect(readMockPostValues({ thread: null })).toEqual({ values: {} });
   });
 });
 
@@ -114,6 +124,22 @@ describe('applyMockPostValues', () => {
       body: 'Texte',
       networks: ['x'],
     });
+  });
+
+  it('replaces the thread, keeps it when null, and removes it with an empty list', () => {
+    const threaded = applyMockPostValues({
+      post: draft,
+      values: { thread: ['Réponse 1'] },
+      now: NOW,
+    });
+
+    expect(threaded.thread).toEqual(['Réponse 1']);
+    expect(
+      applyMockPostValues({ post: threaded, values: { thread: null }, now: NOW }).thread,
+    ).toEqual(['Réponse 1']);
+    expect(
+      applyMockPostValues({ post: threaded, values: { thread: [] }, now: NOW }).thread,
+    ).toEqual([]);
   });
 
   it('removes every account with an empty list', () => {

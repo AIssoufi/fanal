@@ -6,7 +6,7 @@ import type { ComposeDraft } from '../store/types';
 /** Values of a draft that the editor changes, which every saving sends. */
 export type SavedDraft = Pick<
   ComposeDraft,
-  'postId' | 'body' | 'accountIds' | 'scheduledDate' | 'scheduledTime' | 'repeat'
+  'postId' | 'body' | 'thread' | 'accountIds' | 'scheduledDate' | 'scheduledTime' | 'repeat'
 >;
 
 /** Parameters of {@link toDraftValues} and {@link saveDraft}. */
@@ -18,9 +18,9 @@ export interface SaveDraftParams {
 }
 
 /**
- * Gives the values of the draft that the API saves: the text, the accounts, the planned date in
- * UTC, empty while the fields hold no full date, and the repetition. The title is left out: the
- * editor does not touch it.
+ * Gives the values of the draft that the API saves: the text and the thread, the accounts, the
+ * planned date in UTC, empty while the fields hold no full date, and the repetition. The title is
+ * left out: the editor does not touch it.
  *
  * @param params The draft and the time zone of the user.
  * @returns The body of `POST /posts` or `PATCH /posts/{post_id}`.
@@ -33,6 +33,7 @@ export function toDraftValues({ draft, timeZone }: SaveDraftParams) {
   });
   return {
     body: draft.body,
+    thread: [...draft.thread],
     account_ids: [...draft.accountIds],
     scheduled_at: scheduledAt?.toISOString() ?? null,
     repeat_rule: draft.repeat ? 'daily' : null,

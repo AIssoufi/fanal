@@ -5,7 +5,12 @@ import type { PublishIssues } from '../../../utils/publishing';
 import { useFocusFirstIssue } from './useFocusFirstIssue';
 
 /** Ids of the fields of the tests. */
-const FIELD_IDS = { account_ids: 'comptes', body: 'texte', scheduled_at: 'date' } as const;
+const FIELD_IDS = {
+  account_ids: 'comptes',
+  body: 'texte',
+  thread: 'fil',
+  scheduled_at: 'date',
+} as const;
 
 /** Renders the fields of the page: a group of chips, a text area and a date field. */
 function renderFields(): void {

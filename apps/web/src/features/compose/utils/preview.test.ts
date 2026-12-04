@@ -25,6 +25,32 @@ describe('getNetworkNote', () => {
     );
   });
 
+  it('tells that the thread goes out right after a text that fits X', () => {
+    expect(getNetworkNote({ network: 'x', body: 'Texte', messageCount: 3 })).toBe(
+      'Le texte tient dans la limite de X. Le fil de 3 messages sera publié juste après.',
+    );
+    expect(getNetworkNote({ network: 'x', body: 'Texte', messageCount: 2 })).toBe(
+      'Le texte tient dans la limite de X. Le fil de 2 messages sera publié juste après.',
+    );
+  });
+
+  it('tells no thread for one message or a count that is not one', () => {
+    for (const messageCount of [1, 0, -2, 2.5, Number.NaN]) {
+      expect(getNetworkNote({ network: 'x', body: 'Texte', messageCount })).toBe(
+        'Le texte tient dans la limite de X.',
+      );
+    }
+  });
+
+  it('keeps the over-limit sentence of a thread whose text is too long for X', () => {
+    expect(getNetworkNote({ network: 'x', body: 'a'.repeat(282), messageCount: 3 })).toBe(
+      'Ce texte dépasse de 2 caractères la limite de X.',
+    );
+    expect(getNetworkNote({ network: 'facebook', body: '', messageCount: 3 })).toBe(
+      'Sur mobile, Facebook coupe les textes longs après quelques lignes.',
+    );
+  });
+
   it('gives no note for the networks that the mockup leaves out', () => {
     expect(getNetworkNote({ network: 'youtube', body: 'Bonjour' })).toBeUndefined();
     expect(getNetworkNote({ network: 'tiktok', body: 'Bonjour' })).toBeUndefined();

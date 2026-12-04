@@ -118,6 +118,7 @@ export function usePublishPost({
         });
         const issues = getPublishIssues({
           body: current.body,
+          thread: current.thread,
           networks,
           mode,
           scheduledAt,

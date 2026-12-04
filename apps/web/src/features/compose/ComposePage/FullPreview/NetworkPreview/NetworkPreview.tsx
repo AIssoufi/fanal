@@ -17,6 +17,12 @@ export interface NetworkPreviewProps {
   account?: AccountResponse;
   /** Text of the post; empty by default. */
   body?: string;
+  /**
+   * Messages of the thread, the text included, which the note of X tells from two.
+   *
+   * @default 1
+   */
+  messageCount?: number;
   /** When the post goes out, after the handle. */
   when?: string;
   /**
@@ -37,6 +43,7 @@ export function NetworkPreview({
   network,
   account,
   body = '',
+  messageCount = 1,
   when,
   device = DEFAULT_DEVICE,
 }: NetworkPreviewProps) {
@@ -50,7 +57,7 @@ export function NetworkPreview({
     limit: NETWORKS[network].characterLimit,
   };
   const isOver = getCountLevel(countParams) === 'over';
-  const note = getNetworkNote({ network, body });
+  const note = getNetworkNote({ network, body, messageCount });
   const isKnownDevice = device in PREVIEW_LINES;
   const usableDevice = isKnownDevice ? device : DEFAULT_DEVICE;
 
