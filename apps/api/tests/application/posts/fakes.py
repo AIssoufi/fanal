@@ -5,6 +5,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from fanal.application.accounts.ports import AccountServices, StoredSocialAccount
 from fanal.application.auth.ports import AccessClaims
 from fanal.application.posts.ports import (
     KEEP,
@@ -16,8 +17,8 @@ from fanal.application.posts.ports import (
     StoredPost,
     StoredTarget,
 )
-from fanal.domain.posts import PostSort, PostStatus, TargetStatus
-from fanal.domain.social_accounts import Network
+from fanal.domain.posts import PostSort, PostStatus, RepeatRule, TargetStatus
+from fanal.domain.social_accounts import AccountStatus, Network
 from fanal.domain.workspaces import Role
 from tests.application.auth.fakes import START, FakeServices, FakeUser, InMemoryAccounts
 
@@ -34,6 +35,7 @@ class FakeSocialAccount:
     network: Network
     display_name: str
     handle: str
+    status: AccountStatus = AccountStatus.CONNECTED
 
 
 @dataclass
@@ -51,6 +53,7 @@ class FakePost:
     created_at: datetime
     updated_at: datetime
     thread: list[str] = field(default_factory=list)
+    repeat_rule: RepeatRule | None = None
 
 
 def holds(text: str | None, query: str) -> bool:
@@ -60,7 +63,8 @@ def holds(text: str | None, query: str) -> bool:
 
 @dataclass
 class InMemoryPosts:
-    """Posts and social accounts in lists, which record the locks taken."""
+    """Posts and social accounts in lists, which record the locks taken. It stands for both
+    repositories: the posts and the social accounts."""
 
     members: InMemoryAccounts = field(default_factory=InMemoryAccounts)
     """Users of the workspaces, who write the posts."""
@@ -76,6 +80,7 @@ class InMemoryPosts:
         network: Network,
         display_name: str = "Maison Lumen",
         handle: str = "@maisonlumen",
+        status: AccountStatus = AccountStatus.CONNECTED,
     ) -> FakeSocialAccount:
         """Connect a social account to a workspace."""
         account = FakeSocialAccount(
@@ -84,6 +89,7 @@ class InMemoryPosts:
             network=network,
             display_name=display_name,
             handle=handle,
+            status=status,
         )
         self.accounts.append(account)
         return account
@@ -100,6 +106,7 @@ class InMemoryPosts:
         accounts: Collection[FakeSocialAccount] = (),
         updated_at: datetime,
         thread: Collection[str] = (),
+        repeat_rule: RepeatRule | None = None,
     ) -> FakePost:
         """Save a post of a workspace."""
         post = FakePost(
@@ -114,6 +121,7 @@ class InMemoryPosts:
             created_at=updated_at,
             updated_at=updated_at,
             thread=list(thread),
+            repeat_rule=repeat_rule,
         )
         self.posts.append(post)
         return post
@@ -144,7 +152,7 @@ class InMemoryPosts:
             body=post.body,
             status=post.status,
             scheduled_at=post.scheduled_at,
-            repeat_rule=None,
+            repeat_rule=post.repeat_rule,
             author=post.author,
             thread=tuple(post.thread),
             targets=tuple(targets),
@@ -218,6 +226,7 @@ class InMemoryPosts:
             account_ids=list(post.account_ids),
             created_at=now,
             updated_at=now,
+            repeat_rule=post.repeat_rule,
         )
         self.posts.append(saved)
         return saved.id
@@ -236,7 +245,41 @@ class InMemoryPosts:
             post.scheduled_at = changes.scheduled_at
         if changes.account_ids is not KEEP:
             post.account_ids = list(changes.account_ids)
+        if changes.repeat_rule is not KEEP:
+            post.repeat_rule = changes.repeat_rule
         post.updated_at = now
+
+    async def schedule(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        post_id: uuid.UUID,
+        scheduled_at: datetime,
+        now: datetime,
+    ) -> None:
+        post = self.by_id(post_id)
+        assert post is not None
+        assert post.workspace_id == workspace_id
+        post.status = PostStatus.SCHEDULED
+        post.scheduled_at = scheduled_at
+        post.updated_at = now
+
+    async def list_for_workspace(self, workspace_id: uuid.UUID) -> list[StoredSocialAccount]:
+        found = [
+            StoredSocialAccount(
+                id=account.id,
+                network=account.network,
+                display_name=account.display_name,
+                handle=account.handle,
+                status=account.status,
+            )
+            for account in self.accounts
+            if account.workspace_id == workspace_id
+        ]
+        return sorted(
+            found,
+            key=lambda account: (NETWORK_ORDER.index(account.network), account.display_name),
+        )
 
     async def delete(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> None:
         self.posts = [
@@ -263,6 +306,11 @@ class FakePostServices:
             clock=self.auth.clock,
             unit_of_work=self.auth.unit_of_work,
         )
+
+    @property
+    def account_services(self) -> AccountServices:
+        """Services of the use cases of the social accounts, on these doubles."""
+        return AccountServices(accounts=self.posts, members=self.auth.accounts)
 
     def add_member(
         self, *, email: str, workspace_id: uuid.UUID, role: Role, name: str = "Hugo Martin"

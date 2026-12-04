@@ -1,0 +1,46 @@
+"""Publishing a draft at once."""
+
+import uuid
+
+from fanal.application.auth.ports import AccessClaims
+from fanal.application.posts.errors import PostNotReadyError
+from fanal.application.posts.members import find_writer
+from fanal.application.posts.ports import PostServices, StoredPost
+from fanal.application.posts.scheduling import (
+    find_schedulable_post,
+    post_content_issues,
+    save_schedule,
+)
+
+
+async def publish_post_now(
+    *, caller: AccessClaims, post_id: uuid.UUID, services: PostServices
+) -> StoredPost:
+    """Schedule a draft of the workspace of the caller for now, and return it.
+
+    Its planned date becomes the time of the request, so that the queue sends it at once from
+    T13 on; until then it stays scheduled. A repetition comes back each day at that time.
+    Nothing changes when something is missing.
+
+    Raises:
+        InvalidAccessTokenError: When the account of the token no longer exists.
+        NoWorkspaceError: When the caller belongs to no workspace.
+        RoleNotAllowedError: When the caller is a viewer.
+        PostNotFoundError: When the workspace has no post of this id.
+        PostNotSchedulableError: When the post is not a draft.
+        PostNotReadyError: When the post has no text, no account, or a text too long for one of
+            its networks.
+    """
+    member = await find_writer(caller=caller, services=services)
+    post = await find_schedulable_post(
+        workspace_id=member.workspace_id, post_id=post_id, services=services
+    )
+    issues = post_content_issues(post)
+    if issues:
+        raise PostNotReadyError(issues)
+    return await save_schedule(
+        workspace_id=member.workspace_id,
+        post_id=post_id,
+        scheduled_at=services.clock.now(),
+        services=services,
+    )

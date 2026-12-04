@@ -12,7 +12,7 @@ async def create_post(*, caller: AccessClaims, post: NewPost, services: PostServ
     """Save a new draft of the caller in their workspace, and return it.
 
     The title loses its surrounding blanks, and each account counts once. The draft keeps its
-    planned date, if any, without being scheduled.
+    planned date and its repetition, if any, without being scheduled.
 
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
@@ -30,6 +30,7 @@ async def create_post(*, caller: AccessClaims, post: NewPost, services: PostServ
         body=post.body,
         scheduled_at=post.scheduled_at,
         account_ids=account_ids,
+        repeat_rule=post.repeat_rule,
     )
     post_id = await services.posts.create(
         workspace_id=member.workspace_id,

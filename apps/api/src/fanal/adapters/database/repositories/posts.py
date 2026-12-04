@@ -5,7 +5,7 @@ from collections import defaultdict
 from collections.abc import Collection, Sequence
 from datetime import datetime
 
-from sqlalchemy import Row, Select, delete, exists, or_, select
+from sqlalchemy import Row, Select, delete, exists, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import ColumnElement
 
@@ -104,6 +104,7 @@ class SqlPostRepository:
             body=post.body,
             status=PostStatus.DRAFT,
             scheduled_at=post.scheduled_at,
+            repeat_rule=post.repeat_rule,
             created_at=now,
             updated_at=now,
         )
@@ -133,6 +134,8 @@ class SqlPostRepository:
             post.body = changes.body
         if changes.scheduled_at is not KEEP:
             post.scheduled_at = changes.scheduled_at
+        if changes.repeat_rule is not KEEP:
+            post.repeat_rule = changes.repeat_rule
         if changes.account_ids is not KEEP:
             await self._replace_targets(
                 workspace_id=workspace_id,
@@ -142,6 +145,22 @@ class SqlPostRepository:
             )
         post.updated_at = now
         await self._session.flush()
+
+    async def schedule(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        post_id: uuid.UUID,
+        scheduled_at: datetime,
+        now: datetime,
+    ) -> None:
+        """Make a post of a workspace scheduled for `scheduled_at`, changed at `now`. Its
+        targets stay pending until the queue sends them (T13)."""
+        await self._session.execute(
+            update(Post)
+            .where(Post.id == post_id, Post.workspace_id == workspace_id)
+            .values(status=PostStatus.SCHEDULED, scheduled_at=scheduled_at, updated_at=now)
+        )
 
     async def delete(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> None:
         """Delete a post of a workspace; the database deletes its thread, its targets, its media

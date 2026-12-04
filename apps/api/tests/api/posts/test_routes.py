@@ -10,14 +10,13 @@ from http import HTTPStatus
 from typing import Any
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from fanal.api.posts.dependencies import get_post_services
 from fanal.api.posts.schemas import ACCOUNT_IDS_MAX_COUNT, QUERY_MAX_LENGTH
 from fanal.domain.posts import BODY_MAX_LENGTH, TITLE_MAX_LENGTH, PostStatus
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
+from tests.api.posts.utils import LATER, PLANNED_AT, headers_of, member_headers, utc_text
 from tests.api.utils import assert_problem
 from tests.application.auth.fakes import START, FakeServices, FakeUser
 from tests.application.posts.fakes import (
@@ -26,81 +25,6 @@ from tests.application.posts.fakes import (
     FakeSocialAccount,
     workspace_of,
 )
-
-PLANNED_AT = START + timedelta(days=1)
-"""Planned date of the drafts of the tests."""
-
-LATER = timedelta(minutes=10)
-"""Time between the writing of a draft and its change, shorter than the life of a token."""
-
-
-def utc_text(value: Any) -> str:
-    """Return a date as the API writes it: in UTC, ending with `Z`."""
-    return str(value.isoformat()).replace("+00:00", "Z")
-
-
-@pytest.fixture
-def post_fakes(fakes: FakeServices) -> FakePostServices:
-    """Doubles of the posts, on the accounts of the doubles of the authentication."""
-    return FakePostServices(auth=fakes)
-
-
-@pytest.fixture
-def client(auth_client: TestClient, post_fakes: FakePostServices) -> TestClient:
-    """Client of an application whose use cases of the posts run on the doubles."""
-    app = auth_client.app
-    assert isinstance(app, FastAPI)
-    app.dependency_overrides[get_post_services] = lambda: post_fakes.services
-    return auth_client
-
-
-@pytest.fixture
-def camille(fakes: FakeServices) -> FakeUser:
-    """Camille Roux, admin of Maison Lumen."""
-    return fakes.accounts.add_user(email="camille@maisonlumen.fr")
-
-
-@pytest.fixture
-def tiktok(post_fakes: FakePostServices, camille: FakeUser) -> FakeSocialAccount:
-    """TikTok account of Maison Lumen."""
-    return post_fakes.posts.add_account(workspace_id=workspace_of(camille), network=Network.TIKTOK)
-
-
-@pytest.fixture
-def draft(post_fakes: FakePostServices, camille: FakeUser, tiktok: FakeSocialAccount) -> FakePost:
-    """Draft of Camille on TikTok, planned tomorrow, with a thread."""
-    return post_fakes.posts.add_post(
-        workspace_id=workspace_of(camille),
-        author=camille,
-        scheduled_at=PLANNED_AT,
-        accounts=[tiktok],
-        thread=["Étape 2"],
-        updated_at=START,
-    )
-
-
-def headers_of(fakes: FakeServices, user: FakeUser) -> dict[str, str]:
-    """Return the header of an access token of a user."""
-    token = fakes.access_tokens.issue(
-        user_id=user.id, session_id=uuid.uuid4(), now=fakes.clock.now()
-    )
-    return {"Authorization": f"Bearer {token}"}
-
-
-@pytest.fixture
-def headers(fakes: FakeServices, camille: FakeUser) -> dict[str, str]:
-    """Header of an access token of Camille."""
-    return headers_of(fakes, camille)
-
-
-def member_headers(
-    fakes: FakeServices, post_fakes: FakePostServices, *, owner: FakeUser, role: Role
-) -> dict[str, str]:
-    """Return the header of an access token of a new member of the workspace of `owner`."""
-    member = post_fakes.add_member(
-        email=f"{role.value}@maisonlumen.fr", workspace_id=workspace_of(owner), role=role
-    )
-    return headers_of(fakes, member)
 
 
 def test_lists_the_posts_with_their_thread_and_accounts(

@@ -10,7 +10,7 @@ from fanal.application.auth.ports import AccessClaims
 from fanal.application.posts.create_post import create_post
 from fanal.application.posts.errors import RoleNotAllowedError, UnknownAccountsError
 from fanal.application.posts.ports import NewPost, PostAuthor
-from fanal.domain.posts import PostStatus, TargetStatus
+from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 from tests.application.auth.fakes import START, FakeUser
@@ -134,3 +134,26 @@ async def test_refuses_a_user_without_workspace(fakes: FakePostServices) -> None
 
     with pytest.raises(NoWorkspaceError):
         await create_post(caller=caller_of(alone), post=new_post(), services=fakes.services)
+
+
+async def test_saves_a_single_post_by_default(fakes: FakePostServices, camille: FakeUser) -> None:
+    post = await create_post(caller=caller_of(camille), post=new_post(), services=fakes.services)
+
+    assert post.repeat_rule is None
+
+
+async def test_keeps_the_daily_repetition_without_scheduling_the_draft(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    values = NewPost(
+        title=None,
+        body="Ouvert ce matin.",
+        scheduled_at=PLANNED_AT,
+        account_ids=(),
+        repeat_rule=RepeatRule.DAILY,
+    )
+
+    post = await create_post(caller=caller_of(camille), post=values, services=fakes.services)
+
+    assert post.repeat_rule is RepeatRule.DAILY
+    assert post.status is PostStatus.DRAFT
