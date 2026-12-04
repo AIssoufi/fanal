@@ -5,6 +5,7 @@ import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
 import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
+import { listMockCalendar, readMockCalendarQuery } from './calendar';
 import { MOCK_POST_PROBLEMS } from './constants';
 import { applyMockPostValues, newMockPost, readMockPostValues } from './saving';
 import { findMockSendingIssues, retryMockPost, sendMockPost, unscheduleMockPost } from './sending';
@@ -82,6 +83,26 @@ export const postHandlers = [
         state: mockPostsState,
         workspaceId: caller.account.workspace.id,
         filters: readMockPostFilters(new URL(request.url)),
+        now: Date.now(),
+      }),
+    );
+  }),
+
+  http.get(apiUrl('/calendar'), ({ request }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    const { period, networks, issues } = readMockCalendarQuery(new URL(request.url));
+    if (!period) {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.invalidRequest, errors: issues });
+    }
+    return HttpResponse.json(
+      listMockCalendar({
+        state: mockPostsState,
+        workspaceId: caller.account.workspace.id,
+        period,
+        networks,
         now: Date.now(),
       }),
     );

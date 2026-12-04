@@ -69,6 +69,12 @@ export const PROFILE_QUERY_KEY = ['profile'] as const;
 /** Start of the keys of the lists of posts in the query cache, before their filters. */
 export const POSTS_QUERY_KEY = 'posts';
 
+/**
+ * Second part of the key of the queries of the calendar, after {@link POSTS_QUERY_KEY}: a change of
+ * a post reads the calendar again too.
+ */
+export const CALENDAR_QUERY_KEY = 'calendar';
+
 /** Second part of the key of the query of one post, after {@link POSTS_QUERY_KEY}. */
 export const POST_ITEM_QUERY_KEY = 'item';
 
