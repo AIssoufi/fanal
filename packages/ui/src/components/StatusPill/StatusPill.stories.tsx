@@ -31,3 +31,8 @@ export const Scheduled: Story = {
 export const Draft: Story = {
   args: { status: 'draft' },
 };
+
+/** A post that a network refused, on the danger tint. */
+export const Failed: Story = {
+  args: { status: 'failed' },
+};

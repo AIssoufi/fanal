@@ -8,7 +8,7 @@ describe('isPostStatus', () => {
     expect(isPostStatus(status)).toBe(true);
   });
 
-  it.each(['failed', 'pending_review', 'Publiée', '', 'toString', undefined, null, 0])(
+  it.each(['pending_review', 'changes_requested', 'Publiée', '', 'toString', undefined, null, 0])(
     'rejects %j',
     (value) => {
       expect(isPostStatus(value)).toBe(false);

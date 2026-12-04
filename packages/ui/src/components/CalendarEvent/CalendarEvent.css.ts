@@ -34,6 +34,10 @@ export const eventRecipe = recipe({
         borderColor: vars.color.draftBorder,
         background: vars.color.surface,
       },
+      failed: {
+        borderColor: vars.color.dangerTint,
+        background: vars.color.dangerTint,
+      },
     } satisfies Record<PostStatus, object>,
   },
 });
@@ -49,6 +53,7 @@ export const metaRecipe = recipe({
       published: {},
       scheduled: { color: vars.color.onAccentTint },
       draft: {},
+      failed: { color: vars.color.danger },
     } satisfies Record<PostStatus, object>,
   },
 });

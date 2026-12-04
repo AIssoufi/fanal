@@ -20,6 +20,16 @@ export interface SubPage extends AppPage {
   currentEntryName: string;
 }
 
+/** Month and year of today on the clock of Paris, the zone of the accounts of the tests. */
+const CURRENT_MONTH = new Intl.DateTimeFormat('fr-FR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/Paris',
+}).format(new Date());
+
+/** Title of the month view of the calendar, the current month: « Décembre 2026 ». */
+const CALENDAR_MONTH_TITLE = `${CURRENT_MONTH.charAt(0).toLocaleUpperCase('fr-FR')}${CURRENT_MONTH.slice(1)}`;
+
 /** Accessible name of the sidebar, shared by the tablet rail and the mobile tab bar. */
 export const NAVIGATION_NAME = 'Navigation principale';
 
@@ -43,7 +53,7 @@ export const SIDEBAR_ENTRIES = [
   {
     linkName: 'Calendrier',
     path: '/calendrier',
-    title: 'Calendrier',
+    title: CALENDAR_MONTH_TITLE,
     documentTitle: 'Fanal, calendrier',
   },
   {

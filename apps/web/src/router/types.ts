@@ -9,6 +9,8 @@ export type CalendarView = (typeof CALENDAR_VIEWS)[number];
 export interface CalendarSearch {
   /** View to show; the month view when missing. */
   vue?: CalendarView;
+  /** A day of the month or week to show, `YYYY-MM-DD`; today when missing. */
+  jour?: string;
 }
 
 /** Context that every route receives, for its loaders. */

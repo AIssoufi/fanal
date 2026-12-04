@@ -1,0 +1,31 @@
+/**
+ * Texts of the calendar, word for word from the Calendar mockup, but those marked as absent from
+ * it (à valider par Adam).
+ */
+export const CALENDAR_TEXTS = {
+  eyebrow: 'Planification',
+  previousMonth: 'Mois précédent',
+  today: 'Aujourd’hui',
+  nextMonth: 'Mois suivant',
+  /** Not in the mockups: the accessible name of the switch between the two views. */
+  views: 'Vue du calendrier',
+  week: 'Semaine',
+  month: 'Mois',
+  newPost: 'Nouvelle publication',
+  networks: 'Réseaux',
+  monthGrid: 'Calendrier du mois',
+  scheduled: 'Programmées',
+  drafts: 'Brouillons',
+  published: 'Publiées',
+  upcoming: 'À venir',
+  /** Not in the mockups: « À venir » without a post. */
+  noUpcoming: 'Rien de prévu d’ici la fin du mois.',
+  /** « 12 h 00 », the time of « À venir ». */
+  hour: 'h',
+  /** Between the time and the networks of « À venir », and between the networks. */
+  metaSeparator: ' · ',
+  listSeparator: ', ',
+} as const;
+
+/** Heads of the columns of the month, from Monday, as the Calendar mockup writes them. */
+export const WEEKDAY_HEADS = ['LUN.', 'MAR.', 'MER.', 'JEU.', 'VEN.', 'SAM.', 'DIM.'] as const;
