@@ -47,3 +47,14 @@ export const Toolbar: Story = {
 export const Disabled: Story = {
   args: { disabled: true },
 };
+
+/**
+ * An unavailable button (`aria-disabled`) is dimmed and ignores its clicks, but stays in the tab
+ * order and tells why through its `title`.
+ */
+export const Unavailable: Story = {
+  args: {
+    'aria-disabled': true,
+    title: 'Les réseaux ne publient que du texte brut : la mise en forme n’est pas disponible.',
+  },
+};

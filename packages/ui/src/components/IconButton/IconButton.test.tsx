@@ -57,6 +57,29 @@ describe('IconButton', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it('ignores its action but stays in the tab order when aria-disabled', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <IconButton
+        label="Gras"
+        aria-disabled
+        title="Les réseaux ne publient que du texte brut."
+        onClick={onClick}
+      />,
+    );
+
+    await user.tab();
+    await user.keyboard('{Enter} ');
+    await user.click(screen.getByRole('button'));
+
+    const button = screen.getByRole('button', { name: 'Gras' });
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription('Les réseaux ne publient que du texte brut.');
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it.each(ICON_BUTTON_VARIANTS)('applies the class of the "%s" variant', (variant) => {
     render(<IconButton label="Fermer" variant={variant} />);
 
