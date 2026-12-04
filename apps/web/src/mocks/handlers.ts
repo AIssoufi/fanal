@@ -7,6 +7,7 @@ import { hashtagHandlers } from './hashtags/handlers';
 import { mediaHandlers } from './media/handlers';
 import { postHandlers } from './posts/handlers';
 import { profileHandlers } from './profile/handlers';
+import { reviewHandlers } from './reviews/handlers';
 import { teamHandlers } from './team/handlers';
 import { apiUrl } from './utils';
 
@@ -23,6 +24,7 @@ export const handlers = [
   ...authHandlers,
   ...profileHandlers,
   ...postHandlers,
+  ...reviewHandlers,
   ...accountHandlers,
   ...hashtagHandlers,
   ...mediaHandlers,

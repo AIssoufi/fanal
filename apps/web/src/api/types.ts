@@ -48,6 +48,15 @@ export type PostSort = components['schemas']['PostSort'];
 /** Post of the workspace, with its thread and its accounts, as `/posts` answers it. */
 export type PostResponse = components['schemas']['PostResponse'];
 
+/** What happened to a post: its draft, a submission, or the decision of a review. */
+export type PostEventKind = components['schemas']['PostEventKind'];
+
+/** Event of the history of a post, with its member, its time and its comment. */
+export type PostEventResponse = components['schemas']['PostEventResponse'];
+
+/** History of a post, the latest event first, as `GET /posts/{post_id}/history` answers it. */
+export type PostHistoryResponse = components['schemas']['PostHistoryResponse'];
+
 /** Social account that a post goes out on. */
 export type PostTargetResponse = components['schemas']['PostTargetResponse'];
 

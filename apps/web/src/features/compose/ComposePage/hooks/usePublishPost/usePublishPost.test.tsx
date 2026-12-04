@@ -13,7 +13,7 @@ import { MOCK_POST_PROBLEMS, MOCK_POST_SEEDS } from '../../../../../mocks/posts/
 import { server } from '../../../../../mocks/server';
 import { apiUrl } from '../../../../../mocks/utils';
 import { createTestQueryClient } from '../../../../../test/query';
-import { openTestSession } from '../../../../../test/session';
+import { openReviewedEditorTestSession, openTestSession } from '../../../../../test/session';
 import { composeDraftStore } from '../../../store/composeDraftStore';
 import { usePublishPost, type UsePublishPostParams } from './usePublishPost';
 
@@ -36,7 +36,10 @@ let sendingRequests: string[] = [];
  */
 function countSendingRequest({ request }: { request: Request }): void {
   const { pathname } = new URL(request.url);
-  if (pathname.endsWith('/schedule') || pathname.endsWith('/publish-now')) {
+  const isSending = ['/schedule', '/publish-now', '/submit'].some((route) =>
+    pathname.endsWith(route),
+  );
+  if (isSending) {
     sendingRequests.push(pathname);
   }
 }
@@ -130,6 +133,41 @@ describe('usePublishPost', () => {
 
     expect(sendingRequests).toEqual([`/posts/${LIVE_ID}/publish-now`]);
     expect(result.current.sent?.post.scheduled_at).toBe(NOW.toISOString());
+  });
+
+  it('submits the draft of an editor whose posts go through a review, instead of scheduling it', async () => {
+    startLiveDraft();
+    const { result, queryClient } = renderPublish({
+      saveNow: () => Promise.resolve(true),
+      requiresReview: true,
+    });
+    await openReviewedEditorTestSession();
+
+    await act(() => result.current.publish({ mode: 'schedule', networks: NETWORKS }));
+
+    expect(sendingRequests).toEqual([`/posts/${LIVE_ID}/submit`]);
+    expect(result.current.sent).toMatchObject({
+      mode: 'submit',
+      post: { id: LIVE_ID, status: 'pending_review', scheduled_at: '2026-12-17T16:30:00Z' },
+    });
+    expect(queryClient.getQueryData(postQueryOptions(LIVE_ID).queryKey)).toMatchObject({
+      status: 'pending_review',
+    });
+    expect(composeDraftStore.getState().draft).toBeNull();
+  });
+
+  it('asks a planned date ahead before submitting', async () => {
+    startLiveDraft();
+    composeDraftStore.getState().changeScheduledDate('');
+    const { result } = renderPublish({
+      saveNow: () => Promise.resolve(true),
+      requiresReview: true,
+    });
+
+    await act(() => result.current.publish({ mode: 'schedule', networks: NETWORKS }));
+
+    expect(result.current.issues).toEqual({ scheduled_at: 'Choisissez une date et une heure.' });
+    expect(sendingRequests).toEqual([]);
   });
 
   it('tells what the post lacks without saving nor sending it', async () => {

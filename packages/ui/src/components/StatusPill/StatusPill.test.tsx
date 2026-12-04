@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { POST_STATUS_LABELS, POST_STATUSES, type PostStatus } from '../../constants/postStatuses';
+import { PILL_STATUS_LABELS, PILL_STATUSES, type PillStatus } from '../../constants/postStatuses';
 import { StatusPill } from './StatusPill';
 import { statusPillRecipe } from './StatusPill.css';
 
@@ -12,20 +12,29 @@ describe('StatusPill', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it.each(['changes_requested', 'pending_review', ''])(
-    'renders nothing for the undrawn status %j',
+  it.each(['pending', 'À valider', 'toString', ''])(
+    'renders nothing for the unknown status %j',
     (status) => {
-      const { container } = render(<StatusPill status={status as PostStatus} />);
+      const { container } = render(<StatusPill status={status as PillStatus} />);
 
       expect(container).toBeEmptyDOMElement();
     },
   );
 
-  it.each(POST_STATUSES)('writes the "%s" status in full, with its look', (status) => {
+  it.each(PILL_STATUSES)('writes the "%s" status in full, with its look', (status) => {
     render(<StatusPill status={status} />);
 
-    const pill = screen.getByText(POST_STATUS_LABELS[status]);
+    const pill = screen.getByText(PILL_STATUS_LABELS[status]);
     expect(pill).toHaveClass(statusPillRecipe.classNames.variants.status[status]);
+  });
+
+  it.each([
+    ['pending_review', 'À valider'],
+    ['changes_requested', 'Modifications demandées'],
+  ] as const)('writes the review status "%s" as the Review mockup does', (status, label) => {
+    render(<StatusPill status={status} />);
+
+    expect(screen.getByText(label)).toBeInTheDocument();
   });
 
   it('adds the class it is given', () => {

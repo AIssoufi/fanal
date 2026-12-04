@@ -95,6 +95,21 @@ describe('DraftCard', () => {
     expect(screen.getByText('Modifié il y a 3 jours par Camille Roux')).toBeInTheDocument();
   });
 
+  it('tells a post that a review sent back, beside its title', async () => {
+    await renderCard({ draft: { ...mockPost(2), status: 'changes_requested' } });
+
+    const pill = screen.getByText('Modifications demandées');
+    expect(pill.closest('div')?.querySelector('h2')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Reprendre' })).toBeInTheDocument();
+  });
+
+  it('tells no status for a plain draft', async () => {
+    await renderCard({ draft: mockPost(2) });
+
+    expect(screen.queryByText('Modifications demandées')).toBeNull();
+    expect(screen.queryByText('Brouillon')).toBeNull();
+  });
+
   it('names every network of the post', async () => {
     await renderCard({ draft: mockPost(1) });
 

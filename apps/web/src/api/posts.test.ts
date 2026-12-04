@@ -151,10 +151,10 @@ describe('postsQueryOptions', () => {
 });
 
 describe('draftsQueryOptions', () => {
-  it('lists the drafts, the last changed first, under the key of the sidebar', () => {
+  it('lists the drafts and the posts sent back, the last changed first, under the key of the sidebar', () => {
     expect(draftsQueryOptions().queryKey).toEqual([
       'posts',
-      { statuses: ['draft'], sort: 'updated' },
+      { statuses: ['draft', 'changes_requested'], sort: 'updated' },
     ]);
     expect(draftsQueryOptions({ query: '   ' }).queryKey).toEqual(draftsQueryOptions().queryKey);
   });
@@ -162,7 +162,7 @@ describe('draftsQueryOptions', () => {
   it('searches the trimmed text in the order asked', () => {
     expect(draftsQueryOptions({ query: ' live ', sort: 'scheduled' }).queryKey).toEqual([
       'posts',
-      { statuses: ['draft'], sort: 'scheduled', query: 'live' },
+      { statuses: ['draft', 'changes_requested'], sort: 'scheduled', query: 'live' },
     ]);
   });
 });

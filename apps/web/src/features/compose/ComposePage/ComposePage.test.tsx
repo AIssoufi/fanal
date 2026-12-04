@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http } from 'msw/http';
 import { describe, expect, it } from 'vitest';
@@ -10,11 +10,16 @@ import { MOCK_MEDIA_SEEDS } from '../../../mocks/media/constants';
 import { mockMediaState } from '../../../mocks/media/state';
 import { MOCK_POST_PROBLEMS, MOCK_POST_SEEDS } from '../../../mocks/posts/constants';
 import { mockPostsState } from '../../../mocks/posts/state';
+import { mockReviewsState } from '../../../mocks/reviews/state';
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
 import { findAxeViolations } from '../../../test/axe';
 import { renderApp } from '../../../test/router';
-import { buildSessionResponse, openTestSession } from '../../../test/session';
+import {
+  buildSessionResponse,
+  openReviewedEditorTestSession,
+  openTestSession,
+} from '../../../test/session';
 import { composeDraftStore } from '../store/composeDraftStore';
 
 /** Longest wait of a test for the autosave: its quiet second, and the answer of the mocks. */
@@ -388,6 +393,128 @@ describe('ComposePage', () => {
     });
     expect(contentBox()).toHaveValue(NEW_YEAR?.body);
     expect(screen.queryAllByRole('button', { name: 'Programmer' })).toHaveLength(1);
+  });
+
+  it('submits the post of an editor whose posts go through a review, then opens "Publication soumise"', async () => {
+    const user = userEvent.setup();
+    await openReviewedEditorTestSession();
+    await renderApp({ path: '/publier' });
+    await findAccountChips();
+
+    const modes = within(screen.getByRole('group', { name: 'Programmation' }));
+    expect(modes.queryByRole('button', { name: 'Publier maintenant' })).toBeNull();
+    expect(modeButton('Programmer')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Programmer' })).toBe(modeButton('Programmer'));
+    await user.click(chipOf('LinkedIn'));
+    await user.type(contentBox(), 'Nos suspensions arrivent jeudi.');
+    await user.click(primaryButton('Soumettre pour validation'));
+
+    expect(await screen.findByText('Choisissez une date et une heure.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2030-12-10' } });
+    fireEvent.change(screen.getByLabelText('Heure'), { target: { value: '09:30' } });
+    await user.click(primaryButton('Soumettre pour validation'));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Publication soumise' });
+    expect(
+      within(dialog).getByText(
+        'Un administrateur la relira. Une fois validée, elle partira à l’heure prévue.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('Mardi 10 décembre à 09 h 30')).toBeInTheDocument();
+    expect(within(dialog).getByText('À valider')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Vous recevrez un e-mail dès sa décision.'),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Annuler la programmation' })).toBeNull();
+    expect(within(dialog).getByRole('link', { name: 'Voir dans le calendrier' })).toHaveAttribute(
+      'href',
+      '/calendrier',
+    );
+    expect(within(dialog).getByRole('link', { name: 'Nouvelle publication' })).toBeVisible();
+    expect([...mockPostsState.savedPosts.values()]).toMatchObject([
+      { body: 'Nos suspensions arrivent jeudi.', status: 'pending_review' },
+    ]);
+    expect(await findAxeViolations(dialog)).toEqual([]);
+  });
+
+  it('turns "Publier maintenant", chosen before, into "Programmer" for that editor', async () => {
+    await openReviewedEditorTestSession();
+    await renderApp({ path: '/publier' });
+    await findAccountChips();
+
+    act(() => {
+      composeDraftStore.getState().changeMode('now');
+    });
+
+    expect(modeButton('Programmer')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Date')).toBeInTheDocument();
+    expect(primaryButton('Soumettre pour validation')).toBeEnabled();
+  });
+
+  it('submits the post of that editor from the full preview', async () => {
+    const user = userEvent.setup();
+    await openReviewedEditorTestSession();
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2030-12-10' } });
+    await user.click(screen.getByRole('button', { name: 'Aperçu plein écran' }));
+
+    const preview = await screen.findByRole('dialog');
+    await user.click(within(preview).getByRole('button', { name: 'Soumettre pour validation' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Publication soumise' })).toBeVisible();
+    expect(mockPostsState.savedPosts.get(NEW_YEAR?.id ?? '')).toMatchObject({
+      status: 'pending_review',
+    });
+  });
+
+  it('shows the comment of the admin on a post sent back, which stays editable', async () => {
+    openTestSession();
+    const seed = NEW_YEAR;
+    if (!seed) {
+      throw new Error('The mocks lack the draft of the test.');
+    }
+    mockPostsState.savedPosts.set(seed.id, { ...seed, status: 'changes_requested' });
+    mockReviewsState.events.set(seed.id, [
+      {
+        kind: 'submitted',
+        member: { id: 'hugo', name: 'Hugo Martin' },
+        at: '2026-12-03T16:42:00Z',
+        comment: null,
+      },
+      {
+        kind: 'changes_requested',
+        member: { id: DEMO_ACCOUNT.id, name: DEMO_ACCOUNT.name },
+        at: '2026-12-04T09:00:00Z',
+        comment: 'Ajoutez le prix des suspensions.',
+      },
+    ]);
+
+    await renderApp({ path: `/publier/${seed.id}` });
+
+    expect(
+      await screen.findByText(
+        'Camille Roux demande des modifications : « Ajoutez le prix des suspensions. »',
+      ),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(seed.body);
+    });
+    expect(contentBox()).not.toHaveAttribute('readonly');
+  });
+
+  it('shows no comment on a draft', async () => {
+    openTestSession();
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+
+    expect(screen.queryByText(/demande des modifications/u)).toBeNull();
   });
 
   it('publishes a post now, then opens the dialog of the Published mockup', async () => {

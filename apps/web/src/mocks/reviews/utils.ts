@@ -1,0 +1,78 @@
+import type { PostEventResponse, PostHistoryResponse } from '../../api/types';
+import type { MockPostSeed } from '../posts/types';
+import { getMockChangedAt } from '../posts/utils';
+import type { MockReviewsState } from './types';
+
+/** Parameters of {@link getMockSeedEvents}. */
+export interface GetMockSeedEventsParams {
+  /** Post of the mocks. */
+  seed: MockPostSeed;
+  /** Time of the request, in milliseconds since 1970. */
+  now: number;
+}
+
+/**
+ * Gives the events of a post of the mocks before any request: a post that waits for a review was
+ * submitted by its author at its last change, as the demo of the API does.
+ *
+ * @param params The post of the mocks and the time of the request.
+ * @returns Its submission, or none for any other post.
+ */
+export function getMockSeedEvents({ seed, now }: GetMockSeedEventsParams): PostEventResponse[] {
+  if (seed.status !== 'pending_review') {
+    return [];
+  }
+  const at = new Date(getMockChangedAt({ seed, now })).toISOString();
+  return [{ kind: 'submitted', member: { ...seed.author }, at, comment: null }];
+}
+
+/** Parameters of {@link listMockEvents} and {@link listMockHistory}. */
+export interface ListMockEventsParams extends GetMockSeedEventsParams {
+  /** State of the mocks of the reviews. */
+  state: MockReviewsState;
+}
+
+/**
+ * Gives the submissions and the decisions of a post of the mocks, the oldest first: those that
+ * requests wrote, or else those of its seed.
+ *
+ * @param params The state, the post and the time of the request.
+ * @returns Its events, without the writing of its draft.
+ */
+export function listMockEvents({ state, seed, now }: ListMockEventsParams): PostEventResponse[] {
+  return state.events.get(seed.id) ?? getMockSeedEvents({ seed, now });
+}
+
+/**
+ * Builds the history of a post of the mocks as `GET /posts/{post_id}/history` answers it: its
+ * events, the latest first, then the writing of its draft by its author.
+ *
+ * @param params The state, the post and the time of the request.
+ * @returns The history of the post.
+ */
+export function listMockHistory({ state, seed, now }: ListMockEventsParams): PostHistoryResponse {
+  const changedAt = getMockChangedAt({ seed, now });
+  const created: PostEventResponse = {
+    kind: 'created',
+    member: { ...seed.author },
+    at: new Date(seed.createdAt ?? changedAt).toISOString(),
+    comment: null,
+  };
+  const events = [...listMockEvents({ state, seed, now })];
+  return { items: [...events.reverse(), created] };
+}
+
+/** Parameters of {@link addMockEvent}. */
+export interface AddMockEventParams extends ListMockEventsParams {
+  /** Submission or decision to add after the others. */
+  event: PostEventResponse;
+}
+
+/**
+ * Adds an event to the history of a post of the mocks, after its other events.
+ *
+ * @param params The state, the post, the event and the time of the request.
+ */
+export function addMockEvent({ state, seed, now, event }: AddMockEventParams): void {
+  state.events.set(seed.id, [...listMockEvents({ state, seed, now }), event]);
+}

@@ -2,6 +2,7 @@ import { Card, Icon, SegmentedControl, TextField } from '@fanal/ui';
 
 import { DEFAULT_TIME_ZONE } from '../../../../constants/locale';
 import { formatTimeZoneLabel, fromZonedDateTime } from '../../../../utils/timeZones';
+import { REVIEWED_MODE_OPTIONS } from '../../constants/review';
 import { MODE_OPTIONS, SCHEDULE_TEXTS } from '../../constants/texts';
 import type { ComposeMode } from '../../store/types';
 import { getScheduleSummary } from '../../utils/schedule';
@@ -55,11 +56,18 @@ export interface ScheduleCardProps {
    * @default false
    */
   disabled?: boolean;
+  /**
+   * Whether the posts of the user go through a review: "Publier maintenant" is then left out,
+   * since the API refuses it.
+   *
+   * @default false
+   */
+  requiresReview?: boolean;
 }
 
 /**
  * "Programmation" section of the editor, from the Main mockup: the three modes, which set the
- * primary button; in "Programmer", the date, the time, the time zone of the user and the daily
+ * primary button, without "Publier maintenant" for an editor whose posts go through a review; in "Programmer", the date, the time, the time zone of the user and the daily
  * repetition; then the sentence of what the primary button will do.
  */
 export function ScheduleCard({
@@ -76,6 +84,7 @@ export function ScheduleCard({
   dateId,
   dateError,
   disabled = false,
+  requiresReview = false,
 }: ScheduleCardProps) {
   const isScheduled = mode === 'schedule';
   // The offset follows the planned date, summer time included; today's without one.
@@ -86,7 +95,7 @@ export function ScheduleCard({
       <div className={styles.body}>
         <SegmentedControl
           label={SCHEDULE_TEXTS.title}
-          options={MODE_OPTIONS}
+          options={requiresReview ? REVIEWED_MODE_OPTIONS : MODE_OPTIONS}
           value={mode}
           onChange={onModeChange}
           disabled={disabled}

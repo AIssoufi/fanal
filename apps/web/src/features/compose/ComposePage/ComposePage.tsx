@@ -1,4 +1,4 @@
-import { Button, Card } from '@fanal/ui';
+import { Banner, Button, Card } from '@fanal/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { useId, useMemo, useState } from 'react';
@@ -10,19 +10,16 @@ import { NotFoundPage } from '../../../components/NotFoundPage/NotFoundPage';
 import { PageHeader } from '../../../components/PageHeader/PageHeader';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
+import { useRequiresReview } from '../../../hooks/useRequiresReview/useRequiresReview';
 import { useToast } from '../../../hooks/useToast/useToast';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
-import {
-  COMPOSE_TEXTS,
-  DRAFT_TOASTS,
-  FULL_PREVIEW_TEXTS,
-  PRIMARY_LABELS,
-} from '../constants/texts';
+import { COMPOSE_TEXTS, DRAFT_TOASTS, FULL_PREVIEW_TEXTS } from '../constants/texts';
 import { composeDraftStore } from '../store/composeDraftStore';
 import { DEFAULT_COMPOSE_MODE } from '../store/constants';
 import { getChosenAccounts, getNetworksOf } from '../utils/accounts';
 import { getDraftMedia } from '../utils/media';
+import { formatRequestedChanges, getAllowedMode, getPrimaryLabel } from '../utils/review';
 import { getPreviewWhen } from '../utils/schedule';
 import { AccountsCard } from './AccountsCard/AccountsCard';
 import * as styles from './ComposePage.css';
@@ -34,6 +31,7 @@ import { useComposeDraft } from './hooks/useComposeDraft/useComposeDraft';
 import { useFailureScreen } from './hooks/useFailureScreen/useFailureScreen';
 import { useFocusFirstIssue } from './hooks/useFocusFirstIssue/useFocusFirstIssue';
 import { usePublishPost } from './hooks/usePublishPost/usePublishPost';
+import { useRequestedChanges } from './hooks/useRequestedChanges/useRequestedChanges';
 import { MediaPicker } from './MediaPicker/MediaPicker';
 import { PreviewCard } from './PreviewCard/PreviewCard';
 import { ScheduleCard } from './ScheduleCard/ScheduleCard';
@@ -62,6 +60,10 @@ const NO_MEDIA_IDS: readonly string[] = [];
  * media of the post follow its text; the "Ajouter un média" dialog chooses them in the library and
  * describes its images. Viewers, and a post that left the drafts, read it without changing it.
  *
+ * An editor whose posts go through a review has no "Publier maintenant": "Soumettre pour
+ * validation" submits the post to the admins, then opens "Publication soumise". A post that an
+ * admin sent back shows their comment in a banner above the cards.
+ *
  * The hashtags and mentions come with T10f, the import of media with T12d.
  */
 export function ComposePage() {
@@ -70,6 +72,7 @@ export function ComposePage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const hasSession = useHasSession();
+  const requiresReview = useRequiresReview();
   const timeZone = useUserTimeZone();
   const accountsId = useId();
   const contentId = useId();
@@ -97,6 +100,7 @@ export function ComposePage() {
     throwOnError: false,
   });
   const failureScreen = useFailureScreen(savedPost);
+  const requestedChanges = useRequestedChanges(savedPost);
   const { data } = useQuery({ ...accountsQueryOptions(), enabled: hasSession });
   const mediaIds = draft?.mediaIds ?? NO_MEDIA_IDS;
   const { data: library } = useQuery({
@@ -114,6 +118,7 @@ export function ComposePage() {
   const { publish, isPublishing, issues, sent, dismissSent } = usePublishPost({
     saveNow,
     timeZone,
+    requiresReview,
   });
   useFocusFirstIssue({ issues, fieldIds });
 
@@ -127,7 +132,8 @@ export function ComposePage() {
   const body = draft?.body ?? '';
   const thread = draft?.thread ?? NO_THREAD;
   const media = getDraftMedia({ library: library?.items ?? [], mediaIds });
-  const mode = draft?.mode ?? DEFAULT_COMPOSE_MODE;
+  const mode = getAllowedMode({ mode: draft?.mode ?? DEFAULT_COMPOSE_MODE, requiresReview });
+  const primaryLabel = getPrimaryLabel({ mode, requiresReview });
   const scheduledDate = draft?.scheduledDate ?? '';
   const scheduledTime = draft?.scheduledTime ?? '';
   const isLocked = !isEditable || draft === null;
@@ -178,12 +184,15 @@ export function ComposePage() {
             </Button>
             {isEditable && (
               <Button variant="primary" disabled={isBusy} onClick={runPrimaryAction}>
-                {PRIMARY_LABELS[mode]}
+                {primaryLabel}
               </Button>
             )}
           </>
         }
       />
+      {requestedChanges && (
+        <Banner icon="edit" message={formatRequestedChanges(requestedChanges)} />
+      )}
       <div className={styles.columns}>
         <div className={styles.main}>
           <AccountsCard
@@ -232,6 +241,7 @@ export function ComposePage() {
             dateId={dateId}
             dateError={issues.scheduled_at}
             disabled={isLocked}
+            requiresReview={requiresReview}
           />
         </div>
         <aside className={styles.aside}>
@@ -259,7 +269,7 @@ export function ComposePage() {
         mode={mode}
         date={scheduledDate}
         time={scheduledTime}
-        primaryLabel={isEditable ? PRIMARY_LABELS[mode] : undefined}
+        primaryLabel={isEditable ? primaryLabel : undefined}
         primaryDisabled={isBusy}
         onPrimary={runPrimaryActionFromPreview}
       />

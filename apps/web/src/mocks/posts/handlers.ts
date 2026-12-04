@@ -4,6 +4,7 @@ import { CREATED_STATUS, MOCK_PROBLEMS, NO_CONTENT_STATUS } from '../auth/consta
 import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
 import { findMockCaller } from '../profile/utils';
+import { MOCK_REVIEW_PROBLEMS } from '../reviews/constants';
 import { apiUrl } from '../utils';
 import { listMockCalendar, readMockCalendarQuery } from './calendar';
 import { MOCK_POST_PROBLEMS } from './constants';
@@ -29,7 +30,8 @@ interface SendingHandlerParams {
 
 /**
  * Mocks a route that sends a draft out, as the API does until T13: the draft becomes `scheduled`,
- * at its planned date or now. A post out of the drafts answers 409, a missing value 422.
+ * at its planned date or now. An editor whose posts go through a review gets 403, a post out of
+ * the drafts 409, a missing value 422.
  *
  * @param params The route and when it sends the draft.
  * @returns The handler of the route.
@@ -43,6 +45,9 @@ function sendingHandler({ route, atPlannedDate }: SendingHandlerParams) {
     const { workspace } = caller.account;
     if (workspace.role === 'viewer') {
       return problemResponse({ problem: MOCK_POST_PROBLEMS.roleNotAllowed });
+    }
+    if (workspace.requires_review) {
+      return problemResponse({ problem: MOCK_REVIEW_PROBLEMS.reviewRequired });
     }
     const post = findMockPost({
       state: mockPostsState,

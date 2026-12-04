@@ -8,6 +8,7 @@ import { composeDraftStore } from '../features/compose/store/composeDraftStore';
 import { resetMockAuth } from '../mocks/auth/state';
 import { resetMockMedia } from '../mocks/media/state';
 import { resetMockPosts } from '../mocks/posts/state';
+import { resetMockReviews } from '../mocks/reviews/state';
 import { resetMockTeam } from '../mocks/team/state';
 import { server } from '../mocks/server';
 
@@ -31,6 +32,7 @@ afterEach(() => {
   sessionStorage.clear();
   resetMockAuth();
   resetMockPosts();
+  resetMockReviews();
   resetMockMedia();
   resetMockTeam();
 });
