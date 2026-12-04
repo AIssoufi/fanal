@@ -1,8 +1,10 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
-import { DEMO_SESSION_SUMMARY } from '../../../../test/session';
+import { findAxeViolations } from '../../../../test/axe';
 import { renderWithRouter } from '../../../../test/router';
+import { DEMO_SESSION_SUMMARY } from '../../../../test/session';
 import { WorkspaceCard } from './WorkspaceCard';
 
 describe('WorkspaceCard', () => {
@@ -39,6 +41,50 @@ describe('WorkspaceCard', () => {
     expect(screen.getByText('Maison Lumen')).toBeInTheDocument();
     expect(screen.queryByText(/compte/)).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('leaves the sign-out button out without a way to sign out', async () => {
+    await renderWithRouter({ ui: <WorkspaceCard session={DEMO_SESSION_SUMMARY} /> });
+
+    expect(screen.queryByRole('button', { name: 'Se déconnecter' })).toBeNull();
+  });
+
+  it('signs out from the icon button next to the profile', async () => {
+    const user = userEvent.setup();
+    const onLogOut = vi.fn();
+    await renderWithRouter({
+      ui: <WorkspaceCard session={DEMO_SESSION_SUMMARY} onLogOut={onLogOut} />,
+    });
+
+    const button = screen.getByRole('button', { name: 'Se déconnecter' });
+    await user.click(button);
+
+    expect(button).toBeEnabled();
+    expect(onLogOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables the sign-out button while a sign-out is on its way', async () => {
+    await renderWithRouter({
+      ui: <WorkspaceCard session={DEMO_SESSION_SUMMARY} onLogOut={vi.fn()} isLoggingOut />,
+    });
+
+    expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeDisabled();
+  });
+
+  it('leaves the sign-out button out without a user', async () => {
+    await renderWithRouter({
+      ui: <WorkspaceCard session={{ workspaceName: 'Maison Lumen' }} onLogOut={vi.fn()} />,
+    });
+
+    expect(screen.queryByRole('button', { name: 'Se déconnecter' })).toBeNull();
+  });
+
+  it('has no axe violation with the sign-out button', async () => {
+    const { container } = await renderWithRouter({
+      ui: <WorkspaceCard session={DEMO_SESSION_SUMMARY} onLogOut={vi.fn()} />,
+    });
+
+    expect(await findAxeViolations(container)).toEqual([]);
   });
 
   it('shows the profile alone without a workspace', async () => {

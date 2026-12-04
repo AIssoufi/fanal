@@ -51,8 +51,17 @@ export const separator = style({
   background: vars.color.navActive,
 });
 
-/** Link to the profile, as high as a touch target. */
+/** Link to the profile, then the button that signs out. */
+export const profileRow = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: vars.space[1],
+});
+
+/** Link to the profile, as high as a touch target, taking the room the button leaves. */
 export const profile = style({
+  flex: 1,
+  minWidth: 0,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
@@ -66,6 +75,18 @@ export const profile = style({
 /** Name of the user. */
 export const userName = style({
   ...vars.text.label,
+});
+
+/**
+ * Icon button that signs out, in the grey of the secondary texts of the card, lit on hover with the
+ * fill of the current entry of the sidebar.
+ */
+export const logOut = style({
+  flex: 'none',
+  color: vars.color.onNavMuted,
+  selectors: {
+    '&:hover:not(:disabled)': { background: vars.color.navActive, color: vars.color.onNav },
+  },
 });
 
 /** Chevron at the end of the profile link. */

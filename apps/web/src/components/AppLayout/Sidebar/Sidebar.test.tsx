@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DEMO_SESSION_SUMMARY } from '../../../test/session';
 import { renderWithRouter } from '../../../test/router';
@@ -73,5 +74,25 @@ describe('Sidebar', () => {
       'href',
       '/profil',
     );
+  });
+
+  it('gives the workspace card the way to sign out', async () => {
+    const user = userEvent.setup();
+    const onLogOut = vi.fn();
+    await renderWithRouter({
+      ui: <Sidebar session={DEMO_SESSION_SUMMARY} onLogOut={onLogOut} isLoggingOut={false} />,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+
+    expect(onLogOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables the sign-out while it is on its way', async () => {
+    await renderWithRouter({
+      ui: <Sidebar session={DEMO_SESSION_SUMMARY} onLogOut={vi.fn()} isLoggingOut />,
+    });
+
+    expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeDisabled();
   });
 });
