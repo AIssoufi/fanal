@@ -223,7 +223,7 @@ Statut : fait
 - [x] Réordonnancement au clavier possible. (« Monter » et « Descendre » sur chaque message, le focus reste sur le message déplacé ; un ajout met le focus dans la nouvelle réponse, un retrait dans le message d'avant. Choix et écarts à valider par Adam : textes « Monter » et « Descendre », noms accessibles « Monter : Réponse 1 » et « Retirer : Réponse 1 », absents de la maquette ; le texte de la publication se déplace aussi, et le premier message s'appelle toujours « Message principal » ; sans fil, la carte affiche le conseil de la maquette « Sur X, un texte long passe mieux découpé en fil. » et le bouton « Créer un fil », et la fenêtre s'ouvre avec une « Réponse 1 » vide ; singuliers « 1 message dans le fil » et pluriel « 2 messages trop longs pour X », écrits par moi ; les messages vides sont retirés à l'insertion ; les compteurs comptent pour X (280) quels que soient les comptes, comme la maquette ; la maquette Main écrit 112 et 131 pour des textes qui comptent 110 et 129, l'écran donne le vrai compte ; pastilles de 32 px au lieu de 28 et 30 ; un post verrouillé sans fil n'a pas de carte.)
 
 ### T12 Médias
-Statut : en cours, découpé en quatre sous-étapes : les trois premières se font sans compte en ligne, la dernière attend le compte Cloudflare de `docs/setup-comptes.md` ; T12a fait
+Statut : en cours, découpé en quatre sous-étapes : les trois premières se font sans compte en ligne, la dernière attend le compte Cloudflare de `docs/setup-comptes.md` ; T12a et T12b faits
 Maquette : MediaPicker. Architecture : envoi direct vers R2.
 
 #### T12a API des médias et stockage local
@@ -233,9 +233,9 @@ Statut : fait
 - [x] Bibliothèque `GET /media`, le dernier importé en premier, et texte alternatif `PATCH /media/{id}`, 1000 caractères au plus comme sur X, vide ou `null` pour l'effacer. (Migration `media.name` : le nom de la bibliothèque de la maquette, absent du schéma de l'architecture, complété.)
 
 #### T12b Médias d'une publication
-Statut : à faire
-- [ ] `POST /posts` et `PATCH /posts/{id}` écrivent les médias d'une publication dans leur ordre (`post_media`), jusqu'à 4, et la publication les renvoie.
-- [ ] Une image sans texte alternatif bloque la programmation.
+Statut : fait
+- [x] `POST /posts` et `PATCH /posts/{id}` écrivent les médias d'une publication dans leur ordre (`post_media`), jusqu'à 4, et la publication les renvoie. (`media_ids`, chaque média compté une fois ; un média d'un autre espace répond 422 `unknown_media` ; `null` garde les médias dans `PATCH`, une liste vide les retire. Chaque publication renvoie `media`, avec l'adresse de chaque fichier. Les mocks du front renvoient une liste vide jusqu'au T12c.)
+- [x] Une image sans texte alternatif bloque la programmation. (`schedule` et `publish-now` répondent 422 `no_alt_text` sur `media.<rang>`, rang compté depuis 0. Choix à valider par Adam : une vidéo n'en demande pas, aucun réseau ne prenant de description pour une vidéo ; la limite de 4 médias vient de la maquette, « Choisissez jusqu'à 4 médias ».)
 
 #### T12c Fenêtre « Ajouter un média »
 Statut : à faire

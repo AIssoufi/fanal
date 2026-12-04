@@ -8,6 +8,7 @@ from enum import Enum
 from typing import Final, Protocol
 
 from fanal.application.auth.ports import Clock, UnitOfWork
+from fanal.application.media.ports import StoredMedia
 from fanal.application.members import MemberDirectory
 from fanal.domain.posts import PostSort, PostStatus, RepeatRule, TargetStatus
 from fanal.domain.social_accounts import Network
@@ -36,7 +37,7 @@ class StoredTarget:
 
 @dataclass(frozen=True)
 class StoredPost:
-    """Post of a workspace, with its thread and its targets."""
+    """Post of a workspace, with its thread, its targets and its media."""
 
     id: uuid.UUID
     title: str | None
@@ -53,6 +54,8 @@ class StoredPost:
     """Accounts of the post, in the order of the networks of the design system."""
     created_at: datetime
     updated_at: datetime
+    media: tuple[StoredMedia, ...] = ()
+    """Media of the library that the post shows, in their order."""
 
 
 @dataclass(frozen=True)
@@ -82,6 +85,8 @@ class NewPost:
     """How the post comes back after its publication; none for a single one."""
     thread: tuple[str, ...] = ()
     """Next messages of a thread, after the body, in their order; empty for a single post."""
+    media_ids: tuple[uuid.UUID, ...] = ()
+    """Media of the library of the workspace that the post shows, in their order."""
 
 
 class Keep(Enum):
@@ -97,7 +102,7 @@ KEEP: Final = Keep.KEEP
 @dataclass(frozen=True)
 class PostChanges:
     """New values of a post: `KEEP` leaves a value as it is, none clears a title, a date or a
-    repetition, and an empty thread makes the post a single one."""
+    repetition, an empty thread makes the post a single one, and no media leaves it without."""
 
     title: str | Keep | None = KEEP
     body: str | Keep = KEEP
@@ -106,10 +111,12 @@ class PostChanges:
     repeat_rule: RepeatRule | Keep | None = KEEP
     thread: tuple[str, ...] | Keep = KEEP
     """Next messages of a thread, after the body, in their order: they replace the old ones."""
+    media_ids: tuple[uuid.UUID, ...] | Keep = KEEP
+    """Media of the post, in their order: they replace the old ones."""
 
 
 class PostRepository(Protocol):
-    """Posts of the workspaces, their threads and their targets."""
+    """Posts of the workspaces, their threads, their targets and their media."""
 
     async def search(self, *, workspace_id: uuid.UUID, filters: PostFilters) -> list[StoredPost]:
         """Return the posts of a workspace that the filters keep, in their order."""
@@ -132,16 +139,24 @@ class PostRepository(Protocol):
         """Return the ids among `account_ids` of the social accounts of the workspace."""
         ...
 
+    async def find_media_ids(
+        self, *, workspace_id: uuid.UUID, media_ids: Collection[uuid.UUID]
+    ) -> frozenset[uuid.UUID]:
+        """Return the ids among `media_ids` of the media of the library of the workspace."""
+        ...
+
     async def create(
         self, *, workspace_id: uuid.UUID, author_id: uuid.UUID, post: NewPost, now: datetime
     ) -> uuid.UUID:
-        """Save a new draft written at `now`, with one target per account, and return its id."""
+        """Save a new draft written at `now`, with one target per account and its media in
+        their order, and return its id."""
         ...
 
     async def update(
         self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, changes: PostChanges, now: datetime
     ) -> None:
-        """Apply the changes to a post, changed at `now`. New accounts replace the targets."""
+        """Apply the changes to a post, changed at `now`. New accounts replace the targets, and
+        new media the old ones."""
         ...
 
     async def delete(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> None:

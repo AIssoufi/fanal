@@ -12,8 +12,10 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from fanal.adapters.database.models import (
+    Media,
     Membership,
     Post,
+    PostMedia,
     PostTarget,
     Review,
     SocialAccount,
@@ -107,6 +109,7 @@ async def write(
     at: datetime = NOW,
     repeat_rule: RepeatRule | None = None,
     thread: tuple[str, ...] = (),
+    media_ids: tuple[uuid.UUID, ...] = (),
 ) -> uuid.UUID:
     """Save a draft of the admin of a brand, written at `at`, and return its id."""
     return await posts.create(
@@ -119,9 +122,38 @@ async def write(
             account_ids=tuple(brand.accounts[network] for network in networks),
             repeat_rule=repeat_rule,
             thread=thread,
+            media_ids=media_ids,
         ),
         now=at,
     )
+
+
+async def add_media(
+    session: AsyncSession, brand: Brand, *, name: str, alt_text: str | None = None
+) -> uuid.UUID:
+    """Save a photo in the library of a brand, and return its id."""
+    media = Media(
+        workspace_id=brand.workspace_id,
+        name=name,
+        r2_key=f"{brand.workspace_id}/{uuid.uuid4()}.jpg",
+        mime_type="image/jpeg",
+        size=2_457_600,
+        alt_text=alt_text,
+        created_at=NOW,
+    )
+    session.add(media)
+    await session.flush()
+    return media.id
+
+
+async def media_rows(session: AsyncSession, post_id: uuid.UUID) -> list[tuple[int, uuid.UUID]]:
+    """Return the positions and the media of a post, in their order."""
+    rows = await session.execute(
+        select(PostMedia.position, PostMedia.media_id)
+        .where(PostMedia.post_id == post_id)
+        .order_by(PostMedia.position)
+    )
+    return [(position, media_id) for position, media_id in rows]
 
 
 async def read(posts: SqlPostRepository, brand: Brand, post_id: uuid.UUID) -> StoredPost:
@@ -527,3 +559,74 @@ async def test_keeps_each_workspace_to_itself(
 )
 def test_makes_the_wildcards_match_themselves(text: str, pattern: str) -> None:
     assert contains_pattern(text) == pattern
+
+
+async def test_saves_reads_replaces_keeps_and_removes_the_media(
+    session: AsyncSession, lumen: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    lamp = await add_media(session, lumen, name="Suspension Opaline", alt_text="Suspension")
+    oven = await add_media(session, lumen, name="Le four")
+    post_id = await write(posts, lumen, media_ids=(oven, lamp))
+    saved = await read(posts, lumen, post_id)
+    assert [(media.id, media.name, media.alt_text) for media in saved.media] == [
+        (oven, "Le four", None),
+        (lamp, "Suspension Opaline", "Suspension"),
+    ]
+    assert await media_rows(session, post_id) == [(1, oven), (2, lamp)]
+
+    await posts.update(
+        workspace_id=lumen.workspace_id,
+        post_id=post_id,
+        changes=PostChanges(media_ids=(lamp, oven)),
+        now=NOW,
+    )
+    assert await media_rows(session, post_id) == [(1, lamp), (2, oven)]
+
+    await posts.update(
+        workspace_id=lumen.workspace_id,
+        post_id=post_id,
+        changes=PostChanges(body="Autre texte."),
+        now=NOW,
+    )
+    assert [media.id for media in (await read(posts, lumen, post_id)).media] == [lamp, oven]
+
+    await posts.update(
+        workspace_id=lumen.workspace_id, post_id=post_id, changes=PostChanges(media_ids=()), now=NOW
+    )
+    assert await media_rows(session, post_id) == []
+    assert (await read(posts, lumen, post_id)).media == ()
+
+
+async def test_shares_a_media_between_posts(session: AsyncSession, lumen: Brand) -> None:
+    posts = SqlPostRepository(session)
+    lamp = await add_media(session, lumen, name="Suspension Opaline")
+    first = await write(posts, lumen, media_ids=(lamp,))
+    second = await write(posts, lumen, media_ids=(lamp,))
+
+    await posts.delete(workspace_id=lumen.workspace_id, post_id=first)
+
+    assert [media.id for media in (await read(posts, lumen, second)).media] == [lamp]
+    assert await session.scalar(select(func.count()).select_from(Media)) == 1
+
+
+async def test_keeps_the_media_of_each_workspace_to_itself(
+    session: AsyncSession, lumen: Brand, morel: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    ours = await add_media(session, lumen, name="Suspension Opaline")
+    theirs = await add_media(session, morel, name="Vitrine")
+    their_post = await write(posts, morel, media_ids=(theirs,))
+
+    known = await posts.find_media_ids(
+        workspace_id=lumen.workspace_id, media_ids=[ours, theirs, uuid.uuid4()]
+    )
+    await posts.update(
+        workspace_id=lumen.workspace_id,
+        post_id=their_post,
+        changes=PostChanges(media_ids=(ours,)),
+        now=NOW,
+    )
+
+    assert known == {ours}
+    assert await media_rows(session, their_post) == [(1, theirs)]

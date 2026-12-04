@@ -7,6 +7,7 @@ from datetime import datetime
 
 from fanal.application.accounts.ports import AccountServices, StoredSocialAccount
 from fanal.application.auth.ports import AccessClaims
+from fanal.application.media.ports import StoredMedia
 from fanal.application.posts.ports import (
     KEEP,
     NewPost,
@@ -54,6 +55,7 @@ class FakePost:
     updated_at: datetime
     thread: list[str] = field(default_factory=list)
     repeat_rule: RepeatRule | None = None
+    media_ids: list[uuid.UUID] = field(default_factory=list)
 
 
 def holds(text: str | None, query: str) -> bool:
@@ -70,8 +72,31 @@ class InMemoryPosts:
     """Users of the workspaces, who write the posts."""
     posts: list[FakePost] = field(default_factory=list)
     accounts: list[FakeSocialAccount] = field(default_factory=list)
+    media: list[tuple[uuid.UUID, StoredMedia]] = field(default_factory=list)
+    """Media of the libraries, each with the id of its workspace."""
     locked: list[uuid.UUID] = field(default_factory=list)
     """Posts whose status a use case locked, in order."""
+
+    def add_media(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        name: str = "Suspension Opaline",
+        mime_type: str = "image/jpeg",
+        alt_text: str | None = None,
+    ) -> StoredMedia:
+        """Add a media to the library of a workspace."""
+        media = StoredMedia(
+            id=uuid.uuid4(),
+            name=name,
+            mime_type=mime_type,
+            size=2_457_600,
+            alt_text=alt_text,
+            key=f"{workspace_id}/{uuid.uuid4()}.jpg",
+            created_at=START,
+        )
+        self.media.append((workspace_id, media))
+        return media
 
     def add_account(
         self,
@@ -107,6 +132,7 @@ class InMemoryPosts:
         updated_at: datetime,
         thread: Collection[str] = (),
         repeat_rule: RepeatRule | None = None,
+        media: Collection[StoredMedia] = (),
     ) -> FakePost:
         """Save a post of a workspace."""
         post = FakePost(
@@ -122,6 +148,7 @@ class InMemoryPosts:
             updated_at=updated_at,
             thread=list(thread),
             repeat_rule=repeat_rule,
+            media_ids=[item.id for item in media],
         )
         self.posts.append(post)
         return post
@@ -146,6 +173,7 @@ class InMemoryPosts:
             ),
             key=lambda target: (NETWORK_ORDER.index(target.network), target.display_name),
         )
+        library = {media.id: media for _, media in self.media}
         return StoredPost(
             id=post.id,
             title=post.title,
@@ -158,6 +186,7 @@ class InMemoryPosts:
             targets=tuple(targets),
             created_at=post.created_at,
             updated_at=post.updated_at,
+            media=tuple(library[media_id] for media_id in post.media_ids),
         )
 
     def keeps(self, *, post: FakePost, filters: PostFilters) -> bool:
@@ -211,6 +240,15 @@ class InMemoryPosts:
             if account.workspace_id == workspace_id and account.id in account_ids
         )
 
+    async def find_media_ids(
+        self, *, workspace_id: uuid.UUID, media_ids: Collection[uuid.UUID]
+    ) -> frozenset[uuid.UUID]:
+        return frozenset(
+            media.id
+            for owner, media in self.media
+            if owner == workspace_id and media.id in media_ids
+        )
+
     async def create(
         self, *, workspace_id: uuid.UUID, author_id: uuid.UUID, post: NewPost, now: datetime
     ) -> uuid.UUID:
@@ -228,6 +266,7 @@ class InMemoryPosts:
             updated_at=now,
             repeat_rule=post.repeat_rule,
             thread=list(post.thread),
+            media_ids=list(post.media_ids),
         )
         self.posts.append(saved)
         return saved.id
@@ -250,6 +289,8 @@ class InMemoryPosts:
             post.repeat_rule = changes.repeat_rule
         if changes.thread is not KEEP:
             post.thread = list(changes.thread)
+        if changes.media_ids is not KEEP:
+            post.media_ids = list(changes.media_ids)
         post.updated_at = now
 
     async def schedule(

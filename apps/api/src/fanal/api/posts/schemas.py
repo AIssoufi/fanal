@@ -6,6 +6,8 @@ from typing import Annotated
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
+from fanal.api.media.schemas import EXAMPLE_MEDIA_ID, MediaResponse
+from fanal.domain.media import POST_MEDIA_MAX_COUNT
 from fanal.domain.posts import (
     BODY_MAX_LENGTH,
     THREAD_MAX_COUNT,
@@ -89,6 +91,20 @@ AccountIds = Annotated[
 ]
 """Social accounts of a post."""
 
+MediaIds = Annotated[
+    list[uuid.UUID],
+    Field(
+        max_length=POST_MEDIA_MAX_COUNT,
+        description=(
+            f"Media of the library of the workspace that the post shows, in their order: up to "
+            f"{POST_MEDIA_MAX_COUNT}, each counted once. A media of another workspace answers "
+            "422."
+        ),
+        examples=[[EXAMPLE_MEDIA_ID]],
+    ),
+]
+"""Media of a post."""
+
 Thread = Annotated[
     list[Annotated[str, StringConstraints(max_length=BODY_MAX_LENGTH)]],
     Field(
@@ -141,7 +157,7 @@ class PostTargetResponse(BaseModel):
 
 
 class PostResponse(BaseModel):
-    """Post of the workspace, with its thread and the accounts it goes out on."""
+    """Post of the workspace, with its thread, the accounts it goes out on and its media."""
 
     id: uuid.UUID = Field(examples=[EXAMPLE_POST_ID])
     title: str | None = Field(
@@ -168,6 +184,9 @@ class PostResponse(BaseModel):
         description="Accounts of the post, in the order of the networks: Facebook, LinkedIn, "
         "YouTube, TikTok, X."
     )
+    media: list[MediaResponse] = Field(
+        description="Media of the library that the post shows, in their order; empty without."
+    )
     created_at: datetime = Field(description="When the post was written, in UTC.")
     updated_at: datetime = Field(
         description="When the post last changed, in UTC.", examples=[EXAMPLE_UPDATED_AT]
@@ -192,6 +211,7 @@ class PostCreateRequest(BaseModel):
                     "scheduled_at": "2026-12-04T17:30:00+01:00",
                     "account_ids": [str(EXAMPLE_ACCOUNT_ID)],
                     "thread": [EXAMPLE_REPLY],
+                    "media_ids": [str(EXAMPLE_MEDIA_ID)],
                 }
             ]
         }
@@ -203,12 +223,14 @@ class PostCreateRequest(BaseModel):
     account_ids: AccountIds = Field(default_factory=list)
     repeat_rule: Repeat = None
     thread: Thread = Field(default_factory=list)
+    media_ids: MediaIds = Field(default_factory=list)
 
 
 class PostUpdateRequest(BaseModel):
     """New values of a post. A field left out keeps its value; `title`, `scheduled_at` and
-    `repeat_rule` set to null are cleared, while `body`, `account_ids` and `thread` set to null
-    are kept. A new thread replaces every old message."""
+    `repeat_rule` set to null are cleared, while `body`, `account_ids`, `thread` and `media_ids`
+    set to null are kept. A new thread replaces every old message, and new media the old
+    ones."""
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -216,6 +238,7 @@ class PostUpdateRequest(BaseModel):
                 {"title": EXAMPLE_TITLE, "scheduled_at": None},
                 {"body": EXAMPLE_BODY, "account_ids": [str(EXAMPLE_ACCOUNT_ID)]},
                 {"thread": [EXAMPLE_REPLY]},
+                {"media_ids": [str(EXAMPLE_MEDIA_ID)]},
             ]
         }
     )
@@ -226,3 +249,4 @@ class PostUpdateRequest(BaseModel):
     account_ids: AccountIds | None = None
     repeat_rule: Repeat = None
     thread: Thread | None = None
+    media_ids: MediaIds | None = None

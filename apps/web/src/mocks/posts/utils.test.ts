@@ -71,6 +71,7 @@ describe('toMockPost', () => {
     ]);
     expect(post.thread).toEqual(THREAD.thread);
     expect(post.thread).not.toBe(THREAD.thread);
+    expect(post.media).toEqual([]);
   });
 });
 

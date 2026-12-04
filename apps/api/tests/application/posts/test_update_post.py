@@ -10,6 +10,7 @@ from fanal.application.posts.errors import (
     PostNotFoundError,
     RoleNotAllowedError,
     UnknownAccountsError,
+    UnknownMediaError,
 )
 from fanal.application.posts.ports import PostChanges
 from fanal.application.posts.update_post import update_post
@@ -277,3 +278,58 @@ async def test_replaces_keeps_then_removes_the_thread(
     assert kept.thread == ("Réponse 1", "Réponse 2")
     assert reordered.thread == ("Réponse 2", "Réponse 1")
     assert removed.thread == ()
+
+
+async def test_replaces_keeps_then_removes_the_media(
+    fakes: FakePostServices, camille: FakeUser, draft: FakePost
+) -> None:
+    caller = caller_of(camille)
+    workspace_id = workspace_of(camille)
+    lamp = fakes.posts.add_media(workspace_id=workspace_id, name="Suspension Opaline")
+    oven = fakes.posts.add_media(workspace_id=workspace_id, name="Le four")
+
+    replaced = await update_post(
+        caller=caller,
+        post_id=draft.id,
+        changes=PostChanges(media_ids=(lamp.id, oven.id, lamp.id)),
+        services=fakes.services,
+    )
+    kept = await update_post(
+        caller=caller,
+        post_id=draft.id,
+        changes=PostChanges(body="Autre texte."),
+        services=fakes.services,
+    )
+    reordered = await update_post(
+        caller=caller,
+        post_id=draft.id,
+        changes=PostChanges(media_ids=(oven.id, lamp.id)),
+        services=fakes.services,
+    )
+    removed = await update_post(
+        caller=caller, post_id=draft.id, changes=PostChanges(media_ids=()), services=fakes.services
+    )
+
+    assert replaced.media == (lamp, oven)
+    assert kept.media == (lamp, oven)
+    assert reordered.media == (oven, lamp)
+    assert removed.media == ()
+
+
+async def test_refuses_the_media_of_another_workspace(
+    fakes: FakePostServices, camille: FakeUser, draft: FakePost
+) -> None:
+    lamp = fakes.posts.add_media(workspace_id=workspace_of(camille))
+    draft.media_ids = [lamp.id]
+    other = fakes.posts.add_media(workspace_id=uuid.uuid4())
+
+    with pytest.raises(UnknownMediaError) as refusal:
+        await update_post(
+            caller=caller_of(camille),
+            post_id=draft.id,
+            changes=PostChanges(media_ids=(other.id,)),
+            services=fakes.services,
+        )
+
+    assert refusal.value.media_ids == {other.id}
+    assert draft.media_ids == [lamp.id]

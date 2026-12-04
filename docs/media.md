@@ -1,6 +1,6 @@
 # Media
 
-A media is an image or a video of the library of a workspace, which its posts can show. The browser sends each file straight to the storage, at an address that the API signs, as the architecture asks for R2. Until R2 is plugged in (T12d), the API keeps the files on its own disk and plays the part of the storage. The media of a post come with T12b, and the « Ajouter un média » dialog of the editor with T12c.
+A media is an image or a video of the library of a workspace, which its posts can show. The browser sends each file straight to the storage, at an address that the API signs, as the architecture asks for R2. Until R2 is plugged in (T12d), the API keeps the files on its own disk and plays the part of the storage. A post shows up to 4 media of the library, in their order ([Posts](posts.md#rules)); the « Ajouter un média » dialog of the editor comes with T12c.
 
 ## Routes
 
@@ -34,7 +34,7 @@ The media joins the library as soon as the address is signed: a sending that fai
 
 ## Description
 
-`PATCH /media/{id}` with `{"alt_text": "Suspension en verre soufflé ambré allumée au dessus d’une table en bois"}` describes the media for the screen readers, on the networks that allow it. The description loses its surrounding blanks; a blank one or `null` clears it. It holds 1000 characters at most, the limit of X. Making it required for the images of a post comes with T12b.
+`PATCH /media/{id}` with `{"alt_text": "Suspension en verre soufflé ambré allumée au dessus d’une table en bois"}` describes the media for the screen readers, on the networks that allow it. The description loses its surrounding blanks; a blank one or `null` clears it. It holds 1000 characters at most, the limit of X. An image without description stops the scheduling of the posts that show it, with `no_alt_text` on `media.<rank>`; a video needs none.
 
 ## Local storage
 

@@ -1,13 +1,16 @@
 """Tests of what a post needs before it goes out."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from fanal.domain.media import MediaKind
 from fanal.domain.networks import TEXT_LIMITS
 from fanal.domain.publishing import (
     PublishingIssue,
     PublishingIssueCode,
+    alt_text_issues,
     content_issues,
     date_issue,
 )
@@ -18,6 +21,14 @@ NOW = datetime(2026, 12, 3, 8, tzinfo=UTC)
 
 TEXT = "Nos suspensions arrivent jeudi en boutique."
 """Text that fits every network."""
+
+
+@dataclass(frozen=True)
+class Media:
+    """Media of a post, as the rule of the descriptions reads it."""
+
+    kind: MediaKind = MediaKind.IMAGE
+    alt_text: str | None = None
 
 
 def too_long_for(network: Network, *, by: int = 1) -> str:
@@ -110,3 +121,33 @@ def test_scheduling_needs_a_date_ahead(scheduled_at: datetime) -> None:
 )
 def test_a_date_ahead_may_be_scheduled(scheduled_at: datetime) -> None:
     assert date_issue(scheduled_at=scheduled_at, now=NOW) is None
+
+
+def test_a_post_without_media_needs_no_description() -> None:
+    assert alt_text_issues([]) == []
+
+
+def test_a_described_image_may_go_out() -> None:
+    assert alt_text_issues([Media(alt_text="Suspension ambrée allumée")]) == []
+
+
+@pytest.mark.parametrize("alt_text", [None, "", "   "])
+def test_an_image_needs_a_description(alt_text: str | None) -> None:
+    assert alt_text_issues([Media(alt_text=alt_text)]) == [
+        PublishingIssue(code=PublishingIssueCode.NO_ALT_TEXT, media_index=0)
+    ]
+
+
+def test_a_video_needs_no_description() -> None:
+    assert alt_text_issues([Media(kind=MediaKind.VIDEO)]) == []
+
+
+def test_tells_each_image_without_description_in_the_order_of_the_media() -> None:
+    media = [
+        Media(alt_text="Le four"),
+        Media(),
+        Media(kind=MediaKind.VIDEO),
+        Media(alt_text=" "),
+    ]
+
+    assert [issue.media_index for issue in alt_text_issues(media)] == [1, 3]

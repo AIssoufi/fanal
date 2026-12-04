@@ -28,8 +28,8 @@ async def schedule_post(
         RoleNotAllowedError: When the caller is a viewer.
         PostNotFoundError: When the workspace has no post of this id.
         PostNotSchedulableError: When the post is not a draft.
-        PostNotReadyError: When the post has no text, no account, no date ahead, or a text too
-            long for one of its networks.
+        PostNotReadyError: When the post has no text, no account, no date ahead, a text too
+            long for one of its networks, or an image without description.
     """
     member = await find_writer(caller=caller, services=services)
     post = await find_schedulable_post(

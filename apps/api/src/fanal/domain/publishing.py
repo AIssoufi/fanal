@@ -1,11 +1,13 @@
-"""What a post needs before it goes out: a text, accounts, a date ahead, and texts that fit the
-limits of its networks."""
+"""What a post needs before it goes out: a text, accounts, a date ahead, texts that fit the
+limits of its networks, and a description for each of its images."""
 
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
+from typing import Protocol
 
+from fanal.domain.media import MediaKind
 from fanal.domain.networks import excess_characters
 from fanal.domain.social_accounts import Network
 
@@ -26,6 +28,8 @@ class PublishingIssueCode(StrEnum):
     """Its planned date is not ahead of now."""
     TOO_LONG = "too_long"
     """One of its messages is longer than a network of its accounts allows."""
+    NO_ALT_TEXT = "no_alt_text"
+    """One of its images has no description for the people who cannot see it."""
 
 
 @dataclass(frozen=True)
@@ -40,6 +44,23 @@ class PublishingIssue:
     """Network whose limit a message breaks."""
     excess: int = 0
     """Characters beyond the limit of the network."""
+    media_index: int | None = None
+    """Media of the issue, from 0 in the order of the post; none for an issue of a message or
+    of the whole post."""
+
+
+class DescribedMedia(Protocol):
+    """Media of a post, as the rule of the descriptions reads it."""
+
+    @property
+    def kind(self) -> MediaKind:
+        """Image or video."""
+        ...
+
+    @property
+    def alt_text(self) -> str | None:
+        """Description for the people who cannot see the media; none until it is written."""
+        ...
 
 
 def content_issues(
@@ -75,6 +96,20 @@ def content_issues(
                     )
                 )
     return issues
+
+
+def alt_text_issues(media: Sequence[DescribedMedia]) -> list[PublishingIssue]:
+    """Return each image of a post without a description, in the order of the media. A video
+    needs none: the networks take no description for it.
+
+    Example:
+        A photo without description, then a video, give one `NO_ALT_TEXT` issue at index 0.
+    """
+    return [
+        PublishingIssue(code=PublishingIssueCode.NO_ALT_TEXT, media_index=index)
+        for index, item in enumerate(media)
+        if item.kind is MediaKind.IMAGE and not (item.alt_text or "").strip()
+    ]
 
 
 def date_issue(*, scheduled_at: datetime | None, now: datetime) -> PublishingIssue | None:
