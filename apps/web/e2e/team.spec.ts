@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { type AppPage, NAVIGATION_ACCOUNT } from './constants';
 import { expectPageShown, findAxeViolations, signInThroughApi } from './utils';
@@ -20,6 +20,19 @@ const ACCOUNTS_PAGE = {
   documentTitle: 'Fanal, comptes',
 } as const satisfies AppPage;
 
+/**
+ * Finds the team section of the page, apart from the connected accounts above it.
+ *
+ * @param page Page of the browser, on the accounts page.
+ * @returns The section « Équipe ».
+ */
+function getTeam(page: Page): Locator {
+  return page
+    .getByRole('main')
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { level: 2, name: 'Équipe' }) });
+}
+
 test.describe('Team', () => {
   test('lists the admin alone, then invites a viewer', async ({ page }) => {
     await signInThroughApi({ page, account: TEAM_ACCOUNT });
@@ -31,7 +44,7 @@ test.describe('Team', () => {
       await expectPageShown({ page, destination: ACCOUNTS_PAGE });
       // The closed dialog holds the same line, under its title.
       await expect(main.getByText('Espace de travail Maison Lumen').first()).toBeVisible();
-      await expect(main.getByRole('listitem')).toHaveText([
+      await expect(getTeam(page).getByRole('listitem')).toHaveText([
         `CR${TEAM_ACCOUNT.name}${TEAM_ACCOUNT.email}AdministrateurPublie sans validation`,
       ]);
       expect(await findAxeViolations(page)).toEqual([]);
@@ -63,7 +76,7 @@ test.describe('Team', () => {
       await sent.getByRole('button', { name: 'Terminer' }).click();
 
       await expect(page.getByRole('dialog')).toHaveCount(0);
-      await expect(main.getByRole('listitem')).toHaveCount(1);
+      await expect(getTeam(page).getByRole('listitem')).toHaveCount(1);
     });
   });
 });

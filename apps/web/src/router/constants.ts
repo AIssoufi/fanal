@@ -37,6 +37,15 @@ export const CALENDAR_VIEWS = ['mois', 'semaine'] as const;
 /** Form of the id of a post in an address, a UUID, as the API writes it. */
 export const POST_ID_PATTERN = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
 
+/** Form of the id of a social account in an address: a UUID too. */
+export const ACCOUNT_ID_PATTERN = POST_ID_PATTERN;
+
+/**
+ * Reasons of a failed connection of a social account, which the API writes in `?echec=` of the
+ * accounts page: the admin refused on the network, the connection expired, or another failure.
+ */
+export const CONNECTION_FAILURES = ['refus', 'expire', 'erreur'] as const;
+
 /** Address of the dashboard, where the app goes once signed in when no other page waits. */
 export const DASHBOARD_PATH = '/';
 

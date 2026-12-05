@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import type { CALENDAR_VIEWS } from './constants';
+import type { CALENDAR_VIEWS, CONNECTION_FAILURES } from './constants';
 
 /** View of the calendar, one of {@link CALENDAR_VIEWS}. */
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];
@@ -13,6 +13,17 @@ export interface CalendarSearch {
   jour?: string;
   /** Id of the post detailed in the week view; the next one to go out when missing. */
   publication?: string;
+}
+
+/** Reason of a failed connection of a social account, in `?echec=` of the accounts page. */
+export type ConnectionFailure = (typeof CONNECTION_FAILURES)[number];
+
+/** Search parameters of the accounts page, where the network sends the browser back. */
+export interface AccountsSearch {
+  /** Id of the account that a connection just connected. */
+  connecte?: string;
+  /** Why a connection failed. */
+  echec?: ConnectionFailure;
 }
 
 /** Search parameters of the review page. */

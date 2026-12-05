@@ -394,7 +394,7 @@ Maquette : Review (« Annuler ma décision »).
 ### T17 Comptes réseaux
 Statut : en cours, découpé en quatre sous-étapes
 Maquettes : Accounts (partie comptes), ConnectAccount, Reconnect, AccountSettings.
-- [ ] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur. (API au T17a, écran au T17b.)
+- [x] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur. (API au T17a, écran au T17b.)
 - [ ] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion. (Chiffrement et route de reconnexion au T17a, expiration et écran Reconnect au T17c.)
 - [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion. (T17c.)
 - [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif de comptes fourni par le Simulateur, recherche par nom ou identifiant, mention insérée au curseur (sorti du T10f, décision d'Adam du 4 décembre 2026). (T17d.)
@@ -414,9 +414,25 @@ Statut : fait
 - Le secret `TOKEN_ENCRYPTION_KEY` de Secret Manager est à créer au T05c avec les autres (déjà listé dans `docs/setup-comptes.md`).
 
 #### T17b Écran des comptes et connexion
-Statut : à faire
+Statut : fait
 Maquettes : Accounts (partie comptes), ConnectAccount.
-- [ ] Liste des comptes de `/comptes` ; parcours « Connecter un compte » : choix du réseau, permissions, départ vers le fournisseur, retour et confirmation.
+- [x] Liste des comptes de `/comptes` ; parcours « Connecter un compte » : choix du réseau, permissions, départ vers le fournisseur, retour et confirmation. (Section « Comptes connectés » au-dessus de l'équipe : une carte par compte, avec son réseau, son identifiant, son statut, « Publiées en déc. » et « Programmées », que `GET /accounts` donne désormais, et « Paramètres » vers `/comptes/<id>` ; tuile « Ajouter un compte » et bouton « Connecter un compte » pour les admins. Dialogue ConnectAccount en deux étapes, puis départ vers le Simulateur ; au retour, `?connecte=<id>` ouvre « C’est fait » et `?echec=<raison>` un toast. Voir `docs/accounts.md`, « Web app ». Parcours Playwright de bout en bout par le Simulateur.)
+
+Écarts à valider par Adam :
+- L'étape « Choisir les comptes » de la maquette est sautée : une connexion apporte un compte ; le dialogue compte donc « ÉTAPE 1 SUR 2 » et « ÉTAPE 2 SUR 2 ».
+- Les chiffres des cartes viennent de `GET /accounts` : publications parties ce mois-ci, dans le fuseau du profil, et cibles en attente des publications programmées.
+- Les pastilles de réseau gardent les 32 px du design system au lieu des 40, 36 et 44 px des maquettes Accounts et ConnectAccount.
+- « Reconnecter » de la maquette attend le T17c ; « Paramètres » mène pour l'instant à la page provisoire de `/comptes/<id>`.
+- Le bouton « Connecter un compte » et la tuile « Ajouter un compte » ne s'affichent qu'aux admins, seuls à pouvoir connecter un compte.
+- Le pied du dialogue aligne ses boutons à droite, comme les autres dialogues de l'app, au lieu de les écarter.
+- Avec les mocks, la connexion revient aussitôt sur `/comptes?connecte=<id>` sans quitter la page, pour garder la session des mocks.
+
+Textes absents des maquettes, à valider par Adam :
+- « Connexion expirée », sur la carte d'un compte expiré.
+- Les décomptes « 1 compte, à jour », « 1 compte, 1 à reconnecter » et « Aucun compte ».
+- Les toasts d'échec : « Connexion annulée : le réseau n’a pas autorisé Fanal. », « La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ». » et « Le compte n’a pas pu être connecté. Réessayez. ».
+- « Compte ajouté », quand la liste ne connaît pas encore le compte ; le texte final au singulier : « Il apparaît maintenant dans la liste des comptes et dans le choix des comptes lors d’une nouvelle publication. ».
+- « Choisissez le réseau du compte à ajouter à l’espace de travail. », quand la session ne donne pas le nom de l'espace.
 
 #### T17c Reconnexion, expiration et paramètres d'un compte
 Statut : à faire

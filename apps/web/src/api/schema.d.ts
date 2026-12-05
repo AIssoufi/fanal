@@ -469,7 +469,7 @@ export interface paths {
         };
         /**
          * List the social accounts
-         * @description Returns the social accounts connected to the workspace, whatever their status, such as the accounts that a post may go out on. Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         * @description Returns the social accounts connected to the workspace, whatever their status, such as the accounts that a post may go out on, each with the posts published on it since the start of the month, in the time zone of the profile, and its scheduled posts. Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
          */
         get: operations["get_accounts_accounts_get"];
         put?: never;
@@ -775,6 +775,18 @@ export interface components {
              * @example connected
              */
             status: components["schemas"]["AccountStatus"];
+            /**
+             * Published This Month
+             * @description Posts published on the account since the start of the month, in the time zone of the profile of the signed-in user.
+             * @example 9
+             */
+            published_this_month: number;
+            /**
+             * Scheduled
+             * @description Scheduled posts that wait to go out on the account.
+             * @example 5
+             */
+            scheduled: number;
         };
         /**
          * AccountStatus

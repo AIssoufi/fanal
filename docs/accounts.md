@@ -4,14 +4,25 @@ A workspace publishes to its social accounts: a Facebook page, a LinkedIn page, 
 
 ## Routes
 
-| Route                                   | Does                                                                        | Answers                 |
-| --------------------------------------- | --------------------------------------------------------------------------- | ----------------------- |
-| `GET /accounts`                         | Lists the accounts of the workspace, without their tokens, for every member | 200, 401, 403           |
-| `POST /accounts/connect/{network}`      | Starts connecting a new account, and returns the address of the network     | 200, 401, 403, 422      |
-| `POST /accounts/{account_id}/reconnect` | Starts renewing the token of an account, such as an expired one             | 200, 401, 403, 404, 422 |
-| `GET /accounts/callback/{network}`      | Ends the connection when the network sends the browser back                 | 303, 422                |
+| Route                                   | Does                                                                     | Answers                 |
+| --------------------------------------- | ------------------------------------------------------------------------ | ----------------------- |
+| `GET /accounts`                         | Lists the accounts of the workspace and their activity, for every member | 200, 401, 403           |
+| `POST /accounts/connect/{network}`      | Starts connecting a new account, and returns the address of the network  | 200, 401, 403, 422      |
+| `POST /accounts/{account_id}/reconnect` | Starts renewing the token of an account, such as an expired one          | 200, 401, 403, 404, 422 |
+| `GET /accounts/callback/{network}`      | Ends the connection when the network sends the browser back              | 303, 422                |
 
 Only the admins connect and reconnect accounts. The callback needs no access token: the browser comes back from the network, and the state of the connection stands for the admin who started it.
+
+## Activity of an account
+
+`GET /accounts` gives each account the two counts of its card on the accounts page, from the targets of the posts (`application/accounts/list_accounts.py`, `SqlSocialAccountRepository.count_activity`):
+
+| Field                  | Counts                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `published_this_month` | The targets published on the account since midnight on the first day of the month, in the time zone of the user |
+| `scheduled`            | The targets still pending of the scheduled posts: what is due to go out on the account                          |
+
+The month follows the time zone of the profile of the user, Paris when it has none known (`domain/users.py`, `start_of_month`): at 00:30 on 1 December in Paris, the month is December, while a user in New York still counts November. A target that failed never counts, whatever its date.
 
 ## Connecting an account
 
@@ -66,6 +77,29 @@ Changing the key of a database makes its tokens unreadable: the accounts then ne
 | Use cases | `application/accounts/`: `list_accounts.py`, `connections.py` (start, reconnect, finish), their interfaces in `ports.py`, refusals in `errors.py`                                                                                       |
 | Adapters  | `adapters/oauth/simulator.py`, `adapters/security/token_cipher.py`, `adapters/database/repositories/social_accounts.py` and `account_connections.py`                                                                                    |
 | Routes    | `api/accounts/router.py`, the addresses of the web app in `redirects.py`, the problems in `errors.py`; the page of the Simulator in `api/simulator/router.py`                                                                           |
+| Web app   | `apps/web/src/features/accounts/` (page, cards, ConnectAccount dialog, hooks), `api/accounts.ts`, `router/utils/accounts.ts`, the mocks in `mocks/accounts/`                                                                            |
 | Tests     | `tests/application/accounts/`, `tests/adapters/oauth/`, `tests/adapters/security/test_token_cipher.py`, `tests/adapters/database/test_account_connections.py`, `tests/api/accounts/` (the whole journey on the doubles and on Postgres) |
 
-The screens of the accounts come with T17b (list and connection) and T17c (reconnection, expiry and settings).
+## Web app
+
+The accounts page (`/comptes`, `features/accounts/`) shows « Comptes connectés » above the team: a card per account of the Accounts mockup, with its network and handle, its status (« Connecté », or « Connexion expirée » with a warm outline), « Publiées en déc. » in the month of the user, « Programmées » and « Paramètres », which opens `/comptes/<id>` (T17c). The line beside the title counts them: « 5 comptes, tous à jour », « 5 comptes, 1 à reconnecter », « 1 compte, à jour » or « Aucun compte ».
+
+An admin connects an account from « Connecter un compte » in the header or the tile « Ajouter un compte » that ends the grid; the other members only read the list. The ConnectAccount dialog has two steps before the network:
+
+1. « Connecter un compte »: the five networks, each with the kind of account it connects; « Continuer » waits for a choice.
+2. « Autoriser Fanal »: the window of the network that is about to open, then what Fanal may and may not do. « Continuer vers LinkedIn » calls `POST /accounts/connect/{network}` and sends the browser to the `authorize_url` it gets back.
+
+The network sends the browser back to `/comptes`, which reads its search (`router/utils/accounts.ts`):
+
+| Address                  | The page                                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/comptes?connecte=<id>` | Opens the dialog on « C’est fait », « Compte LinkedIn ajouté », with « Retour aux comptes » and « Créer une publication »; closing it drops the id |
+| `/comptes?echec=refus`   | Shows the toast « Connexion annulée : le réseau n’a pas autorisé Fanal. », once, and drops the reason from the address                             |
+| `/comptes?echec=expire`  | « La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ». »                                                                 |
+| `/comptes?echec=erreur`  | « Le compte n’a pas pu être connecté. Réessayez. »                                                                                                 |
+
+An id that is not a UUID and an unknown reason are left out. When `POST /accounts/connect/{network}` fails, the dialog stays on its step with a toast: « Réessayer » when the API cannot be reached, « Le compte n’a pas pu être connecté. Réessayez. » when it refuses.
+
+With the mocks of the API, `POST /accounts/connect/{network}` plays the whole journey at once: it connects the account that the Simulator would grant (named after the workspace, `@maisonlumen`, « Page entreprise » on LinkedIn), renewing the one of the same network and handle, then answers `/comptes?connecte=<id>` on the origin of the app. The app opens an address of its own origin without reloading the page, so that the session of the mocks stays; any other address leaves the app. The accounts connected in the mocks last until the page reloads.
+
+The reconnection, the expiry and the settings of an account come with T17c.
