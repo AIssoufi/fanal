@@ -1,5 +1,5 @@
-"""Routes that Cloud Scheduler calls, each minute or each day, hidden from the OpenAPI document,
-which describes the API of the web app."""
+"""Routes that Cloud Scheduler calls, each minute, each morning or each night, hidden from the
+OpenAPI document, which describes the API of the web app."""
 
 from datetime import date
 
@@ -7,10 +7,12 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from fanal.api.internal.dependencies import (
+    DemoDependencies,
     Services,
     StatsDependencies,
     require_internal_caller,
 )
+from fanal.application.demo.reset_demo import reset_demo
 from fanal.application.jobs.dispatch import dispatch_due_jobs
 from fanal.application.stats.collect_stats import collect_daily_stats
 
@@ -62,3 +64,22 @@ async def collect_stats(services: StatsDependencies, day: date | None = None) ->
     """
     report = await collect_daily_stats(services=services, day=day)
     return CollectStatsAnswer(day=report.day, collected=report.collected, failed=report.failed)
+
+
+class DemoResetAnswer(BaseModel):
+    """What the new demo workspace holds."""
+
+    members: int = Field(description="Members of the demo workspace.")
+    accounts: int = Field(description="Social accounts of the demo workspace.")
+    posts: int = Field(description="Posts of the demo workspace.")
+
+
+@router.post("/demo-reset")
+async def demo_reset(services: DemoDependencies) -> DemoResetAnswer:
+    """Replace the demo workspace, Maison Lumen, with a new one dated from now, and report it.
+
+    Cloud Scheduler calls it each night. What visitors changed goes away, and the posts of the
+    demo move to the current days, as `fanal seed` writes them.
+    """
+    summary = await reset_demo(services=services)
+    return DemoResetAnswer(members=summary.members, accounts=summary.accounts, posts=summary.posts)

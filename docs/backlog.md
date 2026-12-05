@@ -92,8 +92,9 @@ Prérequis : `docs/setup-comptes.md` fait par Adam, `infra/setup-wif.sh` lancé 
 - [ ] Front et Storybook déployés sur Cloudflare Pages, sous domaines fanal et storybook.
 - [ ] Workflow de déploiement sur `main` avec Workload Identity Federation ; prévisualisations par PR.
 - [ ] `GET /health` répond en production.
-- [ ] E-mails envoyés par Resend (clé dans Secret Manager) au lieu d'être écrits dans les logs (T08a).
+- [ ] E-mails envoyés par Resend (clé dans Secret Manager) au lieu d'être écrits dans les logs (T08a). Aucun e-mail aux adresses de la démo (`@maisonlumen.fr`) : voir `docs/demo.md`, « No real delivery » (T21a).
 - [ ] Tâche Cloud Scheduler chaque minute sur `POST /internal/dispatch`, avec un jeton OIDC d'un compte de service dédié ; `SCHEDULER_AUDIENCE` et `SCHEDULER_SERVICE_ACCOUNT` sur Cloud Run (ajouté au T13b, voir `docs/deployment.md`, à valider par Adam).
+- [ ] Tâches Cloud Scheduler chaque matin sur `POST /internal/collect-stats` (T19a) et chaque nuit sur `POST /internal/demo-reset` (T21a), avec le même compte de service ; trois tâches en tout, la limite de l'offre gratuite.
 - [ ] Aucune commande cloud lancée sans accord d'Adam dans la session.
 
 ### T06 Base de données, migrations et données de démo
@@ -542,7 +543,7 @@ Maquette : Main (panneau « Mentionner un compte »).
 Statut : à faire
 - [ ] Connecteur LinkedIn (Share on LinkedIn, `w_member_social`) derrière la même interface.
 - [ ] Activé uniquement si les variables d'environnement sont présentes ; sinon le Simulateur reste utilisé.
-- [ ] Testé avec un compte personnel d'Adam, jamais sur le compte de démo.
+- [ ] Testé avec un compte personnel d'Adam, jamais sur le compte de démo ; les comptes de l'espace de démo restent sur le Simulateur (`docs/demo.md`, T21a).
 
 ## Phase 4 : chiffres et finitions
 
@@ -662,9 +663,27 @@ Maquette : DashboardLoading.
 - Valeurs sans jeton, prises au plus proche : gris des squelettes `#E6E8E4` → `border` (`#E3E5E1`) ; rayon de 6 px → `radius.xs` (5 px) ; barres de 10 px → 12 px ; chiffre de 28 px → taille de `display-lg` ; marges de la carte des publications de 22 px → 24 px, de la colonne de droite de 20 px → 24 px, écarts de 14 px → 16 px. La pulsation (1,6 s, opacité 0,55) et le tour de la marque (1 s) sont des constantes nommées, faute de jetons d'animation.
 
 ### T21 Compte de démonstration
+Statut : en cours, découpé en trois sous-étapes
+- [ ] Bouton « Essayer la démo » sur la connexion ; session sur l'espace Maison Lumen avec rôle editor. (Session côté API au T21b, bouton au T21c.)
+- [x] `POST /internal/demo-reset` relance le seed chaque nuit ; aucun envoi réel depuis cet espace. (T21a.)
+
+#### T21a Remise à zéro de la démo
+Statut : fait
+- [x] `POST /internal/demo-reset` relance le seed chaque nuit ; aucun envoi réel depuis cet espace. (Voir `docs/demo.md`.)
+
+À valider par Adam :
+- La route relance le seed de `pnpm api:seed` à l'heure de l'appel, dans la transaction de la requête : les publications reviennent autour du jour courant, et un visiteur connecté à la démo est déconnecté, puisque ses sessions partent avec les membres de la démo. Elle répond le nombre de membres, de comptes et de publications.
+- La tâche Cloud Scheduler de chaque nuit (heure proposée : 3 h, heure de Paris) est ajoutée au T05c, avec celle des statistiques : trois tâches en tout, la limite de l'offre gratuite.
+- « Aucun envoi réel » tient sans code nouveau : aucun e-mail ne part avant Resend (T05c) et le Simulateur publie pour tous les réseaux. La règle est inscrite dans `docs/demo.md` et dans les tickets qui brancheront des envois réels : T05c (aucun e-mail aux adresses `@maisonlumen.fr`), T18 et T24 (comptes de la démo sur le Simulateur).
+
+#### T21b Session de démonstration
 Statut : à faire
-- [ ] Bouton « Essayer la démo » sur la connexion ; session sur l'espace Maison Lumen avec rôle editor.
-- [ ] `POST /internal/demo-reset` relance le seed chaque nuit ; aucun envoi réel depuis cet espace.
+- [ ] Route de l'API qui ouvre une session sur l'espace Maison Lumen avec le rôle editor, sans mot de passe ; le compte partagé ne peut ni changer de mot de passe ni d'adresse.
+
+#### T21c Bouton « Essayer la démo »
+Statut : à faire
+Maquette : Login (bouton absent de la maquette).
+- [ ] Bouton « Essayer la démo » sur la connexion, qui ouvre la session du T21b et mène au tableau de bord.
 
 ### T22 Tablette et mobile
 Statut : à faire
@@ -684,7 +703,7 @@ Statut : à faire
 ## Optionnels
 
 ### T24 Connecteur X réel
-Statut : à faire. Payant à l'usage : ne pas commencer sans accord d'Adam.
+Statut : à faire. Payant à l'usage : ne pas commencer sans accord d'Adam. Les comptes de l'espace de démo restent sur le Simulateur (`docs/demo.md`, T21a).
 
 ### T25 Connexion avec Google
 Statut : à faire. OpenID Connect avec Authlib, lien avec un compte existant par e-mail vérifié.

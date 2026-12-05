@@ -83,6 +83,8 @@ The links of the e-mails, such as a password reset link, lead to `WEB_APP_URL`, 
 
 Cloud Scheduler calls `POST /internal/dispatch` each minute, which runs the jobs that are due ([Queue of jobs](queue.md#route)). Its job, created with the deployments (T05c), calls as a service account of its own with an OpenID Connect token: `--oidc-service-account-email` names that account and `--oidc-token-audience` the address of the API, such as `https://api.fanal.issoufi.fr`. Cloud Run then reads the same two values in `SCHEDULER_SERVICE_ACCOUNT` and `SCHEDULER_AUDIENCE`. `INTERNAL_SECRET` stays unset in production: only Cloud Scheduler gets in.
 
+Two more jobs of Cloud Scheduler, created with it and calling as the same service account, call `POST /internal/collect-stats` each morning ([Statistics](stats.md)) and `POST /internal/demo-reset` each night ([Demo](demo.md#nightly-reset)).
+
 ## Cross-origin requests
 
 The web app (fanal.issoufi.fr) and the API (api.fanal.issoufi.fr) have different origins, so the browser lets the app read an answer of the API only when the API allows its origin. `CORS_ORIGINS` lists those origins, separated by commas; with none, the default, no browser app can read the API.
