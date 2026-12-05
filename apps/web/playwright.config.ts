@@ -25,6 +25,12 @@ const E2E_SIGNUPS_PER_HOUR = 50;
  */
 const REVIEW_JOURNEY = /review\.spec\.ts$/u;
 
+/**
+ * Journey of the roles, which reads the e-mail of its invitation in the output of `fanal dispatch`
+ * too: it runs once the review journey is done, so that each takes its own e-mails.
+ */
+const ROLES_JOURNEY = /roles\.spec\.ts$/u;
+
 /** Whether the journeys run in the CI, which sets `CI` on every runner. */
 const isCi = Boolean(process.env.CI);
 
@@ -68,13 +74,19 @@ export default defineConfig({
       name: 'desktop-chrome',
       use: { ...devices['Desktop Chrome'] },
       dependencies: ['setup'],
-      testIgnore: REVIEW_JOURNEY,
+      testIgnore: [REVIEW_JOURNEY, ROLES_JOURNEY],
     },
     {
       name: 'review',
       use: { ...devices['Desktop Chrome'] },
       dependencies: ['desktop-chrome'],
       testMatch: REVIEW_JOURNEY,
+    },
+    {
+      name: 'roles',
+      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['review'],
+      testMatch: ROLES_JOURNEY,
     },
   ],
   webServer: [

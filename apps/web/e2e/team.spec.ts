@@ -9,6 +9,10 @@ import { expectPageShown, findAxeViolations, signInThroughApi } from './utils';
  */
 const TEAM_ACCOUNT = NAVIGATION_ACCOUNT;
 
+/** Hint of the only admin, on their own row. */
+const SOLE_ADMIN_HINT =
+  'Seul administrateur de l’espace. Nommez-en un autre avant de changer votre rôle.';
+
 /** Address that the journey invites. */
 const GUEST_EMAIL = 'lea@maisonlumen.fr';
 
@@ -44,13 +48,15 @@ test.describe('Team', () => {
       // The closed dialog holds the same line, under its title.
       await expect(main.getByText('Espace de travail Maison Lumen').first()).toBeVisible();
       await expect(getTeam(page).getByRole('listitem')).toHaveText([
-        `CR${TEAM_ACCOUNT.name}${TEAM_ACCOUNT.email}AdministrateurPublie sans validation`,
+        `CR${TEAM_ACCOUNT.name} (vous)${TEAM_ACCOUNT.email}Administrateur${SOLE_ADMIN_HINT}Publie sans validation`,
       ]);
+      await expect(getTeam(page).getByText('Vous êtes seul dans l’équipe')).toBeVisible();
       expect(await findAxeViolations(page)).toEqual([]);
     });
 
     await test.step('refuses the address of a member', async () => {
-      await main.getByRole('button', { name: 'Inviter un membre' }).click();
+      // The button of the empty state, under the team, opens the same dialog.
+      await getTeam(page).getByRole('button', { name: 'Inviter un membre' }).last().click();
       const dialog = page.getByRole('dialog', { name: 'Inviter un membre' });
       await expect(dialog.getByLabel('Adresse e-mail')).toBeFocused();
       await dialog.getByLabel('Adresse e-mail').fill(TEAM_ACCOUNT.email);

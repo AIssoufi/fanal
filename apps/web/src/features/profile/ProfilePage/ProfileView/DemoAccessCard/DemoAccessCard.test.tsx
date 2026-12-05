@@ -32,10 +32,11 @@ describe('DemoAccessCard', () => {
     expect(screen.getByText('Validation requise avant publication')).toBeInTheDocument();
   });
 
-  it('tells no review line for a viewer', () => {
+  it('tells that a viewer reads the posts, without a review line', () => {
     render(<DemoAccessCard role="viewer" />);
 
     expect(screen.getByText('Lecteur')).toBeInTheDocument();
+    expect(screen.getByText('Lit les publications, sans en créer')).toBeInTheDocument();
     expect(screen.queryByText('Publie sans validation')).toBeNull();
     expect(screen.queryByText('Validation requise avant publication')).toBeNull();
   });

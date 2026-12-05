@@ -1,4 +1,4 @@
-import type { MemberListResponse, MemberResponse } from '../../../api/types';
+import type { MemberListResponse, MemberResponse, Role } from '../../../api/types';
 
 /** Parameters of {@link setMemberReview}. */
 export interface SetMemberReviewParams {
@@ -55,5 +55,35 @@ export function replaceMember({
   }
   return {
     items: team.items.map((other) => (other.user_id === member.user_id ? member : other)),
+  };
+}
+
+/** Parameters of {@link setMemberRole}. */
+export interface SetMemberRoleParams {
+  /** Team in the cache, or nothing before its first read. */
+  team: MemberListResponse | undefined;
+  /** Id of the member whose role changes. */
+  userId: string;
+  /** New role of the member. */
+  role: Role;
+}
+
+/**
+ * Changes the role of a member in the team of the cache, before the API answers, so that the menu
+ * keeps the choice while it waits; the answer of the API then gives the review that goes with it.
+ *
+ * @param params The team, the member and the role.
+ * @returns A new team, or the same value when there is no team.
+ */
+export function setMemberRole({
+  team,
+  userId,
+  role,
+}: SetMemberRoleParams): MemberListResponse | undefined {
+  if (!team) {
+    return team;
+  }
+  return {
+    items: team.items.map((member) => (member.user_id === userId ? { ...member, role } : member)),
   };
 }

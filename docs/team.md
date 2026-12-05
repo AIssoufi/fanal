@@ -116,9 +116,26 @@ Besides those of [Authentication](authentication.md#errors):
   the section reads the cache, and a failed read shows the server error page. The connected
   accounts of the Accounts mockup come with T17.
 - **Members**: each row shows the initials, in the signal color for the user and in the tint for
-  the others, the name and the address, the role in a pill, then the review. An admin « Publie
-  sans validation »; an editor « Validation requise avant publication » or « Publie sans
-  validation »; a viewer publishes nothing, so their cell stays empty.
+  the others, the name and the address, « (vous) » after the name of the user, the role, then the
+  review. An admin « Publie sans validation »; an editor « Validation requise avant publication »
+  or « Publie sans validation »; a viewer « Lit les publications, sans en créer ».
+- **Roles**, from the TeamRoles mockup: an admin changes the role of a member in a native menu
+  styled as a field, « Administrateur », « Rédacteur » or « Lecteur », named « Rôle de Hugo
+  Martin »; the label shows above it on a phone only, where the menu and the box take the width of
+  the row. The choice leaves at once, without a confirmation, as `PATCH /members/{user_id}`
+  (`features/team/hooks/useMemberRole/`): the menu keeps it and waits, greyed with a turning mark
+  (`aria-disabled`, so that it keeps the focus), then the member takes the answer, with the review
+  of their new role, and the toast « Paul Garnier est maintenant rédacteur. Un e-mail l’en
+  informe. » shows. A network failure or a 5xx puts the role back, with the toast « Le rôle de Paul
+  Garnier n’a pas pu être changé. » and « Réessayer »; a 409 `last-admin` puts « Administrateur »
+  back and tells under the row « L’espace doit garder au moins un administrateur. Nommez-en un
+  autre avant de changer ce rôle. », until the next change. The only admin keeps their pill on
+  their own row, with « Seul administrateur de l’espace. Nommez-en un autre avant de changer votre
+  rôle. »; with another admin, their menu asks first, « Ne plus être administrateur ? », with
+  « Annuler » and « Devenir rédacteur » or « Devenir lecteur » (a panel from the bottom on a
+  phone). Once confirmed, the session is renewed, and the page follows the new role, without a
+  toast since no e-mail leaves. An admin alone reads « Vous êtes seul dans l’équipe » under their
+  row, with « Inviter un membre ».
 - **Review**: an admin ticks or unticks the box of an editor, described by their name, which sends
   `PATCH /members/{user_id}` (`features/team/hooks/useMemberReview/`). The box follows the click
   at once; a failure puts it back, and a toast offers « Réessayer ». Editors and viewers read the
@@ -176,15 +193,15 @@ Besides those of [Authentication](authentication.md#errors):
   invitation makes `ines@maisonlumen.fr` a viewer, `/invitation?jeton=mock-invitation-lecteur`,
   who then meets the access denied screen on `/publier`; their request names Camille Roux.
 
-| Part    | Files                                                                                                                                                                                          |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client  | `api/team.ts`: `listMembers`, `membersQueryOptions`, `updateMember`, `inviteMember`, `readInvitation`, `invitationQueryOptions`, `acceptInvitation`, `requestEditorAccess`                     |
-| Denied  | `components/AccessDeniedPage/` with `useAccessRequest`, `features/compose/ComposeRoute/`, `hooks/useCanWritePosts/`; renewal on a 403 in `api/session/authorizedFetch.ts`                      |
-| Screen  | `features/accounts/AccountsPage/`, `features/team/TeamSection/` with `MemberRow` and `InviteMemberDialog`, `useMemberReview`                                                                   |
-| Link    | `features/auth/InvitationPage/` with `InvitationSteps`, `InvitationForm` and `InvalidInvitation`; rules in `features/auth/utils/invitation.ts`                                                 |
-| Texts   | `features/team/constants/texts.ts`, labels in `features/team/utils/labels.ts`, `features/auth/InvitationPage/constants.ts`                                                                     |
-| Shared  | `components/Avatar/` (sizes and tones), `components/CheckboxField/` (sizes), `hooks/useCanManageTeam/`, `hooks/useFocusWhen/`, `constants/roles.ts` and `utils/roles.ts` (labels of the roles) |
-| Journey | `e2e/team.spec.ts`, on the real API: the team of an admin alone, then an invitation refused for a member and sent to a viewer; `e2e/auth.spec.ts`: an unknown link                             |
+| Part    | Files                                                                                                                                                                                                                               |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client  | `api/team.ts`: `listMembers`, `membersQueryOptions`, `updateMember`, `inviteMember`, `readInvitation`, `invitationQueryOptions`, `acceptInvitation`, `requestEditorAccess`                                                          |
+| Denied  | `components/AccessDeniedPage/` with `useAccessRequest`, `features/compose/ComposeRoute/`, `hooks/useCanWritePosts/`; renewal on a 403 in `api/session/authorizedFetch.ts`                                                           |
+| Screen  | `features/accounts/AccountsPage/`, `features/team/TeamSection/` with `MemberRow` (and its `RoleSelect`), `AloneState`, `DemotionDialog` and `InviteMemberDialog`, `useMemberReview`, `useMemberRole`                                |
+| Link    | `features/auth/InvitationPage/` with `InvitationSteps`, `InvitationForm` and `InvalidInvitation`; rules in `features/auth/utils/invitation.ts`                                                                                      |
+| Texts   | `features/team/constants/texts.ts`, labels in `features/team/utils/labels.ts` and `features/team/utils/roleChange.ts`, `features/auth/InvitationPage/constants.ts`                                                                  |
+| Shared  | `components/Avatar/` (sizes and tones), `components/CheckboxField/` (sizes), `hooks/useCanManageTeam/`, `hooks/useFocusWhen/`, `constants/roles.ts` and `utils/roles.ts` (labels of the roles)                                      |
+| Journey | `e2e/team.spec.ts`, on the real API: the team of an admin alone, then an invitation refused for a member and sent to a viewer; `e2e/roles.spec.ts`: a viewer who joins, then becomes an editor; `e2e/auth.spec.ts`: an unknown link |
 
 ## Code
 

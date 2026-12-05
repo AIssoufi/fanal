@@ -1,4 +1,5 @@
 import type { Role } from '../../../api/types';
+import type { ReviewCell } from '../types';
 
 /** Texts of the "Équipe" section of the Accounts mockup. */
 export const TEAM_TEXTS = {
@@ -7,9 +8,56 @@ export const TEAM_TEXTS = {
   invite: 'Inviter un membre',
   reviewRequired: 'Validation requise avant publication',
   noReview: 'Publie sans validation',
+  /** Line of a viewer, from the TeamRoles mockup. */
+  readOnly: 'Lit les publications, sans en créer',
+  /** After the name of the signed-in user, from the TeamRoles mockup. */
+  self: '(vous)',
   /** Message of a review that the API did not change; that of the Drafts screen. */
   reviewFailed: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
   retry: 'Réessayer',
+} as const;
+
+/** Line of each review cell that reads as a text; the box and an unknown role have none. */
+export const REVIEW_LINES: Readonly<Partial<Record<ReviewCell, string>>> = {
+  required: TEAM_TEXTS.reviewRequired,
+  free: TEAM_TEXTS.noReview,
+  reader: TEAM_TEXTS.readOnly,
+};
+
+/** Texts of the change of a role, from the TeamRoles and MobileTeamRoles mockups. */
+export const ROLE_CHANGE_TEXTS = {
+  /** Start of the label of a role menu, before the name of the member: « Rôle de Hugo Martin ». */
+  labelPrefix: 'Rôle de',
+  /** Hint under the pill of the only admin, on their own row. */
+  soleAdmin: 'Seul administrateur de l’espace. Nommez-en un autre avant de changer votre rôle.',
+  /** Between the name and the new role of a member, in the toast of a change. */
+  changedMiddle: 'est maintenant',
+  /** End of the toast of a change. */
+  changedEnd: 'Un e-mail l’en informe.',
+  /** Start of the toast of a change that failed, before the name of the member. */
+  failedStart: 'Le rôle de',
+  /** End of the toast of a change that failed. */
+  failedEnd: 'n’a pas pu être changé.',
+  /** Under the row of an admin that the API kept, 409 `last-admin`. */
+  lastAdmin:
+    'L’espace doit garder au moins un administrateur. Nommez-en un autre avant de changer ce rôle.',
+  /** Title of the confirmation that an admin gives before leaving their role. */
+  demotionTitle: 'Ne plus être administrateur ?',
+  /** Start of the text of the confirmation, before the new role. */
+  demotionStart: 'Vous deviendrez',
+  /** End of the text of the confirmation. */
+  demotionEnd:
+    'Vous ne pourrez plus inviter de membres, changer les rôles ni valider les publications. Seul un autre administrateur pourra vous rendre ce rôle.',
+  /** Keeps the role. */
+  cancel: 'Annuler',
+  /** Start of the button that confirms, before the new role: « Devenir rédacteur ». */
+  becomePrefix: 'Devenir',
+} as const;
+
+/** Texts of the team of an admin alone, from the TeamRoles mockup. */
+export const ALONE_TEXTS = {
+  title: 'Vous êtes seul dans l’équipe',
+  description: 'Invitez les personnes qui écrivent ou valident les publications avec vous.',
 } as const;
 
 /** What each role allows, as the InviteMember mockup tells it. */

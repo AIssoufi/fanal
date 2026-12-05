@@ -10,7 +10,7 @@ import { DEMO_ACCOUNT } from '../../../mocks/auth/constants';
 import { mockTeamState } from '../../../mocks/team/state';
 import { findAxeViolations } from '../../../test/axe';
 import { createQueryWrapper } from '../../../test/query';
-import { buildSessionResponse, openTestSession } from '../../../test/session';
+import { buildSessionResponse, openTestSession, signInWithMocks } from '../../../test/session';
 import { TeamSection } from './TeamSection';
 
 /**
@@ -42,6 +42,21 @@ function signInAs(role: 'editor' | 'viewer'): void {
   });
 }
 
+/** Hint of the only admin, on their own row. */
+const SOLE_ADMIN_HINT =
+  'Seul administrateur de l’espace. Nommez-en un autre avant de changer votre rôle.';
+
+/**
+ * Makes Hugo Martin an admin in the mocks, as a second admin of the workspace.
+ */
+function makeHugoAdmin(): void {
+  const hugo = mockTeamState.members[1];
+  if (hugo) {
+    hugo.role = 'admin';
+    hugo.requires_review = false;
+  }
+}
+
 describe('TeamSection', () => {
   it('lists the team of the Accounts mockup for an admin', async () => {
     openTestSession();
@@ -50,9 +65,11 @@ describe('TeamSection', () => {
     expect(screen.getByText('Qui peut écrire, programmer et valider')).toBeInTheDocument();
     const rows = screen.getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
-      'CRCamille Rouxcamille@maisonlumen.frAdministrateurPublie sans validation',
-      'HMHugo Martinhugo@maisonlumen.frRédacteurValidation requise avant publication',
+      `CRCamille Roux (vous)camille@maisonlumen.frAdministrateur${SOLE_ADMIN_HINT}Publie sans validation`,
+      'HMHugo Martinhugo@maisonlumen.frRôle de Hugo MartinAdministrateurRédacteurLecteurValidation requise avant publication',
     ]);
+    expect(screen.getByRole('combobox', { name: 'Rôle de Hugo Martin' })).toHaveValue('editor');
+    expect(screen.queryByText('Vous êtes seul dans l’équipe')).toBeNull();
     expect(
       within(screen.getByText('Hugo Martin').closest('li') ?? document.body).getByRole('checkbox'),
     ).toBeChecked();
@@ -74,6 +91,90 @@ describe('TeamSection', () => {
     await waitFor(() => {
       expect(mockTeamState.members[1]?.requires_review).toBe(false);
     });
+  });
+
+  it('changes the role of Hugo Martin at once, with a toast', async () => {
+    openTestSession();
+    await renderSection();
+
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Rôle de Hugo Martin' }),
+      'Lecteur',
+    );
+
+    expect(
+      await screen.findByText('Hugo Martin est maintenant lecteur. Un e-mail l’en informe.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Rôle de Hugo Martin' })).toHaveValue('viewer');
+    expect(screen.getByText('Lit les publications, sans en créer')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(mockTeamState.members[1]?.role).toBe('viewer');
+  });
+
+  it('asks before the admin leaves their role, then follows their new one', async () => {
+    await signInWithMocks();
+    makeHugoAdmin();
+    await renderSection();
+
+    const menu = screen.getByRole('combobox', { name: 'Rôle de Camille Roux (vous)' });
+    await userEvent.selectOptions(menu, 'Rédacteur');
+    expect(
+      screen.getByRole('alertdialog', { name: 'Ne plus être administrateur ?' }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(menu).toHaveValue('admin');
+    expect(mockTeamState.members[0]?.role).toBe('admin');
+
+    await userEvent.selectOptions(menu, 'Lecteur');
+    await userEvent.click(screen.getByRole('button', { name: 'Devenir lecteur' }));
+
+    await waitFor(() => {
+      expect(sessionStore.getState().session?.workspace.role).toBe('viewer');
+    });
+    expect(await screen.findByText('Lit les publications, sans en créer')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Inviter un membre' })).toBeNull();
+    expect(screen.queryByText(/est maintenant/u)).toBeNull();
+  });
+
+  it('tells under the row of the admin why the API kept them', async () => {
+    openTestSession();
+    makeHugoAdmin();
+    await renderSection();
+    // Another admin takes the role of Hugo Martin meanwhile: Camille Roux is the last admin.
+    const hugo = mockTeamState.members[1];
+    if (hugo) {
+      hugo.role = 'editor';
+    }
+
+    const menu = screen.getByRole('combobox', { name: 'Rôle de Camille Roux (vous)' });
+    await userEvent.selectOptions(menu, 'Rédacteur');
+    await userEvent.click(screen.getByRole('button', { name: 'Devenir rédacteur' }));
+
+    const row = screen.getByText('Camille Roux').closest('li') ?? document.body;
+    expect(await within(row).findByRole('alert')).toHaveTextContent(
+      'L’espace doit garder au moins un administrateur. Nommez-en un autre avant de changer ce rôle.',
+    );
+    expect(menu).toHaveValue('admin');
+    expect(sessionStore.getState().session?.workspace.role).toBe('admin');
+  });
+
+  it('invites the team of an admin alone in it', async () => {
+    openTestSession();
+    mockTeamState.members.splice(1);
+    const { container } = await renderSection();
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText(SOLE_ADMIN_HINT)).toBeInTheDocument();
+    expect(screen.getByText('Vous êtes seul dans l’équipe')).toBeInTheDocument();
+    const buttons = screen.getAllByRole('button', { name: 'Inviter un membre' });
+    expect(buttons).toHaveLength(2);
+    await userEvent.click(buttons[1] ?? document.body);
+
+    expect(screen.getByRole('dialog', { name: 'Inviter un membre' })).toBeInTheDocument();
+    expect(await findAxeViolations(container)).toEqual([]);
   });
 
   it('opens the invitation, then a fresh one once closed', async () => {
@@ -99,6 +200,9 @@ describe('TeamSection', () => {
 
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByText(SOLE_ADMIN_HINT)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Camille Roux (vous)');
     expect(screen.getByText('Validation requise avant publication')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Inviter un membre' })).not.toBeInTheDocument();
   });
