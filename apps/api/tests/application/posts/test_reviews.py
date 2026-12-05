@@ -292,6 +292,46 @@ async def test_approves_a_submitted_post_which_is_scheduled_and_tells_its_author
     assert fakes.auth.unit_of_work.commits == 2
 
 
+async def test_keeps_the_comment_of_an_approval_and_sends_it_to_the_author(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await submitted_post(fakes, hugo)
+
+    await approve_post(
+        caller=caller_of(camille),
+        post_id=post.id,
+        comment="  Parfait, merci Hugo.\n",
+        services=fakes.services,
+    )
+
+    assert post.events[-1].comment == "Parfait, merci Hugo."
+    assert sent_emails(fakes) == [
+        post_approved_payload(
+            to=HUGO_EMAIL,
+            name="Hugo Martin",
+            reviewer="Camille Roux",
+            post_id=post.id,
+            post_name="Nouvelles suspensions",
+            comment="Parfait, merci Hugo.",
+        )
+    ]
+
+
+@pytest.mark.parametrize("comment", ["", "  \n "])
+async def test_approves_with_a_blank_comment_as_without_one(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser, comment: str
+) -> None:
+    post = await submitted_post(fakes, hugo)
+
+    approved = await approve_post(
+        caller=caller_of(camille), post_id=post.id, comment=comment, services=fakes.services
+    )
+
+    assert approved.status is PostStatus.SCHEDULED
+    assert post.events[-1].comment is None
+    assert "comment" not in sent_emails(fakes)[0]
+
+
 @pytest.mark.parametrize("role", [Role.EDITOR, Role.VIEWER])
 async def test_refuses_a_review_of_a_member_who_is_not_an_admin(
     fakes: FakePostServices, camille: FakeUser, hugo: FakeUser, role: Role

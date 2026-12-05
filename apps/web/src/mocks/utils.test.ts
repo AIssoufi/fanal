@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { API_BASE_URL } from '../api/baseUrl';
 import type { paths } from '../api/schema';
-import { apiUrl, areApiMocksOn, isApiRequestFrame } from './utils';
+import { apiUrl, areApiMocksOn, isApiRequestFrame, isRecord } from './utils';
 
 describe('apiUrl', () => {
   it('joins a route of the API to its base address', () => {
@@ -52,4 +52,20 @@ describe('isApiRequestFrame', () => {
   ])('is false for the frame data %j', (frameData) => {
     expect(isApiRequestFrame(frameData)).toBe(false);
   });
+});
+
+describe('isRecord', () => {
+  it.each([[{}], [{ comment: 'Parfait.' }], [Object.create(null) as object]])(
+    'keeps the plain object %j',
+    (value) => {
+      expect(isRecord(value)).toBe(true);
+    },
+  );
+
+  it.each([[null], [undefined], [[]], [['Parfait']], ['Parfait'], [3], [true]])(
+    'refuses %j',
+    (value) => {
+      expect(isRecord(value)).toBe(false);
+    },
+  );
 });

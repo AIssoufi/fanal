@@ -5,7 +5,7 @@ import uuid
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Body, Query
 
 from fanal.api.auth.dependencies import Caller
 from fanal.api.media.dependencies import Storage
@@ -13,6 +13,7 @@ from fanal.api.media.router import media_response
 from fanal.api.posts.dependencies import Services
 from fanal.api.posts.schemas import (
     QUERY_MAX_LENGTH,
+    ApprovalRequest,
     ChangesRequest,
     PostAuthorResponse,
     PostCreateRequest,
@@ -476,7 +477,8 @@ async def submit_posts_item(
     summary="Approve a submitted post",
     description=(
         "Approves a post that waits for a review and schedules it for its planned date, on each "
-        "of its accounts. The member who submitted it receives an e-mail. The post is checked "
+        "of its accounts. The member who submitted it receives an e-mail, with the comment of "
+        "the admin when the body gives one; the body is optional. The post is checked "
         f"again: {READY_DESCRIPTION} A date passed meanwhile also answers 422; ask for changes "
         f"then. {PENDING_DESCRIPTION} {REVIEWERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
     ),
@@ -491,10 +493,15 @@ async def submit_posts_item(
     ),
 )
 async def approve_posts_item(
-    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+    post_id: uuid.UUID,
+    caller: Caller,
+    services: Services,
+    storage: Storage,
+    body: Annotated[ApprovalRequest | None, Body()] = None,
 ) -> PostResponse:
     """Approve a submitted post of the workspace of the caller, which schedules it."""
-    post = await approve_post(caller=caller, post_id=post_id, services=services)
+    comment = body.comment if body is not None else None
+    post = await approve_post(caller=caller, post_id=post_id, comment=comment, services=services)
     return post_response(post, storage)
 
 

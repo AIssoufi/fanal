@@ -6,6 +6,7 @@ import { mockMediaState } from '../media/state';
 import { findMockMedia } from '../media/utils';
 import { MOCK_UNTRIED_TARGET } from './constants';
 import type { MockPostSeed, MockTargetSeed } from './types';
+import { stampMockChange } from './utils';
 
 /** Parameters of {@link findMockSendingIssues}. */
 export interface FindMockSendingIssuesParams {
@@ -137,9 +138,8 @@ function restartMockTarget(target: MockTargetSeed): MockTargetSeed {
  */
 export function unscheduleMockPost({ post, now }: UnscheduleMockPostParams): MockPostSeed {
   return {
-    ...post,
+    ...stampMockChange({ seed: post, now }),
     status: 'draft',
-    changedAt: now,
     targets: mapMockTargets({ post, change: restartMockTarget }),
   };
 }
@@ -163,9 +163,8 @@ export interface RetryMockPostParams {
 export function retryMockPost({ post, now }: RetryMockPostParams): MockPostSeed {
   const at = new Date(now).toISOString();
   return {
-    ...post,
+    ...stampMockChange({ seed: post, now }),
     status: 'published',
-    changedAt: now,
     targets: mapMockTargets({
       post,
       change: (target) =>
@@ -190,5 +189,5 @@ export function retryMockPost({ post, now }: RetryMockPostParams): MockPostSeed 
  * @returns The scheduled post, dated from the request.
  */
 export function sendMockPost({ post, scheduledAt, now }: SendMockPostParams): MockPostSeed {
-  return { ...post, status: 'scheduled', scheduledAt, changedAt: now };
+  return { ...stampMockChange({ seed: post, now }), status: 'scheduled', scheduledAt };
 }

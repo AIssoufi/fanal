@@ -366,7 +366,9 @@ def test_reviews_the_post_of_an_editor_before_it_goes_out(client: TestClient, db
     clock.advance(timedelta(minutes=1))
     client.post(f"/posts/{post_id}/submit", headers=hugo.headers)
     clock.advance(timedelta(minutes=1))
-    approved = client.post(f"/posts/{post_id}/approve", headers=camille.headers)
+    approved = client.post(
+        f"/posts/{post_id}/approve", headers=camille.headers, json={"comment": " Parfait. "}
+    )
     history = client.get(f"/posts/{post_id}/history", headers=hugo.headers)
     hidden = [
         client.get(f"/posts/{post_id}/history", headers=nina.headers),
@@ -384,7 +386,7 @@ def test_reviews_the_post_of_an_editor_before_it_goes_out(client: TestClient, db
         (event["kind"], event["member"]["name"], event["at"], event["comment"])
         for event in history.json()["items"]
     ] == [
-        ("approved", "Camille Roux", utc_text(START + timedelta(minutes=4)), None),
+        ("approved", "Camille Roux", utc_text(START + timedelta(minutes=4)), "Parfait."),
         ("submitted", "Hugo Martin", utc_text(START + timedelta(minutes=3)), None),
         (
             "changes_requested",

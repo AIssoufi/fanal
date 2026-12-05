@@ -12,4 +12,9 @@ export const MOCK_REVIEW_PROBLEMS = {
     code: 'post-not-submittable',
     title: 'Post cannot be submitted',
   },
+  postNotPendingReview: {
+    status: 409,
+    code: 'post-not-pending-review',
+    title: 'Post waits for no review',
+  },
 } as const;

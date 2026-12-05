@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { REVIEW_COMMENT_MAX_LENGTH } from '../constants/reviews';
+import { DEMO_ACCOUNT } from '../mocks/auth/constants';
 import { HUGO, MOCK_POST_SEEDS } from '../mocks/posts/constants';
 import {
   openReviewedEditorTestSession,
@@ -10,7 +12,13 @@ import {
 import { ApiError } from './ApiError';
 import { getPost, publishPostNow, schedulePost, updatePost } from './posts';
 import { getProblemCode } from './problems';
-import { getPostHistory, postHistoryQueryOptions, submitPost } from './reviews';
+import {
+  approvePost,
+  getPostHistory,
+  postHistoryQueryOptions,
+  requestPostChanges,
+  submitPost,
+} from './reviews';
 
 /** Time of the tests, before the planned dates of the drafts of the mocks. */
 const NOW = new Date('2026-12-04T09:00:00Z');
@@ -94,6 +102,116 @@ describe('submitPost', () => {
     await openViewerTestSession();
 
     expect(await problemOf(submitPost(LIVE_ID))).toBe('role-not-allowed');
+  });
+});
+
+describe('approvePost', () => {
+  it('schedules a submitted post at its planned date, and keeps the comment trimmed', async () => {
+    openTestSession();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+
+    const post = await approvePost({ postId: PENDING_ID, comment: ' Parfait, merci.\n' });
+
+    expect(post).toMatchObject({ status: 'scheduled', scheduled_at: '2026-12-10T08:30:00Z' });
+    const { items } = await getPostHistory(PENDING_ID);
+    expect(items.map(({ kind, member, comment }) => [kind, member?.name, comment])).toEqual([
+      ['approved', DEMO_ACCOUNT.name, 'Parfait, merci.'],
+      ['submitted', HUGO.name, null],
+      ['created', HUGO.name, null],
+    ]);
+    expect(items[0]?.at).toBe(NOW.toISOString());
+  });
+
+  it.each([[undefined], [''], ['  ']])('approves without a comment for %j', async (comment) => {
+    openTestSession();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+
+    await approvePost({ postId: PENDING_ID, comment });
+
+    const { items } = await getPostHistory(PENDING_ID);
+    expect(items[0]).toMatchObject({ kind: 'approved', comment: null });
+  });
+
+  it('refuses a post whose planned date passed meanwhile, which keeps waiting', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-11T09:00:00Z') });
+    openTestSession();
+
+    const error = await approvePost({ postId: PENDING_ID }).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({ status: 422 });
+    expect(error instanceof ApiError ? error.problem?.errors : undefined).toEqual([
+      { field: 'scheduled_at', code: 'past_date' },
+    ]);
+    await expect(getPost(PENDING_ID)).resolves.toMatchObject({ status: 'pending_review' });
+  });
+
+  it('refuses a comment too long', async () => {
+    openTestSession();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    const comment = 'x'.repeat(REVIEW_COMMENT_MAX_LENGTH + 1);
+
+    expect(await problemOf(approvePost({ postId: PENDING_ID, comment }))).toBe('invalid-request');
+  });
+
+  it('refuses a member who is not an admin, a post that waits for none, an unknown one', async () => {
+    await openReviewedEditorTestSession();
+    expect(await problemOf(approvePost({ postId: PENDING_ID }))).toBe('role-not-allowed');
+    await openViewerTestSession();
+    expect(await problemOf(approvePost({ postId: PENDING_ID }))).toBe('role-not-allowed');
+
+    openTestSession();
+    expect(await problemOf(approvePost({ postId: SCHEDULED_ID }))).toBe('post-not-pending-review');
+    expect(await problemOf(approvePost({ postId: LIVE_ID }))).toBe('post-not-pending-review');
+    expect(await problemOf(approvePost({ postId: 'inconnu' }))).toBe('post-not-found');
+  });
+});
+
+describe('requestPostChanges', () => {
+  it('sends a submitted post back to the drafts with the comment', async () => {
+    openTestSession();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+
+    const post = await requestPostChanges({ postId: PENDING_ID, comment: ' Ajoutez le prix. ' });
+
+    expect(post).toMatchObject({
+      status: 'changes_requested',
+      scheduled_at: '2026-12-10T08:30:00Z',
+    });
+    const { items } = await getPostHistory(PENDING_ID);
+    expect(items[0]).toMatchObject({
+      kind: 'changes_requested',
+      member: { name: DEMO_ACCOUNT.name },
+      at: NOW.toISOString(),
+      comment: 'Ajoutez le prix.',
+    });
+  });
+
+  it.each([[undefined], [''], [' \n ']])('refuses the blank comment %j', async (comment) => {
+    openTestSession();
+
+    const error = await requestPostChanges({ postId: PENDING_ID, comment }).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error instanceof ApiError ? error.problem?.errors : undefined).toEqual([
+      { field: 'comment', code: 'blank_comment' },
+    ]);
+    await expect(getPost(PENDING_ID)).resolves.toMatchObject({ status: 'pending_review' });
+  });
+
+  it('refuses a member who is not an admin and a post decided already', async () => {
+    const comment = 'Ajoutez le prix.';
+    await openReviewedEditorTestSession();
+    expect(await problemOf(requestPostChanges({ postId: PENDING_ID, comment }))).toBe(
+      'role-not-allowed',
+    );
+
+    openTestSession();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    await approvePost({ postId: PENDING_ID });
+    expect(await problemOf(requestPostChanges({ postId: PENDING_ID, comment }))).toBe(
+      'post-not-pending-review',
+    );
   });
 });
 

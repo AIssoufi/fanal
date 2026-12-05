@@ -8,22 +8,13 @@ import {
   MOCK_UPLOAD_SIGNATURE,
   MOCK_UPLOAD_TYPES,
 } from './constants';
+import { isRecord } from '../utils';
 import type { MockMediaSeed, MockMediaState, MockUploadRequest } from './types';
 import { toMockMedia } from './utils';
 
 /** What {@link readMockUpload} reads from a body: the file, or the issues of a 422. */
 export type MockUploadReading =
   { request: MockUploadRequest; issues?: never } | { request?: never; issues: ProblemIssue[] };
-
-/**
- * Tells whether a value is a plain object, such as the JSON body of a request.
- *
- * @param value Any value.
- * @returns Whether it is an object that is not an array.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /**
  * Reads the file of `POST /media/upload-url` as the API does: its type whatever its case and its

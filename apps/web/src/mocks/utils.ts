@@ -41,3 +41,13 @@ export function isApiRequestFrame(frameData: unknown): boolean {
   const { request } = frameData;
   return request instanceof Request && request.url.startsWith(`${API_BASE_URL}/`);
 }
+
+/**
+ * Tells whether a value is a plain object, such as the JSON body of a request.
+ *
+ * @param value Any value.
+ * @returns Whether it is an object that is not an array.
+ */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

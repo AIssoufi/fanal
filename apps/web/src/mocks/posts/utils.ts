@@ -82,6 +82,20 @@ export function toMockPost({ seed, now }: ToMockPostParams): PostResponse {
 }
 
 /**
+ * Dates a change of a post of the mocks from the time of the request. The post keeps the time of
+ * its creation, which a post without one counts back from its age, so that its history does not
+ * move its draft to the time of the change.
+ *
+ * @param params The post of the mocks and the time of the request.
+ * @returns The post, changed at the time of the request.
+ * @example stampMockChange({ seed: post, now: Date.now() })
+ */
+export function stampMockChange({ seed, now }: ToMockPostParams): MockPostSeed {
+  const createdAt = seed.createdAt ?? getMockChangedAt({ seed, now });
+  return { ...seed, createdAt, changedAt: now };
+}
+
+/**
  * Gives the time of the last change of a post of the mocks: its own once a request changed it,
  * otherwise its age counted back from the time of the request.
  *

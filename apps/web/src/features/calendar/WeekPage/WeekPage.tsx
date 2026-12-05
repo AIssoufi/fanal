@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { calendarQueryOptions } from '../../../api/calendar';
+import { PostPreview } from '../../../components/PostPreview/PostPreview';
 import { useCanWritePosts } from '../../../hooks/useCanWritePosts/useCanWritePosts';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
@@ -11,13 +12,13 @@ import { PAGES } from '../../../router/constants';
 import { toZonedDateTime } from '../../../utils/timeZones';
 import { CalendarHeader } from '../components/CalendarHeader/CalendarHeader';
 import { WEEK_STEP } from '../constants/calendar';
+import { CALENDAR_TEXTS } from '../constants/texts';
 import { useDuplicatePost } from '../hooks/useDuplicatePost/useDuplicatePost';
 import { getToday } from '../utils/days';
 import { getSelectedEntry, groupEntriesByDay, toCalendarEntries } from '../utils/entries';
 import { formatWeekTitle, getWeekDays, getWeekPeriod, shiftWeek } from '../utils/week';
 import { getNowLine } from '../utils/weekLayout';
 import { PostDetail } from './PostDetail/PostDetail';
-import { PostPreview } from './PostPreview/PostPreview';
 import { WeekGrid } from './WeekGrid/WeekGrid';
 import * as styles from './WeekPage.css';
 
@@ -140,6 +141,7 @@ export function WeekPage() {
         onClose={() => {
           setIsPreviewOpen(false);
         }}
+        backLabel={CALENDAR_TEXTS.backToCalendar}
         post={selectedPost}
         date={selected?.date}
         time={selected?.time}
