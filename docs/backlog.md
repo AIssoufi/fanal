@@ -483,9 +483,16 @@ Maquette : AccountSettings.
 - Fermer le dialogue sans enregistrer perd les changements, sans confirmation, comme le lien « Fermer » de la maquette.
 
 #### T17h Déconnexion d'un compte depuis ses paramètres
-Statut : à faire
+Statut : fait
 Maquette : AccountSettings.
-- [ ] Encadré « Déconnecter ce compte » du dialogue des paramètres : « Déconnecter », puis la confirmation avec le nombre de publications programmées qui repasseront en brouillon, « Oui, déconnecter » (`DELETE /accounts/{id}`) et « Garder le compte » ; retour à la liste des comptes, mocks compris.
+- [x] Encadré « Déconnecter ce compte » du dialogue des paramètres : « Déconnecter », puis la confirmation avec le nombre de publications programmées qui repasseront en brouillon, « Oui, déconnecter » (`DELETE /accounts/{id}`) et « Garder le compte » ; retour à la liste des comptes, mocks compris. (Voir `docs/accounts.md`, « Web app ».)
+
+À valider par Adam :
+- Textes absents de la maquette : « Fanal ne pourra plus publier sur cette chaîne. » (YouTube) et « … sur ce compte. » (LinkedIn, TikTok, X) ; « La publication programmée sur ce compte repassera en brouillon. » pour une seule, « Aucune publication n’est programmée sur ce compte. » pour aucune, « Les publications programmées sur ce compte repasseront en brouillon. » quand la liste ne donne pas de nombre ; le toast « Compte déconnecté. » ; l'échec « Le compte n’a pas pu être déconnecté. Réessayez. », sous les boutons, sur le modèle de celui de la reconnexion.
+- La maquette renvoie à la liste des comptes sans rien dire ; ici, le dialogue se ferme sur `/comptes`, la carte disparaît, le focus va au titre « Comptes et équipe » (la carte qui avait ouvert les paramètres n'existe plus) et le toast confirme la déconnexion.
+- Le contour de l'encadré et celui de « Déconnecter » prennent la couleur danger forte : la maquette les dessine dans deux teintes chaudes sans jeton, comme le contour d'une carte à reconnecter. Le titre de l'encadré n'est pas un titre de section, comme dans la maquette, mais nomme le groupe.
+- La confirmation donne le focus à « Garder le compte », le choix sans risque, que la phrase des publications décrit.
+- Rien ne s'enregistre pendant la déconnexion, et rien ne se déconnecte pendant l'enregistrement.
 
 #### T17g Effets des paramètres d'un compte
 Statut : à faire

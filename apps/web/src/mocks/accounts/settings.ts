@@ -5,6 +5,7 @@ import { stripBlanks } from '../../features/auth/utils/rules';
 import { findTextIssues, readBodyMembers } from '../auth/utils';
 import { MOCK_ACCOUNT_TEXT_RULES } from './constants';
 import type { MockAccountsState, MockSocialAccount } from './types';
+import { findLiveMockAccount } from './utils';
 
 /**
  * Tells whether the body gives a field, which the API then checks: neither left out nor `null`.
@@ -90,12 +91,7 @@ export function updateMockAccount({
   accountId,
   body,
 }: UpdateMockAccountParams): MockSocialAccount | undefined {
-  const account = state.accounts.find(
-    (candidate) =>
-      candidate.id === accountId &&
-      candidate.workspaceId === workspaceId &&
-      candidate.status !== 'disconnected',
-  );
+  const account = findLiveMockAccount({ state, workspaceId, accountId });
   if (!account) {
     return undefined;
   }

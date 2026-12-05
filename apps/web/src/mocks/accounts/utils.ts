@@ -126,7 +126,8 @@ export interface ReconnectMockAccountParams {
  * the account keeps its name, its handle and its activity, and is connected for 60 days.
  *
  * @param params The state, the workspace, the account and the time.
- * @returns The account renewed, or `undefined` when the workspace has no account of that id.
+ * @returns The account renewed, or `undefined` when the workspace has no connected account of
+ *   that id.
  */
 export function reconnectMockAccount({
   state,
@@ -134,10 +135,7 @@ export function reconnectMockAccount({
   accountId,
   now,
 }: ReconnectMockAccountParams): MockSocialAccount | undefined {
-  const account = state.accounts.find(
-    ({ id, workspaceId: accountWorkspaceId }) =>
-      id === accountId && accountWorkspaceId === workspaceId,
-  );
+  const account = findLiveMockAccount({ state, workspaceId, accountId });
   if (!account) {
     return undefined;
   }
@@ -164,4 +162,46 @@ export function toAccountResponse(account: MockSocialAccount): AccountResponse {
     scheduled: account.scheduled,
     settings: { ...account.settings, slots: [...account.settings.slots] },
   };
+}
+
+/** Parameters of {@link listMockAccounts}. */
+export interface ListMockAccountsParams {
+  /** State of the mocks of the accounts. */
+  state: MockAccountsState;
+  /** Id of the workspace of the caller. */
+  workspaceId: string;
+}
+
+/**
+ * Lists the accounts of a workspace as `GET /accounts` does: without the disconnected ones.
+ *
+ * @param params The state and the workspace.
+ * @returns The accounts, in the order they were connected.
+ */
+export function listMockAccounts({ state, workspaceId }: ListMockAccountsParams) {
+  return state.accounts.filter((account) => {
+    const isOfWorkspace = account.workspaceId === workspaceId;
+    return isOfWorkspace && account.status !== 'disconnected';
+  });
+}
+
+/** Parameters of {@link findLiveMockAccount}. */
+export interface FindLiveMockAccountParams extends ListMockAccountsParams {
+  /** Id of the account. */
+  accountId: string;
+}
+
+/**
+ * Finds an account of a workspace as the routes of the API on one account do: a disconnected
+ * one is not found.
+ *
+ * @param params The state, the workspace and the account.
+ * @returns The account, or `undefined` when the workspace has no connected account of that id.
+ */
+export function findLiveMockAccount({
+  state,
+  workspaceId,
+  accountId,
+}: FindLiveMockAccountParams): MockSocialAccount | undefined {
+  return listMockAccounts({ state, workspaceId }).find(({ id }) => id === accountId);
 }

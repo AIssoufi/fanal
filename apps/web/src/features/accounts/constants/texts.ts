@@ -181,10 +181,6 @@ export const ACCOUNT_SETTINGS_TEXTS = {
   addSlot: 'Ajouter un créneau',
   /** Absent from the mockup, whose « Ajouter un créneau » adds a time of its own: the time. */
   newSlot: 'Heure du nouveau créneau',
-  /** Absent from the mockup: adds the time chosen. */
-  confirmSlot: 'Ajouter',
-  /** Absent from the mockup: leaves the time out. */
-  cancelSlot: 'Annuler',
   signatureLabel: 'Signature ajoutée à la fin des publications',
   signatureHint: 'Laissez vide pour ne rien ajouter.',
   review: 'Faire valider les publications des rédacteurs sur ce compte',
@@ -207,3 +203,42 @@ export const ACCOUNT_NOUNS: Readonly<Record<Network, string>> = {
 
 /** How the hint of the name calls an account of a network that the app does not know. */
 export const DEFAULT_ACCOUNT_NOUN = 'du compte';
+
+/** Texts of the box « Déconnecter ce compte », at the bottom of the AccountSettings dialog. */
+export const DISCONNECT_ACCOUNT_TEXTS = {
+  title: 'Déconnecter ce compte',
+  /** Start of the warning: « Fanal ne pourra plus publier sur cette page. » */
+  warningStart: 'Fanal ne pourra plus publier sur',
+  disconnect: 'Déconnecter',
+  /** The mockup tells six posts: « Les 6 publications programmées sur ce compte repasseront… ». */
+  scheduledOther: 'publications programmées sur ce compte repasseront en brouillon.',
+  /** Absent from the mockup: a single scheduled post. */
+  scheduledOne: 'La publication programmée sur ce compte repassera en brouillon.',
+  /** Absent from the mockup: no scheduled post. */
+  scheduledNone: 'Aucune publication n’est programmée sur ce compte.',
+  /** Absent from the mockup: a count that the list does not give. */
+  scheduledUnknown: 'Les publications programmées sur ce compte repasseront en brouillon.',
+  the: 'Les',
+  statsKept: 'Les statistiques passées sont conservées.',
+  confirm: 'Oui, déconnecter',
+  keep: 'Garder le compte',
+  /** Absent from the mockup, which goes back to the accounts: the toast once disconnected. */
+  done: 'Compte déconnecté.',
+  /** Absent from the mockup, as the failure of a reconnection says it. */
+  failed: 'Le compte n’a pas pu être déconnecté. Réessayez.',
+} as const;
+
+/**
+ * How the warning of the disconnection calls the account: « Fanal ne pourra plus publier sur
+ * cette page. ». Absent from the mockup but for the Facebook page.
+ */
+export const ACCOUNT_DEMONSTRATIVES: Readonly<Record<Network, string>> = {
+  facebook: 'cette page',
+  linkedin: 'ce compte',
+  youtube: 'cette chaîne',
+  tiktok: 'ce compte',
+  x: 'ce compte',
+};
+
+/** How the warning of the disconnection calls an account of a network unknown to the app. */
+export const DEFAULT_ACCOUNT_DEMONSTRATIVE = 'ce compte';

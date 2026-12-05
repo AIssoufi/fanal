@@ -5,6 +5,8 @@ import { ACCOUNT_ID_PATTERN } from '../../router/constants';
 import { MOCK_PROBLEMS } from '../auth/constants';
 import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
+import { removeMockAccountFromPosts } from '../posts/disconnection';
+import { mockPostsState } from '../posts/state';
 import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
 import {
@@ -13,9 +15,15 @@ import {
   MOCK_CONNECTED_PARAMETER,
   MOCK_RECONNECTED_PARAMETER,
 } from './constants';
+import { disconnectMockAccount } from './disconnection';
 import { findAccountUpdateIssues, updateMockAccount } from './settings';
 import { mockAccountsState } from './state';
-import { connectMockAccount, reconnectMockAccount, toAccountResponse } from './utils';
+import {
+  connectMockAccount,
+  listMockAccounts,
+  reconnectMockAccount,
+  toAccountResponse,
+} from './utils';
 
 /** Parameters of {@link accountsPageOf}. */
 interface AccountsPageOfParams {
@@ -49,7 +57,9 @@ function accountsPageOf({ parameter, accountId }: AccountsPageOfParams): string 
  * follows it without leaving the page, so that the session of the mocks stays.
  * `POST /accounts/{account_id}/reconnect` does the same for an account of the workspace, which
  * it renews for 60 days. `PATCH /accounts/{account_id}` changes the name in Fanal and the
- * settings of an account, with the checks of the API.
+ * settings of an account, with the checks of the API. `DELETE /accounts/{account_id}`
+ * disconnects it, and takes it out of the posts not yet published on it. A disconnected account
+ * leaves the list, and the routes on one account no longer find it.
  */
 export const accountHandlers = [
   http.get(apiUrl('/accounts'), ({ request }) => {
@@ -58,9 +68,9 @@ export const accountHandlers = [
       return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
     }
     const workspaceId = caller.account.workspace.id;
-    const items = mockAccountsState.accounts
-      .filter((account) => account.workspaceId === workspaceId)
-      .map(toAccountResponse);
+    const items = listMockAccounts({ state: mockAccountsState, workspaceId }).map(
+      toAccountResponse,
+    );
     return HttpResponse.json({ items });
   }),
 
@@ -144,5 +154,36 @@ export const accountHandlers = [
       return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.accountNotFound });
     }
     return HttpResponse.json(toAccountResponse(account));
+  }),
+
+  http.delete(apiUrl('/accounts/{account_id}'), ({ request, params }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    const { account_id: accountId } = params;
+    const isAccountId = typeof accountId === 'string' && ACCOUNT_ID_PATTERN.test(accountId);
+    if (!isAccountId) {
+      return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.invalidRequest });
+    }
+    const { workspace } = caller.account;
+    if (workspace.role !== 'admin') {
+      return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.roleNotAllowed });
+    }
+    const account = disconnectMockAccount({
+      state: mockAccountsState,
+      workspaceId: workspace.id,
+      accountId,
+    });
+    if (!account) {
+      return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.accountNotFound });
+    }
+    removeMockAccountFromPosts({
+      state: mockPostsState,
+      workspaceId: workspace.id,
+      network: account.network,
+      now: Date.now(),
+    });
+    return new HttpResponse(null, { status: 204 });
   }),
 ];

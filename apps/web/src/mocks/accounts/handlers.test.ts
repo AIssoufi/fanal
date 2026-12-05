@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { connectAccount, listAccounts, reconnectAccount, updateAccount } from '../../api/accounts';
+import {
+  connectAccount,
+  disconnectAccount,
+  listAccounts,
+  reconnectAccount,
+  updateAccount,
+} from '../../api/accounts';
+import { listPosts } from '../../api/posts';
+import type { PostResponse } from '../../api/types';
 import { MS_PER_DAY } from '../../constants/dates';
 import {
   openReviewedEditorTestSession,
@@ -8,8 +16,24 @@ import {
   openViewerTestSession,
 } from '../../test/session';
 import { mockAuthState } from '../auth/state';
+import { mockPostsState } from '../posts/state';
 import { MOCK_ACCOUNTS, MOCK_NO_SETTINGS, MOCK_SOCIAL_ACCOUNTS } from './constants';
 import { mockAccountsState } from './state';
+
+/** Type of the problem of an account that the workspace does not have. */
+const ACCOUNT_NOT_FOUND = 'https://fanal.issoufi.fr/problems/account-not-found';
+
+/**
+ * Tells whether a post goes out on the Facebook page of Maison Lumen.
+ *
+ * @param post Post as the API answers it.
+ * @returns Whether one of its targets is the page.
+ */
+function isOnFacebook(post: PostResponse): boolean {
+  return post.targets.some(
+    ({ account_id: accountId }) => accountId === MOCK_SOCIAL_ACCOUNTS.facebook,
+  );
+}
 
 /** Days that a token of the Simulator lasts. */
 const TOKEN_LIFETIME_DAYS = 60;
@@ -272,5 +296,85 @@ describe('accountHandlers', () => {
     await expect(
       updateAccount({ accountId: MOCK_SOCIAL_ACCOUNTS.x, changes: {} }),
     ).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('disconnects an account, which leaves the list and the routes on one account', async () => {
+    openTestSession();
+
+    await expect(disconnectAccount(MOCK_SOCIAL_ACCOUNTS.facebook)).resolves.toBeUndefined();
+
+    const { items } = await listAccounts();
+    expect(items.map(({ network }) => network)).toEqual(['linkedin', 'youtube', 'tiktok', 'x']);
+    const notFound = { status: 404, problem: { type: ACCOUNT_NOT_FOUND } };
+    await expect(disconnectAccount(MOCK_SOCIAL_ACCOUNTS.facebook)).rejects.toMatchObject(notFound);
+    await expect(reconnectAccount(MOCK_SOCIAL_ACCOUNTS.facebook)).rejects.toMatchObject(notFound);
+    await expect(
+      updateAccount({ accountId: MOCK_SOCIAL_ACCOUNTS.facebook, changes: {} }),
+    ).rejects.toMatchObject(notFound);
+  });
+
+  it('gives the scheduled posts of the account back to the drafts', async () => {
+    openTestSession();
+    const before = await listPosts({ statuses: ['scheduled'] });
+
+    await disconnectAccount(MOCK_SOCIAL_ACCOUNTS.facebook);
+
+    const after = await listPosts({ statuses: ['scheduled'] });
+    const drafts = await listPosts({ statuses: ['draft'] });
+    const onFacebook = before.items.filter(isOnFacebook);
+    expect(onFacebook).toHaveLength(4);
+    expect(after.items).toHaveLength(before.items.length - 4);
+    expect(after.items.some(isOnFacebook)).toBe(false);
+    expect(drafts.items.filter(({ id }) => onFacebook.some((post) => post.id === id))).toHaveLength(
+      4,
+    );
+    expect(drafts.items.some(isOnFacebook)).toBe(false);
+  });
+
+  it('connects the same page again, with its name in Fanal and its settings', async () => {
+    openTestSession();
+    await disconnectAccount(MOCK_SOCIAL_ACCOUNTS.facebook);
+
+    await connectAccount('facebook');
+
+    const { items } = await listAccounts();
+    expect(items.find(({ network }) => network === 'facebook')).toMatchObject({
+      id: MOCK_SOCIAL_ACCOUNTS.facebook,
+      status: 'connected',
+      scheduled: 0,
+      settings: { slots: ['09:30', '12:00', '18:00'] },
+    });
+  });
+
+  it('answers a disconnection 404 for an unknown account, and 422 for a wrong id', async () => {
+    openTestSession();
+
+    await expect(disconnectAccount('7a1b2c3d-0009-4e5f-8a6b-1c2d3e4f5a60')).rejects.toMatchObject({
+      status: 404,
+      problem: { type: ACCOUNT_NOT_FOUND },
+    });
+    await expect(disconnectAccount('abc')).rejects.toMatchObject({ status: 422 });
+  });
+
+  it.each([
+    ['a viewer', openViewerTestSession],
+    ['an editor', openReviewedEditorTestSession],
+  ])('refuses a disconnection by %s, and disconnects nothing', async (_role, openSession) => {
+    await openSession();
+
+    await expect(disconnectAccount(MOCK_SOCIAL_ACCOUNTS.x)).rejects.toMatchObject({
+      status: 403,
+      problem: { type: 'https://fanal.issoufi.fr/problems/role-not-allowed' },
+    });
+    expect(mockAccountsState.accounts.find(({ network }) => network === 'x')?.status).toBe(
+      'connected',
+    );
+    expect(mockPostsState.savedPosts.size).toBe(0);
+  });
+
+  it('answers 401 to a disconnection without a session', async () => {
+    await expect(disconnectAccount(MOCK_SOCIAL_ACCOUNTS.x)).rejects.toMatchObject({
+      status: 401,
+    });
   });
 });

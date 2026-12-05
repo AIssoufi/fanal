@@ -107,7 +107,82 @@ describe('AccountSettingsDialog', () => {
     ).toBeChecked();
     expect(savedStatus()).toHaveTextContent('');
     expect(within(settings).getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
+    expect(within(settings).getByRole('group', { name: 'Déconnecter ce compte' })).toBeVisible();
+    expect(
+      within(settings).getByRole('button', { name: 'Déconnecter' }),
+    ).toHaveAccessibleDescription('Fanal ne pourra plus publier sur cette page.');
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('disconnects the account once confirmed, out of the list, then leaves', async () => {
+    const onDisconnected = vi.fn();
+    const { queryClient } = renderDialog({ onDisconnected });
+    const settings = dialog();
+
+    await userEvent.click(within(settings).getByRole('button', { name: 'Déconnecter' }));
+    expect(
+      within(settings).getByText(
+        'Les 6 publications programmées sur ce compte repasseront en brouillon. Les ' +
+          'statistiques passées sont conservées.',
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(within(settings).getByRole('button', { name: 'Oui, déconnecter' }));
+
+    await waitFor(() => {
+      expect(onDisconnected).toHaveBeenCalledOnce();
+    });
+    expect(cachedName(queryClient)).toBeUndefined();
+    expect(mockAccountsState.accounts.find(({ id }) => id === FACEBOOK.id)?.status).toBe(
+      'disconnected',
+    );
+  });
+
+  it('disables « Enregistrer » while the account disconnects, and tells a failure', async () => {
+    let answer: (() => void) | undefined;
+    server.use(
+      http.delete(
+        apiUrl('/accounts/{account_id}'),
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = () => {
+              resolve(HttpResponse.json({}, { status: 503 }));
+            };
+          }),
+      ),
+    );
+    const onDisconnected = vi.fn();
+    const { queryClient } = renderDialog({ onDisconnected });
+    const settings = dialog();
+    await userEvent.click(within(settings).getByRole('button', { name: 'Déconnecter' }));
+
+    await userEvent.click(within(settings).getByRole('button', { name: 'Oui, déconnecter' }));
+
+    await waitFor(() => {
+      expect(within(settings).getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    });
+    expect(within(settings).getByRole('button', { name: 'Garder le compte' })).toBeDisabled();
+    answer?.();
+    expect(await within(settings).findByRole('alert')).toHaveTextContent(
+      'Le compte n’a pas pu être déconnecté. Réessayez.',
+    );
+    expect(within(settings).getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
+    expect(cachedName(queryClient)).toBe('Maison Lumen');
+    expect(onDisconnected).not.toHaveBeenCalled();
+  });
+
+  it('lets nothing disconnect while the settings save', async () => {
+    // The API never answers: the settings stay on their way.
+    server.use(
+      http.patch(apiUrl('/accounts/{account_id}'), () => new Promise<Response>(() => undefined)),
+    );
+    renderDialog();
+    const settings = dialog();
+
+    await userEvent.click(within(settings).getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => {
+      expect(within(settings).getByRole('button', { name: 'Déconnecter' })).toBeDisabled();
+    });
   });
 
   it('saves every setting, then tells it until a value changes again', async () => {
@@ -256,6 +331,7 @@ describe('AccountSettingsDialog', () => {
       '',
     );
     expect(within(dialog()).getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    expect(within(dialog()).getByRole('button', { name: 'Déconnecter' })).toBeDisabled();
   });
 
   it('leaves out the badge of a network that the app does not know', () => {
