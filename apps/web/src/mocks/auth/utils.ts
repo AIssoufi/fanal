@@ -12,6 +12,7 @@ import {
 import {
   DEMO_ACCOUNT,
   DEMO_RESET_TOKEN,
+  DEMO_VISITOR,
   MOCK_ACCESS_TOKEN_LIFETIME_SECONDS,
   MOCK_ACCESS_TOKEN_PREFIX,
   MOCK_REFRESH_TOKEN_PREFIX,
@@ -20,14 +21,17 @@ import {
 import type { MockAccount, MockAuthState } from './types';
 
 /**
- * Creates the state of the mocks as they start: the demo account alone, with its password reset
- * link (`DEMO_RESET_TOKEN`), and no cookie.
+ * Creates the state of the mocks as they start: the account of Camille, with its password reset
+ * link (`DEMO_RESET_TOKEN`), then the shared demo account, and no cookie.
  *
  * @returns A new state.
  */
 export function createMockAuthState(): MockAuthState {
   return {
-    accounts: [{ ...DEMO_ACCOUNT, workspace: { ...DEMO_ACCOUNT.workspace } }],
+    accounts: [
+      { ...DEMO_ACCOUNT, workspace: { ...DEMO_ACCOUNT.workspace } },
+      { ...DEMO_VISITOR, workspace: { ...DEMO_VISITOR.workspace } },
+    ],
     refreshTokens: new Map(),
     sessions: new Map(),
     accessTokens: new Map(),

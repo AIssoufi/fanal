@@ -13,6 +13,7 @@ import {
   confirmPasswordReset,
   logIn,
   logOut,
+  openDemoSession,
   passwordResetLinkQueryOptions,
   refreshSession,
   requestPasswordReset,
@@ -77,6 +78,38 @@ describe('logIn', () => {
     server.use(http.post(apiUrl('/auth/login'), () => HttpResponse.error()));
 
     await expect(logIn(DEMO_LOGIN)).rejects.toBeInstanceOf(TypeError);
+  });
+});
+
+describe('openDemoSession', () => {
+  it('opens a session of the demo visitor', async () => {
+    const session = await openDemoSession();
+
+    expect(session).toMatchObject({
+      token_type: 'bearer',
+      user: { email: 'demo@maisonlumen.fr', name: 'Visiteur Démo' },
+      workspace: { name: 'Maison Lumen', role: 'editor' },
+    });
+  });
+
+  it('throws the problem of a demo without data', async () => {
+    mockAuthState.accounts = mockAuthState.accounts.filter(
+      ({ email }) => email !== 'demo@maisonlumen.fr',
+    );
+
+    const error: unknown = await openDemoSession().catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 503,
+      problem: { type: 'https://fanal.issoufi.fr/problems/demo-unavailable' },
+    });
+  });
+
+  it('throws a TypeError when the API cannot be reached', async () => {
+    server.use(http.post(apiUrl('/auth/demo'), () => HttpResponse.error()));
+
+    await expect(openDemoSession()).rejects.toBeInstanceOf(TypeError);
   });
 });
 

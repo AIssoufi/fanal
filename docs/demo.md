@@ -4,7 +4,7 @@ Fanal is a technical demo: a visitor tries it on the Maison Lumen workspace, wit
 
 ## Demo session
 
-`POST /auth/demo` opens a session of the shared demo account, Visiteur Démo (`demo@maisonlumen.fr`), without a password. The button « Essayer la démo » of the sign-in page will call it (T21c). The account is an editor of Maison Lumen whose posts need no review: a visitor writes, schedules and publishes, but sees neither the posts to review nor the team settings, which only an admin reaches.
+`POST /auth/demo` opens a session of the shared demo account, Visiteur Démo (`demo@maisonlumen.fr`), without a password. The button « Essayer la démo » of the sign-in page calls it ([Web app](#web-app)). The account is an editor of Maison Lumen whose posts need no review: a visitor writes, schedules and publishes, but sees neither the posts to review nor the team settings, which only an admin reaches.
 
 - **One account for every visitor**: each call opens a session of its own, which ends with the browser or after 12 hours without activity, like a sign-in without « Rester connecté ». The reset of the night closes them all.
 - **Locked**: nobody may lock the other visitors out. A change of the address or of the password answers 403 `demo-account-locked`, and a password reset request for its address sends nothing. Its name and time zone still change, until the next reset.
@@ -12,6 +12,24 @@ Fanal is a technical demo: a visitor tries it on the Maison Lumen workspace, wit
 - **Limit**: an IP address may open 10 demo sessions an hour, then 429. Each session keeps a refresh token in the database until the reset.
 - **Missing demo**: before the first seed, the route answers 503 `demo-unavailable`.
 - Like every member of the demo, the account has no password: `POST /auth/login` never opens it.
+
+## Web app
+
+The sign-in page (`/connexion`) shows the box « Découvrir sans compte » between « Se connecter » and « Pas encore de compte ? » (`apps/web/src/features/auth/LoginPage/DemoBox/`). Its button « Essayer la démo » calls `POST /auth/demo` (`useDemoSession`), then:
+
+- opens the session as a sign-in without « Rester connecté »;
+- forgets what another account left in the tab: the cache of the reads and the draft of the editor;
+- opens the dashboard, whatever the `retour` parameter, which named a page of another account.
+
+While the request runs, the button turns grey, says « Ouverture de la démo… », shows a turning mark and ignores clicks (`isLoading` of the `Button` of `@fanal/ui`); it keeps the focus, and the sign-in form stays usable. A failure shows its reason under the button, inside the box (`Callout` of `@fanal/ui`), and the button works again:
+
+| Answer                  | Message                                                                  | Look           |
+| ----------------------- | ------------------------------------------------------------------------ | -------------- |
+| 503 `demo-unavailable`  | La démo n’est pas prête pour le moment. Réessayez dans quelques minutes. | Grey, a status |
+| 429                     | Trop de démos ouvertes depuis cette connexion. Réessayez dans une heure. | Red, an alert  |
+| Lost network, any other | La démo ne répond pas pour le moment. Réessayez dans un instant.         | Red, an alert  |
+
+In development, the mocks answer `POST /auth/demo` with Visiteur Démo (`DEMO_VISITOR` of `apps/web/src/mocks/auth/constants.ts`), an editor of the Maison Lumen of the mocks without a password. The user journeys run on an API whose database holds the demo (`uv run fanal seed`), and `e2e/demo.spec.ts` opens it ([Testing](testing.md#writing-user-journeys)).
 
 ## Nightly reset
 
@@ -43,3 +61,5 @@ Nothing leaves Fanal from the demo workspace:
 | `apps/api/src/fanal/domain/demo.py`                         | The shared account: its address, its name, `is_demo_visitor`               |
 | `apps/api/src/fanal/application/auth/demo_session.py`       | Use case: opens a session of the shared account                            |
 | `apps/api/src/fanal/api/auth/router.py`                     | `POST /auth/demo`                                                          |
+| `apps/web/src/features/auth/LoginPage/DemoBox/`             | Box « Découvrir sans compte », its texts and `useDemoSession`              |
+| `apps/web/src/features/auth/utils/demo.ts`                  | `getDemoError`: the reason of a failure, from the error of the request     |
