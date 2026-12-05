@@ -29,6 +29,15 @@ export const WithLink: Story = {
   },
 };
 
+/** A welcome with its title, as the Invitation mockup shows it once the invitation is accepted. */
+export const WithTitle: Story = {
+  args: {
+    title: 'Bienvenue, Léa',
+    message: 'Vous avez rejoint Maison Lumen avec le rôle rédacteur.',
+    actionLabel: undefined,
+  },
+};
+
 /** A failure, announced at once, which the user can retry. */
 export const Failure: Story = {
   args: {

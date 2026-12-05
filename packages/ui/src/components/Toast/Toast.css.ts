@@ -56,6 +56,28 @@ export const message = style({
   flex: 1,
 });
 
+/** Title above the detail of the toast, the 2 px of the Invitation mockup on `space[1]`. */
+export const texts = style({
+  flex: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[1],
+  minWidth: 0,
+});
+
+/** Title of the toast, such as « Bienvenue, Léa »: the body text, in semibold. */
+export const title = style({
+  ...vars.text.body,
+  fontWeight: FONT_WEIGHT.semibold,
+});
+
+/** Message under a title, in the label text of regular weight and the soft ink. */
+export const detail = style({
+  ...vars.text.label,
+  fontWeight: FONT_WEIGHT.regular,
+  color: vars.color.inkSoft,
+});
+
 /**
  * Action of the toast, such as "Annuler", in the tone color. It is `control-lg` high, the
  * minimum touch target, where the mockup draws 36 px.
