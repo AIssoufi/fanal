@@ -686,11 +686,11 @@ Maquette : Login (bouton absent de la maquette).
 - [ ] Bouton « Essayer la démo » sur la connexion, qui ouvre la session du T21b et mène au tableau de bord.
 
 ### T22 Tablette et mobile
-Statut : en cours, découpé en cinq sous-étapes
+Statut : en cours, découpé en six sous-étapes
 Maquettes : toutes les Tablet* et Mobile*, MobileMenu.
-- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés. (Tableau de bord au T22a, calendrier au T22b et au T22c, rédaction au T22d.)
-- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (T22e.)
-- [ ] Tests Playwright sur les tailles 390×844 et 834×1194. (T22e.)
+- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés. (Tableau de bord au T22a, calendrier au T22b et au T22c, rédaction au T22d et au T22e.)
+- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (T22f.)
+- [ ] Tests Playwright sur les tailles 390×844 et 834×1194. (T22f.)
 
 #### T22a Tableau de bord sur tablette et téléphone
 Statut : fait
@@ -729,12 +729,24 @@ Maquette : MobileCalendar.
 - « Programmer une publication » est réservé aux admins et aux rédacteurs, comme « Nouvelle publication ».
 - Les publications du jour reprennent la liste de la tablette : 12 px par 14 px de marge et l'heure centrée, quand la maquette du téléphone met 14 px et aligne l'heure en haut.
 
-#### T22d Rédaction sur tablette et téléphone
-Statut : à faire
-Maquettes : TabletCompose, MobileCompose.
-- [ ] Écran de rédaction sur tablette et téléphone, comme les maquettes.
+#### T22d Rédaction sur tablette
+Statut : fait
+Maquette : TabletCompose.
+- [x] Écran de rédaction sur tablette, comme la maquette : « Écrire » et « Aperçu » dans l'en-tête, l'aperçu à la place du texte. (Voir `docs/posts.md`, « Editor ».)
 
-#### T22e Autres écrans et tests aux deux tailles
+À valider par Adam :
+- Texte absent de la maquette : « Vue de l’éditeur », nom du choix entre « Écrire » et « Aperçu » lu par les lecteurs d'écran, comme « Vue du calendrier ».
+- « Aperçu » remplace « Aperçu plein écran » sur tablette : il montre la carte d'aperçu du bureau, avec son titre et un onglet par réseau (la maquette montre une seule publication, sans titre), centrée et large de 480 px au plus. L'aperçu plein écran n'est donc plus proposé sur tablette.
+- « Programmer » depuis « Aperçu » revient d'abord à « Écrire », où le texte et le fil peuvent dire ce qui manque.
+- L'éditeur garde les sections du bureau, plus riches que la maquette : les comptes avec leur nom (la maquette donne le réseau et le pseudo) et « 4 comptes sélectionnés » à droite (la maquette écrit « Publier sur · 3 comptes ») ; « Contenu » et sa barre d'outils complète (la maquette n'a que Gras, Italique, l'image et « Créer un fil ») ; la carte « Fil de publications » ; les trois modes et « Répéter cette publication chaque jour » dans « Programmation ».
+- Comme sur le tableau de bord, le titre garde la taille du bureau (24 px sur la maquette) et l'en-tête reste sur le fond de la page (la maquette le pose sur une bande blanche bordée) ; la colonne de droite du bureau, aperçu et « Conseil », disparaît.
+
+#### T22e Rédaction sur téléphone
+Statut : à faire
+Maquette : MobileCompose.
+- [ ] Écran de rédaction sur téléphone, comme la maquette : « Annuler », « Aperçu », comptes en ligne, programmation dans un panneau, bouton en bas.
+
+#### T22f Autres écrans et tests aux deux tailles
 Statut : à faire
 - [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR.
 - [ ] Tests Playwright sur les tailles 390×844 et 834×1194.

@@ -1,4 +1,4 @@
-import { Banner, Button, Card } from '@fanal/ui';
+import { Banner, Button, Card, SegmentedControl } from '@fanal/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { useId, useMemo, useState } from 'react';
@@ -11,10 +11,12 @@ import { NotFoundPage } from '../../../components/NotFoundPage/NotFoundPage';
 import { PageHeader } from '../../../components/PageHeader/PageHeader';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
+import { useMediaQuery } from '../../../hooks/useMediaQuery/useMediaQuery';
 import { useRequiresReview } from '../../../hooks/useRequiresReview/useRequiresReview';
 import { useToast } from '../../../hooks/useToast/useToast';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
+import { TABLET_ONLY_MEDIA } from '../../../styles/media';
 import { COMPOSE_TEXTS, DRAFT_TOASTS, FULL_PREVIEW_TEXTS } from '../constants/texts';
 import { composeDraftStore } from '../store/composeDraftStore';
 import { DEFAULT_COMPOSE_MODE } from '../store/constants';
@@ -26,6 +28,7 @@ import { formatRequestedChanges, getAllowedMode, getPrimaryLabel } from '../util
 import { getPreviewWhen } from '../utils/schedule';
 import { AccountsCard } from './AccountsCard/AccountsCard';
 import * as styles from './ComposePage.css';
+import { COMPOSE_VIEWS } from './constants';
 import { ContentCard } from './ContentCard/ContentCard';
 import { FailedPostDialog } from './FailedPostDialog/FailedPostDialog';
 import { FullPreview } from './FullPreview/FullPreview';
@@ -41,6 +44,7 @@ import { ScheduleCard } from './ScheduleCard/ScheduleCard';
 import { SentDialog } from './SentDialog/SentDialog';
 import { ThreadCard } from './ThreadCard/ThreadCard';
 import { ThreadDialog } from './ThreadDialog/ThreadDialog';
+import type { ComposeView } from './types';
 
 /** Thread of a post that has none, or before the draft arrives. */
 const NO_THREAD: readonly string[] = [];
@@ -71,6 +75,10 @@ const NO_ACCOUNTS: readonly AccountResponse[] = [];
  * admins, then opens "Publication soumise". A post that an
  * admin sent back shows their comment in a banner above the cards.
  *
+ * On a tablet, from the TabletCompose mockup, the header has no breadcrumb, and « Écrire » and
+ * « Aperçu » take the place of "Aperçu plein écran": the preview then shows in place of the text and
+ * its thread, and the page has no column on the right.
+ *
  * The hashtags and mentions come with T10f, the import of media with T12d.
  */
 export function ComposePage() {
@@ -99,6 +107,8 @@ export function ComposePage() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isThreadOpen, setIsThreadOpen] = useState(false);
   const [isMediaOpen, setIsMediaOpen] = useState(false);
+  const isTablet = useMediaQuery(TABLET_ONLY_MEDIA);
+  const [tabletView, setTabletView] = useState<ComposeView>('write');
   const { draft, isEditable, isMissing } = useComposeDraft({ postId });
   const { data: savedPost } = useQuery({
     ...postQueryOptions(postId ?? ''),
@@ -148,6 +158,8 @@ export function ComposePage() {
   const scheduledTime = draft?.scheduledTime ?? '';
   const isLocked = !isEditable || draft === null;
   const isBusy = draft === null || isLeaving || isPublishing;
+  const isTabletPreview = isTablet && tabletView === 'preview';
+  const previewWhen = getPreviewWhen({ mode, date: scheduledDate, time: scheduledTime });
   const store = composeDraftStore.getState();
 
   /** Saves the draft at once, then opens the drafts; a failure keeps the user here. */
@@ -163,8 +175,12 @@ export function ComposePage() {
     store.clearDraft();
   }
 
-  /** Does what the primary button of the mode says. */
+  /**
+   * Does what the primary button of the mode says, from the fields of the text on a tablet, where
+   * a lack of the text or of its thread may show.
+   */
   function runPrimaryAction() {
+    setTabletView('write');
     if (mode === 'draft') {
       void saveAndLeave();
       return;
@@ -181,17 +197,26 @@ export function ComposePage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow={COMPOSE_TEXTS.eyebrow}
+        eyebrow={isTablet ? undefined : COMPOSE_TEXTS.eyebrow}
         title={COMPOSE_TEXTS.title}
         actions={
           <>
-            <Button
-              onClick={() => {
-                setIsPreviewOpen(true);
-              }}
-            >
-              {FULL_PREVIEW_TEXTS.open}
-            </Button>
+            {isTablet ? (
+              <SegmentedControl
+                label={COMPOSE_TEXTS.views}
+                options={COMPOSE_VIEWS}
+                value={tabletView}
+                onChange={setTabletView}
+              />
+            ) : (
+              <Button
+                onClick={() => {
+                  setIsPreviewOpen(true);
+                }}
+              >
+                {FULL_PREVIEW_TEXTS.open}
+              </Button>
+            )}
             {isEditable && (
               <Button variant="primary" disabled={isBusy} onClick={runPrimaryAction}>
                 {primaryLabel}
@@ -213,32 +238,40 @@ export function ComposePage() {
             disabled={isLocked}
             error={issues.account_ids}
           />
-          <ContentCard
-            id={contentId}
-            body={body}
-            onBodyChange={store.changeBody}
-            networks={networks}
-            signatures={signatures}
-            readOnly={isLocked}
-            error={issues.body}
-            media={media}
-            onAddMedia={() => {
-              setIsMediaOpen(true);
-            }}
-            mediaButtonId={mediaButtonId}
-            mediaError={issues.media}
-          />
-          <ThreadCard
-            id={threadId}
-            body={body}
-            thread={thread}
-            signatures={signatures}
-            readOnly={isLocked}
-            error={issues.thread}
-            onEdit={() => {
-              setIsThreadOpen(true);
-            }}
-          />
+          {isTabletPreview ? (
+            <div className={styles.tabletPreview}>
+              <PreviewCard body={body} accounts={chosenAccounts} when={previewWhen} media={media} />
+            </div>
+          ) : (
+            <>
+              <ContentCard
+                id={contentId}
+                body={body}
+                onBodyChange={store.changeBody}
+                networks={networks}
+                signatures={signatures}
+                readOnly={isLocked}
+                error={issues.body}
+                media={media}
+                onAddMedia={() => {
+                  setIsMediaOpen(true);
+                }}
+                mediaButtonId={mediaButtonId}
+                mediaError={issues.media}
+              />
+              <ThreadCard
+                id={threadId}
+                body={body}
+                thread={thread}
+                signatures={signatures}
+                readOnly={isLocked}
+                error={issues.thread}
+                onEdit={() => {
+                  setIsThreadOpen(true);
+                }}
+              />
+            </>
+          )}
           <ScheduleCard
             mode={mode}
             onModeChange={store.changeMode}
@@ -257,18 +290,15 @@ export function ComposePage() {
             slots={usualSlots}
           />
         </div>
-        <aside className={styles.aside}>
-          <PreviewCard
-            body={body}
-            accounts={chosenAccounts}
-            when={getPreviewWhen({ mode, date: scheduledDate, time: scheduledTime })}
-            media={media}
-          />
-          <Card tone="nav">
-            <span className={styles.tipLabel}>{COMPOSE_TEXTS.tipLabel}</span>
-            <p className={styles.tipText}>{COMPOSE_TEXTS.tip}</p>
-          </Card>
-        </aside>
+        {!isTablet && (
+          <aside className={styles.aside}>
+            <PreviewCard body={body} accounts={chosenAccounts} when={previewWhen} media={media} />
+            <Card tone="nav">
+              <span className={styles.tipLabel}>{COMPOSE_TEXTS.tipLabel}</span>
+              <p className={styles.tipText}>{COMPOSE_TEXTS.tip}</p>
+            </Card>
+          </aside>
+        )}
       </div>
       <FullPreview
         open={isPreviewOpen}

@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http } from 'msw/http';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { sessionStore } from '../../../api/session/store';
 import { DEMO_ACCOUNT } from '../../../mocks/auth/constants';
@@ -13,7 +13,9 @@ import { mockPostsState } from '../../../mocks/posts/state';
 import { mockReviewsState } from '../../../mocks/reviews/state';
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
+import { TABLET_ONLY_MEDIA } from '../../../styles/media';
 import { findAxeViolations } from '../../../test/axe';
+import { type MatchMediaMock, mockMatchMedia } from '../../../test/media';
 import { renderApp } from '../../../test/router';
 import {
   buildSessionResponse,
@@ -871,5 +873,101 @@ describe('ComposePage', () => {
 
     const preview = screen.getByRole('dialog', { name: 'Aperçu' });
     expect(within(preview).queryByRole('button', { name: 'Programmer' })).toBeNull();
+  });
+});
+
+describe('ComposePage on a tablet', () => {
+  let media: MatchMediaMock | undefined;
+
+  beforeEach(() => {
+    media = mockMatchMedia([TABLET_ONLY_MEDIA]);
+  });
+
+  afterEach(() => {
+    media?.restore();
+    media = undefined;
+  });
+
+  it('writes the post without breadcrumb nor column on the right, as the TabletCompose mockup', async () => {
+    openTestSession();
+
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+
+    const main = screen.getByRole('main');
+    expect(within(main).queryByText('Publications / Nouvelle publication')).toBeNull();
+    const views = screen.getByRole('group', { name: 'Vue de l’éditeur' });
+    expect(within(views).getByRole('button', { name: 'Écrire' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(views).getByRole('button', { name: 'Aperçu' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.queryByRole('button', { name: 'Aperçu plein écran' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Aperçu' })).toBeNull();
+    expect(screen.queryByText('CONSEIL')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Fil de publications' })).toBeInTheDocument();
+    expect(primaryButton('Programmer')).toBeEnabled();
+    expect(await findAxeViolations(main)).toEqual([]);
+  });
+
+  it('shows the preview in place of the text, then the text again', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Aperçu' }));
+
+    const preview = screen.getByRole('heading', { name: 'Aperçu' }).closest('section');
+    expect(preview).toBeInstanceOf(HTMLElement);
+    expect(screen.queryByRole('textbox', { name: 'Contenu' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Fil de publications' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Publier sur' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Programmation' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'LinkedIn' })).toBeInTheDocument();
+    expect(await findAxeViolations(screen.getByRole('main'))).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Écrire' }));
+
+    expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    expect(screen.queryByRole('heading', { name: 'Aperçu' })).toBeNull();
+  });
+
+  it('goes back to the text from the preview to tell what the post lacks', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    const [firstChip] = await findAccountChips();
+    await user.click(screen.getByRole('button', { name: 'Aperçu' }));
+
+    await user.click(primaryButton('Programmer'));
+
+    expect(screen.getByRole('button', { name: 'Écrire' })).toHaveAttribute('aria-pressed', 'true');
+    expect(contentBox()).toHaveAccessibleDescription('Écrivez le texte de la publication.');
+    expect(firstChip).toHaveFocus();
+  });
+
+  it('shows the desktop editor once the window grows past the tablet', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    await findAccountChips();
+    await user.click(screen.getByRole('button', { name: 'Aperçu' }));
+
+    act(() => {
+      media?.setMatching([]);
+    });
+
+    expect(screen.getByText('Publications / Nouvelle publication')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aperçu plein écran' })).toBeInTheDocument();
+    expect(contentBox()).toBeInTheDocument();
+    expect(screen.getByText('CONSEIL')).toBeInTheDocument();
   });
 });

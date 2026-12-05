@@ -2,7 +2,12 @@ import { vars } from '@fanal/tokens';
 import { style } from '@vanilla-extract/css';
 
 import { TABLET_MEDIA } from '../../../styles/media';
-import { ASIDE_COLUMN_BASIS, MAIN_COLUMN_BASIS, TIP_LABEL_LETTER_SPACING } from './constants';
+import {
+  ASIDE_COLUMN_BASIS,
+  MAIN_COLUMN_BASIS,
+  TABLET_PREVIEW_MAX_WIDTH,
+  TIP_LABEL_LETTER_SPACING,
+} from './constants';
 
 /**
  * Column of the page, spaced by 24 px as in the Main mockup. From a tablet, its room: 32 px on
@@ -42,6 +47,13 @@ export const aside = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[4],
+});
+
+/** Preview of a tablet, in place of the text, centered and no wider than 480 px. */
+export const tabletPreview = style({
+  alignSelf: 'center',
+  width: '100%',
+  maxWidth: TABLET_PREVIEW_MAX_WIDTH,
 });
 
 /** "CONSEIL", in the signal color. */

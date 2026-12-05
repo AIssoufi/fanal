@@ -312,6 +312,13 @@ the network shown and when the post goes out.
   shows the text (`getNetworkNote`). « Retour à l’édition » and Escape go back to the editor; the
   primary action of the mode closes the preview, then runs as in the editor. The post itself is
   `PreviewPost`, shared with the preview card.
+- **Tablet** (TabletCompose mockup, 768 to 1199 px): the header has no breadcrumb, and the choice
+  « Écrire » or « Aperçu », a group named « Vue de l’éditeur », takes the place of « Aperçu plein
+  écran ». « Aperçu » shows the preview card in place of « Contenu » and « Fil de publications »,
+  centered and 480 px wide at most, between the accounts and « Programmation ». The page has no
+  column on the right: no preview card next to the text, no tip. The primary button first goes back
+  to « Écrire », where the text and the thread can tell what they lack. Wider than a tablet, the
+  editor of a computer comes back.
 
 - **Toolbar of the text** (`TextToolbar`, in `ContentCard`): « Insérer un emoji » opens the twelve
   frequent emojis of the mockup, « Insérer un lien » a field for the address of a link, with the
