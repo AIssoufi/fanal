@@ -5,8 +5,10 @@ import { calendarQueryOptions } from '../../../api/calendar';
 import { useCanWritePosts } from '../../../hooks/useCanWritePosts/useCanWritePosts';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
+import { useMediaQuery } from '../../../hooks/useMediaQuery/useMediaQuery';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
+import { TABLET_ONLY_MEDIA } from '../../../styles/media';
 import { CalendarHeader } from '../components/CalendarHeader/CalendarHeader';
 import { MONTH_STEP } from '../constants/calendar';
 import { useHiddenNetworks } from '../hooks/useHiddenNetworks/useHiddenNetworks';
@@ -19,10 +21,13 @@ import {
 } from '../utils/entries';
 import { getToday } from '../utils/days';
 import { formatMonthTitle, getMonthGrid, getMonthPeriod, shiftMonth } from '../utils/month';
+import { formatSelectedDayTitle } from '../utils/selectedDay';
 import * as styles from './CalendarPage.css';
+import { DayPanel } from './DayPanel/DayPanel';
 import { MonthGrid } from './MonthGrid/MonthGrid';
 import { MonthSummary } from './MonthSummary/MonthSummary';
 import { NetworkFilters } from './NetworkFilters/NetworkFilters';
+import { TabletMonth } from './TabletMonth/TabletMonth';
 
 /** Period asked while the month has none, which the query never sends. */
 const NO_PERIOD = { from: '', to: '' };
@@ -37,6 +42,10 @@ const NO_PERIOD = { from: '', to: '' };
  * page reads the posts of the month with `GET /calendar`, keeps the previous month on screen
  * while the next one loads, and filters the networks without asking the API again. A failed read
  * opens the server error page, as every page does.
+ *
+ * On a tablet, the page follows the TabletCalendar mockup: a shorter header, then the month, whose
+ * days are buttons that choose one, and under it the posts of the day chosen, that of `?jour=`
+ * or today. It has no network filter, so it shows every post, and no counters.
  */
 export function CalendarPage() {
   useDocumentTitle(PAGES.calendar.documentTitle);
@@ -46,6 +55,7 @@ export function CalendarPage() {
   const hasSession = useHasSession();
   const canWrite = useCanWritePosts();
   const { hidden, toggle } = useHiddenNetworks();
+  const isTablet = useMediaQuery(TABLET_ONLY_MEDIA);
   const today = getToday({ now: new Date(), timeZone });
   const day = jour ?? today;
   const period = getMonthPeriod({ day, timeZone });
@@ -54,10 +64,9 @@ export function CalendarPage() {
     enabled: hasSession && period !== undefined,
     placeholderData: keepPreviousData,
   });
-  const entries = keepVisibleNetworks({
-    entries: toCalendarEntries({ posts: data?.items ?? [], timeZone }),
-    hidden,
-  });
+  const allEntries = toCalendarEntries({ posts: data?.items ?? [], timeZone });
+  const entries = keepVisibleNetworks({ entries: allEntries, hidden });
+  const allEntriesByDay = groupEntriesByDay(allEntries);
 
   /**
    * Shows the month of a day, or the current month without one.
@@ -66,6 +75,15 @@ export function CalendarPage() {
    */
   const showMonth = (nextDay: string | undefined) => {
     void navigate({ to: '/calendrier', search: nextDay === undefined ? {} : { jour: nextDay } });
+  };
+
+  /**
+   * Chooses a day of the month on a tablet, in place of the day before in the history.
+   *
+   * @param nextDay The day chosen, `YYYY-MM-DD`.
+   */
+  const selectDay = (nextDay: string) => {
+    void navigate({ to: '/calendrier', search: { jour: nextDay }, replace: true });
   };
 
   return (
@@ -86,20 +104,40 @@ export function CalendarPage() {
           void navigate({ to: '/calendrier', search: { vue: view, jour: day } });
         }}
         canWrite={canWrite}
+        isCompact={isTablet}
       />
-      <NetworkFilters hidden={hidden} onToggle={toggle} />
-      <div className={styles.body}>
-        <MonthGrid
-          days={getMonthGrid(day)}
-          entriesByDay={groupEntriesByDay(entries)}
-          today={today}
-          isUpdating={isPlaceholderData}
-        />
-        <MonthSummary
-          counts={countEntries(entries)}
-          upcoming={getUpcomingEntries({ entries, today })}
-        />
-      </div>
+      {isTablet ? (
+        <>
+          <TabletMonth
+            days={getMonthGrid(day)}
+            entriesByDay={allEntriesByDay}
+            today={today}
+            selected={day}
+            onSelect={selectDay}
+            isUpdating={isPlaceholderData}
+          />
+          <DayPanel
+            title={formatSelectedDayTitle({ day, today })}
+            entries={allEntriesByDay.get(day)}
+          />
+        </>
+      ) : (
+        <>
+          <NetworkFilters hidden={hidden} onToggle={toggle} />
+          <div className={styles.body}>
+            <MonthGrid
+              days={getMonthGrid(day)}
+              entriesByDay={groupEntriesByDay(entries)}
+              today={today}
+              isUpdating={isPlaceholderData}
+            />
+            <MonthSummary
+              counts={countEntries(entries)}
+              upcoming={getUpcomingEntries({ entries, today })}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }

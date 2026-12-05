@@ -68,4 +68,20 @@ describe('CalendarHeader', () => {
     expect(handlers.onNext).toHaveBeenCalledOnce();
     expect(handlers.onViewChange).toHaveBeenCalledExactlyOnceWith('semaine');
   });
+  it('keeps the title, the arrows and « Nouvelle publication » in the short form of a tablet', async () => {
+    const user = userEvent.setup();
+    const onNext = vi.fn();
+    await renderHeader({ title: 'Décembre 2026', canWrite: true, isCompact: true, onNext });
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Décembre 2026' })).toBeInTheDocument();
+    expect(screen.queryByText('Planification')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Aujourd’hui' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Vue du calendrier' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mois' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Mois précédent' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Nouvelle publication' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Mois suivant' }));
+    expect(onNext).toHaveBeenCalledOnce();
+  });
 });
