@@ -45,6 +45,11 @@ export const CALENDAR_TEXTS = {
   todaySeparator: ', ',
   /** The day chosen on a tablet, without a post (TabletCalendar mockup). */
   nothingThatDay: 'Rien de prévu ce jour-là.',
+  /** The week of a phone (MobileCalendar mockup). */
+  weekDays: 'Jours de la semaine',
+  /** The day chosen on a phone, without a post, above « Programmer une publication ». */
+  nothingPlanned: 'Rien de prévu ce jour-là',
+  schedulePost: 'Programmer une publication',
 } as const;
 
 /** Heads of the columns of the month, from Monday, as the Calendar mockup writes them. */

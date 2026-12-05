@@ -1,9 +1,8 @@
 import { Card } from '@fanal/ui';
-import { Link } from '@tanstack/react-router';
 
+import { DayEntries } from '../../components/DayEntries/DayEntries';
 import { CALENDAR_TEXTS } from '../../constants/texts';
 import type { CalendarEntry } from '../../types';
-import { formatSelectedDayMeta } from '../../utils/selectedDay';
 import * as styles from './DayPanel.css';
 
 /** Props of {@link DayPanel}. */
@@ -25,25 +24,7 @@ export function DayPanel({ title, entries = [] }: DayPanelProps) {
       {entries.length === 0 ? (
         <p className={styles.empty}>{CALENDAR_TEXTS.nothingThatDay}</p>
       ) : (
-        <ul className={styles.list}>
-          {entries.map((entry) => (
-            <li key={entry.id}>
-              <Link
-                to="/calendrier"
-                search={{ vue: 'semaine', jour: entry.date, publication: entry.id }}
-                className={styles.entryRecipe({ status: entry.status })}
-              >
-                <span className={styles.timeRecipe({ status: entry.status })}>{entry.time}</span>
-                <span className={styles.texts}>
-                  <span className={styles.title}>{entry.title}</span>
-                  <span className={styles.metaRecipe({ status: entry.status })}>
-                    {formatSelectedDayMeta(entry)}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <DayEntries entries={entries} />
       )}
     </Card>
   );

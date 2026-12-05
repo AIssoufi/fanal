@@ -718,9 +718,16 @@ Maquette : TabletCalendar.
 - Choisir un jour remplace l'étape de l'historique au lieu d'en ajouter une, pour que le retour du navigateur quitte le calendrier plutôt que de parcourir les jours.
 
 #### T22c Calendrier sur téléphone
-Statut : à faire
+Statut : fait
 Maquette : MobileCalendar.
-- [ ] Calendrier sur téléphone, comme la maquette : bande de la semaine, jour choisi et ses publications.
+- [x] Calendrier sur téléphone, comme la maquette : bande de la semaine, jour choisi et ses publications. (Voir `docs/posts.md`, « Calendar ».)
+
+À valider par Adam :
+- Sur téléphone, `/calendrier` montre la semaine et le jour de la maquette à la place du mois ; `?vue=semaine` garde la vue semaine du bureau, que les liens des publications ouvrent (le T22e l'adaptera en une colonne).
+- Les flèches mènent au lundi de la semaine d'avant ou d'après, comme celles de la vue semaine ; la maquette ne dit pas quel jour choisir.
+- Comme sur tablette : pas de filtre des réseaux, chaque jour se lit en entier, le titre d'un autre jour prend une capitale (« Vendredi 4 décembre ») et choisir un jour remplace l'étape de l'historique.
+- « Programmer une publication » est réservé aux admins et aux rédacteurs, comme « Nouvelle publication ».
+- Les publications du jour reprennent la liste de la tablette : 12 px par 14 px de marge et l'heure centrée, quand la maquette du téléphone met 14 px et aligne l'heure en haut.
 
 #### T22d Rédaction sur tablette et téléphone
 Statut : à faire
