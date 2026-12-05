@@ -1,7 +1,7 @@
 import { vars } from '@fanal/tokens';
 import { style } from '@vanilla-extract/css';
 
-import { TABLET_MEDIA } from '../../../styles/media';
+import { PHONE_MEDIA, TABLET_MEDIA } from '../../../styles/media';
 import {
   ASIDE_COLUMN_BASIS,
   MAIN_COLUMN_BASIS,
@@ -11,7 +11,8 @@ import {
 
 /**
  * Column of the page, spaced by 24 px as in the Main mockup. From a tablet, its room: 32 px on
- * top, 40 px on the sides, and 48 px at the bottom, which takes `space[10]`.
+ * top, 40 px on the sides, and 48 px at the bottom, which takes `space[10]`. On a phone, the header
+ * and the bar of the button run from edge to edge, around the content.
  */
 export const page = style({
   display: 'flex',
@@ -19,7 +20,21 @@ export const page = style({
   gap: vars.space[6],
   padding: `${vars.space[6]} ${vars.space[4]}`,
   '@media': {
+    [PHONE_MEDIA]: { gap: 0, padding: 0 },
     [TABLET_MEDIA]: { padding: `${vars.space[8]} ${vars.space[10]} ${vars.space[10]}` },
+  },
+});
+
+/**
+ * The banner of a post sent back and the sections, under the header. On a phone, the 14 px of
+ * room and of gap of the MobileCompose mockup take `space[4]`.
+ */
+export const content = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[6],
+  '@media': {
+    [PHONE_MEDIA]: { gap: vars.space[4], padding: vars.space[4] },
   },
 });
 
@@ -31,13 +46,16 @@ export const columns = style({
   gap: vars.space[6],
 });
 
-/** Sections of the post: accounts and text. */
+/** Sections of the post: accounts and text, 14 px apart on a phone (`space[4]`). */
 export const main = style({
   flex: `3 1 ${MAIN_COLUMN_BASIS}`,
   minWidth: 0,
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[5],
+  '@media': {
+    [PHONE_MEDIA]: { gap: vars.space[4] },
+  },
 });
 
 /** Preview and tip. */

@@ -13,7 +13,7 @@ import { mockPostsState } from '../../../mocks/posts/state';
 import { mockReviewsState } from '../../../mocks/reviews/state';
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
-import { TABLET_ONLY_MEDIA } from '../../../styles/media';
+import { PHONE_MEDIA, TABLET_ONLY_MEDIA } from '../../../styles/media';
 import { findAxeViolations } from '../../../test/axe';
 import { type MatchMediaMock, mockMatchMedia } from '../../../test/media';
 import { renderApp } from '../../../test/router';
@@ -969,5 +969,123 @@ describe('ComposePage on a tablet', () => {
     expect(screen.getByRole('button', { name: 'Aperçu plein écran' })).toBeInTheDocument();
     expect(contentBox()).toBeInTheDocument();
     expect(screen.getByText('CONSEIL')).toBeInTheDocument();
+  });
+});
+
+describe('ComposePage on a phone', () => {
+  let media: MatchMediaMock | undefined;
+
+  beforeEach(() => {
+    media = mockMatchMedia([PHONE_MEDIA]);
+  });
+
+  afterEach(() => {
+    media?.restore();
+    media = undefined;
+  });
+
+  /**
+   * Gives the primary button of a phone, in the bar at the bottom, after the sections.
+   *
+   * @param name Label of the button, such as « Programmer sur 4 comptes ».
+   * @returns The button.
+   */
+  function bottomButton(name: string): HTMLElement {
+    const buttons = screen.getAllByRole('button', { name });
+    const last = buttons.at(-1);
+    if (!last) {
+      throw new Error(`No button ${name}.`);
+    }
+    return last;
+  }
+
+  it('writes the post between « Annuler » and the bottom button, as the MobileCompose mockup', async () => {
+    openTestSession();
+
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+
+    expect(screen.getByRole('link', { name: 'Annuler' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('heading', { level: 1, name: 'Nouvelle publication' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Aperçu' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByText('Publications / Nouvelle publication')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Aperçu plein écran' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Vue de l’éditeur' })).toBeNull();
+    expect(screen.queryByText('CONSEIL')).toBeNull();
+    expect(screen.getAllByRole('navigation', { name: 'Navigation principale' })).toHaveLength(2);
+    expect(bottomButton('Programmer sur 4 comptes')).toBeEnabled();
+    expect(await findAxeViolations(screen.getByRole('main'))).toEqual([]);
+  });
+
+  it('shows the preview in place of the text, then the text again', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+    const switchButton = screen.getByRole('button', { name: 'Aperçu' });
+
+    await user.click(switchButton);
+
+    expect(switchButton).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('heading', { name: 'Aperçu' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Contenu' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Fil de publications' })).toBeNull();
+
+    await user.click(switchButton);
+
+    expect(switchButton).toHaveAttribute('aria-pressed', 'false');
+    expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+  });
+
+  it('tells what the post lacks from the bottom button, back on the text', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    const [firstChip] = await findAccountChips();
+    await user.click(screen.getByRole('button', { name: 'Aperçu' }));
+
+    await user.click(bottomButton('Programmer'));
+
+    expect(screen.getByRole('button', { name: 'Aperçu' })).toHaveAttribute('aria-pressed', 'false');
+    expect(contentBox()).toHaveAccessibleDescription('Écrivez le texte de la publication.');
+    expect(firstChip).toHaveFocus();
+  });
+
+  it('counts the accounts in the bottom button, and keeps the label of the other modes', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    const [firstChip] = await findAccountChips();
+    if (!firstChip) {
+      throw new Error('No chip.');
+    }
+
+    await user.click(firstChip);
+
+    expect(bottomButton('Programmer sur 1 compte')).toBeEnabled();
+
+    await user.click(modeButton('Brouillon'));
+
+    expect(bottomButton('Enregistrer le brouillon')).toBeEnabled();
+  });
+
+  it('shows no bottom button to a viewer', async () => {
+    openTestSession();
+    sessionStore.getState().openSession({
+      response: buildSessionResponse({ workspace: { ...DEMO_ACCOUNT.workspace, role: 'viewer' } }),
+    });
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+
+    expect(screen.getAllByRole('button', { name: /^Programmer/u })).toEqual([
+      modeButton('Programmer'),
+    ]);
+    expect(screen.getByRole('button', { name: 'Aperçu' })).toBeEnabled();
   });
 });

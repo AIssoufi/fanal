@@ -30,7 +30,8 @@ export interface AccountsCardProps {
 
 /**
  * "Publier sur" section of the editor, from the Main mockup: one chip per account of the
- * workspace, pressed when the post goes out on it, and the number of accounts chosen. An error
+ * workspace, pressed when the post goes out on it, and the number of accounts chosen. On a phone,
+ * the chips scroll on one row, as in the MobileCompose mockup. An error
  * under the chips tells what the choice lacks to go out.
  */
 export function AccountsCard({
@@ -63,6 +64,7 @@ export function AccountsCard({
             selected={selected.has(account.id)}
             disabled={disabled}
             onSelectedChange={() => onToggle?.(account.id)}
+            className={styles.chip}
           />
         ))}
       </div>

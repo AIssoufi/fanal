@@ -1,11 +1,13 @@
-import { Outlet } from '@tanstack/react-router';
+import { Outlet, useMatchRoute } from '@tanstack/react-router';
 import { useMemo } from 'react';
 
 import { useLogOut } from '../../features/auth/hooks/useLogOut/useLogOut';
 import { SessionExpiredDialog } from '../../features/auth/SessionExpiredDialog/SessionExpiredDialog';
 import * as styles from './AppLayout.css';
+import { EDITOR_PATH } from './constants';
 import { ConnectionBanner } from './ConnectionBanner/ConnectionBanner';
 import { useCanReviewPosts } from '../../hooks/useCanReviewPosts/useCanReviewPosts';
+import { useCanWritePosts } from '../../hooks/useCanWritePosts/useCanWritePosts';
 import { useDraftCount } from './hooks/useDraftCount/useDraftCount';
 import { usePendingReviewCount } from './hooks/usePendingReviewCount/usePendingReviewCount';
 import { useSessionSummary } from './hooks/useSessionSummary/useSessionSummary';
@@ -20,7 +22,9 @@ import { TabletRail } from './TabletRail/TabletRail';
  * sidebar and the rail count the drafts of the workspace once the API answers; the sidebar of an
  * admin also leads to the posts to review, with their count. The
  * three navigations share the name "Navigation principale"; the styles show one at a time. The
- * sidebar also signs the user out.
+ * sidebar also signs the user out. The editor of a user who may write posts goes without the tab
+ * bar, which would cover its own bar on a phone; a viewer keeps it, to leave the access denied
+ * page of `/publier`.
  *
  * When the API refuses to renew the session, the session expired dialog opens over the page,
  * which stays as it was.
@@ -35,6 +39,10 @@ export function AppLayout() {
     [summary, draftCount, canReviewPosts, pendingReviewCount],
   );
   const { logOut, isLoggingOut } = useLogOut();
+  const matchRoute = useMatchRoute();
+  const canWritePosts = useCanWritePosts();
+  const isEditor = matchRoute({ to: EDITOR_PATH, fuzzy: true }) !== false;
+  const hidesTabBar = isEditor && canWritePosts;
 
   return (
     <div className={styles.layout}>
@@ -48,9 +56,11 @@ export function AppLayout() {
         <ConnectionBanner />
         <Outlet />
       </main>
-      <div className={styles.tabBarSlot}>
-        <MobileTabBar />
-      </div>
+      {!hidesTabBar && (
+        <div className={styles.tabBarSlot}>
+          <MobileTabBar />
+        </div>
+      )}
       <SessionExpiredDialog />
     </div>
   );

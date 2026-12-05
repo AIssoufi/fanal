@@ -319,6 +319,14 @@ the network shown and when the post goes out.
   column on the right: no preview card next to the text, no tip. The primary button first goes back
   to « Écrire », where the text and the thread can tell what they lack. Wider than a tablet, the
   editor of a computer comes back.
+- **Phone** (MobileCompose mockup, below 768 px): the editor fills the screen without the tab bar
+  (`AppLayout` leaves it out of `/publier` and `/publier/…` for admins and editors; a viewer keeps it to leave the access denied page). Its header, at the top while the page
+  scrolls (`PhoneHeader`), holds « Annuler », which leads to the dashboard, the title, and
+  « Aperçu », a toggle button that shows the preview card in place of « Contenu » and « Fil de
+  publications ». The account chips scroll on one row. The primary button waits in a bar at the
+  bottom (`PhoneActionBar`); in « Programmer », it tells the number of accounts, « Programmer sur 3
+  comptes » (`getPhonePrimaryLabel`), and it first goes back to the text, as on a tablet. A viewer
+  has no bar.
 
 - **Toolbar of the text** (`TextToolbar`, in `ContentCard`): « Insérer un emoji » opens the twelve
   frequent emojis of the mockup, « Insérer un lien » a field for the address of a link, with the

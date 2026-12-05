@@ -686,11 +686,11 @@ Maquette : Login (bouton absent de la maquette).
 - [ ] Bouton « Essayer la démo » sur la connexion, qui ouvre la session du T21b et mène au tableau de bord.
 
 ### T22 Tablette et mobile
-Statut : en cours, découpé en six sous-étapes
+Statut : en cours, découpé en sept sous-étapes
 Maquettes : toutes les Tablet* et Mobile*, MobileMenu.
-- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés. (Tableau de bord au T22a, calendrier au T22b et au T22c, rédaction au T22d et au T22e.)
-- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (T22f.)
-- [ ] Tests Playwright sur les tailles 390×844 et 834×1194. (T22f.)
+- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés. (Tableau de bord au T22a, calendrier au T22b et au T22c, rédaction au T22d, au T22e et au T22f.)
+- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (T22g.)
+- [ ] Tests Playwright sur les tailles 390×844 et 834×1194. (T22g.)
 
 #### T22a Tableau de bord sur tablette et téléphone
 Statut : fait
@@ -742,11 +742,23 @@ Maquette : TabletCompose.
 - Comme sur le tableau de bord, le titre garde la taille du bureau (24 px sur la maquette) et l'en-tête reste sur le fond de la page (la maquette le pose sur une bande blanche bordée) ; la colonne de droite du bureau, aperçu et « Conseil », disparaît.
 
 #### T22e Rédaction sur téléphone
+Statut : fait
+Maquette : MobileCompose.
+- [x] Écran de rédaction sur téléphone, comme la maquette : « Annuler », le titre et « Aperçu » en haut, les comptes sur une ligne qui défile, l'aperçu à la place du texte, « Programmer sur 3 comptes » en bas, sans la barre d'onglets. (Voir `docs/posts.md`, « Editor ».)
+
+À valider par Adam :
+- Texte absent de la maquette : « Programmer sur 1 compte », singulier de « Programmer sur 3 comptes ». Sans compte, le bouton dit « Programmer » ; les autres modes gardent leur texte (« Publier maintenant », « Enregistrer le brouillon », « Soumettre pour validation »).
+- « Annuler » mène au tableau de bord, comme dans la maquette, sans rien jeter : le brouillon s'est déjà enregistré.
+- La barre d'onglets disparaît de l'éditeur des admins et des rédacteurs, comme dans la maquette, page introuvable de `/publier/…` comprise, qui garde ses liens. Un lecteur la garde : sur `/publier`, la page « accès refusé » n'a plus de lien une fois l'accès demandé.
+- Comme sur tablette, l'éditeur garde les sections du bureau : la carte « Publier sur » et ses comptes avec leur nom (la maquette montre des pastilles sans cadre, avec le seul réseau) ; « Contenu » et sa barre d'outils complète en haut (la maquette met l'image, « Créer un fil » et le compteur de X sous le texte) ; la carte « Fil de publications » ; l'aperçu du bureau, avec son titre et un onglet par réseau.
+- Écarts de taille : le fond de « Aperçu » enfoncé (#E6EEEC, sans jeton) prend le jeton le plus proche, la teinte claire de l'accent ; le bouton du bas garde la hauteur du kit, 44 px (52 px sur la maquette) ; ses 28 px sous le bouton prennent 24 px.
+
+#### T22f Programmation et fin de la rédaction sur téléphone
 Statut : à faire
 Maquette : MobileCompose.
-- [ ] Écran de rédaction sur téléphone, comme la maquette : « Annuler », « Aperçu », comptes en ligne, programmation dans un panneau, bouton en bas.
+- [ ] « Programmation » sur téléphone, comme la maquette : un bouton qui donne la date choisie et ouvre le panneau « Quand publier ? », puis l'écran plein « Publication programmée ».
 
-#### T22f Autres écrans et tests aux deux tailles
+#### T22g Autres écrans et tests aux deux tailles
 Statut : à faire
 - [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR.
 - [ ] Tests Playwright sur les tailles 390×844 et 834×1194.

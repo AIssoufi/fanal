@@ -18,5 +18,11 @@ export const COMPOSE_VIEWS = [
   { value: 'preview', label: COMPOSE_TEXTS.previewView },
 ] as const satisfies readonly SegmentedOption<ComposeView>[];
 
+/**
+ * Layer of the header and of the button bar of a phone, which stay on screen while the page
+ * scrolls under them, below the toasts.
+ */
+export const PHONE_BAR_Z_INDEX = 1;
+
 /** Spacing of the letters of "CONSEIL" (Main mockup). */
 export const TIP_LABEL_LETTER_SPACING = '0.04em';

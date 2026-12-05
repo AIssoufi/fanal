@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { sessionStore } from '../../api/session/store';
+import { DEMO_ACCOUNT } from '../../mocks/auth/constants';
 import { setNetwork } from '../../test/network';
-import { renderWithRouter } from '../../test/router';
-import { openTestSession, signInWithMocks } from '../../test/session';
+import { renderApp, renderWithRouter } from '../../test/router';
+import { buildSessionResponse, openTestSession, signInWithMocks } from '../../test/session';
 import { AppLayout } from './AppLayout';
 import * as styles from './AppLayout.css';
 
@@ -31,6 +32,37 @@ describe('AppLayout', () => {
     expect(sidebar?.parentElement).toHaveClass(styles.sidebarSlot);
     expect(rail?.parentElement).toHaveClass(styles.railSlot);
     expect(tabBar?.parentElement).toHaveClass(styles.tabBarSlot);
+  });
+
+  it.each(['/publier', '/publier/3f0a1b2c-0004-4d5e-9f60-718293a4b5c6'])(
+    'leaves the tab bar out of the editor, %s',
+    async (path) => {
+      openTestSession();
+      await renderApp({ path });
+
+      const navigations = screen.getAllByRole('navigation', { name: 'Navigation principale' });
+      expect(navigations.map((navigation) => navigation.parentElement?.className)).toEqual([
+        styles.sidebarSlot,
+        styles.railSlot,
+      ]);
+    },
+  );
+
+  it('keeps the tab bar of a viewer, who meets the access denied page on the editor', async () => {
+    openTestSession();
+    sessionStore.getState().openSession({
+      response: buildSessionResponse({ workspace: { ...DEMO_ACCOUNT.workspace, role: 'viewer' } }),
+    });
+    await renderApp({ path: '/publier' });
+
+    expect(screen.getAllByRole('navigation', { name: 'Navigation principale' })).toHaveLength(3);
+  });
+
+  it('keeps the tab bar on the other pages, such as the drafts', async () => {
+    openTestSession();
+    await renderApp({ path: '/brouillons' });
+
+    expect(screen.getAllByRole('navigation', { name: 'Navigation principale' })).toHaveLength(3);
   });
 
   it('reports a lost network above the page', async () => {

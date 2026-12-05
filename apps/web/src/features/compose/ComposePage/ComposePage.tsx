@@ -16,7 +16,7 @@ import { useRequiresReview } from '../../../hooks/useRequiresReview/useRequiresR
 import { useToast } from '../../../hooks/useToast/useToast';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
-import { TABLET_ONLY_MEDIA } from '../../../styles/media';
+import { PHONE_MEDIA, TABLET_ONLY_MEDIA } from '../../../styles/media';
 import { COMPOSE_TEXTS, DRAFT_TOASTS, FULL_PREVIEW_TEXTS } from '../constants/texts';
 import { composeDraftStore } from '../store/composeDraftStore';
 import { DEFAULT_COMPOSE_MODE } from '../store/constants';
@@ -24,7 +24,12 @@ import { getChosenAccounts, getNetworksOf } from '../utils/accounts';
 import { getNetworkSignatures } from '../utils/signature';
 import { getUsualSlots } from '../utils/slots';
 import { getDraftMedia } from '../utils/media';
-import { formatRequestedChanges, getAllowedMode, getPrimaryLabel } from '../utils/review';
+import {
+  formatRequestedChanges,
+  getAllowedMode,
+  getPhonePrimaryLabel,
+  getPrimaryLabel,
+} from '../utils/review';
 import { getPreviewWhen } from '../utils/schedule';
 import { AccountsCard } from './AccountsCard/AccountsCard';
 import * as styles from './ComposePage.css';
@@ -39,6 +44,8 @@ import { useFocusFirstIssue } from './hooks/useFocusFirstIssue/useFocusFirstIssu
 import { usePublishPost } from './hooks/usePublishPost/usePublishPost';
 import { useRequestedChanges } from './hooks/useRequestedChanges/useRequestedChanges';
 import { MediaPicker } from './MediaPicker/MediaPicker';
+import { PhoneActionBar } from './PhoneActionBar/PhoneActionBar';
+import { PhoneHeader } from './PhoneHeader/PhoneHeader';
 import { PreviewCard } from './PreviewCard/PreviewCard';
 import { ScheduleCard } from './ScheduleCard/ScheduleCard';
 import { SentDialog } from './SentDialog/SentDialog';
@@ -77,7 +84,9 @@ const NO_ACCOUNTS: readonly AccountResponse[] = [];
  *
  * On a tablet, from the TabletCompose mockup, the header has no breadcrumb, and « Écrire » and
  * « Aperçu » take the place of "Aperçu plein écran": the preview then shows in place of the text and
- * its thread, and the page has no column on the right.
+ * its thread, and the page has no column on the right. On a phone, from the MobileCompose mockup,
+ * the header holds « Annuler » and the « Aperçu » switch, the accounts scroll on one row, and the
+ * primary button, « Programmer sur 3 comptes », waits in a bar at the bottom.
  *
  * The hashtags and mentions come with T10f, the import of media with T12d.
  */
@@ -108,7 +117,8 @@ export function ComposePage() {
   const [isThreadOpen, setIsThreadOpen] = useState(false);
   const [isMediaOpen, setIsMediaOpen] = useState(false);
   const isTablet = useMediaQuery(TABLET_ONLY_MEDIA);
-  const [tabletView, setTabletView] = useState<ComposeView>('write');
+  const isPhone = useMediaQuery(PHONE_MEDIA);
+  const [view, setView] = useState<ComposeView>('write');
   const { draft, isEditable, isMissing } = useComposeDraft({ postId });
   const { data: savedPost } = useQuery({
     ...postQueryOptions(postId ?? ''),
@@ -158,7 +168,8 @@ export function ComposePage() {
   const scheduledTime = draft?.scheduledTime ?? '';
   const isLocked = !isEditable || draft === null;
   const isBusy = draft === null || isLeaving || isPublishing;
-  const isTabletPreview = isTablet && tabletView === 'preview';
+  const isBelowDesktop = isTablet || isPhone;
+  const isPreviewing = isBelowDesktop && view === 'preview';
   const previewWhen = getPreviewWhen({ mode, date: scheduledDate, time: scheduledTime });
   const store = composeDraftStore.getState();
 
@@ -176,11 +187,11 @@ export function ComposePage() {
   }
 
   /**
-   * Does what the primary button of the mode says, from the fields of the text on a tablet, where
-   * a lack of the text or of its thread may show.
+   * Does what the primary button of the mode says, from the fields of the text on a tablet or a
+   * phone, where a lack of the text or of its thread may show.
    */
   function runPrimaryAction() {
-    setTabletView('write');
+    setView('write');
     if (mode === 'draft') {
       void saveAndLeave();
       return;
@@ -196,110 +207,137 @@ export function ComposePage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        eyebrow={isTablet ? undefined : COMPOSE_TEXTS.eyebrow}
-        title={COMPOSE_TEXTS.title}
-        actions={
-          <>
-            {isTablet ? (
-              <SegmentedControl
-                label={COMPOSE_TEXTS.views}
-                options={COMPOSE_VIEWS}
-                value={tabletView}
-                onChange={setTabletView}
-              />
-            ) : (
-              <Button
-                onClick={() => {
-                  setIsPreviewOpen(true);
-                }}
-              >
-                {FULL_PREVIEW_TEXTS.open}
-              </Button>
-            )}
-            {isEditable && (
-              <Button variant="primary" disabled={isBusy} onClick={runPrimaryAction}>
-                {primaryLabel}
-              </Button>
-            )}
-          </>
-        }
-      />
-      {requestedChanges && (
-        <Banner icon="edit" message={formatRequestedChanges(requestedChanges)} />
-      )}
-      <div className={styles.columns}>
-        <div className={styles.main}>
-          <AccountsCard
-            id={accountsId}
-            accounts={accounts}
-            selectedIds={draft?.accountIds}
-            onToggle={store.toggleAccount}
-            disabled={isLocked}
-            error={issues.account_ids}
-          />
-          {isTabletPreview ? (
-            <div className={styles.tabletPreview}>
-              <PreviewCard body={body} accounts={chosenAccounts} when={previewWhen} media={media} />
-            </div>
-          ) : (
+      {isPhone ? (
+        <PhoneHeader
+          isPreviewing={isPreviewing}
+          onPreviewChange={(isNextPreview) => {
+            setView(isNextPreview ? 'preview' : 'write');
+          }}
+        />
+      ) : (
+        <PageHeader
+          eyebrow={isTablet ? undefined : COMPOSE_TEXTS.eyebrow}
+          title={COMPOSE_TEXTS.title}
+          actions={
             <>
-              <ContentCard
-                id={contentId}
-                body={body}
-                onBodyChange={store.changeBody}
-                networks={networks}
-                signatures={signatures}
-                readOnly={isLocked}
-                error={issues.body}
-                media={media}
-                onAddMedia={() => {
-                  setIsMediaOpen(true);
-                }}
-                mediaButtonId={mediaButtonId}
-                mediaError={issues.media}
-              />
-              <ThreadCard
-                id={threadId}
-                body={body}
-                thread={thread}
-                signatures={signatures}
-                readOnly={isLocked}
-                error={issues.thread}
-                onEdit={() => {
-                  setIsThreadOpen(true);
-                }}
-              />
+              {isTablet ? (
+                <SegmentedControl
+                  label={COMPOSE_TEXTS.views}
+                  options={COMPOSE_VIEWS}
+                  value={view}
+                  onChange={setView}
+                />
+              ) : (
+                <Button
+                  onClick={() => {
+                    setIsPreviewOpen(true);
+                  }}
+                >
+                  {FULL_PREVIEW_TEXTS.open}
+                </Button>
+              )}
+              {isEditable && (
+                <Button variant="primary" disabled={isBusy} onClick={runPrimaryAction}>
+                  {primaryLabel}
+                </Button>
+              )}
             </>
-          )}
-          <ScheduleCard
-            mode={mode}
-            onModeChange={store.changeMode}
-            date={scheduledDate}
-            onDateChange={store.changeScheduledDate}
-            time={scheduledTime}
-            onTimeChange={store.changeScheduledTime}
-            repeat={draft?.repeat}
-            onRepeatChange={store.changeRepeat}
-            timeZone={timeZone}
-            accountCount={chosenAccounts.length}
-            dateId={dateId}
-            dateError={issues.scheduled_at}
-            disabled={isLocked}
-            requiresReview={requiresReview}
-            slots={usualSlots}
-          />
-        </div>
-        {!isTablet && (
-          <aside className={styles.aside}>
-            <PreviewCard body={body} accounts={chosenAccounts} when={previewWhen} media={media} />
-            <Card tone="nav">
-              <span className={styles.tipLabel}>{COMPOSE_TEXTS.tipLabel}</span>
-              <p className={styles.tipText}>{COMPOSE_TEXTS.tip}</p>
-            </Card>
-          </aside>
+          }
+        />
+      )}
+      <div className={styles.content}>
+        {requestedChanges && (
+          <Banner icon="edit" message={formatRequestedChanges(requestedChanges)} />
         )}
+        <div className={styles.columns}>
+          <div className={styles.main}>
+            <AccountsCard
+              id={accountsId}
+              accounts={accounts}
+              selectedIds={draft?.accountIds}
+              onToggle={store.toggleAccount}
+              disabled={isLocked}
+              error={issues.account_ids}
+            />
+            {isPreviewing ? (
+              <div className={styles.tabletPreview}>
+                <PreviewCard
+                  body={body}
+                  accounts={chosenAccounts}
+                  when={previewWhen}
+                  media={media}
+                />
+              </div>
+            ) : (
+              <>
+                <ContentCard
+                  id={contentId}
+                  body={body}
+                  onBodyChange={store.changeBody}
+                  networks={networks}
+                  signatures={signatures}
+                  readOnly={isLocked}
+                  error={issues.body}
+                  media={media}
+                  onAddMedia={() => {
+                    setIsMediaOpen(true);
+                  }}
+                  mediaButtonId={mediaButtonId}
+                  mediaError={issues.media}
+                />
+                <ThreadCard
+                  id={threadId}
+                  body={body}
+                  thread={thread}
+                  signatures={signatures}
+                  readOnly={isLocked}
+                  error={issues.thread}
+                  onEdit={() => {
+                    setIsThreadOpen(true);
+                  }}
+                />
+              </>
+            )}
+            <ScheduleCard
+              mode={mode}
+              onModeChange={store.changeMode}
+              date={scheduledDate}
+              onDateChange={store.changeScheduledDate}
+              time={scheduledTime}
+              onTimeChange={store.changeScheduledTime}
+              repeat={draft?.repeat}
+              onRepeatChange={store.changeRepeat}
+              timeZone={timeZone}
+              accountCount={chosenAccounts.length}
+              dateId={dateId}
+              dateError={issues.scheduled_at}
+              disabled={isLocked}
+              requiresReview={requiresReview}
+              slots={usualSlots}
+            />
+          </div>
+          {!isBelowDesktop && (
+            <aside className={styles.aside}>
+              <PreviewCard body={body} accounts={chosenAccounts} when={previewWhen} media={media} />
+              <Card tone="nav">
+                <span className={styles.tipLabel}>{COMPOSE_TEXTS.tipLabel}</span>
+                <p className={styles.tipText}>{COMPOSE_TEXTS.tip}</p>
+              </Card>
+            </aside>
+          )}
+        </div>
       </div>
+      {isPhone && isEditable && (
+        <PhoneActionBar
+          label={getPhonePrimaryLabel({
+            mode,
+            requiresReview,
+            accountCount: chosenAccounts.length,
+          })}
+          disabled={isBusy}
+          onAction={runPrimaryAction}
+        />
+      )}
       <FullPreview
         open={isPreviewOpen}
         onClose={() => {

@@ -1,6 +1,6 @@
 import type { PostEventResponse } from '../../../api/types';
 import { REVIEW_TEXTS } from '../constants/review';
-import { PRIMARY_LABELS } from '../constants/texts';
+import { PHONE_SCHEDULE_LABELS, PRIMARY_LABELS } from '../constants/texts';
 import type { ComposeMode } from '../store/types';
 
 /** Parameters of {@link getAllowedMode} and {@link getPrimaryLabel}. */
@@ -40,6 +40,37 @@ export function getPrimaryLabel({ mode, requiresReview }: ReviewModeParams): str
   const allowed = getAllowedMode({ mode, requiresReview });
   const isSubmission = requiresReview && allowed !== 'draft';
   return isSubmission ? REVIEW_TEXTS.submit : PRIMARY_LABELS[allowed];
+}
+
+/** Parameters of {@link getPhonePrimaryLabel}. */
+export interface PhonePrimaryLabelParams extends ReviewModeParams {
+  /** Number of accounts the post goes out on. */
+  accountCount: number;
+}
+
+/**
+ * Labels the primary button of a phone, at the bottom of the editor: « Programmer » tells the
+ * number of accounts there, as the MobileCompose mockup does; the other labels stay those of
+ * {@link getPrimaryLabel}, as does « Programmer » without an account.
+ *
+ * @returns The label of the button.
+ * @example
+ * getPhonePrimaryLabel({ mode: 'schedule', requiresReview: false, accountCount: 3 });
+ * // 'Programmer sur 3 comptes'
+ */
+export function getPhonePrimaryLabel({
+  mode,
+  requiresReview,
+  accountCount,
+}: PhonePrimaryLabelParams): string {
+  const label = getPrimaryLabel({ mode, requiresReview });
+  const isScheduling = label === PRIMARY_LABELS.schedule;
+  const hasAccounts = Number.isInteger(accountCount) && accountCount > 0;
+  if (!isScheduling || !hasAccounts) {
+    return label;
+  }
+  const noun = accountCount === 1 ? PHONE_SCHEDULE_LABELS.one : PHONE_SCHEDULE_LABELS.many;
+  return `${PHONE_SCHEDULE_LABELS.start} ${String(accountCount)} ${noun}`;
 }
 
 /**

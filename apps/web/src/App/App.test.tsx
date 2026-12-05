@@ -70,8 +70,6 @@ const CALENDAR_WEEK_PAGE = { ...PAGES.calendar, title: 'Semaine du 30 novembre' 
  */
 const APP_PAGES = [
   ['/', DASHBOARD_PAGE],
-  ['/publier', PAGES.compose],
-  [`/publier/${MOCK_POST_SEEDS[0]?.id ?? ''}`, PAGES.compose],
   ['/calendrier', CALENDAR_MONTH_PAGE],
   ['/calendrier?vue=semaine', CALENDAR_WEEK_PAGE],
   ['/brouillons', PAGES.drafts],
@@ -80,6 +78,12 @@ const APP_PAGES = [
   [`/comptes/${MOCK_SOCIAL_ACCOUNTS.facebook}`, ACCOUNT_SETTINGS_PAGE],
   ['/statistiques', PAGES.stats],
   ['/menu', PAGES.menu],
+] as const;
+
+/** Pages of the editor, which go without the tab bar of a phone, by address. */
+const EDITOR_PAGES = [
+  ['/publier', PAGES.compose],
+  [`/publier/${MOCK_POST_SEEDS[0]?.id ?? ''}`, PAGES.compose],
 ] as const;
 
 /** Pages without navigation, by address. */
@@ -122,6 +126,18 @@ describe('App', () => {
     expect(document.title).toBe(page.documentTitle);
     expect(screen.getAllByRole('navigation', { name: 'Navigation principale' })).toHaveLength(3);
   });
+
+  it.each(EDITOR_PAGES)(
+    'shows %s in the layout with the sidebar and the rail, without the tab bar',
+    async (path, page) => {
+      await renderApp({ path });
+
+      const main = screen.getByRole('main');
+      expect(within(main).getByRole('heading', { level: 1, name: page.title })).toBeInTheDocument();
+      expect(document.title).toBe(page.documentTitle);
+      expect(screen.getAllByRole('navigation', { name: 'Navigation principale' })).toHaveLength(2);
+    },
+  );
 
   it.each(PUBLIC_PAGES)('shows %s alone, without navigation', async (path, page) => {
     await renderApp({ path });
