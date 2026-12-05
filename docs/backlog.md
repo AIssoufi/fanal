@@ -686,11 +686,11 @@ Maquette : Login (bouton absent de la maquette).
 - [ ] Bouton « Essayer la démo » sur la connexion, qui ouvre la session du T21b et mène au tableau de bord.
 
 ### T22 Tablette et mobile
-Statut : en cours, découpé en sept sous-étapes
+Statut : en cours, découpé en huit sous-étapes
 Maquettes : toutes les Tablet* et Mobile*, MobileMenu.
-- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés. (Tableau de bord au T22a, calendrier au T22b et au T22c, rédaction au T22d, au T22e et au T22f.)
-- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (T22g.)
-- [ ] Tests Playwright sur les tailles 390×844 et 834×1194. (T22g.)
+- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés. (Tableau de bord au T22a, calendrier au T22b et au T22c, rédaction au T22d, au T22e et au T22f, menu du téléphone au T22g.)
+- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (T22h.)
+- [ ] Tests Playwright sur les tailles 390×844 et 834×1194. (T22h.)
 
 #### T22a Tableau de bord sur tablette et téléphone
 Statut : fait
@@ -765,9 +765,24 @@ Maquette : MobileCompose.
 - L'écran de fin est le dialogue du bureau, maquette Scheduled, sur tout l'écran : la carte de la publication, « Annuler la programmation », « Voir dans le calendrier » et « Nouvelle publication », en pleine largeur. La maquette MobileCompose montre un écran plus simple : « Jeudi 10 décembre à 09 h 30 sur 3 comptes. », « Voir dans le calendrier » et « Retour à l’accueil ». Les dialogues « Publication envoyée » et « Publication soumise » prennent aussi tout l'écran.
 - Écarts de taille : le bouton garde les 56 px de la maquette (constante nommée, sans jeton) ; les coins de 20 px du panneau prennent 18 px (`radius.2xl`).
 
-#### T22g Autres écrans et tests aux deux tailles
+#### T22g Menu du téléphone
+Statut : fait
+Maquette : MobileMenu.
+- [x] Page `/menu` de l'onglet « Menu », comme la maquette : la carte du profil, les autres sections avec leurs compteurs, « Se déconnecter » et la version. (Voir `docs/navigation.md`, « Phone menu ».)
+
+À valider par Adam :
+- Le rôle prend les libellés de l'équipe : « Maison Lumen · Administrateur » (« Administratrice » sur la maquette), l'API ne connaissant pas le genre.
+- Texte absent de la maquette : « 2 alertes », pluriel de « 1 alerte ». Le badge compte les comptes expirés ou qui expirent dans les 7 jours, la règle du tableau de bord ; il disparaît sans compte à reconnecter.
+- « Publications à valider » n'apparaît que pour un admin, comme dans la barre latérale ; un rédacteur et un lecteur ont trois sections.
+- La version, « Fanal 0.1.0 », est lue dans le `package.json` de l'application web, que release-please met à jour.
+- `@fanal/ui` gagne l'icône `settings`, dessin de « Réglages et notifications » dans la maquette.
+- `/menu` était la dernière route sans écran : la page de remplacement `PlaceholderPage` disparaît. Sur tablette et bureau, `/menu` reste ouvrable par son adresse et montre la même colonne.
+- Écarts de taille : l'avatar fait 44 px (48 px sur la maquette) ; « Se déconnecter » prend le bouton du kit, 44 px de haut (52 px), avec la bordure `dangerStrong` du profil (#E3A58C sans jeton) ; le texte des sections est en graisse normale (500 sans jeton, comme la barre latérale) ; les 14 px de marge de la carte du profil prennent 16 px.
+
+#### T22h Autres écrans et tests aux deux tailles
 Statut : à faire
-- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR.
+- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (La semaine du calendrier sur téléphone, qui montre trois jours et défile, passe en une colonne.)
+- [ ] Entrée « Publications à valider » dans le rail de la tablette, pour un admin, comme dans la barre latérale et le menu du téléphone.
 - [ ] Tests Playwright sur les tailles 390×844 et 834×1194.
 
 ### T23 Finitions

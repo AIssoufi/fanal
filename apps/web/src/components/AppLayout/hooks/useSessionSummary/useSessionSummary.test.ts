@@ -6,7 +6,7 @@ import { buildSessionResponse } from '../../../../test/session';
 import { useSessionSummary } from './useSessionSummary';
 
 /** Summary of the demo session, as the navigation shows it. */
-const DEMO_SUMMARY = { userName: 'Camille Roux', workspaceName: 'Maison Lumen' };
+const DEMO_SUMMARY = { userName: 'Camille Roux', workspaceName: 'Maison Lumen', role: 'admin' };
 
 describe('useSessionSummary', () => {
   it('gives nothing without a session', () => {

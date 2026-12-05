@@ -7,8 +7,8 @@ import { pendingPostsQueryOptions, postHistoryQueryOptions } from '../api/review
 import { statsQueryOptions } from '../api/stats';
 import { invitationQueryOptions, membersQueryOptions } from '../api/team';
 import { AppLayout } from '../components/AppLayout/AppLayout';
+import { MenuPage } from '../components/AppLayout/MenuPage/MenuPage';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
-import { PlaceholderPage } from '../components/PlaceholderPage/PlaceholderPage';
 import { PublicLayout } from '../components/PublicLayout/PublicLayout';
 import { AccountSettingsRoute } from '../features/accounts/AccountSettingsRoute/AccountSettingsRoute';
 import { AccountsPage } from '../features/accounts/AccountsPage/AccountsPage';
@@ -25,7 +25,6 @@ import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
 import { ReviewRoute } from '../features/review/ReviewRoute/ReviewRoute';
 import { DEFAULT_STATS_PERIOD } from '../features/stats/constants/periods';
 import { StatsPage } from '../features/stats/StatsPage/StatsPage';
-import { PAGES } from './constants';
 import type { RouterContext } from './types';
 import { parseAccountsSearch } from './utils/accounts';
 import { parseCalendarSearch } from './utils/calendar';
@@ -223,7 +222,7 @@ const profileRoute = createRoute({
 const menuRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/menu',
-  component: () => <PlaceholderPage {...PAGES.menu} />,
+  component: MenuPage,
 });
 
 /** Sign-in (ticket T07b), which brings the user back to the page of its `retour` parameter. */

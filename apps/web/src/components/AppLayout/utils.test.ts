@@ -75,12 +75,13 @@ describe('getProfileCardLabel', () => {
 });
 
 describe('toSessionSummary', () => {
-  it('takes the names of the user and of the workspace, and no count', () => {
+  it('takes the names of the user and of the workspace, the role, and no count', () => {
     const { user, workspace } = buildSessionResponse();
 
     expect(toSessionSummary({ user, workspace })).toEqual({
       userName: 'Camille Roux',
       workspaceName: 'Maison Lumen',
+      role: 'admin',
     });
   });
 
@@ -93,6 +94,6 @@ describe('toSessionSummary', () => {
 
     expect(
       toSessionSummary({ user: { ...user, name: '' }, workspace: { ...workspace, name: ' ' } }),
-    ).toEqual({ userName: '', workspaceName: ' ' });
+    ).toEqual({ userName: '', workspaceName: ' ', role: 'admin' });
   });
 });

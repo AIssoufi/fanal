@@ -1,9 +1,8 @@
 import { buttonRecipe, Icon, LogoMark, NavItem } from '@fanal/ui';
 import { createLink, Link } from '@tanstack/react-router';
 
-import { COMPOSE_LABEL, NAVIGATION_LABEL } from '../constants';
+import { COMPOSE_LABEL, NAVIGATION_LABEL, PRODUCT_NAME } from '../constants';
 import type { SessionSummary } from '../types';
-import { PRODUCT_NAME } from './constants';
 import * as styles from './Sidebar.css';
 import { getSidebarItems } from './utils';
 import { WorkspaceCard } from './WorkspaceCard/WorkspaceCard';

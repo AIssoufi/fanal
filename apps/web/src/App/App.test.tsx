@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HEALTH_QUERY_KEY } from '../api/constants';
 import { sessionStore } from '../api/session/store';
-import type { PlaceholderPageProps } from '../components/PlaceholderPage/PlaceholderPage';
 import { MOCK_SOCIAL_ACCOUNTS } from '../mocks/accounts/constants';
 import { MOCK_POST_SEEDS } from '../mocks/posts/constants';
 import { server } from '../mocks/server';
@@ -14,37 +13,34 @@ import { PAGES } from '../router/constants';
 import { renderApp } from '../test/router';
 import { openTestSession, signInOnMocks } from '../test/session';
 
-/** Titles of the pages that break when they render, to reach the server error page. */
-const brokenPages = vi.hoisted(() => new Set<string>());
+/**
+ * How the menu page behaves in a test: it breaks when it renders, to reach the server error page,
+ * or reads the health of the API, to play the answers of the API.
+ */
+const menuPageMock = vi.hoisted(() => ({ breaks: false, readsHealth: false }));
 
-/** Titles of the pages that read the health of the API, to play the answers of the API. */
-const readingPages = vi.hoisted(() => new Set<string>());
-
-vi.mock('../components/PlaceholderPage/PlaceholderPage', async (importOriginal) => {
+vi.mock('../components/AppLayout/MenuPage/MenuPage', async (importOriginal) => {
   const original =
-    await importOriginal<typeof import('../components/PlaceholderPage/PlaceholderPage')>();
+    await importOriginal<typeof import('../components/AppLayout/MenuPage/MenuPage')>();
   const { useQuery } = await import('@tanstack/react-query');
   const { healthQueryOptions } = await import('../api/health');
 
   /**
-   * Placeholder page that reads the health of the API while it shows, as a screen reads its data.
+   * Menu page that reads the health of the API while it shows, as a screen reads its data.
    *
-   * @returns The placeholder page.
+   * @returns The menu page.
    */
-  function ReadingPlaceholderPage(props: PlaceholderPageProps) {
+  function ReadingMenuPage() {
     useQuery(healthQueryOptions);
-    return original.PlaceholderPage(props);
+    return <original.MenuPage />;
   }
 
   return {
-    PlaceholderPage: (props: PlaceholderPageProps) => {
-      if (brokenPages.has(props.title ?? '')) {
+    MenuPage: () => {
+      if (menuPageMock.breaks) {
         throw new Error('Page cassée');
       }
-      if (readingPages.has(props.title ?? '')) {
-        return <ReadingPlaceholderPage {...props} />;
-      }
-      return original.PlaceholderPage(props);
+      return menuPageMock.readsHealth ? <ReadingMenuPage /> : <original.MenuPage />;
     },
   };
 });
@@ -113,8 +109,8 @@ describe('App', () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    brokenPages.clear();
-    readingPages.clear();
+    menuPageMock.breaks = false;
+    menuPageMock.readsHealth = false;
     vi.restoreAllMocks();
   });
 
@@ -177,7 +173,7 @@ describe('App', () => {
     const user = userEvent.setup();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    brokenPages.add(PAGES.menu.title);
+    menuPageMock.breaks = true;
     await renderApp({ path: '/menu' });
 
     expect(
@@ -189,7 +185,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByText(/^Toujours indisponible après 1 essai\./)).toBeInTheDocument();
 
-    brokenPages.clear();
+    menuPageMock.breaks = false;
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: PAGES.menu.title }),
@@ -202,7 +198,7 @@ describe('App', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     server.use(http.get(apiUrl('/health'), () => new HttpResponse(null, { status: 500 })));
-    readingPages.add(PAGES.menu.title);
+    menuPageMock.readsHealth = true;
     const { queryClient } = await renderApp({ path: '/menu' });
 
     expect(
@@ -219,7 +215,7 @@ describe('App', () => {
 
   it('leaves a client error of the API to the page that reads', async () => {
     server.use(http.get(apiUrl('/health'), () => new HttpResponse(null, { status: 404 })));
-    readingPages.add(PAGES.menu.title);
+    menuPageMock.readsHealth = true;
     const { queryClient } = await renderApp({ path: '/menu' });
 
     await waitFor(() => {

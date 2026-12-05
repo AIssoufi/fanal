@@ -29,6 +29,3 @@ export const SIDEBAR_ITEMS: readonly SidebarItem[] = [
   { label: 'Comptes', to: '/comptes', countKey: 'connectedAccountCount' },
   { label: 'Statistiques', to: '/statistiques' },
 ];
-
-/** Name of the product, written next to the logo. */
-export const PRODUCT_NAME = 'Fanal';
