@@ -18,11 +18,13 @@ export interface AuthCardPageProps {
   width?: AuthCardWidth;
   /** Content of the card, such as the title and the form of the page. */
   children?: ReactNode;
+  /** What goes under the card, such as the legal links of the Signup mockup. */
+  footer?: ReactNode;
 }
 
 /**
  * Page without navigation of the Signup and ForgotPassword mockups: the lantern and the word
- * Fanal, a link back to the sign-in, above a white card on the ground. Use it for the pages of
+ * Fanal, a link back to the sign-in, above a white card on the ground, then what goes under it. Use it for the pages of
  * the account that are not the sign-in, whose brand panel is its own. Must be rendered inside a
  * router, for its link.
  *
@@ -31,7 +33,7 @@ export interface AuthCardPageProps {
  *   <h1>Mot de passe oublié</h1>
  * </AuthCardPage>
  */
-export function AuthCardPage({ width, children }: AuthCardPageProps) {
+export function AuthCardPage({ width, children, footer }: AuthCardPageProps) {
   return (
     <div className={styles.page}>
       <Link to="/connexion" aria-label={AUTH_CARD_TEXTS.brandLabel} className={styles.brand}>
@@ -39,6 +41,7 @@ export function AuthCardPage({ width, children }: AuthCardPageProps) {
         Fanal
       </Link>
       <div className={styles.card({ width: getAuthCardWidth(width) })}>{children}</div>
+      {footer}
     </div>
   );
 }

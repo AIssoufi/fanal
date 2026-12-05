@@ -59,7 +59,7 @@ test.describe('Sign-up and sign-in', () => {
       await otherPage.goto(CALENDAR_WEEK_PAGE.path);
 
       await expectPageShown({ page: otherPage, destination: LOGIN_PAGE });
-      await expect(otherPage.getByRole('navigation')).toHaveCount(0);
+      await expect(getNavigation(otherPage)).toHaveCount(0);
       expect(await findAxeViolations(otherPage)).toEqual([]);
     });
 
@@ -96,6 +96,27 @@ test.describe('Sign-up and sign-in', () => {
     await expect(page).toHaveTitle('Fanal, invitation');
     expect(await findAxeViolations(page)).toEqual([]);
     await page.getByRole('link', { name: 'Retour à la connexion', exact: true }).click();
+    await expect(page).toHaveURL('/connexion');
+  });
+
+  test('opens the legal pages from the sign-in, then comes back', async ({ page }) => {
+    await page.goto('/connexion');
+    const legalLinks = page.getByRole('navigation', { name: 'Informations légales' });
+
+    await legalLinks.getByRole('link', { name: 'Mentions légales' }).click();
+
+    await expect(page).toHaveURL('/mentions-legales');
+    await expect(page).toHaveTitle('Fanal, mentions légales');
+    await expect(page.getByRole('heading', { level: 1, name: 'Mentions légales' })).toBeVisible();
+    expect(await findAxeViolations(page)).toEqual([]);
+    await page
+      .getByRole('region', { name: 'Données personnelles' })
+      .getByRole('link', { name: 'politique de confidentialité' })
+      .click();
+    await expect(page).toHaveURL('/confidentialite');
+    await expect(page).toHaveTitle('Fanal, confidentialité');
+    expect(await findAxeViolations(page)).toEqual([]);
+    await page.getByRole('link', { name: 'Se connecter' }).click();
     await expect(page).toHaveURL('/connexion');
   });
 });

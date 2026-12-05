@@ -11,6 +11,7 @@ import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
 import { useIsDemoSession } from '../../../hooks/useIsDemoSession/useIsDemoSession';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
+import { LegalLinks } from '../../LegalLinks/LegalLinks';
 import { PageHeader } from '../../PageHeader/PageHeader';
 import { CreateAccountLink } from '../CreateAccountLink/CreateAccountLink';
 import { useDraftCount } from '../hooks/useDraftCount/useDraftCount';
@@ -100,6 +101,7 @@ export function MenuPage() {
           {LOG_OUT_LABEL}
         </Button>
       )}
+      <LegalLinks />
       <p className={styles.version}>{formatVersionLine(APP_VERSION)}</p>
     </div>
   );

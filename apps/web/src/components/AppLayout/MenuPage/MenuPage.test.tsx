@@ -76,7 +76,17 @@ describe('MenuPage', () => {
     ).toHaveAttribute('href', '/profil');
     expect(within(sections).getAllByRole('link')).toHaveLength(4);
     expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeEnabled();
-    expect(screen.getByText(`Fanal ${APP_VERSION} · Démo technique`)).toBeInTheDocument();
+    const legalLinks = screen.getByRole('navigation', { name: 'Informations légales' });
+    expect(within(legalLinks).getByRole('link', { name: 'Mentions légales' })).toHaveAttribute(
+      'href',
+      '/mentions-legales',
+    );
+    expect(within(legalLinks).getByRole('link', { name: 'Confidentialité' })).toHaveAttribute(
+      'href',
+      '/confidentialite',
+    );
+    const version = screen.getByText(`Fanal ${APP_VERSION} · Démo technique`);
+    expect(legalLinks.compareDocumentPosition(version)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(await findAxeViolations(container)).toEqual([]);
   });
 

@@ -1,6 +1,7 @@
 import { Button, LogoMark, TextField } from '@fanal/ui';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
+import { LegalLinks } from '../../../components/LegalLinks/LegalLinks';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { PAGES } from '../../../router/constants';
 import { AuthLink } from '../AuthLink/AuthLink';
@@ -81,6 +82,7 @@ export function LoginPage() {
           <p className={styles.switchAccount}>
             {LOGIN_TEXTS.noAccount} <AuthLink to="/inscription">{LOGIN_TEXTS.signUp}</AuthLink>
           </p>
+          <LegalLinks />
         </div>
       </div>
     </div>

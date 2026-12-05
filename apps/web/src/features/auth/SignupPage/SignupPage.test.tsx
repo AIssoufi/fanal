@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
@@ -87,6 +87,28 @@ describe('SignupPage', () => {
     expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute(
       'href',
       '/connexion',
+    );
+  });
+
+  it('links to the legal pages from the terms and under the card', async () => {
+    await renderApp({ path: '/inscription' });
+
+    expect(screen.getByRole('link', { name: 'conditions d’utilisation' })).toHaveAttribute(
+      'href',
+      '/mentions-legales#conditions',
+    );
+    expect(screen.getByRole('link', { name: 'politique de confidentialité' })).toHaveAttribute(
+      'href',
+      '/confidentialite',
+    );
+    const legalLinks = within(screen.getByRole('navigation', { name: 'Informations légales' }));
+    expect(legalLinks.getByRole('link', { name: 'Mentions légales' })).toHaveAttribute(
+      'href',
+      '/mentions-legales',
+    );
+    expect(legalLinks.getByRole('link', { name: 'Confidentialité' })).toHaveAttribute(
+      'href',
+      '/confidentialite',
     );
   });
 

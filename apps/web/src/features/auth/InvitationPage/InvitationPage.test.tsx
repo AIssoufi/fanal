@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -28,6 +28,25 @@ describe('InvitationPage', () => {
     expect(
       screen.getByText('Vous avez rejoint Maison Lumen avec le rôle rédacteur.'),
     ).toBeVisible();
+  });
+
+  it('links to the legal pages from the terms and under the card', async () => {
+    await renderApp({ path: `/invitation?jeton=${DEMO_INVITATION.token}` });
+
+    expect(await screen.findByRole('link', { name: 'conditions d’utilisation' })).toHaveAttribute(
+      'href',
+      '/mentions-legales#conditions',
+    );
+    expect(screen.getByRole('link', { name: 'politique de confidentialité' })).toHaveAttribute(
+      'href',
+      '/confidentialite',
+    );
+    const legalLinks = within(screen.getByRole('navigation', { name: 'Informations légales' }));
+    expect(legalLinks.getByRole('link', { name: 'Mentions légales' })).toHaveAttribute(
+      'href',
+      '/mentions-legales',
+    );
+    expect(legalLinks.getByRole('link', { name: 'Confidentialité' })).toBeInTheDocument();
   });
 
   it('starts again for another link opened in the same tab', async () => {

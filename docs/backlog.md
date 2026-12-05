@@ -886,10 +886,10 @@ Statut : fait
 - Les parcours aux deux tailles tournent dans le Chromium du bureau avec une fenêtre de la taille du téléphone ou de la tablette, sans émuler le tactile.
 
 ### T23 Finitions
-Statut : en cours, découpé en six sous-étapes ; T23a, T23b, T23e et T23f faits, T23c en partie, T23d attend les maquettes de l'agent design
+Statut : en cours, découpé en huit sous-étapes ; T23a, T23b, T23d, T23e et T23f faits, T23c en partie, T23g et T23h à faire
 - [x] Parcours Playwright complets avec axe ; aucune violation sérieuse. (T23a et T23b.)
 - [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. (T23c.)
-- [ ] Mentions légales et politique de confidentialité courtes. (T23d.)
+- [x] Mentions légales et politique de confidentialité courtes. (T23d.)
 - [x] ADR à jour ; doc statique de l'API publiée si retenue. (T23e.)
 - [x] Revue des performances (Lighthouse sur la page de connexion et le tableau de bord). (T23f.)
 
@@ -920,8 +920,14 @@ Statut : en partie fait ; les liens en ligne attendent le déploiement (T05c)
 - Le README donne le compte de démo des mocks (`camille@maisonlumen.fr`, `Lanterne2026`), déjà écrit dans `docs/authentication.md` : il n'ouvre que les mocks, pas l'API.
 
 #### T23d Mentions légales et confidentialité
-Statut : à faire ; maquettes LegalNotice, Privacy et MobileLegal livrées le 5 décembre 2026, critères dans `docs/maquettes/complements-5-decembre.md`
-- [ ] Mentions légales et politique de confidentialité courtes. Leur texte n'est dans aucune maquette : éditeur, contact et hébergeurs à faire valider par Adam.
+Statut : fait ; maquettes LegalNotice, Privacy et MobileLegal livrées le 5 décembre 2026, critères dans `docs/maquettes/complements-5-decembre.md`
+- [x] Mentions légales et politique de confidentialité courtes. (Voir `docs/navigation.md`, « Legal pages ». Routes publiques `/mentions-legales` et `/confidentialite`, avec ou sans session, textes des maquettes mot pour mot ; liens en bas de la connexion, de l'inscription, de l'invitation, du profil et du menu mobile, et dans la case des conditions. Pas de sitemap dans l'app ; `robots.txt` laisse tout parcourir. Parcours e2e : de la connexion aux deux pages, avec axe.)
+- Textes à écrire par Adam, regroupés dans `apps/web/src/features/legal/constants/placeholders.ts` et affichés tels quels : adresse postale de l'éditeur ; adresses de Cloudflare, de Google Cloud Run et de Neon ; autres règles d'utilisation et limites de responsabilité ; base légale du traitement ; transferts hors de l'Union européenne ; durée de conservation du compte et des publications ; durée de conservation des journaux de Sentry ; suppression du compte depuis l'application.
+- À valider par Adam :
+  - les liens de la case des conditions ouvrent la page dans le même onglet, comme la maquette : le formulaire perd sa saisie ; « conditions d’utilisation » mène à l'ancre `#conditions` des mentions légales ;
+  - « Se connecter » reste dans la barre haute pour un membre déjà connecté, qui arrive des liens du profil ou du menu ;
+  - valeurs sans jeton, prises au plus proche : titre de 36 px en `display-xl` (32), intertitres de 20 px en `display-md` (24, même police), écart de 48 px entre le sommaire et l'article et marges intérieures de 48 px en `space[10]` (40), écart de 14 px entre les blocs en `space[4]` ; le mot Fanal de 20 px du téléphone garde 22 ; la barre haute garde ses 72 et 64 px en constantes nommées ;
+  - sur un téléphone, l'article n'a pas de carte, sur fond blanc, comme MobileLegal.
 
 Décisions d'Adam du 5 décembre 2026 : l'éditeur est « Adam Issoufi, projet personnel » ; le contact, une adresse dédiée, fanal@issoufi.fr, alias qu'Adam crée.
 

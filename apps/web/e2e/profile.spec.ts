@@ -141,7 +141,7 @@ test.describe('Profile', () => {
       await getMain(page).getByRole('button', { name: 'Se déconnecter' }).click();
 
       await expectPageShown({ page, destination: LOGIN_PAGE });
-      await expect(page.getByRole('navigation')).toHaveCount(0);
+      await expect(getNavigation(page)).toHaveCount(0);
     });
 
     await test.step('stays signed out through a reload', async () => {

@@ -45,6 +45,9 @@ vi.mock('../components/AppLayout/MenuPage/MenuPage', async (importOriginal) => {
   };
 });
 
+/** Name of the navigations of the app, which the pages without a session never show. */
+const APP_NAVIGATION = 'Navigation principale';
+
 /** Thursday 3 December 2026, the day of the Calendar mockup, the month that the calendar shows. */
 const NOW = new Date('2026-12-03T08:00:00Z');
 
@@ -87,6 +90,8 @@ const PUBLIC_PAGES = [
   ['/connexion', PAGES.login],
   ['/inscription', PAGES.signup],
   ['/mot-de-passe-oublie', PAGES.forgotPassword],
+  ['/mentions-legales', PAGES.legalNotice],
+  ['/confidentialite', PAGES.privacy],
 ] as const;
 
 /** Entries of the sidebar and the pages they lead to. */
@@ -141,7 +146,7 @@ describe('App', () => {
     const main = screen.getByRole('main');
     expect(within(main).getByRole('heading', { level: 1, name: page.title })).toBeInTheDocument();
     expect(document.title).toBe(page.documentTitle);
-    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: APP_NAVIGATION })).toBeNull();
   });
 
   it.each(['/inconnue', '/brouillons/7f3a/autre', '/calendrier/semaine'])(
@@ -153,7 +158,7 @@ describe('App', () => {
         screen.getByRole('heading', { level: 1, name: 'Cette page n’existe pas' }),
       ).toBeInTheDocument();
       expect(document.title).toBe('Fanal, page introuvable');
-      expect(screen.queryByRole('navigation')).toBeNull();
+      expect(screen.queryByRole('navigation', { name: APP_NAVIGATION })).toBeNull();
     },
   );
 
@@ -180,7 +185,7 @@ describe('App', () => {
       screen.getByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
     ).toBeInTheDocument();
     expect(document.title).toBe('Fanal, service indisponible');
-    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: APP_NAVIGATION })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByText(/^Toujours indisponible après 1 essai\./)).toBeInTheDocument();
@@ -272,7 +277,7 @@ describe('App without a session', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: PAGES.login.title })).toBeInTheDocument();
     expect(history.location.pathname).toBe('/connexion');
-    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: APP_NAVIGATION })).toBeNull();
   });
 
   it('keeps the page asked for, then opens it once signed in', async () => {
