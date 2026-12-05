@@ -954,7 +954,7 @@ async def test_tells_the_history_of_a_post_the_latest_event_first(
         caller=caller_of(viewer), post_id=post.id, services=fakes.services
     )
 
-    assert history == [
+    assert history.events == [
         PostEvent(
             kind=PostEventKind.CHANGES_REQUESTED,
             member=member(camille),
@@ -964,6 +964,7 @@ async def test_tells_the_history_of_a_post_the_latest_event_first(
         PostEvent(kind=PostEventKind.SUBMITTED, member=member(hugo), at=START),
         PostEvent(kind=PostEventKind.CREATED, member=member(hugo), at=START - timedelta(days=2)),
     ]
+    assert history.can_cancel_decision is False
 
 
 async def test_tells_the_history_of_a_draft_and_of_a_post_without_author(
@@ -976,9 +977,59 @@ async def test_tells_the_history_of_a_draft_and_of_a_post_without_author(
         caller=caller_of(camille), post_id=post.id, services=fakes.services
     )
 
-    assert history == [
+    assert history.events == [
         PostEvent(kind=PostEventKind.CREATED, member=None, at=START - timedelta(days=2))
     ]
+    assert history.can_cancel_decision is False
+
+
+async def test_offers_the_admin_who_decided_to_cancel_their_decision(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    approved = await approved_post(fakes, camille, hugo)
+    sent_back = await sent_back_post(fakes, camille, hugo)
+
+    for post in (approved, sent_back):
+        history = await get_post_history(
+            caller=caller_of(camille), post_id=post.id, services=fakes.services
+        )
+        assert history.can_cancel_decision is True
+
+
+async def test_offers_no_cancellation_to_the_other_members(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await approved_post(fakes, camille, hugo)
+    paul = fakes.add_member(
+        email="paul@maisonlumen.fr", workspace_id=workspace_of(camille), role=Role.ADMIN
+    )
+
+    for caller in (paul, hugo):
+        history = await get_post_history(
+            caller=caller_of(caller), post_id=post.id, services=fakes.services
+        )
+        assert history.can_cancel_decision is False
+
+
+async def test_offers_no_cancellation_once_the_post_moved(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    sent_back = await sent_back_post(fakes, camille, hugo)
+    fakes.auth.clock.advance(timedelta(minutes=1))
+    await update_post(
+        caller=caller_of(hugo),
+        post_id=sent_back.id,
+        changes=PostChanges(body="Nos suspensions arrivent jeudi, à 120 €."),
+        services=fakes.services,
+    )
+    approved = await approved_post(fakes, camille, hugo)
+    fakes.auth.clock.advance(timedelta(days=2))
+
+    for post in (sent_back, approved):
+        history = await get_post_history(
+            caller=caller_of(camille), post_id=post.id, services=fakes.services
+        )
+        assert history.can_cancel_decision is False
 
 
 async def test_finds_no_history_of_a_post_of_another_workspace(

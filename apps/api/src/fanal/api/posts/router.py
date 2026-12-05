@@ -580,7 +580,8 @@ async def cancel_decision_posts_item(
     summary="Read the history of a post",
     description=(
         "Returns what happened to a post, the latest event first: the decisions of its reviews, "
-        "with their comments, and its submissions, then the writing of its draft. Every member "
+        "with their comments, and its submissions, then the writing of its draft, and whether "
+        "the caller may still cancel its last decision (`can_cancel_decision`). Every member "
         f"reads it, viewers included. {SIGNED_IN_DESCRIPTION}"
     ),
     response_description="The events of the post.",
@@ -595,5 +596,8 @@ async def get_posts_item_history(
     post_id: uuid.UUID, caller: Caller, services: Services
 ) -> PostHistoryResponse:
     """Return the history of a post of the workspace of the caller."""
-    events = await get_post_history(caller=caller, post_id=post_id, services=services)
-    return PostHistoryResponse(items=[event_response(event) for event in events])
+    history = await get_post_history(caller=caller, post_id=post_id, services=services)
+    return PostHistoryResponse(
+        items=[event_response(event) for event in history.events],
+        can_cancel_decision=history.can_cancel_decision,
+    )

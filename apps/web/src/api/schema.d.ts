@@ -449,7 +449,7 @@ export interface paths {
         };
         /**
          * Read the history of a post
-         * @description Returns what happened to a post, the latest event first: the decisions of its reviews, with their comments, and its submissions, then the writing of its draft. Every member reads it, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         * @description Returns what happened to a post, the latest event first: the decisions of its reviews, with their comments, and its submissions, then the writing of its draft, and whether the caller may still cancel its last decision (`can_cancel_decision`). Every member reads it, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
          */
         get: operations["get_posts_item_history_posts__post_id__history_get"];
         put?: never;
@@ -1589,6 +1589,12 @@ export interface components {
         PostHistoryResponse: {
             /** Items */
             items: components["schemas"]["PostEventResponse"][];
+            /**
+             * Can Cancel Decision
+             * @description Whether the caller may cancel the last decision on the post, « Annuler ma décision » of the Review screen (`POST /posts/{post_id}/cancel-decision`): they took it, as an admin, and the post stays as the decision left it, an approved post before its date, a post sent back before its author changes or submits it.
+             * @example false
+             */
+            can_cancel_decision: boolean;
         };
         /**
          * PostListResponse
