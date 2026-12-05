@@ -1,6 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { type AppPage, type E2eAccount, PROFILE_LINK, SIDEBAR_ENTRIES } from './constants';
+import {
+  type AppPage,
+  type E2eAccount,
+  NAVIGATION_ACCOUNT,
+  PROFILE_LINK,
+  SIDEBAR_ENTRIES,
+} from './constants';
 import {
   expectPageShown,
   findAxeViolations,
@@ -15,14 +21,6 @@ const PROFILE_ACCOUNT = {
   email: 'ines@atelier-morel.fr',
   password: 'Atelier2026',
   workspaceName: 'Atelier Morel',
-} as const satisfies E2eAccount;
-
-/** Account of the sign-out from the sidebar, new in the empty database of the run. */
-const SIDEBAR_ACCOUNT = {
-  name: 'Hugo Lefèvre',
-  email: 'hugo@ceramique-lefevre.fr',
-  password: 'Ceramique2026',
-  workspaceName: 'Céramique Lefèvre',
 } as const satisfies E2eAccount;
 
 /** Name that the journey gives the profile. */
@@ -169,9 +167,10 @@ test.describe('Profile', () => {
     });
   });
 
-  test('signs out from the button of the sidebar', async ({ page, request }) => {
-    await signUpThroughApi({ request, account: SIDEBAR_ACCOUNT });
-    await signInThroughApi({ page, account: SIDEBAR_ACCOUNT });
+  test('signs out from the button of the sidebar', async ({ page }) => {
+    // The sign-out closes the session of this test alone: the account of the navigation journeys
+    // keeps the others, and the run keeps a sign-up for the publishing journey.
+    await signInThroughApi({ page, account: NAVIGATION_ACCOUNT });
     await page.goto(DASHBOARD_PAGE.path);
     await expectPageShown({ page, destination: DASHBOARD_PAGE });
 
