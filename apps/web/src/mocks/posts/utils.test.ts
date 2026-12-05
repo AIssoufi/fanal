@@ -11,6 +11,7 @@ import {
   keepsMockPost,
   listMockPosts,
   readMockPostFilters,
+  stampMockChange,
   toMockPost,
 } from './utils';
 
@@ -87,6 +88,23 @@ describe('toMockPost', () => {
       ['Le four de l’atelier', 'Le four allumé'],
       ['Suspension Opaline', MOCK_LAMP_ALT_TEXT],
     ]);
+  });
+});
+
+describe('stampMockChange', () => {
+  it('dates the change from the request, and keeps the creation counted back from the age', () => {
+    const changed = stampMockChange({ seed: THREAD, now: NOW });
+    const post = toMockPost({ seed: changed, now: NOW + MS_PER_HOUR });
+
+    expect(changed).toEqual({ ...THREAD, createdAt: NOW - 2 * MS_PER_HOUR, changedAt: NOW });
+    expect(post.created_at).toBe(new Date(NOW - 2 * MS_PER_HOUR).toISOString());
+    expect(post.updated_at).toBe(new Date(NOW).toISOString());
+  });
+
+  it('keeps the creation of a post changed before', () => {
+    const seed = { ...THREAD, createdAt: NOW - 5 * MS_PER_HOUR, changedAt: NOW - MS_PER_HOUR };
+
+    expect(stampMockChange({ seed, now: NOW })).toEqual({ ...seed, changedAt: NOW });
   });
 });
 

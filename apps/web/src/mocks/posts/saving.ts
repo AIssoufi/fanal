@@ -2,7 +2,9 @@ import type { Network, ProblemIssue, RepeatRule } from '../../api/types';
 import { MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
 import { mockMediaState } from '../media/state';
 import { findMockMedia } from '../media/utils';
+import { isRecord } from '../utils';
 import type { MockPostSeed } from './types';
+import { stampMockChange } from './utils';
 
 /** Networks in the order of the design system, which the accounts of a post follow. */
 const NETWORK_ORDER: readonly Network[] = ['facebook', 'linkedin', 'youtube', 'tiktok', 'x'];
@@ -34,16 +36,6 @@ export interface MockPostValues {
 /** What {@link readMockPostValues} reads from a body: the values, or the issues of a 422. */
 export type MockPostValuesResult =
   { values: MockPostValues; issues?: never } | { values?: never; issues: ProblemIssue[] };
-
-/**
- * Tells whether a value is a plain object, such as the JSON body of a request.
- *
- * @param value Any value.
- * @returns Whether it is an object that is not an array.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /**
  * Tells whether a message of a thread is a text with something else than blanks, which the API
@@ -145,7 +137,7 @@ export interface ApplyMockPostValuesParams {
  * @returns The changed post, dated from the request.
  */
 export function applyMockPostValues({ post, values, now }: ApplyMockPostValuesParams) {
-  const changed: MockPostSeed = { ...post, changedAt: now };
+  const changed = stampMockChange({ seed: post, now });
   if (values.title !== undefined) {
     changed.title = values.title;
   }
