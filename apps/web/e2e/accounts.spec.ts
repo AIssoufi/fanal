@@ -11,11 +11,22 @@ import { findAxeViolations, signInThroughApi } from './utils';
  */
 const ACCOUNTS_ACCOUNT = NAVIGATION_ACCOUNT;
 
+/** Pattern of an id of the API, a UUID. */
+const ID = '[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}';
+
+/** Address of the settings of an account. */
+const SETTINGS_PAGE = new RegExp(`/comptes/${ID}$`, 'u');
+
+/** Name of the page in Fanal once the journey renamed it. */
+const NEW_NAME = 'Lumen Pro';
+
 /** Address of the accounts page once the network sent the browser back with an account. */
 const CONNECTED_PAGE =
   /\/comptes\?connecte=[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
 
-test('connects a LinkedIn page through the Simulator, then lists it', async ({ page }) => {
+test('connects a LinkedIn page through the Simulator, lists it, then changes its settings', async ({
+  page,
+}) => {
   await signInThroughApi({ page, account: ACCOUNTS_ACCOUNT });
   const main = page.getByRole('main');
 
@@ -68,5 +79,57 @@ test('connects a LinkedIn page through the Simulator, then lists it', async ({ p
     const card = main.getByRole('article', { name: ACCOUNTS_ACCOUNT.workspaceName });
     await expect(card.getByText('LinkedIn · Page entreprise')).toBeVisible();
     await expect(card.getByText('Connecté')).toBeVisible();
+  });
+
+  await test.step('changes the settings of the page, then closes back to its card', async () => {
+    const card = main.getByRole('article', { name: ACCOUNTS_ACCOUNT.workspaceName });
+    await card.getByRole('link', { name: 'Paramètres' }).click();
+
+    await expect(page).toHaveURL(SETTINGS_PAGE);
+    await expect(page).toHaveTitle('Fanal, paramètres du compte');
+    const dialog = page.getByRole('dialog', { name: 'Paramètres du compte' });
+    await expect(dialog).toHaveAccessibleDescription(
+      `LinkedIn · ${ACCOUNTS_ACCOUNT.workspaceName} · Page entreprise`,
+    );
+    await dialog.getByRole('textbox', { name: 'Nom affiché dans Fanal' }).fill(NEW_NAME);
+    await dialog.getByLabel('Heure du nouveau créneau').fill('18:00');
+    await dialog.getByLabel('Heure du nouveau créneau').press('Enter');
+    await dialog.getByLabel('Heure du nouveau créneau').fill('09:30');
+    await dialog.getByRole('button', { name: 'Ajouter un créneau' }).click();
+    await expect(dialog.getByRole('listitem')).toHaveText(['09 h 30', '18 h 00']);
+    await dialog
+      .getByRole('textbox', { name: 'Signature ajoutée à la fin des publications' })
+      .fill('À bientôt');
+    await dialog
+      .getByRole('checkbox', {
+        name: 'Faire valider les publications des rédacteurs sur ce compte',
+      })
+      .check();
+    expect(await findAxeViolations(page)).toEqual([]);
+
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+
+    await expect(dialog.getByRole('status')).toHaveText('Modifications enregistrées');
+    await dialog.getByRole('button', { name: 'Fermer' }).last().click();
+    await expect(page).toHaveURL(`${WEB_URL}/comptes`);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveTitle('Fanal, comptes');
+    const renamed = main.getByRole('article', { name: NEW_NAME });
+    await expect(renamed.getByRole('link', { name: 'Paramètres' })).toBeFocused();
+  });
+
+  await test.step('opens the settings again from their address, as saved', async () => {
+    await page.goBack();
+
+    const dialog = page.getByRole('dialog', { name: 'Paramètres du compte' });
+    await expect(dialog.getByRole('textbox', { name: 'Nom affiché dans Fanal' })).toHaveValue(
+      NEW_NAME,
+    );
+    await expect(dialog.getByRole('listitem')).toHaveText(['09 h 30', '18 h 00']);
+    await expect(
+      dialog.getByRole('checkbox', {
+        name: 'Faire valider les publications des rédacteurs sur ce compte',
+      }),
+    ).toBeChecked();
   });
 });

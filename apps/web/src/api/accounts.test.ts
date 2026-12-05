@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
 import { openTestSession } from '../test/session';
-import { accountsQueryOptions, connectAccount, listAccounts } from './accounts';
+import { accountsQueryOptions, connectAccount, listAccounts, updateAccount } from './accounts';
 
 describe('listAccounts', () => {
   it('reads the accounts of the workspace', async () => {
@@ -74,5 +74,45 @@ describe('connectAccount', () => {
     server.use(http.post(apiUrl('/accounts/connect/{network}'), () => HttpResponse.error()));
 
     await expect(connectAccount('facebook')).rejects.toBeInstanceOf(TypeError);
+  });
+});
+
+describe('updateAccount', () => {
+  it('sends the changes to the account of the path, and answers the account', async () => {
+    openTestSession();
+    const requests: { accountId: unknown; body: unknown }[] = [];
+    server.use(
+      http.patch(apiUrl('/accounts/{account_id}'), async ({ request, params }) => {
+        requests.push({ accountId: params.account_id, body: await request.json() });
+        return HttpResponse.json({ id: params.account_id, display_name: 'Lumen Pro' });
+      }),
+    );
+
+    await expect(
+      updateAccount({ accountId: 'abc', changes: { display_name: 'Lumen Pro', slots: [] } }),
+    ).resolves.toEqual({ id: 'abc', display_name: 'Lumen Pro' });
+    expect(requests).toEqual([
+      { accountId: 'abc', body: { display_name: 'Lumen Pro', slots: [] } },
+    ]);
+  });
+
+  it('throws the problem of the API', async () => {
+    openTestSession();
+    server.use(
+      http.patch(apiUrl('/accounts/{account_id}'), () => HttpResponse.json({}, { status: 403 })),
+    );
+
+    await expect(updateAccount({ accountId: 'abc', changes: {} })).rejects.toMatchObject({
+      status: 403,
+    });
+  });
+
+  it('throws a TypeError when the API cannot be reached', async () => {
+    openTestSession();
+    server.use(http.patch(apiUrl('/accounts/{account_id}'), () => HttpResponse.error()));
+
+    await expect(updateAccount({ accountId: 'abc', changes: {} })).rejects.toBeInstanceOf(
+      TypeError,
+    );
   });
 });

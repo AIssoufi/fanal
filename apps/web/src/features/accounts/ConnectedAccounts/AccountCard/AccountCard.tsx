@@ -25,12 +25,12 @@ export interface AccountCardProps {
    */
   connectionState?: ConnectionState;
   /**
-   * Whether the user reconnects accounts, as an admin: « Reconnecter » then shows on an account
-   * that expired or expires soon.
+   * Whether the user manages the accounts, as an admin: « Paramètres » then shows on every
+   * account, and « Reconnecter » on an account that expired or expires soon.
    *
    * @default false
    */
-  canReconnect?: boolean;
+  canManage?: boolean;
   /** Called with the account when the admin chooses « Reconnecter », to open the Reconnect dialog. */
   onReconnect?: (account: AccountResponse) => void;
 }
@@ -38,15 +38,15 @@ export interface AccountCardProps {
 /**
  * Card of a social account of the Accounts mockup: the badge of its network, its name, its
  * network and handle, its status, the posts published on it this month and its scheduled posts,
- * and « Paramètres », which opens its settings. An account that expired or expires soon shows a
- * warm outline, « Connexion expirée » or « Connexion expire dans 5 jours », and « Reconnecter »
- * for an admin. Must be rendered inside a router, for its link.
+ * and, for an admin, « Paramètres », which opens its settings. An account that expired or expires
+ * soon shows a warm outline, « Connexion expirée » or « Connexion expire dans 5 jours », and
+ * « Reconnecter » for an admin. Must be rendered inside a router, for its link.
  */
 export function AccountCard({
   account,
   publishedLabel = ACCOUNTS_TEXTS.publishedIn,
   connectionState,
-  canReconnect = false,
+  canManage = false,
   onReconnect,
 }: AccountCardProps) {
   const nameId = useId();
@@ -56,7 +56,7 @@ export function AccountCard({
   const state = connectionState ?? readConnectionState({ account });
   const isToReconnect = needsReconnection(state);
   const tone = isToReconnect ? 'expired' : 'connected';
-  const showsReconnect = canReconnect && isToReconnect;
+  const showsReconnect = canManage && isToReconnect;
 
   return (
     <article className={styles.card[tone]} aria-labelledby={nameId}>
@@ -80,27 +80,29 @@ export function AccountCard({
           <dd className={styles.statValue}>{account.scheduled}</dd>
         </div>
       </dl>
-      <div className={styles.actions}>
-        {showsReconnect && (
-          <Button
-            variant="primary"
+      {canManage && (
+        <div className={styles.actions}>
+          {showsReconnect && (
+            <Button
+              variant="primary"
+              aria-describedby={nameId}
+              onClick={() => {
+                onReconnect?.(account);
+              }}
+            >
+              {ACCOUNTS_TEXTS.reconnect}
+            </Button>
+          )}
+          <Link
+            to="/comptes/$accountId"
+            params={{ accountId: account.id }}
+            className={SETTINGS_CLASS_NAME}
             aria-describedby={nameId}
-            onClick={() => {
-              onReconnect?.(account);
-            }}
           >
-            {ACCOUNTS_TEXTS.reconnect}
-          </Button>
-        )}
-        <Link
-          to="/comptes/$accountId"
-          params={{ accountId: account.id }}
-          className={SETTINGS_CLASS_NAME}
-          aria-describedby={nameId}
-        >
-          {ACCOUNTS_TEXTS.settings}
-        </Link>
-      </div>
+            {ACCOUNTS_TEXTS.settings}
+          </Link>
+        </div>
+      )}
     </article>
   );
 }

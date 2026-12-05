@@ -65,7 +65,7 @@ export function ConnectedAccounts({
               account={account}
               publishedLabel={publishedLabel}
               connectionState={state}
-              canReconnect={canConnect}
+              canManage={canConnect}
               onReconnect={onReconnect}
             />
           </li>

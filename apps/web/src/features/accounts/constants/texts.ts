@@ -163,3 +163,47 @@ export const AFFECTED_POSTS_TEXTS = {
   /** Absent from the mockup: the last of more days than it lists, « au 31 janvier ». */
   to: 'au',
 } as const;
+
+/** Texts of the AccountSettings dialog. */
+export const ACCOUNT_SETTINGS_TEXTS = {
+  nameLabel: 'Nom affiché dans Fanal',
+  /**
+   * Start of the hint of the name: « Visible seulement par l’équipe. Le nom de la page sur
+   * Facebook ne change pas. ».
+   */
+  nameHintStart: 'Visible seulement par l’équipe. Le nom',
+  on: 'sur',
+  nameHintEnd: 'ne change pas.',
+  slotsLabel: 'Créneaux habituels',
+  slotsHint: 'Proposés en premier quand vous programmez sur ce compte.',
+  /** Start of the name of the button that removes a slot: « Retirer le créneau 09:30 ». */
+  removeSlot: 'Retirer le créneau',
+  addSlot: 'Ajouter un créneau',
+  /** Absent from the mockup, whose « Ajouter un créneau » adds a time of its own: the time. */
+  newSlot: 'Heure du nouveau créneau',
+  /** Absent from the mockup: adds the time chosen. */
+  confirmSlot: 'Ajouter',
+  /** Absent from the mockup: leaves the time out. */
+  cancelSlot: 'Annuler',
+  signatureLabel: 'Signature ajoutée à la fin des publications',
+  signatureHint: 'Laissez vide pour ne rien ajouter.',
+  review: 'Faire valider les publications des rédacteurs sur ce compte',
+  saved: 'Modifications enregistrées',
+  close: 'Fermer',
+  save: 'Enregistrer',
+} as const;
+
+/**
+ * How the hint of the name calls the account on its network: « Le nom de la page sur Facebook ».
+ * Absent from the mockup, which shows a Facebook page.
+ */
+export const ACCOUNT_NOUNS: Readonly<Record<Network, string>> = {
+  facebook: 'de la page',
+  linkedin: 'du compte',
+  youtube: 'de la chaîne',
+  tiktok: 'du compte',
+  x: 'du compte',
+};
+
+/** How the hint of the name calls an account of a network that the app does not know. */
+export const DEFAULT_ACCOUNT_NOUN = 'du compte';

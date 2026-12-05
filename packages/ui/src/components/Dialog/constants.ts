@@ -5,6 +5,13 @@
 export const DIALOG_SIZES = ['sm', 'md', 'lg', 'xl'] as const;
 
 /**
+ * Places of the mark of a dialog: `top`, above the title, as the alerts of the mockups, or
+ * `start`, beside the title and the description, as the badge of the network in "Paramètres du
+ * compte".
+ */
+export const DIALOG_ICON_POSITIONS = ['top', 'start'] as const;
+
+/**
  * Width of each dialog size, from the mockups (480 px for "Supprimer le brouillon", 560 px for
  * "Publication programmée", 640 px for "Créer un fil", 860 px for "Ajouter un média"). The tokens
  * have no layout widths.

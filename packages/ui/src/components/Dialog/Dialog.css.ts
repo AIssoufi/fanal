@@ -4,7 +4,7 @@ import { recipe } from '@vanilla-extract/recipes';
 
 import { BORDER_WIDTH } from '../../styles/constants';
 import { BACKDROP_OPACITY, DIALOG_WIDTHS } from './constants';
-import type { DialogSize } from './types';
+import type { DialogIconPosition, DialogSize } from './types';
 
 /** Room kept between a dialog and the edges of a small screen. */
 const SCREEN_MARGIN = `calc(2 * ${vars.space[4]})`;
@@ -50,16 +50,45 @@ export const head = style({
   padding: `${vars.space[6]} ${vars.space[6]} ${vars.space[5]}`,
 });
 
-/** Column of the title and the description. */
-export const headText = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: vars.space[2],
+/**
+ * Mark, title and description of the head, by `iconPosition`: a column, the mark above the
+ * title, or a grid whose first column holds the mark beside the title and the description, as
+ * the head of the AccountSettings mockup (14 and 2 px gaps, taken as 12 and 4 px).
+ */
+export const headTextRecipe = recipe({
+  base: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: vars.space[2],
+  },
+  variants: {
+    iconPosition: {
+      top: {},
+      start: {
+        display: 'grid',
+        gridTemplateColumns: 'auto 1fr',
+        alignItems: 'center',
+        columnGap: vars.space[3],
+        rowGap: vars.space[1],
+      },
+    } satisfies Record<DialogIconPosition, object>,
+  },
 });
 
-/** Mark above the title, at its own size rather than the width of the column. */
-export const icon = style({
-  alignSelf: 'flex-start',
+/**
+ * Mark of the head, at its own size rather than the width of the column; beside the title, it
+ * spans the rows of the title and the description, centered.
+ */
+export const iconRecipe = recipe({
+  base: {
+    alignSelf: 'flex-start',
+  },
+  variants: {
+    iconPosition: {
+      top: {},
+      start: { gridRow: 'span 2', alignSelf: 'center' },
+    } satisfies Record<DialogIconPosition, object>,
+  },
 });
 
 /** Title of a dialog, in the `display-md` style. */

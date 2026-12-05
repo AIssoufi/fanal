@@ -1,6 +1,6 @@
 import { Button } from '@fanal/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Outlet, useMatch, useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useStore } from 'zustand';
 
@@ -32,10 +32,15 @@ import * as styles from './AccountsPage.css';
  * « Reconnecter » on an account that expires. The network sends the browser back here:
  * `?connecte=<id>` opens the ConnectAccount dialog on « C’est fait », `?reconnecte=<id>` the
  * Reconnect dialog on « Compte reconnecté », each dropping the parameter once closed;
- * `?echec=<reason>` shows a toast.
+ * `?echec=<reason>` shows a toast. `/comptes/<id>` renders the settings of an account over the
+ * page, which then takes their title in the browser tab.
  */
 export function AccountsPage() {
-  useDocumentTitle(PAGES.accounts.documentTitle);
+  const settingsMatch = useMatch({ from: '/app/comptes/$accountId', shouldThrow: false });
+  const isSettingsOpen = settingsMatch !== undefined;
+  useDocumentTitle(
+    isSettingsOpen ? PAGES.accountSettings.documentTitle : PAGES.accounts.documentTitle,
+  );
   const workspaceName = useStore(
     sessionStore,
     (state) => (state.session ?? state.expiredSession)?.workspace.name,
@@ -137,6 +142,7 @@ export function AccountsPage() {
         onReconnect={reconnect}
         onClose={closeReconnect}
       />
+      <Outlet />
     </div>
   );
 }

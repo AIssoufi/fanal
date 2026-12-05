@@ -94,8 +94,9 @@ export const PROFILE_LINK = {
 } as const satisfies SidebarDestination;
 
 /**
- * Pages under the entries of the list: a view of the calendar, a social account. The address of a
- * post, which needs a saved post, is checked by the journey of the drafts.
+ * Pages under the entries of the list: a view of the calendar. The address of a post, which needs
+ * a saved post, is checked by the journey of the drafts; the settings of a social account, which
+ * need a connected account, by the journey of the accounts.
  */
 export const SUB_PAGES = [
   {
@@ -103,12 +104,6 @@ export const SUB_PAGES = [
     title: 'Semaine du 30 novembre',
     documentTitle: 'Fanal, calendrier',
     currentEntryName: 'Calendrier',
-  },
-  {
-    path: '/comptes/maison-lumen-facebook',
-    title: 'Paramètres du compte',
-    documentTitle: 'Fanal, paramètres du compte',
-    currentEntryName: 'Comptes',
   },
 ] as const satisfies readonly SubPage[];
 
