@@ -4,6 +4,7 @@ import {
   formatFullDate,
   formatMonthName,
   formatWeekDay,
+  getComingDaysPeriod,
   getDashboardPeriods,
   getWeekPeriod,
 } from './dates';
@@ -110,5 +111,23 @@ describe('formatWeekDay', () => {
 
   it.each([[''], ['2026-02-30'], ['jeudi']])('writes nothing for %j', (day) => {
     expect(formatWeekDay(day)).toEqual({ weekday: '', day: '' });
+  });
+});
+
+describe('getComingDaysPeriod', () => {
+  it('gives the three weeks from today that the tip looks at', () => {
+    expect(
+      getComingDaysPeriod({ today: '2026-12-03', days: 21, timeZone: 'Europe/Paris' }),
+    ).toEqual({
+      from: '2026-12-02T23:00:00.000Z',
+      to: '2026-12-23T23:00:00.000Z',
+    });
+  });
+
+  it.each([
+    ['', 'Europe/Paris'],
+    ['2026-12-03', 'Europe/Nowhere'],
+  ])('gives none for %j in %j', (today, timeZone) => {
+    expect(getComingDaysPeriod({ today, days: 21, timeZone })).toBeUndefined();
   });
 });

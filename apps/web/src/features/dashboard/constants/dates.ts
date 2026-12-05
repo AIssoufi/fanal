@@ -33,5 +33,14 @@ export const WEEK_DAYS = 7;
 /** Period of a query that cannot run, for a day or a time zone that gives no period. */
 export const NO_PERIOD = { from: '', to: '' } as const;
 
+/** Days that the tip of the dashboard looks at, from today: the next two weekends fit. */
+export const TIP_DAYS = 21;
+
+/** Days after today within which the Saturday of a weekend for the tip falls. */
+export const TIP_SATURDAY_HORIZON_DAYS = 14;
+
+/** Number of Saturday for `Date.getUTCDay`. */
+export const SATURDAY = 6;
+
 /** Months from the current one back to the one whose publications the dashboard counts. */
 export const PREVIOUS_MONTH_SHIFT = -1;

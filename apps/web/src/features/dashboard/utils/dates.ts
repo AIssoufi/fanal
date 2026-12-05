@@ -81,6 +81,34 @@ export function getDashboardPeriods({
   return { month, previousMonthDay, previousMonth };
 }
 
+/** Parameters of {@link getComingDaysPeriod}. */
+export interface GetComingDaysPeriodParams {
+  /** The day it is for the user, `YYYY-MM-DD`. */
+  today: string;
+  /** Days of the period, today included. */
+  days: number;
+  /** IANA time zone of the user. */
+  timeZone: string;
+}
+
+/**
+ * Gives the days to come on the clock of the user, from midnight today to midnight some days
+ * later.
+ *
+ * @param params The day, the number of days and the time zone.
+ * @returns The period, or `undefined` for a malformed day or an unknown time zone.
+ * @example getComingDaysPeriod({ today: '2026-12-03', days: 7, timeZone: 'Europe/Paris' })
+ * // { from: '2026-12-02T23:00:00.000Z', to: '2026-12-09T23:00:00.000Z' }
+ */
+export function getComingDaysPeriod({
+  today,
+  days,
+  timeZone,
+}: GetComingDaysPeriodParams): CalendarPeriod | undefined {
+  const end = addDays({ day: today, days });
+  return end === undefined ? undefined : getPeriod({ start: today, end, timeZone });
+}
+
 /** Parameters of {@link getWeekPeriod}. */
 export interface GetWeekPeriodParams {
   /** The day it is for the user, `YYYY-MM-DD`. */
@@ -102,8 +130,7 @@ export function getWeekPeriod({
   today,
   timeZone,
 }: GetWeekPeriodParams): CalendarPeriod | undefined {
-  const end = addDays({ day: today, days: WEEK_DAYS });
-  return end === undefined ? undefined : getPeriod({ start: today, end, timeZone });
+  return getComingDaysPeriod({ today, days: WEEK_DAYS, timeZone });
 }
 
 /** A day as the box of « Cette semaine » shows it. */

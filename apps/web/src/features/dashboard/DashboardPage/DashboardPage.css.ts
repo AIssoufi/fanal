@@ -2,7 +2,7 @@ import { vars } from '@fanal/tokens';
 import { style } from '@vanilla-extract/css';
 
 import { TABLET_MEDIA } from '../../../styles/media';
-import { POSTS_COLUMN_BASIS } from './constants';
+import { ASIDE_COLUMN_BASIS, POSTS_COLUMN_BASIS } from './constants';
 
 /**
  * Column of the page, spaced by 24 px as in the Dashboard mockup. From a tablet, its room: 32 px
@@ -32,5 +32,14 @@ export const posts = style({
   flex: `3 1 ${POSTS_COLUMN_BASIS}`,
   flexDirection: 'column',
   gap: vars.space[5],
+  minWidth: 0,
+});
+
+/** Column on the right, « À valider », « Comptes » and « Conseil », 16 px apart. */
+export const aside = style({
+  display: 'flex',
+  flex: `2 1 ${ASIDE_COLUMN_BASIS}`,
+  flexDirection: 'column',
+  gap: vars.space[4],
   minWidth: 0,
 });

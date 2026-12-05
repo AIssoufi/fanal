@@ -56,6 +56,15 @@ describe('PendingPostCard', () => {
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
+  it('names the post at the level it is given, under the title of a card', async () => {
+    await renderWithRouter({ ui: <PendingPostCard post={POST} now={NOW} headingLevel={3} /> });
+
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Nouvelles suspensions' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+  });
+
   it('offers only « Relire » to a member who does not approve posts', async () => {
     await renderWithRouter({ ui: <PendingPostCard post={POST} now={NOW} /> });
 
