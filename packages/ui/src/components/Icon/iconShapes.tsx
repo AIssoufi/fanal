@@ -9,9 +9,10 @@ import type { ReactElement } from 'react';
  * DeleteDraft mockup, `upload`, from the drop zone of the MediaPicker mockup, and `lock`, from
  * the mark of the AccessDenied mockup, `alert`, from the account to reconnect of the
  * Dashboard mockup, `settings`, from « Réglages et notifications » of the MobileMenu mockup,
- * `refresh`, from the mark of « La démo a été remise à zéro » of the DemoAccess mockup, and
- * `chevronDown`, from the role menus of the TeamRoles mockup. The Icon component wraps them in
- * an SVG with the stroke settings shared by every icon.
+ * `refresh`, from the mark of « La démo a été remise à zéro » of the DemoAccess mockup,
+ * `chevronDown`, from the role menus of the TeamRoles mockup, and `undo`, from « Annuler ma
+ * décision » of the ReviewUndo mockup. The Icon component wraps them in an SVG with the stroke
+ * settings shared by every icon.
  */
 export const ICON_SHAPES = {
   alert: (
@@ -106,6 +107,12 @@ export const ICON_SHAPES = {
     </>
   ),
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />,
+  undo: (
+    <>
+      <path d="M9 14L4 9l5-5" />
+      <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+    </>
+  ),
   upload: (
     <>
       <path d="M12 16V4M7 9l5-5 5 5" />

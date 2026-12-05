@@ -28,6 +28,7 @@ describe('ICON_NAMES', () => {
       'refresh',
       'settings',
       'trash',
+      'undo',
       'upload',
       'users',
       'wifiOff',
