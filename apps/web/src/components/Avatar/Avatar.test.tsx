@@ -43,6 +43,16 @@ describe('Avatar', () => {
     );
   });
 
+  it('draws the author of a post to review in the small size', () => {
+    const { container } = render(<Avatar name="Hugo Martin" size="sm" tone="tint" />);
+
+    expect(container.firstElementChild).toHaveClass(
+      avatarRecipe.classNames.variants.size.sm,
+      avatarRecipe.classNames.variants.tone.tint,
+    );
+    expect(container.firstElementChild).toHaveTextContent('HM');
+  });
+
   it('falls back to the medium size and the signal for unknown values', () => {
     const { container } = render(
       <Avatar name="Hugo Martin" size={'xl' as 'md'} tone={'rouge' as 'tint'} />,

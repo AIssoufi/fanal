@@ -10,11 +10,22 @@ export interface SessionSummary {
   connectedAccountCount?: number;
   /** Number of drafts of the workspace, shown next to "Brouillons". */
   draftCount?: number;
+  /** Whether the user approves posts, an admin, who has the entry of the posts to review. */
+  canReviewPosts?: boolean;
+  /** Number of posts that wait for a review, shown next to "Publications à valider". */
+  pendingReviewCount?: number;
 }
 
 /** Path of a page that the navigation links to. */
 export type NavigationPath =
-  '/' | '/publier' | '/calendrier' | '/brouillons' | '/comptes' | '/statistiques' | '/menu';
+  | '/'
+  | '/publier'
+  | '/calendrier'
+  | '/brouillons'
+  | '/validation'
+  | '/comptes'
+  | '/statistiques'
+  | '/menu';
 
 /** One entry of a navigation. */
 export interface NavigationItem {

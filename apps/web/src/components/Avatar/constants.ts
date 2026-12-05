@@ -1,5 +1,5 @@
-/** Sizes of an avatar: 36, 40 and 44 px. */
-export const AVATAR_SIZES = ['md', 'list', 'lg'] as const;
+/** Sizes of an avatar: 32, 36, 40 and 44 px. */
+export const AVATAR_SIZES = ['sm', 'md', 'list', 'lg'] as const;
 
 /** Size of an avatar. */
 export type AvatarSize = (typeof AVATAR_SIZES)[number];

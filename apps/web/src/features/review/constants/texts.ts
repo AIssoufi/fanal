@@ -38,6 +38,23 @@ export const REVIEW_TEXTS = {
   notReady: 'Cette publication ne peut pas partir telle quelle : demandez des modifications.',
 } as const;
 
+/**
+ * Texts of the posts to review, from the « À valider » card of the Dashboard mockup, and its
+ * « Publications à valider » from the MobileMenu mockup. Absent from them, to be validated by
+ * Adam: « Publication validée », from the Review mockup, in the toast that follows « Valider ».
+ */
+export const PENDING_TEXTS = {
+  approve: 'Valider',
+  review: 'Relire',
+  empty: 'Tout est validé. Rien en attente.',
+  none: 'Aucune',
+  post: 'publication',
+  posts: 'publications',
+  on: 'sur',
+  accounts: 'comptes',
+  approved: 'Publication validée',
+} as const;
+
 /** What each event of the history says after the name of its member, from the Review mockup. */
 export const EVENT_TEXTS: Readonly<Record<PostEventKind, string>> = {
   created: 'a créé le brouillon',

@@ -1,0 +1,95 @@
+import { Button, buttonRecipe } from '@fanal/ui';
+import { Link } from '@tanstack/react-router';
+import { useId } from 'react';
+
+import type { PostResponse } from '../../../../api/types';
+import { Avatar } from '../../../../components/Avatar/Avatar';
+import { DEFAULT_TIME_ZONE } from '../../../../constants/locale';
+import { namePost } from '../../../../utils/posts';
+import { PENDING_TEXTS } from '../../constants/texts';
+import { useReviewDecision } from '../../hooks/useReviewDecision/useReviewDecision';
+import { formatPendingLine } from '../../utils/pending';
+import * as styles from './PendingPostCard.css';
+
+/** Class of « Relire », a link drawn as the secondary button of the mockup. */
+const REVIEW_CLASS_NAME = `${buttonRecipe({ variant: 'secondary' })} ${styles.action}`;
+
+/** Props of {@link PendingPostCard}. */
+export interface PendingPostCardProps {
+  /** Post that waits for a review; the card renders nothing without one. */
+  post?: PostResponse;
+  /**
+   * IANA time zone of the user, the clock of the planned day.
+   *
+   * @default 'Europe/Paris'
+   */
+  timeZone?: string;
+  /** Time of the display, in milliseconds since 1970: the current time by default. */
+  now?: number;
+  /**
+   * Whether the user approves posts, an admin: without it, the card offers « Relire » alone.
+   *
+   * @default false
+   */
+  canApprove?: boolean;
+  /** Called once the API approved the post, which then leaves the list. */
+  onApproved?: () => void;
+}
+
+/**
+ * A post that waits for a review, from the « À valider » card of the Dashboard mockup: the
+ * initials and the name of its author, its name, when and where it goes out, then « Valider »,
+ * which approves it without a comment, and « Relire », which opens its Review screen. Both name
+ * the post to screen readers, since the list repeats them. Once approved, the card goes away
+ * before the list is read again.
+ */
+export function PendingPostCard({
+  post,
+  timeZone = DEFAULT_TIME_ZONE,
+  now,
+  canApprove = false,
+  onApproved,
+}: PendingPostCardProps) {
+  const titleId = useId();
+  const decision = useReviewDecision({ postId: post?.id ?? '', onDecided: onApproved });
+  const isGone = post === undefined || decision.verdict !== undefined;
+  if (isGone) {
+    return null;
+  }
+  const line = formatPendingLine({ post, timeZone, now: now ?? new Date().getTime() });
+
+  return (
+    <article className={styles.card} aria-labelledby={titleId}>
+      <div className={styles.head}>
+        <Avatar name={post.author?.name} size="sm" tone="tint" />
+        <div className={styles.text}>
+          <h2 id={titleId} className={styles.title}>
+            {namePost(post)}
+          </h2>
+          {line !== '' && <p className={styles.line}>{line}</p>}
+        </div>
+      </div>
+      <div className={styles.actions}>
+        {canApprove && (
+          <Button
+            variant="primary"
+            className={styles.action}
+            aria-describedby={titleId}
+            disabled={decision.isDeciding}
+            onClick={() => void decision.decide({ verdict: 'approved', comment: '' })}
+          >
+            {PENDING_TEXTS.approve}
+          </Button>
+        )}
+        <Link
+          to="/validation"
+          search={{ publication: post.id }}
+          className={REVIEW_CLASS_NAME}
+          aria-describedby={titleId}
+        >
+          {PENDING_TEXTS.review}
+        </Link>
+      </div>
+    </article>
+  );
+}

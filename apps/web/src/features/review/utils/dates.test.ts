@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatEventAt, formatPlannedOn, formatSubmittedAt } from './dates';
+import { formatEventAt, formatPlannedDay, formatPlannedOn, formatSubmittedAt } from './dates';
 
 /** Time of the display: Thursday 3 December 2026, 9:00 in Paris, as in the mockups. */
 const NOW = Date.parse('2026-12-03T08:00:00Z');
@@ -44,6 +44,39 @@ describe('formatPlannedOn', () => {
     const value = '2026-12-10T08:30:00Z';
 
     expect(formatPlannedOn({ value, timeZone: 'Mars/Olympus', now: NOW })).toBeUndefined();
+  });
+});
+
+describe('formatPlannedDay', () => {
+  it.each([
+    ['2026-12-10T08:30:00Z', '10 déc.'],
+    ['2026-12-12T13:00:00Z', '12 déc.'],
+    ['2026-12-01T10:05:00Z', '1er déc.'],
+    ['2026-12-31T22:59:00Z', '31 déc.'],
+    ['2026-12-31T23:00:00Z', '1er janv. 2027'],
+    ['2025-05-20T08:00:00Z', '20 mai 2025'],
+  ])('writes %s as %j', (value, written) => {
+    expect(formatPlannedDay({ value, timeZone: PARIS, now: NOW })).toBe(written);
+  });
+
+  it('follows the time zone of the user', () => {
+    expect(
+      formatPlannedDay({ value: '2026-12-10T03:00:00Z', timeZone: 'America/New_York', now: NOW }),
+    ).toBe('9 déc.');
+  });
+
+  it.each([[null], [undefined], [''], ['demain'], ['2026-13-40T00:00:00Z']])(
+    'writes nothing for %j',
+    (value) => {
+      expect(formatPlannedDay({ value, timeZone: PARIS, now: NOW })).toBeUndefined();
+    },
+  );
+
+  it('writes nothing in an unknown time zone or at a time that is not one', () => {
+    const value = '2026-12-10T08:30:00Z';
+
+    expect(formatPlannedDay({ value, timeZone: 'Mars/Olympus', now: NOW })).toBeUndefined();
+    expect(formatPlannedDay({ value, timeZone: PARIS, now: Number.NaN })).toBeUndefined();
   });
 });
 

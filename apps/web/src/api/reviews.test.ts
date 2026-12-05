@@ -15,6 +15,7 @@ import { getProblemCode } from './problems';
 import {
   approvePost,
   getPostHistory,
+  pendingPostsQueryOptions,
   postHistoryQueryOptions,
   requestPostChanges,
   submitPost,
@@ -246,5 +247,22 @@ describe('getPostHistory', () => {
 describe('postHistoryQueryOptions', () => {
   it('reads the history under the key of the posts', () => {
     expect(postHistoryQueryOptions('post-1').queryKey).toEqual(['posts', 'history', 'post-1']);
+  });
+});
+
+describe('pendingPostsQueryOptions', () => {
+  it('lists the posts that wait for a review, the soonest planned first', async () => {
+    openTestSession();
+    const options = pendingPostsQueryOptions();
+
+    expect(options.queryKey).toEqual([
+      'posts',
+      { statuses: ['pending_review'], sort: 'scheduled' },
+    ]);
+    const list = await options.queryFn?.({} as never);
+    expect(list?.items.map(({ title }) => title)).toEqual([
+      'Nouvelles suspensions',
+      'Montage d’une suspension',
+    ]);
   });
 });

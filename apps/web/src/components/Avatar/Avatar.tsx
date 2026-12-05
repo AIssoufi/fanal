@@ -7,8 +7,9 @@ export interface AvatarProps {
   /** Name whose initials are shown, such as "Maison Lumen". */
   name?: string;
   /**
-   * Size of the circle: `md` (36 px), `list` (40 px, for a row of a list such as a member of the
-   * team) or `lg` (44 px). An unknown size renders `md`.
+   * Size of the circle: `sm` (32 px, for the author of a post to review), `md` (36 px), `list`
+   * (40 px, for a row of a list such as a member of the team) or `lg` (44 px). An unknown size
+   * renders `md`.
    *
    * @default 'md'
    */

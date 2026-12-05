@@ -22,7 +22,7 @@ import {
 } from '../utils/history';
 import { DecisionCard } from './DecisionCard/DecisionCard';
 import { HistoryCard } from './HistoryCard/HistoryCard';
-import { useReviewDecision } from './hooks/useReviewDecision/useReviewDecision';
+import { useReviewDecision } from '../hooks/useReviewDecision/useReviewDecision';
 import { ReviewHeader } from './ReviewHeader/ReviewHeader';
 import * as styles from './ReviewPage.css';
 import { SubmittedPost } from './SubmittedPost/SubmittedPost';
@@ -45,7 +45,7 @@ export interface ReviewPageProps {
  * its history before the screen shows; a post of no one shows the not found page.
  */
 export function ReviewPage({ postId = '' }: ReviewPageProps) {
-  useDocumentTitle(PAGES.review.documentTitle);
+  useDocumentTitle(PAGES.reviewPost.documentTitle);
   const hasSession = useHasSession();
   const timeZone = useUserTimeZone();
   const canReview = useCanReviewPosts();
