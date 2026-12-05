@@ -1,5 +1,5 @@
-"""Routes of the authentication: sign-up, sign-in, renewal and sign-out of a session, and the
-reset of a forgotten password."""
+"""Routes of the authentication: sign-up, sign-in, session of the demo, renewal and sign-out of a
+session, and the reset of a forgotten password."""
 
 from http import HTTPStatus
 
@@ -19,6 +19,7 @@ from fanal.api.auth.schemas import (
     SignUpRequest,
 )
 from fanal.api.problems import problem_responses
+from fanal.application.auth.demo_session import DemoSessionCommand, open_demo_session
 from fanal.application.auth.login import LoginCommand, log_in
 from fanal.application.auth.logout import log_out
 from fanal.application.auth.ports import SessionGrant
@@ -122,6 +123,31 @@ async def post_login(
 
 
 @router.post(
+    "/demo",
+    summary="Try the demo",
+    description=(
+        "Opens a session of the shared demo account, Visiteur Démo, an editor of the Maison "
+        "Lumen workspace whose posts need no review, without a password. The session ends with "
+        "the browser, and the reset of each night closes it. Every visitor shares the account: "
+        "it keeps its address and its password (403 `demo-account-locked` on a change), and a "
+        "replaced refresh token that comes back closes only its own session. "
+        f"{SESSION_DESCRIPTION} "
+        "An IP address may open 10 demo sessions an hour: then 429, with the seconds to wait in "
+        "`Retry-After`. Without the demo data, 503 `demo-unavailable`."
+    ),
+    response_description="The demo session is open.",
+    responses=problem_responses(HTTPStatus.TOO_MANY_REQUESTS, HTTPStatus.SERVICE_UNAVAILABLE),
+)
+async def post_demo(response: Response, services: Services, client_ip: ClientIp) -> SessionResponse:
+    """Open a session of the shared demo account."""
+    grant = await open_demo_session(
+        command=DemoSessionCommand(client_ip=client_ip), services=services
+    )
+    set_refresh_cookie(response, grant)
+    return session_response(grant)
+
+
+@router.post(
     "/refresh",
     summary="Renew the session",
     description=(
@@ -169,6 +195,7 @@ async def post_logout(response: Response, services: Services, refresh_token: Ref
         "Sends a link to choose a new password to the account of the address, if there is one, "
         "valid for an hour, in place of the previous links of the account. The answer is the "
         "same whether the account exists or not. The e-mail leaves through the queue of jobs. "
+        "The shared demo account gets none: it keeps its password. "
         "An address may ask 3 times an hour, an IP address 10 times: then 429, with the "
         "seconds to wait in `Retry-After`."
     ),

@@ -63,3 +63,19 @@ class WrongPasswordError(AuthError):
 
     def __init__(self) -> None:
         super().__init__("The current password is wrong.")
+
+
+class DemoUnavailableError(AuthError):
+    """The shared account of the demo is missing, or belongs to no workspace: the demo data
+    is not there, as before its first seed."""
+
+    def __init__(self) -> None:
+        super().__init__("The demo is not available right now: try again later.")
+
+
+class DemoAccountLockedError(AuthError):
+    """The shared account of the demo keeps its address and its password, so that no visitor
+    locks the others out."""
+
+    def __init__(self) -> None:
+        super().__init__("The shared demo account keeps its e-mail address and its password.")

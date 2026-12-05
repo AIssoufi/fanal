@@ -10,7 +10,7 @@ from tests.application.auth.fakes import CountingUnitOfWork, FixedClock
 NIGHT = datetime(2026, 12, 5, 2, 0, tzinfo=UTC)
 """Time of the nightly reset of the tests."""
 
-SUMMARY = DemoSummary(workspace_id=uuid.UUID(int=7), members=3, accounts=5, posts=30)
+SUMMARY = DemoSummary(workspace_id=uuid.UUID(int=7), members=4, accounts=5, posts=30)
 """What the demo of the doubles holds once replaced."""
 
 

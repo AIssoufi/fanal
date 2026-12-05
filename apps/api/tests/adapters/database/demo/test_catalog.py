@@ -17,6 +17,7 @@ from fanal.adapters.database.demo.catalog import (
     Refusal,
     Slot,
 )
+from fanal.domain.demo import DEMO_VISITOR_EMAIL
 from fanal.domain.posts import TITLE_MAX_LENGTH
 from fanal.domain.social_accounts import AccountSettings, Network
 from fanal.domain.workspaces import Role
@@ -51,12 +52,22 @@ def make_post(**changes: Any) -> DemoPost:
 
 
 def test_has_the_three_roles_of_the_ticket() -> None:
-    roles = {member.role: member for member in MEMBERS}
+    team = [member for member in MEMBERS if member.email != DEMO_VISITOR_EMAIL]
+    roles = {member.role: member for member in team}
 
-    assert len(MEMBERS) == len(roles) == len(Role)
+    assert len(team) == len(roles) == len(Role)
     assert roles[Role.EDITOR].requires_review
     assert not roles[Role.ADMIN].requires_review
     assert not roles[Role.VIEWER].requires_review
+
+
+def test_lets_the_shared_visitor_publish_without_a_review() -> None:
+    visitors = [member for member in MEMBERS if member.email == DEMO_VISITOR_EMAIL]
+
+    assert len(visitors) == 1
+    assert visitors[0].name == "Visiteur Démo"
+    assert visitors[0].role is Role.EDITOR
+    assert not visitors[0].requires_review
 
 
 def test_reviews_with_an_admin() -> None:

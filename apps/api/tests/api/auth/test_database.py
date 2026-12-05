@@ -16,6 +16,7 @@ from httpx2 import Response
 from sqlalchemy import Engine, create_engine, select, text
 from sqlalchemy.orm import Session
 
+from fanal.adapters.database.demo.seed import seed_demo
 from fanal.adapters.database.models import (
     AuthAttempt,
     Job,
@@ -31,6 +32,7 @@ from fanal.api.auth.cookies import REFRESH_COOKIE_NAME
 from fanal.application.emails.messages import EmailMessage
 from fanal.cli import dispatch
 from fanal.domain.attempts import LONGEST_WINDOW
+from fanal.domain.demo import DEMO_VISITOR_EMAIL
 from fanal.domain.jobs import JobStatus
 from fanal.domain.workspaces import Role
 from fanal.main import create_app
@@ -215,6 +217,50 @@ def test_closes_every_session_when_a_replaced_token_comes_back(
     assert all(session.revoked_at is not None for session in sessions(db))
     for token in (renewed, other_device):
         assert refresh_with(database_client, token).status_code == HTTPStatus.UNAUTHORIZED
+
+
+def seed_the_demo(db: Session) -> None:
+    """Fill the Maison Lumen workspace, with its shared demo account, as the reset of a night."""
+    seed_demo(db, now=START)
+    db.commit()
+
+
+def test_opens_the_demo_on_the_seeded_workspace(database_client: TestClient, db: Session) -> None:
+    seed_the_demo(db)
+
+    response = database_client.post("/auth/demo")
+
+    assert response.status_code == HTTPStatus.OK
+    body = response.json()
+    assert (body["user"]["email"], body["user"]["name"]) == (DEMO_VISITOR_EMAIL, "Visiteur Démo")
+    assert (body["workspace"]["name"], body["workspace"]["role"]) == ("Maison Lumen", "editor")
+    assert body["workspace"]["requires_review"] is False
+    [stored] = sessions(db)
+    assert stored.token_hash == sha256(cookie_of(response))
+    assert stored.persistent is False
+
+
+def test_closes_only_the_demo_session_of_a_replaced_token(
+    database_client: TestClient, db: Session
+) -> None:
+    seed_the_demo(db)
+    reused = cookie_of(database_client.post("/auth/demo"))
+    renewed = cookie_of(database_client.post("/auth/refresh"))
+    database_client.cookies.clear()
+    other_visitor = cookie_of(database_client.post("/auth/demo"))
+
+    response = refresh_with(database_client, reused)
+
+    assert response.status_code == HTTPStatus.UNAUTHORIZED
+    assert refresh_with(database_client, renewed).status_code == HTTPStatus.UNAUTHORIZED
+    assert refresh_with(database_client, other_visitor).status_code == HTTPStatus.OK
+
+
+def test_answers_503_without_the_demo(database_client: TestClient) -> None:
+    response = database_client.post("/auth/demo")
+
+    assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
+    assert response.json()["type"].endswith("demo-unavailable")
 
 
 def test_refuses_an_expired_session(database_client: TestClient, clock: FixedClock) -> None:

@@ -44,7 +44,7 @@ def test_replaces_the_demo_for_the_holder_of_the_secret(
     response = demo_client.post(RESET_PATH, headers=bearer(SECRET))
 
     assert response.status_code == HTTPStatus.OK
-    assert response.json() == {"members": 3, "accounts": 5, "posts": 30}
+    assert response.json() == {"members": 4, "accounts": 5, "posts": 30}
     assert doubles.demo.replaced_at == [NIGHT]
     assert doubles.unit_of_work.commits == 1
 
