@@ -20,6 +20,7 @@ export type { CardHeadingLevel, CardTone } from './components/Card/types';
 export { DIALOG_SIZES } from './components/Dialog/constants';
 export { Dialog, type DialogProps } from './components/Dialog/Dialog';
 export {
+  type ModalDialogControls,
   useModalDialog,
   type UseModalDialogParams,
 } from './components/Dialog/hooks/useModalDialog/useModalDialog';

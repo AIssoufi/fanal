@@ -26,8 +26,7 @@ export function TeamSection() {
   const [dialogKey, setDialogKey] = useState(0);
   const [isInviting, setIsInviting] = useState(false);
 
-  // A new dialog replaces the closed one, so that the next invitation starts empty. It mounts
-  // closed: a dialog that mounted open would close itself in the double effects of development.
+  // A new dialog replaces the closed one, so that the next invitation starts empty.
   function closeInvitation(): void {
     setIsInviting(false);
     setDialogKey((key) => key + 1);
