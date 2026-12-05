@@ -34,6 +34,7 @@ Each read runs four queries on the workspace alone (`SqlStatsReader`): its accou
 - **Chart**: one bar per day (« ven. ») or per week, numbered as in ISO 8601 (« Sem. 45 » over 30 days, « S38 » over 3 months), the last one in the accent and the others in the accent at 30 %, the light green of the mockup. Assistive technologies read it as one image, named by its summary: « Interactions par semaine sur les 30 derniers jours, de 380 à 510. »
 - **Most engaging posts**: the title of the post, or its text without title, its network and its day in the time zone of the user (« LinkedIn · 1er déc. »), and its interactions.
 - **By network**: in the order of the mockup, Facebook, LinkedIn, X, YouTube, TikTok, then any other network.
+- **On a phone**: the layout of the MobileStats mockup, in CSS only, as the rest of the app: « Données de démonstration » under the title, the periods on the whole width, the key figures two by two without their hint, a smaller chart without values, with its first and last labels, no most engaging posts, and a list of the networks with their interactions and rate in place of the table. From a tablet (768 px), the layout of the Stats mockup.
 
 The mocks answer the figures of the Stats mockup over a period that ends on Wednesday, December 2, 2026 (`apps/web/src/mocks/stats/`).
 

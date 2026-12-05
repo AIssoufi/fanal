@@ -547,10 +547,10 @@ Statut : à faire
 ## Phase 4 : chiffres et finitions
 
 ### T19 Statistiques
-Statut : en cours, découpé en quatre sous-étapes
+Statut : fait, en quatre sous-étapes
 Maquettes : Stats, MobileStats.
 - [x] Tâche quotidienne qui remplit `stats_daily` (Simulateur : chiffres crédibles et stables pour une même publication). (T19a.)
-- [ ] `GET /stats` sur 7, 30 et 90 jours ; graphiques et tableaux de l'écran. (API au T19b, écran au T19c, mobile au T19d.)
+- [x] `GET /stats` sur 7, 30 et 90 jours ; graphiques et tableaux de l'écran. (API au T19b, écran au T19c, mobile au T19d.)
 
 #### T19a Collecte quotidienne des chiffres
 Statut : fait
@@ -588,9 +588,16 @@ Maquette : Stats.
 - Les barres avant la dernière prennent l'accent à 30 % d'opacité, sans jeton pour le vert clair de la maquette (#B9D9D2) ; la pastille du rang fait 32 px (jeton `badge-md`) au lieu de 28 px.
 
 #### T19d Statistiques sur mobile
-Statut : à faire
+Statut : fait
 Maquette : MobileStats.
-- [ ] Mise en page de la maquette MobileStats.
+- [x] Mise en page de la maquette MobileStats. (Voir `docs/stats.md`, « Screen ».)
+
+À valider par Adam :
+- Les publications les plus engageantes ne s'affichent pas sur téléphone, comme dans la maquette.
+- Sur téléphone, le graphique garde la description de l'ordinateur pour les lecteurs d'écran (« Interactions par semaine sur les 30 derniers jours, de 380 à 510. ») au lieu de « Interactions par semaine, de 380 à 510 ».
+- « 1 interaction » s'écrit au singulier sous un réseau ; la maquette n'a que le pluriel.
+- La liste des réseaux s'appelle « Par réseau » pour les lecteurs d'écran, titre de la maquette Stats absent de MobileStats.
+- Valeurs sans jeton, prises au plus proche : marges des chiffres clés de 14 px → 16 px, écart de 2 px → 4 px, chiffres de 22 px → `display-md` (24 px), pastilles des réseaux de 28 px → 32 px.
 
 ### T20 Tableau de bord
 Statut : à faire

@@ -1,20 +1,19 @@
-import { SegmentedControl } from '@fanal/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { statsQueryOptions } from '../../../api/stats';
 import type { StatsPeriod } from '../../../api/types';
-import { PageHeader } from '../../../components/PageHeader/PageHeader';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
-import { DEFAULT_STATS_PERIOD, STATS_PERIODS } from '../constants/periods';
-import { STATS_TEXTS } from '../constants/texts';
+import { DEFAULT_STATS_PERIOD } from '../constants/periods';
 import { getStatsPeriodOption } from '../utils/periods';
 import { InteractionsChart } from './InteractionsChart/InteractionsChart';
 import { KeyFigures } from './KeyFigures/KeyFigures';
+import { NetworkList } from './NetworkList/NetworkList';
 import { NetworkTable } from './NetworkTable/NetworkTable';
+import { StatsHeader } from './StatsHeader/StatsHeader';
 import * as styles from './StatsPage.css';
 import { TopPosts } from './TopPosts/TopPosts';
 
@@ -22,6 +21,8 @@ import { TopPosts } from './TopPosts/TopPosts';
  * Stats screen, from the Stats mockup: over 7 days, 30 days or 3 months, the key figures, the
  * interactions bar by bar, the most engaging posts and the figures of each network. Another
  * period keeps the figures on screen, dimmed, until the API answers. Every member reads them.
+ * On a phone, the layout of the MobileStats mockup: smaller figures, a smaller chart, no most
+ * engaging posts, and a list of the networks in place of the table.
  *
  * The route loads the 30 days before the page shows. A read that fails on a server error shows
  * the server error page, whose "Réessayer" reads the figures again; while the session expired
@@ -41,18 +42,7 @@ export function StatsPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        eyebrow={`${STATS_TEXTS.demoData}${STATS_TEXTS.separator}${option.longLabel}`}
-        title={PAGES.stats.title}
-        actions={
-          <SegmentedControl
-            label={STATS_TEXTS.periods}
-            options={STATS_PERIODS}
-            value={period}
-            onChange={setPeriod}
-          />
-        }
-      />
+      <StatsHeader period={period} onPeriodChange={setPeriod} />
       {data && (
         <div className={styles.figures} aria-busy={isPlaceholderData}>
           <KeyFigures
@@ -68,9 +58,16 @@ export function StatsPage() {
               period={option}
               className={styles.chart}
             />
-            <TopPosts posts={data.top_posts} timeZone={timeZone} className={styles.topPosts} />
+            <div className={styles.topPosts}>
+              <TopPosts posts={data.top_posts} timeZone={timeZone} />
+            </div>
           </div>
-          <NetworkTable rows={data.networks} />
+          <div className={styles.networkTable}>
+            <NetworkTable rows={data.networks} />
+          </div>
+          <div className={styles.networkList}>
+            <NetworkList rows={data.networks} />
+          </div>
         </div>
       )}
     </div>

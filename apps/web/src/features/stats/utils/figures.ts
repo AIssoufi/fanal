@@ -58,6 +58,20 @@ export function formatRate({ interactions, impressions }: FormatRateParams): str
 }
 
 /**
+ * Writes the interactions under a network on a phone, as the MobileStats mockup does.
+ *
+ * @param interactions Interactions of the network, possibly missing or not a count.
+ * @returns "693 interactions", "1 interaction", or "0 interaction" for a value that is not a
+ *   count.
+ */
+export function formatInteractionCount(interactions: number | null | undefined): string {
+  const count = isCount(interactions) ? interactions : 0;
+  const isSingular = pluralRules.select(count) === 'one';
+  const noun = isSingular ? STATS_TEXTS.interactionCount : STATS_TEXTS.interactionsCount;
+  return `${formatCount(count)} ${noun}`;
+}
+
+/**
  * Writes the line under the posts, with the number of accounts.
  *
  * @param accounts Accounts of the workspace, possibly missing or not a count.
