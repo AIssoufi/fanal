@@ -1,17 +1,19 @@
 """Dependencies of the `/internal` routes: the check of their caller, and the services of the
-dispatcher and of the collection of the statistics."""
+dispatcher, of the collection of the statistics and of the reset of the demo."""
 
 from typing import Annotated
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from fanal.adapters.database.repositories.demo import SqlDemoWorkspace
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.publishing import SqlPublishing
 from fanal.adapters.database.repositories.stats import SqlStats
 from fanal.adapters.security.internal_callers import SchedulerKeysUnavailableError
 from fanal.api.dependencies import DatabaseSession, Resources
 from fanal.api.internal.errors import caller_refused, keys_unavailable
+from fanal.application.demo.ports import DemoServices
 from fanal.application.jobs.services import DispatchServices
 from fanal.application.stats.ports import StatsServices
 
@@ -73,3 +75,13 @@ def get_stats_services(session: DatabaseSession, resources: Resources) -> StatsS
 
 StatsDependencies = Annotated[StatsServices, Depends(get_stats_services)]
 """Dependencies of the collection of the statistics."""
+
+
+def get_demo_services(session: DatabaseSession, resources: Resources) -> DemoServices:
+    """Return the dependencies of the reset of the demo, on the database session of the
+    request."""
+    return DemoServices(demo=SqlDemoWorkspace(session), clock=resources.clock, unit_of_work=session)
+
+
+DemoDependencies = Annotated[DemoServices, Depends(get_demo_services)]
+"""Dependencies of the reset of the demo."""

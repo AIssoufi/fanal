@@ -61,7 +61,7 @@ docker compose up -d db                # Postgres 16 sur 127.0.0.1:5432
 docker build --tag fanal-api apps/api && infra/check-api-image.sh fanal-api   # image Cloud Run de l'API, vérifiée
 GCP_PROJECT_ID=fanal-demo infra/deploy-api.sh --dry-run   # affiche le déploiement sans le lancer (idem setup-wif.sh)
 cd apps/api && uv run alembic upgrade head   # migrations sur DATABASE_URL ; autres commandes dans docs/database.md
-pnpm api:seed         # = cd apps/api && uv run fanal seed : remplace l'espace de démo Maison Lumen (--now 2026-12-03T08:00+01:00 : données des maquettes)
+pnpm api:seed         # = cd apps/api && uv run fanal seed : remplace l'espace de démo Maison Lumen (--now 2026-12-03T08:00+01:00 : données des maquettes) ; chaque nuit, POST /internal/demo-reset (docs/demo.md)
 cd apps/api && uv run fanal token-key  # nouvelle clé pour TOKEN_ENCRYPTION_KEY (jetons des réseaux chiffrés, docs/accounts.md)
 cd apps/api && uv run fanal dispatch   # lance les tâches dues de la file (docs/queue.md) : publications par le Simulateur, e-mails écrits dans les logs jusqu'au T05c ; ou POST /internal/dispatch avec INTERNAL_SECRET
 cd apps/api && uv run fanal collect-stats   # chiffres de la veille des publications dans stats_daily (docs/stats.md), --day 2026-12-02 pour un autre jour ; ou POST /internal/collect-stats
