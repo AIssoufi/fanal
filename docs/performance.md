@@ -29,7 +29,7 @@ The total blocking time stays under 30 ms everywhere.
 
 ## Tried and left out
 
-- **Pages loaded on demand** (`lazyRouteComponent` on the pages of a signed-in user): the main file went from 228 kB to 83 kB compressed, but the build split into about thirty small files, all loaded by the sign-in page anyway, and the dashboard waited for its own file once the router knew the page. On the simulated slow 4G, the sign-in page fell from 89 to 83 and the first paint of the dashboard went from 1.1 s to 2.2 s. The app stays in one file.
+- **Pages loaded on demand** (`lazyRouteComponent` on the pages of a signed-in user): the main file went from 228 kB to 83 kB compressed, but the build split into about thirty small files, all loaded by the sign-in page anyway, and the dashboard waited for its own file once the router knew the page. On the simulated slow 4G, the sign-in page fell from 89 to 83 and the first paint of the dashboard went from 1.1 s to 2.2 s. The app stays in one file: see [ADR 0008](adr/0008-un-seul-paquet-javascript.md) (French).
 
 ## What is left
 

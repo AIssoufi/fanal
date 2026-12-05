@@ -792,7 +792,7 @@ Statut : fait
 - Les parcours aux deux tailles tournent dans le Chromium du bureau avec une fenêtre de la taille du téléphone ou de la tablette, sans émuler le tactile.
 
 ### T23 Finitions
-Statut : en cours, découpé en six sous-étapes ; T23a et T23f faits, T23c en partie, T23b à décider par Adam
+Statut : en cours, découpé en six sous-étapes ; T23a et T23f faits, T23c et T23e en partie, T23b à décider par Adam
 - [ ] Parcours Playwright complets avec axe ; aucune violation sérieuse. (T23a et T23b.)
 - [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. (T23c.)
 - [ ] Mentions légales et politique de confidentialité courtes. (T23d.)
@@ -828,8 +828,12 @@ Statut : à faire
 - [ ] Mentions légales et politique de confidentialité courtes. Leur texte n'est dans aucune maquette : éditeur, contact et hébergeurs à faire valider par Adam.
 
 #### T23e ADR et doc de l'API
-Statut : à faire
-- [ ] ADR à jour ; doc statique de l'API publiée si retenue.
+Statut : en partie fait ; la doc statique de l'API attend la décision d'Adam et le déploiement
+- [ ] ADR à jour ; doc statique de l'API publiée si retenue. (Fait : les ADR 0001 à 0007 décrivent toujours le code, la branche Neon par PR de l'ADR 0003 restant au T06c ; l'ADR 0008 garde l'app web en un seul paquet JavaScript, d'après les mesures du T23f. Reste : la doc statique de l'API, option de `docs/architecture.md` sur api-docs.fanal.issoufi.fr.)
+
+À valider par Adam :
+- Doc statique de l'API : la retenir ou non. Swagger sur `/docs` et `/redoc` restent publics en production ; la doc statique ajouterait un export de `openapi.json` par la CI (déjà commité dans `apps/api/openapi.json`), un outil de rendu (nouvelle dépendance) et un site Cloudflare Pages sur api-docs.fanal.issoufi.fr, après le déploiement.
+- Le choix d'un seul espace par compte (T15a) n'a pas d'ADR tant que tu ne l'as pas validé.
 
 #### T23f Performances
 Statut : fait
