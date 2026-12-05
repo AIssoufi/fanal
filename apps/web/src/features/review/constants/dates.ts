@@ -14,6 +14,13 @@ export const SHORT_DAY_FORMAT = {
   timeZone: 'UTC',
 } as const satisfies Intl.DateTimeFormatOptions;
 
+/** A planned day of the posts to review, without its weekday: « 10 déc. ». */
+export const PLANNED_DAY_FORMAT = {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+} as const satisfies Intl.DateTimeFormatOptions;
+
 /** The year, added to a day of another year than the current one: « lundi 30 nov. 2025 ». */
 export const YEAR_FORMAT = { year: 'numeric' } as const satisfies Intl.DateTimeFormatOptions;
 

@@ -1,7 +1,8 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { apiClient } from './client';
-import { POST_HISTORY_QUERY_KEY, POSTS_QUERY_KEY } from './constants';
+import { PENDING_REVIEW_STATUSES, POST_HISTORY_QUERY_KEY, POSTS_QUERY_KEY } from './constants';
+import { postsQueryOptions } from './posts';
 import type { ApprovalRequest, ChangesRequest, PostHistoryResponse, PostResponse } from './types';
 import { readApiData } from './utils';
 
@@ -113,4 +114,15 @@ export function postHistoryQueryOptions(postId: string) {
     queryKey: [POSTS_QUERY_KEY, POST_HISTORY_QUERY_KEY, postId] as const,
     queryFn: () => getPostHistory(postId),
   });
+}
+
+/**
+ * Query of the posts that wait for a review, the soonest planned first, as the Dashboard mockup
+ * lists them. The page of `/validation` and the count of the sidebar share its cache, so that a
+ * decision updates both.
+ *
+ * @returns The options of the query.
+ */
+export function pendingPostsQueryOptions() {
+  return postsQueryOptions({ statuses: PENDING_REVIEW_STATUSES, sort: 'scheduled' });
 }

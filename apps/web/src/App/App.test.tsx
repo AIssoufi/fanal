@@ -87,6 +87,7 @@ const SIDEBAR_PAGES = [
   ['Publications', PAGES.compose],
   ['Calendrier', CALENDAR_MONTH_PAGE],
   ['Brouillons', PAGES.drafts],
+  ['Publications à valider', PAGES.review],
   ['Comptes', PAGES.accounts],
   ['Statistiques', PAGES.stats],
   ['Tableau de bord', PAGES.dashboard],
@@ -153,8 +154,8 @@ describe('App', () => {
     const user = userEvent.setup();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    brokenPages.add(PAGES.review.title);
-    await renderApp({ path: '/validation' });
+    brokenPages.add(PAGES.stats.title);
+    await renderApp({ path: '/statistiques' });
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
@@ -168,7 +169,7 @@ describe('App', () => {
     brokenPages.clear();
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: PAGES.review.title }),
+      await screen.findByRole('heading', { level: 1, name: PAGES.stats.title }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('navigation', { name: 'Navigation principale' })).toHaveLength(3);
   });
@@ -178,8 +179,8 @@ describe('App', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     server.use(http.get(apiUrl('/health'), () => new HttpResponse(null, { status: 500 })));
-    readingPages.add(PAGES.review.title);
-    const { queryClient } = await renderApp({ path: '/validation' });
+    readingPages.add(PAGES.stats.title);
+    const { queryClient } = await renderApp({ path: '/statistiques' });
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
@@ -190,18 +191,18 @@ describe('App', () => {
     await waitFor(() => {
       expect(queryClient.getQueryState(HEALTH_QUERY_KEY)?.status).toBe('success');
     });
-    expect(screen.getByRole('heading', { level: 1, name: PAGES.review.title })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: PAGES.stats.title })).toBeInTheDocument();
   });
 
   it('leaves a client error of the API to the page that reads', async () => {
     server.use(http.get(apiUrl('/health'), () => new HttpResponse(null, { status: 404 })));
-    readingPages.add(PAGES.review.title);
-    const { queryClient } = await renderApp({ path: '/validation' });
+    readingPages.add(PAGES.stats.title);
+    const { queryClient } = await renderApp({ path: '/statistiques' });
 
     await waitFor(() => {
       expect(queryClient.getQueryState(HEALTH_QUERY_KEY)?.status).toBe('error');
     });
-    expect(screen.getByRole('heading', { level: 1, name: PAGES.review.title })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: PAGES.stats.title })).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Fanal ne répond pas pour le moment' }),
     ).toBeNull();
@@ -233,7 +234,7 @@ describe('App', () => {
     }
 
     for (const [label, page] of SIDEBAR_PAGES) {
-      const link = within(sidebar).getByRole('link', { name: new RegExp(`^${label}`) });
+      const link = within(sidebar).getByRole('link', { name: new RegExp(`^${label}( \\d+)?$`) });
       await user.click(link);
 
       expect(

@@ -3,7 +3,7 @@ import { createRootRouteWithContext, createRoute, notFound, Outlet } from '@tans
 import { accountsQueryOptions } from '../api/accounts';
 import { draftsQueryOptions, isMissingPostError, postQueryOptions } from '../api/posts';
 import { profileQueryOptions } from '../api/profile';
-import { postHistoryQueryOptions } from '../api/reviews';
+import { pendingPostsQueryOptions, postHistoryQueryOptions } from '../api/reviews';
 import { invitationQueryOptions, membersQueryOptions } from '../api/team';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
@@ -119,8 +119,8 @@ const draftsRoute = createRoute({
 
 /**
  * Review of a post with `?publication=<id>` (ticket T16c), or the posts waiting for review
- * (ticket T16d). The route loads the post and its history before the screen shows; an address that
- * names no post of the workspace, gone or mistyped, shows the not found page.
+ * (ticket T16d). The route loads the post and its history, or the list, before the screen shows;
+ * an address that names no post of the workspace, gone or mistyped, shows the not found page.
  */
 const reviewRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
@@ -131,6 +131,7 @@ const reviewRoute = createRoute({
     const { queryClient } = context;
     const { publication } = deps;
     if (publication === undefined) {
+      await queryClient.query(pendingPostsQueryOptions()).catch(() => undefined);
       return;
     }
     await Promise.all([

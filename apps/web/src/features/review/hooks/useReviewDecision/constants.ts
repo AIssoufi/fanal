@@ -1,6 +1,6 @@
-import { DECISION_OUTCOMES } from '../../../constants/decision';
-import { REVIEW_TEXTS } from '../../../constants/texts';
-import type { DecisionOutcome } from '../../../types';
+import { DECISION_OUTCOMES } from '../../constants/decision';
+import { REVIEW_TEXTS } from '../../constants/texts';
+import type { DecisionOutcome } from '../../types';
 
 /**
  * Messages of the outcomes of a refused decision that only inform the admin; any other outcome

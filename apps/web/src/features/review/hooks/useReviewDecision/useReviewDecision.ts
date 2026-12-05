@@ -1,21 +1,26 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
-import { POSTS_QUERY_KEY } from '../../../../../api/constants';
-import { postQueryOptions } from '../../../../../api/posts';
-import { approvePost, requestPostChanges } from '../../../../../api/reviews';
-import type { PostResponse } from '../../../../../api/types';
-import { useToast } from '../../../../../hooks/useToast/useToast';
-import { DECISION_OUTCOMES } from '../../../constants/decision';
-import { REVIEW_TEXTS } from '../../../constants/texts';
-import type { DecisionOutcome, ReviewVerdict } from '../../../types';
-import { toDecisionOutcome } from '../../../utils/decision';
+import { POSTS_QUERY_KEY } from '../../../../api/constants';
+import { postQueryOptions } from '../../../../api/posts';
+import { approvePost, requestPostChanges } from '../../../../api/reviews';
+import type { PostResponse } from '../../../../api/types';
+import { useToast } from '../../../../hooks/useToast/useToast';
+import { DECISION_OUTCOMES } from '../../constants/decision';
+import { REVIEW_TEXTS } from '../../constants/texts';
+import type { DecisionOutcome, ReviewVerdict } from '../../types';
+import { toDecisionOutcome } from '../../utils/decision';
 import { INFO_MESSAGES } from './constants';
 
 /** Parameters of {@link useReviewDecision}. */
 export interface UseReviewDecisionParams {
   /** Id of the post that waits for a review. */
   postId: string;
+  /**
+   * Called once the API took a decision, with that decision, before the lists read the API again:
+   * the list of the posts to review tells it and moves the focus, since the post leaves it.
+   */
+  onDecided?: (verdict: ReviewVerdict) => void;
 }
 
 /** Decision to send: approve the post or ask for changes, with the comment of the admin. */
@@ -26,7 +31,7 @@ export interface DecisionRequest {
   comment: string;
 }
 
-/** What {@link useReviewDecision} gives to the Review screen. */
+/** What {@link useReviewDecision} gives to the Review screen and to the posts to review. */
 export interface ReviewDecision {
   /** Decision that the API took on this screen, or `undefined` until one. */
   verdict: ReviewVerdict | undefined;
@@ -39,17 +44,18 @@ export interface ReviewDecision {
 }
 
 /**
- * Approves a post that waits for a review or asks for changes, from the Review screen. Once the
- * API takes the decision, the post of the cache is the one it answers, the lists, the calendar
- * and the history read the API again, and the screen shows the decision. A post decided meanwhile
+ * Approves a post that waits for a review or asks for changes, from the Review screen or the list
+ * of the posts to review. Once the API takes the decision, the post of the cache is the one it
+ * answers, `onDecided` hears of it, the lists, the calendar and the history read the API again,
+ * and the screen shows the decision. A post decided meanwhile
  * by another admin, or that cannot go out as it is, reads the API again under a short message that
  * tells why; a refused comment is asked again; when the API cannot be reached, an error toast
  * offers to try again.
  *
- * @param params The post to decide on.
+ * @param params The post to decide on, and who hears of the decision.
  * @returns The decision taken, whether one is on its way, and how to send one.
  */
-export function useReviewDecision({ postId }: UseReviewDecisionParams): ReviewDecision {
+export function useReviewDecision({ postId, onDecided }: UseReviewDecisionParams): ReviewDecision {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [verdict, setVerdict] = useState<ReviewVerdict>();
@@ -72,6 +78,7 @@ export function useReviewDecision({ postId }: UseReviewDecisionParams): ReviewDe
       if (post) {
         queryClient.setQueryData(postQueryOptions(postId).queryKey, post);
         setVerdict(request.verdict);
+        onDecided?.(request.verdict);
         await queryClient.invalidateQueries({ queryKey: [POSTS_QUERY_KEY] });
         return;
       }
@@ -94,7 +101,7 @@ export function useReviewDecision({ postId }: UseReviewDecisionParams): ReviewDe
       await queryClient.invalidateQueries({ queryKey: [POSTS_QUERY_KEY] });
       showToast({ message });
     },
-    [postId, queryClient, showToast],
+    [postId, onDecided, queryClient, showToast],
   );
 
   return { verdict, isDeciding, isCommentRefused, decide };

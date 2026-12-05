@@ -9,6 +9,7 @@ import { parseDateField, toZonedDateTime } from '../../../utils/timeZones';
 import { formatScheduleHour } from '../../compose/utils/schedule';
 import {
   LONG_DAY_FORMAT,
+  PLANNED_DAY_FORMAT,
   SHORT_DAY_FORMAT,
   YEAR_FORMAT,
   YESTERDAY_OFFSET,
@@ -75,10 +76,10 @@ interface FormatDayParams {
 }
 
 /**
- * Writes a day with its weekday, the first of the month as an ordinal, as the mockups do.
+ * Writes a day, the first of the month as an ordinal, as the mockups do.
  *
  * @param params The day, its format and whether to write its year.
- * @returns "jeudi 10 décembre", "vendredi 1er janvier 2027" or "lundi 30 nov.".
+ * @returns "jeudi 10 décembre", "vendredi 1er janvier 2027", "lundi 30 nov." or "10 déc.".
  */
 function formatDay({ day, format, withYear }: FormatDayParams): string {
   const options = withYear ? { ...format, ...YEAR_FORMAT } : format;
@@ -105,6 +106,21 @@ export function formatPlannedOn(params: ReviewDateParams): string | undefined {
   }
   const day = formatDay({ day: placed.day, format: LONG_DAY_FORMAT, withYear: !placed.isSameYear });
   return `${REVIEW_DATE_TEXTS.on} ${day} ${REVIEW_DATE_TEXTS.at} ${placed.hour}`;
+}
+
+/**
+ * Writes the day a post goes out, as the « À valider » card of the Dashboard mockup does.
+ *
+ * @param params The planned date, the time zone and the time of the display.
+ * @returns "10 déc.", "1er janv. 2027" for another year, or `undefined` without a valid date.
+ * @example formatPlannedDay({ value: '2026-12-10T08:30:00Z', timeZone: 'Europe/Paris', now })
+ */
+export function formatPlannedDay(params: ReviewDateParams): string | undefined {
+  const placed = placeDate(params);
+  if (!placed) {
+    return undefined;
+  }
+  return formatDay({ day: placed.day, format: PLANNED_DAY_FORMAT, withYear: !placed.isSameYear });
 }
 
 /**

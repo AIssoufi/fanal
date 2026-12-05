@@ -3,8 +3,9 @@ import { createLink, Link } from '@tanstack/react-router';
 
 import { COMPOSE_LABEL, NAVIGATION_LABEL } from '../constants';
 import type { SessionSummary } from '../types';
-import { PRODUCT_NAME, SIDEBAR_ITEMS } from './constants';
+import { PRODUCT_NAME } from './constants';
 import * as styles from './Sidebar.css';
+import { getSidebarItems } from './utils';
 import { WorkspaceCard } from './WorkspaceCard/WorkspaceCard';
 
 /** Entry of the sidebar as a router link, marked current by the router (`aria-current`). */
@@ -27,8 +28,8 @@ export interface SidebarProps {
 
 /**
  * Desktop navigation, from the Sidebar mockup: the logo, the link to the composer, the main
- * pages with their counts, and the card of the workspace and of the profile at the bottom, with
- * the button that signs out.
+ * pages with their counts, the posts to review for an admin, and the card of the workspace and of
+ * the profile at the bottom, with the button that signs out.
  */
 export function Sidebar({ session, onLogOut, isLoggingOut, className }: SidebarProps) {
   return (
@@ -45,7 +46,7 @@ export function Sidebar({ session, onLogOut, isLoggingOut, className }: SidebarP
         {COMPOSE_LABEL}
       </Link>
       <ul className={styles.list}>
-        {SIDEBAR_ITEMS.map((item) => (
+        {getSidebarItems(session).map((item) => (
           <li key={item.to}>
             <NavItemLink
               to={item.to}

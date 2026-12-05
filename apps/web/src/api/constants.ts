@@ -102,6 +102,9 @@ export const INVITATION_QUERY_KEY = 'invitation';
  */
 export const DRAFT_STATUSES = ['draft', 'changes_requested'] as const;
 
+/** Statuses of the posts that wait for the decision of an admin, listed on `/validation`. */
+export const PENDING_REVIEW_STATUSES = ['pending_review'] as const;
+
 /**
  * Statuses of the posts that their team may still change: a draft, or a post sent back by a
  * review, as `EDITABLE_STATUSES` of the API.

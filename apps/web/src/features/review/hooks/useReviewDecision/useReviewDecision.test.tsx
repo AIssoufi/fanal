@@ -4,17 +4,18 @@ import { http, HttpResponse } from 'msw/http';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { postQueryOptions } from '../../../../../api/posts';
-import { getPostHistory } from '../../../../../api/reviews';
-import { ToastContext } from '../../../../../components/ToastProvider/context';
-import type { ToastApi, ToastRequest } from '../../../../../components/ToastProvider/types';
-import { problemResponse } from '../../../../../mocks/auth/responses';
-import { MOCK_POST_PROBLEMS, MOCK_POST_SEEDS } from '../../../../../mocks/posts/constants';
-import { MOCK_REVIEW_PROBLEMS } from '../../../../../mocks/reviews/constants';
-import { server } from '../../../../../mocks/server';
-import { apiUrl } from '../../../../../mocks/utils';
-import { createTestQueryClient } from '../../../../../test/query';
-import { openTestSession } from '../../../../../test/session';
+import { postQueryOptions } from '../../../../api/posts';
+import { getPostHistory } from '../../../../api/reviews';
+import { ToastContext } from '../../../../components/ToastProvider/context';
+import type { ToastApi, ToastRequest } from '../../../../components/ToastProvider/types';
+import { problemResponse } from '../../../../mocks/auth/responses';
+import { MOCK_POST_PROBLEMS, MOCK_POST_SEEDS } from '../../../../mocks/posts/constants';
+import { MOCK_REVIEW_PROBLEMS } from '../../../../mocks/reviews/constants';
+import { server } from '../../../../mocks/server';
+import { apiUrl } from '../../../../mocks/utils';
+import { createTestQueryClient } from '../../../../test/query';
+import { openTestSession } from '../../../../test/session';
+import type { ReviewVerdict } from '../../types';
 import { useReviewDecision } from './useReviewDecision';
 
 /** Time of the tests: Friday 4 December 2026, 10:00 in Paris, before the planned dates. */
@@ -26,9 +27,10 @@ const PENDING_ID = MOCK_POST_SEEDS.find(({ status }) => status === 'pending_revi
 /**
  * Renders the hook in a data layer of its own, with toasts that the test reads.
  *
+ * @param onDecided Called once the API took a decision.
  * @returns The hook, the toasts it showed and the query client.
  */
-function renderDecision() {
+function renderDecision(onDecided?: (verdict: ReviewVerdict) => void) {
   openTestSession();
   const queryClient = createTestQueryClient();
   const toasts: ToastRequest[] = [];
@@ -53,7 +55,9 @@ function renderDecision() {
     );
   }
 
-  const view = renderHook(() => useReviewDecision({ postId: PENDING_ID }), { wrapper: Wrapper });
+  const view = renderHook(() => useReviewDecision({ postId: PENDING_ID, onDecided }), {
+    wrapper: Wrapper,
+  });
   return { ...view, toasts, queryClient };
 }
 
@@ -91,6 +95,27 @@ describe('useReviewDecision', () => {
     const { items } = await getPostHistory(PENDING_ID);
     expect(items[0]).toMatchObject({ kind: 'approved', comment: 'Parfait.' });
     expect(toasts).toEqual([]);
+  });
+
+  it('tells the decision once the API took it, before the lists are read again', async () => {
+    const heard: string[] = [];
+    const { result, queryClient } = renderDecision((verdict) => {
+      heard.push(`${verdict}:${String(queryClient.isFetching())}`);
+    });
+
+    await act(() => result.current.decide({ verdict: 'approved', comment: '' }));
+    await act(() => result.current.decide({ verdict: 'approved', comment: '' }));
+
+    expect(heard).toEqual(['approved:0']);
+  });
+
+  it('tells no decision that the API refused', async () => {
+    const onDecided = vi.fn();
+    const { result } = renderDecision(onDecided);
+
+    await act(() => result.current.decide({ verdict: 'changes_requested', comment: '  ' }));
+
+    expect(onDecided).not.toHaveBeenCalled();
   });
 
   it('asks for changes with the comment', async () => {

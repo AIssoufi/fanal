@@ -9,14 +9,17 @@ export interface PageTitles {
 /**
  * Titles of each page, from the mockups: the page title is the screen name of the mockups, the
  * tab title is the `<title>` of its mockup ("Fanal, brouillons"). The menu, a phone screen,
- * drops the "mobile" of its mockup title.
+ * drops the "mobile" of its mockup title. The posts to review, which no mockup draws as a page,
+ * take the name of their entry in the MobileMenu mockup; the screen of one post, whose title is
+ * the name of the post, the title of the Review mockup.
  */
 export const PAGES = {
   dashboard: { title: 'Tableau de bord', documentTitle: 'Fanal, tableau de bord' },
   compose: { title: 'Nouvelle publication', documentTitle: 'Fanal, nouvelle publication' },
   calendar: { title: 'Calendrier', documentTitle: 'Fanal, calendrier' },
   drafts: { title: 'Brouillons', documentTitle: 'Fanal, brouillons' },
-  review: { title: 'Publications à valider', documentTitle: 'Fanal, relire une publication' },
+  review: { title: 'Publications à valider', documentTitle: 'Fanal, publications à valider' },
+  reviewPost: { title: 'Relire une publication', documentTitle: 'Fanal, relire une publication' },
   accounts: { title: 'Comptes et équipe', documentTitle: 'Fanal, comptes' },
   accountSettings: { title: 'Paramètres du compte', documentTitle: 'Fanal, paramètres du compte' },
   stats: { title: 'Statistiques', documentTitle: 'Fanal, statistiques' },

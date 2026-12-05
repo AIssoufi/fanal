@@ -41,6 +41,30 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Comptes 5' })).toHaveAttribute('href', '/comptes');
   });
 
+  it('leads an admin to the posts to review, with their count', async () => {
+    await renderWithRouter({
+      ui: (
+        <Sidebar
+          session={{ ...DEMO_SESSION_SUMMARY, canReviewPosts: true, pendingReviewCount: 2 }}
+        />
+      ),
+    });
+
+    expect(screen.getByRole('link', { name: 'Publications à valider 2' })).toHaveAttribute(
+      'href',
+      '/validation',
+    );
+    expect(screen.getAllByRole('listitem')[4]).toHaveTextContent(/^Publications à valider/u);
+  });
+
+  it('leaves the posts to review out for any other member', async () => {
+    await renderWithRouter({
+      ui: <Sidebar session={{ ...DEMO_SESSION_SUMMARY, pendingReviewCount: 2 }} />,
+    });
+
+    expect(screen.queryByRole('link', { name: /Publications à valider/u })).toBeNull();
+  });
+
   it('leaves out a count that is not a count', async () => {
     await renderWithRouter({ ui: <Sidebar session={{ draftCount: -2 }} /> });
 
