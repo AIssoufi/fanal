@@ -10,6 +10,7 @@ import type { AccountResponse } from '../../../api/types';
 import { PageHeader } from '../../../components/PageHeader/PageHeader';
 import { useCanManageTeam } from '../../../hooks/useCanManageTeam/useCanManageTeam';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
+import { useFocusRequest } from '../../../hooks/useFocusRequest/useFocusRequest';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
 import { parseAccountsSearch } from '../../../router/utils/accounts';
@@ -24,6 +25,7 @@ import { useFailedConnectionToast } from '../hooks/useFailedConnectionToast/useF
 import { ReconnectDialog } from '../ReconnectDialog/ReconnectDialog';
 import { readConnectionState } from '../utils/expiry';
 import * as styles from './AccountsPage.css';
+import { AccountsTitleFocusContext } from './context';
 
 /**
  * "Comptes et équipe" page of the Accounts mockup, at `/comptes`: the name of the workspace above
@@ -33,7 +35,8 @@ import * as styles from './AccountsPage.css';
  * `?connecte=<id>` opens the ConnectAccount dialog on « C’est fait », `?reconnecte=<id>` the
  * Reconnect dialog on « Compte reconnecté », each dropping the parameter once closed;
  * `?echec=<reason>` shows a toast. `/comptes/<id>` renders the settings of an account over the
- * page, which then takes their title in the browser tab.
+ * page, which then takes their title in the browser tab, and may ask to focus the title of the
+ * page, once the account they show is disconnected.
  */
 export function AccountsPage() {
   const settingsMatch = useMatch({ from: '/app/comptes/$accountId', shouldThrow: false });
@@ -48,6 +51,7 @@ export function AccountsPage() {
   // The router keeps a parameter that its validation leaves out, so the search is checked again.
   const { connecte, reconnecte, echec } = parseAccountsSearch(useSearch({ from: '/app/comptes' }));
   const navigate = useNavigate();
+  const title = useFocusRequest<HTMLHeadingElement>();
   const canConnect = useCanManageTeam();
   const connection = useConnectAccount();
   const timeZone = useUserTimeZone();
@@ -112,6 +116,7 @@ export function AccountsPage() {
       <PageHeader
         eyebrow={formatWorkspaceLabel(workspaceName)}
         title={PAGES.accounts.title}
+        titleRef={title.ref}
         actions={actions}
       />
       <ConnectedAccounts
@@ -142,7 +147,9 @@ export function AccountsPage() {
         onReconnect={reconnect}
         onClose={closeReconnect}
       />
-      <Outlet />
+      <AccountsTitleFocusContext value={title.requestFocus}>
+        <Outlet />
+      </AccountsTitleFocusContext>
     </div>
   );
 }

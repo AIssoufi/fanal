@@ -24,9 +24,7 @@ const NEW_NAME = 'Lumen Pro';
 const CONNECTED_PAGE =
   /\/comptes\?connecte=[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
 
-test('connects a LinkedIn page through the Simulator, lists it, then changes its settings', async ({
-  page,
-}) => {
+test('connects a LinkedIn page, changes its settings, then disconnects it', async ({ page }) => {
   await signInThroughApi({ page, account: ACCOUNTS_ACCOUNT });
   const main = page.getByRole('main');
 
@@ -131,5 +129,35 @@ test('connects a LinkedIn page through the Simulator, lists it, then changes its
         name: 'Faire valider les publications des rédacteurs sur ce compte',
       }),
     ).toBeChecked();
+  });
+
+  await test.step('disconnects the page, back to the title of an empty list', async () => {
+    const dialog = page.getByRole('dialog', { name: 'Paramètres du compte' });
+    await dialog.getByRole('button', { name: 'Déconnecter' }).click();
+
+    await expect(
+      dialog.getByText(
+        'Aucune publication n’est programmée sur ce compte. Les statistiques passées sont ' +
+          'conservées.',
+      ),
+    ).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Garder le compte' })).toBeFocused();
+    expect(await findAxeViolations(page)).toEqual([]);
+
+    await dialog.getByRole('button', { name: 'Oui, déconnecter' }).click();
+
+    await expect(page).toHaveURL(`${WEB_URL}/comptes`);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(main.getByRole('heading', { level: 1, name: 'Comptes et équipe' })).toBeFocused();
+    await expect(page.getByText('Compte déconnecté.')).toBeVisible();
+    await expect(main.getByText('Aucun compte')).toBeVisible();
+    await expect(main.getByRole('article')).toHaveCount(0);
+  });
+
+  await test.step('no longer finds the page once the list is read again', async () => {
+    await page.goto('/comptes');
+
+    await expect(main.getByText('Aucun compte')).toBeVisible();
+    await expect(main.getByRole('article')).toHaveCount(0);
   });
 });

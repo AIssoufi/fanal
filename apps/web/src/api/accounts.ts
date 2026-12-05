@@ -9,7 +9,7 @@ import type {
   AuthorizationResponse,
   Network,
 } from './types';
-import { readApiData } from './utils';
+import { ensureApiSuccess, readApiData } from './utils';
 
 /**
  * Reads the social accounts of the workspace (`GET /accounts`), whatever their status, in the
@@ -99,6 +99,25 @@ export async function updateAccount({
     await apiClient.PATCH('/accounts/{account_id}', {
       params: { path: { account_id: accountId } },
       body: changes,
+    }),
+  );
+}
+
+/**
+ * Disconnects a social account of the workspace (`DELETE /accounts/{account_id}`), as an admin:
+ * Fanal forgets its token and lists it no more. Its targets not yet published leave their posts,
+ * and its scheduled or failed posts go back to the drafts; its targets published stay.
+ *
+ * @param accountId Id of the account.
+ * @throws {ApiError} 401 `invalid-access-token` once the renewal failed, 403 `role-not-allowed`
+ *   for an editor or a viewer, 403 `no-workspace`, 404 `account-not-found` for an account gone,
+ *   disconnected already or of another workspace, 422 for an id that is not a UUID, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function disconnectAccount(accountId: string): Promise<void> {
+  ensureApiSuccess(
+    await apiClient.DELETE('/accounts/{account_id}', {
+      params: { path: { account_id: accountId } },
     }),
   );
 }

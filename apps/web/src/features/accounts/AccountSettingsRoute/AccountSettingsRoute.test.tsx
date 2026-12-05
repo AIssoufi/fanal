@@ -96,6 +96,35 @@ describe('AccountSettingsRoute', () => {
     },
   );
 
+  it('disconnects the account, back to the page title, without its card', async () => {
+    await signInWithMocks();
+    const { history } = await renderApp({ path: FACEBOOK_SETTINGS });
+    const dialog = await screen.findByRole('dialog', { name: 'Paramètres du compte' });
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Déconnecter' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Oui, déconnecter' }));
+
+    await waitFor(() => {
+      expect(history.location.pathname).toBe('/comptes');
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Comptes et équipe' })).toHaveFocus();
+    expect(await screen.findByText('Compte déconnecté.')).toBeInTheDocument();
+    const accounts = screen.getByRole('region', { name: 'Comptes connectés' });
+    await waitFor(() => {
+      expect(within(accounts).getAllByRole('article')).toHaveLength(4);
+    });
+    expect(within(accounts).queryByText(/^Facebook · /u)).toBeNull();
+    expect(within(accounts).getByText('4 comptes, 1 à reconnecter')).toBeInTheDocument();
+    // The 4 scheduled posts of the page went back to the drafts, which the sidebar counts.
+    const [sidebar] = screen.getAllByRole('navigation', { name: 'Navigation principale' });
+    await waitFor(() => {
+      expect(
+        within(sidebar ?? document.body).getByRole('link', { name: /^Brouillons/u }),
+      ).toHaveTextContent('8');
+    });
+  });
+
   it('sends a member who is not an admin back to the accounts', async () => {
     await openViewerTestSession();
     const { history } = await renderApp({ path: FACEBOOK_SETTINGS });

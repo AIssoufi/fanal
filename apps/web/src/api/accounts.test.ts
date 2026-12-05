@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
 import { openTestSession } from '../test/session';
-import { accountsQueryOptions, connectAccount, listAccounts, updateAccount } from './accounts';
+import {
+  accountsQueryOptions,
+  connectAccount,
+  disconnectAccount,
+  listAccounts,
+  updateAccount,
+} from './accounts';
 
 describe('listAccounts', () => {
   it('reads the accounts of the workspace', async () => {
@@ -114,5 +120,37 @@ describe('updateAccount', () => {
     await expect(updateAccount({ accountId: 'abc', changes: {} })).rejects.toBeInstanceOf(
       TypeError,
     );
+  });
+});
+
+describe('disconnectAccount', () => {
+  it('sends the account of the path, and answers nothing', async () => {
+    openTestSession();
+    const accountIds: unknown[] = [];
+    server.use(
+      http.delete(apiUrl('/accounts/{account_id}'), ({ params }) => {
+        accountIds.push(params.account_id);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await expect(disconnectAccount('abc')).resolves.toBeUndefined();
+    expect(accountIds).toEqual(['abc']);
+  });
+
+  it.each([403, 404, 503])('throws the problem %i of the API', async (status) => {
+    openTestSession();
+    server.use(
+      http.delete(apiUrl('/accounts/{account_id}'), () => HttpResponse.json({}, { status })),
+    );
+
+    await expect(disconnectAccount('abc')).rejects.toMatchObject({ status });
+  });
+
+  it('throws a TypeError when the API cannot be reached', async () => {
+    openTestSession();
+    server.use(http.delete(apiUrl('/accounts/{account_id}'), () => HttpResponse.error()));
+
+    await expect(disconnectAccount('abc')).rejects.toBeInstanceOf(TypeError);
   });
 });
