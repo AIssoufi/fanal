@@ -319,7 +319,7 @@ Maquette : CalendarWeek.
 ## Phase 3 : équipe et réseaux
 
 ### T15 Équipe, invitations et droits
-Statut : en cours, découpé en six sous-étapes ; T15a, T15b, T15c, T15d et T15f faits, T15e en attente de la décision d'Adam
+Statut : en cours, découpé en sept sous-étapes ; T15a, T15b, T15c, T15d et T15f faits, T15e et T15g à faire
 Maquettes : Accounts (partie équipe), InviteMember, AccessDenied, Signup (page de l'invitation). Doc : `docs/team.md`.
 - [x] Invitation par e-mail avec lien valable 7 jours, acceptation avec création de compte ou connexion. (API au T15a, dialogue au T15b, page du lien au T15c.)
 - [ ] Changement de rôle et de « validation requise » par un admin. (API au T15a, « validation requise » au T15b, rôle au T15e.)
@@ -353,9 +353,14 @@ Maquette : AccessDenied.
 - [x] Écran accès refusé sur un 403 `role-not-allowed`, avec « Demander l’accès rédacteur » (API au T15d). (Voir `docs/team.md`, « Web app ». `components/AccessDeniedPage/` remplace l'éditeur de `/publier` pour un lecteur, dans la mise en page de l'app ; « Demander l’accès rédacteur » envoie `POST /access-requests`, puis le message de la maquette remplace les boutons et prend le focus ; un échec s'affiche sous les boutons. Un 403 `role-not-allowed` renouvelle la session (`api/session/authorizedFetch.ts`), qui rapporte le rôle donné depuis par un admin ; un 409 `access-not-needed` aussi. Les mocks gagnent `POST /access-requests` et une invitation de lecteur, `/invitation?jeton=mock-invitation-lecteur` (`ines@maisonlumen.fr`). Pas de parcours e2e sur la vraie API : une session de lecteur demande le jeton de l'e-mail d'invitation, le parcours est couvert avec les mocks. Choix à valider par Adam : l'écran s'affiche d'après le rôle de la session, avant tout 403, sur `/publier` seulement ; `/publier/{id}` garde l'éditeur en lecture seule du T10, où le lecteur lit la publication, ce que la maquette lui permet (« permet de consulter ») ; un rédacteur devenu lecteur voit l'écran à son premier changement refusé, après le toast de l'échec ; un lecteur devenu rédacteur obtient l'éditeur en cliquant sur le bouton ; la barre latérale marque « Publications », comme sur l'éditeur ; « Voir le calendrier » mène à `/calendrier`. Écarts à valider par Adam : « Demande envoyée à Camille Roux, administrateur. Vous recevrez un e-mail dès sa réponse. » au lieu de « administratrice » et « dès qu’elle aura répondu », l'API ne connaissant pas le genre de l'admin ; le rond du cadenas fait 44 px au lieu de 56 ; le titre 24 px (`display-md`) au lieu de 26 ; la marge du bas 40 px (`space[10]`) au lieu de 48 ; icône `lock` ajoutée à `@fanal/ui`. Textes absents des maquettes, à valider par Adam : « Votre rôle de lecteur permet de consulter le calendrier et les statistiques, mais pas de créer de publication. » sans nom d'espace ; « Demande envoyée. Vous recevrez un e-mail dès sa réponse. » sans nom d'admin ; « Votre rôle vous permet déjà de créer des publications : rechargez la page. » ; « Votre espace de travail n’a plus d’administrateur pour recevoir la demande. » ; « Vous avez déjà envoyé plusieurs demandes aujourd’hui. Réessayez demain. » ; un serveur qui ne répond pas reprend le message des brouillons, « Le serveur ne répond pas. Vérifiez votre connexion puis réessayez. » ; le titre de l'onglet « Fanal, accès refusé » vient du `<title>` de la maquette.)
 
 #### T15e Changement de rôle
-Statut : à faire, attend les maquettes demandées à l'agent design le 5 décembre 2026 (sorti du T15b)
-Maquette : aucune, la maquette Accounts ne montre que la pastille du rôle.
+Statut : à faire (sorti du T15b) ; maquettes livrées le 5 décembre 2026, critères détaillés dans `docs/maquettes/complements-5-decembre.md`
+Maquettes : TeamRoles, MobileTeamRoles.
 - [ ] Changement de rôle d'un membre par un admin (`PATCH /members/{user_id}`, prêt au T15a) : liste déroulante Admin / Rédacteur / Lecteur à la place de la pastille, pour un admin (décision d'Adam du 5 décembre 2026).
+
+#### T15g Page d'invitation alignée sur sa maquette
+Statut : à faire ; critères dans `docs/maquettes/complements-5-decembre.md`
+Maquettes : Invitation, MobileInvitation.
+- [ ] Résumé de l'invitation, textes, états d'erreur et de chargement, toast de bienvenue de la maquette ; `requires_review` et `expires_at` dans `GET /invitations/{token}`.
 
 ### T16 Validation des publications
 Statut : en cours, découpé en cinq sous-étapes ; T16a à T16d faits, T16e à faire
@@ -388,7 +393,7 @@ Maquette : Dashboard (« À valider », « Valider », « Relire ») et MobileMe
 - [x] Badge du nombre de publications à valider dans la navigation, pour les admins. (Entrée « Publications à valider » de la maquette MobileMenu, avec son compteur, dans la barre latérale d'un admin, après « Brouillons » ; elle partage le cache de la liste, qu'une décision relit. Écart à valider par Adam : la maquette Sidebar n'a pas cette entrée. Le rail de la tablette et le menu du téléphone l'auront au T22.)
 
 #### T16e Annuler ma décision
-Statut : en partie fait : la route de l'API ; le bouton de l'écran Review attend les maquettes demandées à l'agent design le 5 décembre 2026
+Statut : en partie fait : la route de l'API ; reste le bouton de l'écran Review, maquettes ReviewUndo et MobileReviewUndo livrées, critères dans `docs/maquettes/complements-5-decembre.md`
 Maquette : Review (« Annuler ma décision »).
 - [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente. Décision d'Adam du 5 décembre 2026 : ajouter la route. (Fait : `POST /posts/{post_id}/cancel-decision`, voir `docs/posts.md`, « Reviews ». Reste : le bouton de l'écran, après la décision.)
 
@@ -696,9 +701,14 @@ Statut : fait
 - Correction de ma question du 5 décembre : un rédacteur ne voit ni la carte « À valider » ni `/validation` ; tu as gardé le rôle rédacteur en le sachant.
 
 #### T21c Bouton « Essayer la démo »
-Statut : à faire, attend les maquettes demandées à l'agent design le 5 décembre 2026 (bouton, signalement de la démo, profil verrouillé)
-Maquette : Login (bouton absent de la maquette).
+Statut : à faire ; maquettes livrées le 5 décembre 2026, critères dans `docs/maquettes/complements-5-decembre.md`
+Maquettes : Login, MobileLogin, DemoAccess (connexion), MobileDemo.
 - [ ] Bouton « Essayer la démo » sur la connexion, qui ouvre la session du T21b et mène au tableau de bord.
+
+#### T21d Signalement de la démo
+Statut : à faire ; critères dans `docs/maquettes/complements-5-decembre.md`
+Maquettes : DemoAccess (bandeau, fin de session), DemoProfile, MobileDemo.
+- [ ] Bandeau permanent de la démo, profil verrouillé, menu mobile de la démo, fenêtre « La démo a été remise à zéro » ; la session dit qu'elle est de démo (`is_demo`).
 
 ### T22 Tablette et mobile
 Statut : fait, découpé en huit sous-étapes
@@ -841,7 +851,7 @@ Statut : en partie fait ; les liens en ligne attendent le déploiement (T05c)
 - Le README donne le compte de démo des mocks (`camille@maisonlumen.fr`, `Lanterne2026`), déjà écrit dans `docs/authentication.md` : il n'ouvre que les mocks, pas l'API.
 
 #### T23d Mentions légales et confidentialité
-Statut : à faire, attend les maquettes et les textes demandés à l'agent design le 5 décembre 2026
+Statut : à faire ; maquettes LegalNotice, Privacy et MobileLegal livrées le 5 décembre 2026, critères dans `docs/maquettes/complements-5-decembre.md`
 - [ ] Mentions légales et politique de confidentialité courtes. Leur texte n'est dans aucune maquette : éditeur, contact et hébergeurs à faire valider par Adam.
 
 Décisions d'Adam du 5 décembre 2026 : l'éditeur est « Adam Issoufi, projet personnel » ; le contact, une adresse dédiée, fanal@issoufi.fr, alias qu'Adam crée.
@@ -862,6 +872,16 @@ Statut : fait
 - `robots.txt` laisse les moteurs de recherche parcourir l'app ; à fermer (`Disallow: /`) si la démo ne doit pas être indexée.
 - Lighthouse a tourné une fois avec `pnpm dlx`, sans entrer dans les dépendances du projet ; les mesures viennent d'une machine de développement, pas de l'app en ligne, qui n'est pas encore déployée.
 - Le chargement des pages à la demande a été essayé puis écarté : il faisait baisser la page de connexion de 89 à 83 sur mobile (détail dans la doc).
+
+#### T23g Gabarit des e-mails
+Statut : à faire, en deux sessions (contenu, puis mise en forme) ; critères dans `docs/maquettes/complements-5-decembre.md`
+Maquettes : EmailTemplate, Emails.
+- [ ] Les sept e-mails dans le gabarit commun, en HTML et en texte brut, avec leurs variantes.
+
+#### T23h Textes validés
+Statut : à faire ; critères dans `docs/maquettes/complements-5-decembre.md`
+Maquette : ScreenTexts. Liste : `docs/maquettes/textes.md`.
+- [ ] Les 23 textes remplacés le 5 décembre 2026 reportés dans le code, avec leurs formes plurielles et variantes.
 
 ## Optionnels
 

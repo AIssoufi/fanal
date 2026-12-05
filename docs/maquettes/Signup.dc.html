@@ -47,7 +47,7 @@ button,input{font:inherit}
 <input id="su-space" value="{{space}}" onChange="{{onSpace}}" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C">
 <span style="font-size:12px;color:#5B6168">Il devient le nom de votre espace de travail. Vous pourrez le changer.</span>
 </div>
-<label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" checked="{{terms}}" onChange="{{onTerms}}" style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:{{accent}}"><span>J’accepte les <a href="#">conditions d’utilisation</a> et la <a href="#">politique de confidentialité</a>.</span></label>
+<label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" checked="{{terms}}" onChange="{{onTerms}}" style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:{{accent}}"><span>J’accepte les <a href="LegalNotice.dc.html">conditions d’utilisation</a> et la <a href="Privacy.dc.html">politique de confidentialité</a>.</span></label>
 <sc-if value="{{ready}}" hint-placeholder-val="{{true}}">
 <a href="ConnectAccount.dc.html" style="display:flex;align-items:center;justify-content:center;height:48px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:15px;font-weight:600;text-decoration:none">Créer mon compte</a>
 </sc-if>
@@ -59,6 +59,7 @@ button,input{font:inherit}
 </sc-if>
 <p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Déjà un compte ? <a href="Login.dc.html" style="font-weight:600">Se connecter</a></p>
 </main>
+<nav aria-label="Informations légales" style="display:flex;justify-content:center;gap:20px;font-size:13px"><a href="LegalNotice.dc.html" style="color:#3E444A;display:inline-flex;align-items:center;min-height:44px">Mentions légales</a><a href="Privacy.dc.html" style="color:#3E444A;display:inline-flex;align-items:center;min-height:44px">Confidentialité</a></nav>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F6B60","options":["#0F6B60","#2F4FD8","#B4441C"]},"$preview":{"width":1440,"height":960}}'>

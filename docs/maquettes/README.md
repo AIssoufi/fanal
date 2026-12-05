@@ -102,5 +102,33 @@ Polices : Space Grotesk (titres, jeton display) et Inter (texte, jeton sans).
 | DashboardLoading.dc.html | Tableau de bord en chargement | / pendant le chargement | T20 |
 | TabletHome.dc.html | Tableau de bord tablette | / | T20, T22 |
 | MobileHome.dc.html | Tableau de bord mobile | / | T20, T22 |
+| Invitation.dc.html | Accepter une invitation, états compris | /invitation?jeton=… | T15 |
+| MobileInvitation.dc.html | Accepter une invitation, mobile | /invitation?jeton=… | T15, T22 |
+| DemoAccess.dc.html | Bouton « Essayer la démo », bandeau de démo, fin de session à la remise à zéro | /connexion ; toutes les pages connectées en démo | T21 |
+| DemoProfile.dc.html | Profil de Visiteur Démo, avec le bandeau | /profil en démo | T21 |
+| MobileDemo.dc.html | Démo, mobile : connexion, bandeau, menu, profil, fin de session | /connexion, /menu, /profil en démo | T21, T22 |
+| TeamRoles.dc.html | Changer le rôle d’un membre, états compris | /comptes, section Équipe | T15 |
+| MobileTeamRoles.dc.html | Changer le rôle d’un membre, mobile | /comptes depuis le menu | T15, T22 |
+| ReviewUndo.dc.html | Après « Annuler ma décision », états compris | /validation, bouton « Annuler ma décision » | T16 |
+| MobileReviewUndo.dc.html | Annuler une décision, mobile | /validation | T16, T22 |
+| LegalNotice.dc.html | Mentions légales (avec les conditions d’utilisation) | /mentions-legales | T23 |
+| Privacy.dc.html | Politique de confidentialité | /confidentialite | T23 |
+| MobileLegal.dc.html | Pages légales, mobile | /mentions-legales, /confidentialite | T23 |
+| EmailTemplate.dc.html | Modèle d’e-mail, HTML et texte brut | e-mails envoyés par la file send_email | T05 |
+| Emails.dc.html | Les sept e-mails dans le modèle | e-mails envoyés par la file send_email | T08, T13, T15, T16 |
+| ScreenTexts.dc.html | Textes des écrans validés ou remplacés | transverse | voir textes.md |
 
 Les routes sont des propositions : elles peuvent évoluer au ticket T04 tant que la table est mise à jour ici dans un commit séparé, avec l'accord d'Adam.
+
+## Compléments du 5 décembre 2026
+
+Les écrans ajoutés le 5 décembre sont sur la page « Compléments du 5 décembre » du canevas. Ils changent aussi des maquettes existantes :
+
+- Login et MobileLogin : encadré « Découvrir sans compte » avec « Essayer la démo », liens vers les pages légales en bas ;
+- Signup : liens des conditions d’utilisation et de la politique de confidentialité, liens légaux en bas ;
+- Profile et MobileMenu : liens vers les pages légales ;
+- Sidebar : propriétés `user` et `profile-href`, Camille Roux et Profile.dc.html par défaut.
+
+Les textes écrits pendant le développement, validés ou remplacés, sont listés dans [textes.md](textes.md).
+
+Ce qu’il faut coder pour ces écrans, ticket par ticket, est dans [complements-5-decembre.md](complements-5-decembre.md).
