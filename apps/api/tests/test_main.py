@@ -1,12 +1,16 @@
-"""Tests of the assembly of the application: error tracking and CORS."""
+"""Tests of the assembly of the application: error tracking, CORS and the key of the tokens of
+the networks."""
 
+import logging
 from http import HTTPStatus
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from fanal import main
+from fanal.adapters.security.token_cipher import FernetTokenCipher, draw_token_key
 from fanal.main import create_app
 from fanal.settings import Settings
 
@@ -84,3 +88,38 @@ def test_allows_no_origin_by_default(client: TestClient, origin: str) -> None:
 
     assert response.status_code == HTTPStatus.OK
     assert "access-control-allow-origin" not in response.headers
+
+
+def test_encrypts_the_tokens_with_the_key_of_the_settings(settings: Settings) -> None:
+    key = draw_token_key()
+    keyed = settings.model_copy(update={"token_encryption_key": SecretStr(key)})
+
+    cipher = create_app(keyed).state.resources.token_cipher
+
+    assert FernetTokenCipher(key).decrypt(cipher.encrypt("token")) == "token"
+
+
+def test_draws_a_key_of_the_tokens_without_one(
+    settings: Settings, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING, logger="fanal.main")
+
+    first = create_app(settings).state.resources.token_cipher
+    second = create_app(settings).state.resources.token_cipher
+
+    sealed = first.encrypt("token")
+    assert first.decrypt(sealed) == "token"
+    with pytest.raises(ValueError, match="not encrypted with this key"):
+        second.decrypt(sealed)
+    assert any("TOKEN_ENCRYPTION_KEY is not set" in record.message for record in caplog.records)
+
+
+def test_warns_of_no_key_of_the_tokens_when_one_is_set(
+    settings: Settings, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING, logger="fanal.main")
+    keyed = settings.model_copy(update={"token_encryption_key": SecretStr(draw_token_key())})
+
+    create_app(keyed)
+
+    assert not any("TOKEN_ENCRYPTION_KEY" in record.message for record in caplog.records)

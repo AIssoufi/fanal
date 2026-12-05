@@ -27,6 +27,7 @@ from fanal.adapters.database.engine import create_database_engine, create_sessio
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.publishing import SqlPublishing
 from fanal.adapters.email.logging_sender import LoggingEmailSender
+from fanal.adapters.security.token_cipher import draw_token_key
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.dispatch import DISPATCH_BATCH_SIZE, DispatchReport, dispatch_due_jobs
 from fanal.application.jobs.services import DispatchServices
@@ -97,6 +98,15 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "Drop the database of DATABASE_URL, then create it empty. Its name must end with "
             "_e2e, such as fanal_e2e: the database of the end-to-end journeys of the web app."
+        ),
+    )
+    commands.add_parser(
+        "token-key",
+        help="print a new key for TOKEN_ENCRYPTION_KEY",
+        description=(
+            "Print a new random key that encrypts the tokens of the social networks, to set as "
+            "TOKEN_ENCRYPTION_KEY. Changing the key of a database makes its tokens unreadable: "
+            "the accounts then need to be reconnected."
         ),
     )
     commands.add_parser(
@@ -284,6 +294,9 @@ def main(argv: Sequence[str] | None = None, *, settings: Settings | None = None)
         The exit code of the command.
     """
     arguments = build_parser().parse_args(argv)
+    if arguments.command == "token-key":
+        print(draw_token_key())
+        return 0
     command_settings = settings or Settings()
     if arguments.command == "recreate-database":
         return recreate_database(settings=command_settings)

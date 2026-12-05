@@ -3,6 +3,7 @@
 from importlib.metadata import entry_points
 
 import pytest
+from cryptography.fernet import Fernet
 
 from fanal.cli import main
 from fanal.settings import Settings
@@ -134,3 +135,22 @@ def test_reports_a_database_it_cannot_reach_to_dispatch(
 
     assert exit_code == 1
     assert "Could not reach the database" in capsys.readouterr().err
+
+
+def test_prints_a_new_key_of_the_tokens(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["token-key"]) == 0
+    first = capsys.readouterr().out.strip()
+    assert main(["token-key"]) == 0
+    second = capsys.readouterr().out.strip()
+
+    assert first != second
+    assert Fernet(first.encode()).decrypt(Fernet(first.encode()).encrypt(b"x")) == b"x"
+
+
+def test_prints_a_key_without_reading_the_settings(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", "not a key")
+
+    assert main(["token-key"]) == 0
+    assert capsys.readouterr().out.strip()

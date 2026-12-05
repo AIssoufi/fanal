@@ -2177,6 +2177,271 @@
         ]
       }
     },
+    "/accounts/connect/{network}": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Start connecting an account",
+        "description": "Starts connecting a new account of a network to the workspace, with OAuth 2.0 and PKCE: returns the address of the authorization page of the network, where the admin lets Fanal publish. For now the Simulator plays every network and accepts at once. Only the admins connect accounts: 403 `role-not-allowed` for an editor or a viewer. The connection lasts ten minutes, until the network sends the browser back to `GET /accounts/callback/{network}`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.",
+        "operationId": "connect_account_accounts_connect__network__post",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Network"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The address of the authorization page of the network.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{account_id}/reconnect": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Start reconnecting an account",
+        "description": "Starts renewing the token of an account of the workspace, such as an expired one: returns the address of the authorization page of its network. The account keeps its id, its posts and its settings. 404 `account-not-found` when the workspace has no account of this id. Only the admins connect accounts: 403 `role-not-allowed` for an editor or a viewer. The connection lasts ten minutes, until the network sends the browser back to `GET /accounts/callback/{network}`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.",
+        "operationId": "reconnect_account_accounts__account_id__reconnect_post",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The address of the authorization page of the network.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/callback/{network}": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "End the connection of an account",
+        "description": "Where the network sends the browser back, with the state of the connection and a code, or an error such as `access_denied`. The API exchanges the code with the PKCE verifier, keeps the token encrypted, then sends the browser to the accounts page of the web app: `/comptes?connecte=<id of the account>`, or `/comptes?echec=refus` when the admin refused, `expire` when the state is unknown, served already or ten minutes old, `erreur` otherwise. A state serves once. Needs no access token: the state stands for the admin who started the connection, who must still be one.",
+        "operationId": "finish_account_connection_accounts_callback__network__get",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Network"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "State of the connection.",
+              "title": "State"
+            },
+            "description": "State of the connection."
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code that the network gave.",
+              "title": "Code"
+            },
+            "description": "Code that the network gave."
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Error of the network, such as `access_denied`.",
+              "title": "Error"
+            },
+            "description": "Error of the network, such as `access_denied`."
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "To the accounts page of the web app."
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/upload-url": {
       "post": {
         "tags": [
@@ -3034,6 +3299,24 @@
         "type": "object",
         "title": "ApprovalRequest",
         "description": "What an admin adds when they approve a submitted post."
+      },
+      "AuthorizationResponse": {
+        "properties": {
+          "authorize_url": {
+            "type": "string",
+            "title": "Authorize Url",
+            "description": "Address of the authorization page of the network, with the state and the PKCE challenge of the connection. The web app sends the browser there; the network then sends it back to `GET /accounts/callback/{network}` within ten minutes.",
+            "examples": [
+              "https://api.fanal.issoufi.fr/simulator/linkedin/authorize?response_type=code&client_id=fanal&redirect_uri=https%3A%2F%2Fapi.fanal.issoufi.fr%2Faccounts%2Fcallback%2Flinkedin&scope=publish+read_stats&state=Zq3k…&code_challenge=E9Mel…&code_challenge_method=S256&login_hint=Maison+Lumen"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "authorize_url"
+        ],
+        "title": "AuthorizationResponse",
+        "description": "Address where the admin lets Fanal publish to an account of a network."
       },
       "ChangesRequest": {
         "properties": {

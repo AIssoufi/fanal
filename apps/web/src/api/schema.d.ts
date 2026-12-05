@@ -480,6 +480,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/connect/{network}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start connecting an account
+         * @description Starts connecting a new account of a network to the workspace, with OAuth 2.0 and PKCE: returns the address of the authorization page of the network, where the admin lets Fanal publish. For now the Simulator plays every network and accepts at once. Only the admins connect accounts: 403 `role-not-allowed` for an editor or a viewer. The connection lasts ten minutes, until the network sends the browser back to `GET /accounts/callback/{network}`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         */
+        post: operations["connect_account_accounts_connect__network__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{account_id}/reconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start reconnecting an account
+         * @description Starts renewing the token of an account of the workspace, such as an expired one: returns the address of the authorization page of its network. The account keeps its id, its posts and its settings. 404 `account-not-found` when the workspace has no account of this id. Only the admins connect accounts: 403 `role-not-allowed` for an editor or a viewer. The connection lasts ten minutes, until the network sends the browser back to `GET /accounts/callback/{network}`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         */
+        post: operations["reconnect_account_accounts__account_id__reconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/callback/{network}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * End the connection of an account
+         * @description Where the network sends the browser back, with the state of the connection and a code, or an error such as `access_denied`. The API exchanges the code with the PKCE verifier, keeps the token encrypted, then sends the browser to the accounts page of the web app: `/comptes?connecte=<id of the account>`, or `/comptes?echec=refus` when the admin refused, `expire` when the state is unknown, served already or ten minutes old, `erreur` otherwise. A state serves once. Needs no access token: the state stands for the admin who started the connection, who must still be one.
+         */
+        get: operations["finish_account_connection_accounts_callback__network__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media/upload-url": {
         parameters: {
             query?: never;
@@ -733,6 +793,18 @@ export interface components {
              * @example Parfait, merci Hugo.
              */
             comment?: string | null;
+        };
+        /**
+         * AuthorizationResponse
+         * @description Address where the admin lets Fanal publish to an account of a network.
+         */
+        AuthorizationResponse: {
+            /**
+             * Authorize Url
+             * @description Address of the authorization page of the network, with the state and the PKCE challenge of the connection. The web app sends the browser there; the network then sends it back to `GET /accounts/callback/{network}` within ten minutes.
+             * @example https://api.fanal.issoufi.fr/simulator/linkedin/authorize?response_type=code&client_id=fanal&redirect_uri=https%3A%2F%2Fapi.fanal.issoufi.fr%2Faccounts%2Fcallback%2Flinkedin&scope=publish+read_stats&state=Zq3k…&code_challenge=E9Mel…&code_challenge_method=S256&login_hint=Maison+Lumen
+             */
+            authorize_url: string;
         };
         /**
          * ChangesRequest
@@ -3424,6 +3496,176 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    connect_account_accounts_connect__network__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network: components["schemas"]["Network"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The address of the authorization page of the network. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorizationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reconnect_account_accounts__account_id__reconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The address of the authorization page of the network. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorizationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    finish_account_connection_accounts_callback__network__get: {
+        parameters: {
+            query?: {
+                /** @description State of the connection. */
+                state?: string | null;
+                /** @description Code that the network gave. */
+                code?: string | null;
+                /** @description Error of the network, such as `access_denied`. */
+                error?: string | null;
+            };
+            header?: never;
+            path: {
+                network: components["schemas"]["Network"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the accounts page of the web app. */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
             /** @description Service Unavailable */

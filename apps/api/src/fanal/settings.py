@@ -7,6 +7,7 @@ Each field reads the environment variable of the same name in capitals, such as 
 from pathlib import Path
 from typing import Annotated, Self
 
+from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
@@ -66,6 +67,16 @@ class Settings(BaseSettings):
             "Key that signs the access tokens, of 32 characters or more, such as the output of "
             "`openssl rand -hex 32`. Without it, the API draws one at each start: the access "
             "tokens then end with the process, which only suits a developer's machine."
+        ),
+    )
+
+    token_encryption_key: SecretStr | None = Field(
+        default=None,
+        description=(
+            "Key that encrypts the tokens of the social networks in the database: 32 random "
+            "bytes in base64url, such as the output of `uv run fanal token-key`. Without it, the "
+            "API draws one at each start: the tokens kept before can then no longer be read, "
+            "which only suits a developer's machine."
         ),
     )
 
@@ -139,6 +150,7 @@ class Settings(BaseSettings):
         "database_url",
         "sentry_dsn",
         "jwt_secret",
+        "token_encryption_key",
         "internal_secret",
         "scheduler_audience",
         "scheduler_service_account",
@@ -149,6 +161,18 @@ class Settings(BaseSettings):
         """Read a blank value, such as `SENTRY_DSN=` in `.env`, as none."""
         if isinstance(value, str) and not value.strip():
             return None
+        return value
+
+    @field_validator("token_encryption_key")
+    @classmethod
+    def check_token_key(cls, value: SecretStr | None) -> SecretStr | None:
+        """Refuse a key that Fernet cannot use, at start rather than at the first connection.
+
+        Raises:
+            ValueError: When the key is not 32 bytes in base64url.
+        """
+        if value is not None:
+            Fernet(value.get_secret_value().encode("ascii"))
         return value
 
     @field_validator("cors_origins", mode="before")

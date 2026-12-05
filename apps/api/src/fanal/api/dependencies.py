@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from fanal.adapters.security.internal_callers import InternalCallers
 from fanal.adapters.storage.local import LocalMediaFiles
 from fanal.api.problems import ProblemError
+from fanal.application.accounts.ports import TokenCipher
 from fanal.application.auth.ports import AccessTokens, Clock, PasswordHasher
 from fanal.application.emails.ports import EmailSender
 from fanal.application.publishing.ports import Publisher
@@ -36,6 +37,10 @@ class AppResources:
     """Delivers the e-mails of the queue: the logs until Resend comes (T05c)."""
     web_app_url: str
     """Address of the web app, where the links of the e-mails lead, without a trailing slash."""
+    token_cipher: TokenCipher
+    """Encryption of the tokens of the social networks."""
+    oauth_secret: str
+    """Secret from which the Simulator derives the key of its authorization codes."""
 
 
 def get_resources(request: Request) -> AppResources:

@@ -27,6 +27,27 @@ class AccountResponse(BaseModel):
     )
 
 
+EXAMPLE_AUTHORIZE_URL = (
+    "https://api.fanal.issoufi.fr/simulator/linkedin/authorize?response_type=code&client_id=fanal"
+    "&redirect_uri=https%3A%2F%2Fapi.fanal.issoufi.fr%2Faccounts%2Fcallback%2Flinkedin"
+    "&scope=publish+read_stats&state=Zq3k…&code_challenge=E9Mel…&code_challenge_method=S256"
+    "&login_hint=Maison+Lumen"
+)
+
+
+class AuthorizationResponse(BaseModel):
+    """Address where the admin lets Fanal publish to an account of a network."""
+
+    authorize_url: str = Field(
+        description=(
+            "Address of the authorization page of the network, with the state and the PKCE "
+            "challenge of the connection. The web app sends the browser there; the network then "
+            "sends it back to `GET /accounts/callback/{network}` within ten minutes."
+        ),
+        examples=[EXAMPLE_AUTHORIZE_URL],
+    )
+
+
 class AccountListResponse(BaseModel):
     """Social accounts of the workspace, in the order of the networks: Facebook, LinkedIn,
     YouTube, TikTok, X, then by name."""

@@ -22,6 +22,7 @@ TABLES = {
     "password_resets",
     "auth_attempts",
     "social_accounts",
+    "account_connections",
     "posts",
     "thread_items",
     "post_targets",
