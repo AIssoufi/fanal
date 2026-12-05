@@ -9,6 +9,7 @@ fanal/
 │   ├── web/                 @fanal/web: React app built with Vite
 │   │   ├── e2e/             Playwright user journeys, with the mockup copy and helpers they share
 │   │   ├── playwright.config.ts  runs the journeys against the production build
+│   │   ├── vite-plugins/    plugins of the build: fonts of the first screen preloaded, see performance.md
 │   │   └── src/
 │   │       ├── api/         typed API clients, generated types (schema.d.ts), data layer settings, session and its renewal (session/)
 │   │       ├── App/         root component: data layer, router, error boundary and toasts
