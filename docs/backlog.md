@@ -547,10 +547,34 @@ Statut : à faire
 ## Phase 4 : chiffres et finitions
 
 ### T19 Statistiques
-Statut : à faire
+Statut : en cours, découpé en quatre sous-étapes
 Maquettes : Stats, MobileStats.
-- [ ] Tâche quotidienne qui remplit `stats_daily` (Simulateur : chiffres crédibles et stables pour une même publication).
-- [ ] `GET /stats` sur 7, 30 et 90 jours ; graphiques et tableaux de l'écran.
+- [x] Tâche quotidienne qui remplit `stats_daily` (Simulateur : chiffres crédibles et stables pour une même publication). (T19a.)
+- [ ] `GET /stats` sur 7, 30 et 90 jours ; graphiques et tableaux de l'écran. (API au T19b, écran au T19c, mobile au T19d.)
+
+#### T19a Collecte quotidienne des chiffres
+Statut : fait
+- [x] `POST /internal/collect-stats` et `uv run fanal collect-stats` remplissent `stats_daily` avec les chiffres de la veille de chaque publication des 90 derniers jours, donnés par le Simulateur : crédibles, et toujours les mêmes pour une publication un jour donné. Le seed de démo remplit les jours passés. (Voir `docs/stats.md`.)
+
+À valider par Adam :
+- Les jours des chiffres sont comptés en UTC, et la tâche collecte la veille, dernier jour complet : une publication du jour n'a ses premiers chiffres que le lendemain.
+- La tâche suit les publications des 90 derniers jours seulement, la plus longue période de l'écran.
+- Formule du Simulateur : audience du premier jour et taux d'interaction propres à chaque réseau, calés sur les parts de la maquette Stats, audience divisée par deux tous les deux jours. La démo donne environ 48 500 impressions et 2 100 interactions sur 30 jours, contre 52 400 et 2 310 dans la maquette ; le classement des publications les plus engageantes ne reprend pas celui de la maquette.
+- La planification Cloud Scheduler (chaque matin) sera créée au déploiement : aucun script `gcloud` n'est lancé ici.
+
+#### T19b API des statistiques
+Statut : à faire
+- [ ] `GET /stats?period=7d|30d|90d` : publications, impressions, interactions et taux ; interactions par jour (7 jours) ou par semaine (30 et 90 jours) ; publications les plus engageantes ; tableau par réseau.
+
+#### T19c Écran Statistiques
+Statut : à faire
+Maquette : Stats.
+- [ ] Écran de la maquette Stats : périodes, chiffres clés, graphique des interactions, publications les plus engageantes, tableau par réseau, avec les mocks.
+
+#### T19d Statistiques sur mobile
+Statut : à faire
+Maquette : MobileStats.
+- [ ] Mise en page de la maquette MobileStats.
 
 ### T20 Tableau de bord
 Statut : à faire

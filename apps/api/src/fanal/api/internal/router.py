@@ -1,11 +1,18 @@
-"""Routes that Cloud Scheduler calls each minute, hidden from the OpenAPI document, which
-describes the API of the web app."""
+"""Routes that Cloud Scheduler calls, each minute or each day, hidden from the OpenAPI document,
+which describes the API of the web app."""
+
+from datetime import date
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from fanal.api.internal.dependencies import Services, require_internal_caller
+from fanal.api.internal.dependencies import (
+    Services,
+    StatsDependencies,
+    require_internal_caller,
+)
 from fanal.application.jobs.dispatch import dispatch_due_jobs
+from fanal.application.stats.collect_stats import collect_daily_stats
 
 router = APIRouter(
     prefix="/internal",
@@ -34,3 +41,24 @@ async def dispatch(services: Services) -> DispatchAnswer:
     return DispatchAnswer(
         done=report.done, skipped=report.skipped, retried=report.retried, failed=report.failed
     )
+
+
+class CollectStatsAnswer(BaseModel):
+    """What a collection of the daily figures did."""
+
+    day: date = Field(description="Day whose figures were collected.")
+    collected: int = Field(description="Published posts whose figures of the day are kept.")
+    failed: int = Field(description="Published posts whose network did not give them.")
+
+
+@router.post("/collect-stats")
+async def collect_stats(services: StatsDependencies, day: date | None = None) -> CollectStatsAnswer:
+    """Collect the figures of one day, the day before by default, for each post published in the
+    90 days up to it, and report what it did.
+
+    Cloud Scheduler calls it each morning. Calling it again for the same day replaces the
+    figures, and a post whose network did not give them still answers 200: the next run asks
+    again.
+    """
+    report = await collect_daily_stats(services=services, day=day)
+    return CollectStatsAnswer(day=report.day, collected=report.collected, failed=report.failed)

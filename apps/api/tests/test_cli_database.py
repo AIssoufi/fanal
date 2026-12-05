@@ -1,18 +1,32 @@
-"""Tests of `fanal recreate-database` and `fanal dispatch` on the Postgres server of
-`DATABASE_URL`."""
+"""Tests of `fanal recreate-database`, `fanal dispatch` and `fanal collect-stats` on the Postgres
+server of `DATABASE_URL`."""
 
 import logging
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
 
 import pytest
 from alembic import command
 from sqlalchemy import Engine, create_engine, delete, insert, inspect, make_url, select, text
+from sqlalchemy.orm import Session
 
-from fanal.adapters.database.models import Job
+from fanal.adapters.database.models import (
+    Job,
+    Post,
+    PostTarget,
+    SocialAccount,
+    StatsDaily,
+    Workspace,
+)
+from fanal.adapters.publishers.simulator_stats import simulated_figures
 from fanal.application.emails.messages import password_reset_payload
-from fanal.cli import main
+from fanal.application.stats.ports import StatsError, StatsRequest
+from fanal.cli import collect_stats, main
 from fanal.domain.jobs import JobStatus
+from fanal.domain.posts import PostStatus, TargetStatus
+from fanal.domain.social_accounts import Network
+from fanal.domain.stats import DailyFigures
 from fanal.settings import Settings
 from tests.adapters.database.utils import DatabaseFactory, alembic_config, drop_database
 
@@ -154,6 +168,99 @@ def test_asks_for_the_migrations_before_dispatching(
     url = make_database("cli_empty")
 
     exit_code = main(["dispatch"], settings=settings.model_copy(update={"database_url": url}))
+
+    assert exit_code == 1
+    assert "uv run alembic upgrade head" in capsys.readouterr().err
+
+
+@pytest.fixture
+def published_target(dispatch_url: str) -> Iterator[tuple[Engine, str]]:
+    """A LinkedIn post of Maison Lumen published on December 1, deleted after the test with its
+    workspace: the engine of its database, and its id on the network."""
+    engine = create_engine(dispatch_url)
+    with Session(engine) as session:
+        workspace = Workspace(name="Maison Lumen")
+        session.add(workspace)
+        session.flush()
+        account = SocialAccount(
+            workspace_id=workspace.id,
+            network=Network.LINKEDIN,
+            display_name="Maison Lumen",
+            handle="@maisonlumen",
+        )
+        post = Post(workspace_id=workspace.id, body="Coulisses", status=PostStatus.PUBLISHED)
+        session.add_all([account, post])
+        session.flush()
+        session.add(
+            PostTarget(
+                workspace_id=workspace.id,
+                post_id=post.id,
+                social_account_id=account.id,
+                status=TargetStatus.PUBLISHED,
+                external_id="sim-linkedin-0123456789abcdef",
+                published_at=datetime(2026, 12, 1, 10, 0, tzinfo=UTC),
+            )
+        )
+        workspace_id = workspace.id
+        session.commit()
+    yield engine, "sim-linkedin-0123456789abcdef"
+    with engine.begin() as connection:
+        connection.execute(delete(Workspace).where(Workspace.id == workspace_id))
+    engine.dispose()
+
+
+def test_collects_the_figures_of_the_day_asked(
+    published_target: tuple[Engine, str], settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    engine, external_id = published_target
+    url = engine.url.render_as_string(hide_password=False)
+    settings = settings.model_copy(update={"database_url": url})
+
+    exit_codes = [main(["collect-stats", "--day", "2026-12-02"], settings=settings) for _ in "ab"]
+
+    assert exit_codes == [0, 0]
+    assert capsys.readouterr().out == (
+        "Collected the figures of 2026-12-02 for 1 posts, 0 missing.\n" * 2
+    )
+    expected = simulated_figures(external_id=external_id, network=Network.LINKEDIN, age_days=1)
+    with engine.connect() as connection:
+        rows = connection.execute(
+            select(StatsDaily.day, StatsDaily.impressions, StatsDaily.interactions)
+        ).all()
+    assert [tuple(row) for row in rows] == [
+        (date(2026, 12, 2), expected.impressions, expected.interactions)
+    ]
+
+
+@dataclass
+class SilentSource:
+    """Connector whose networks give no figure."""
+
+    async def fetch_stats(self, request: StatsRequest) -> DailyFigures:
+        raise StatsError(request.external_id)
+
+
+def test_exits_with_1_when_a_network_gives_no_figure(
+    published_target: tuple[Engine, str], settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    engine, _ = published_target
+    url = engine.url.render_as_string(hide_password=False)
+    settings = settings.model_copy(update={"database_url": url})
+
+    exit_code = collect_stats(settings=settings, day=date(2026, 12, 2), source=SilentSource())
+
+    assert exit_code == 1
+    assert (
+        capsys.readouterr().out == "Collected the figures of 2026-12-02 for 0 posts, 1 missing.\n"
+    )
+
+
+def test_asks_for_the_migrations_before_collecting(
+    make_database: DatabaseFactory, settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    url = make_database("cli_stats_empty")
+
+    exit_code = main(["collect-stats"], settings=settings.model_copy(update={"database_url": url}))
 
     assert exit_code == 1
     assert "uv run alembic upgrade head" in capsys.readouterr().err

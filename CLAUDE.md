@@ -64,6 +64,7 @@ cd apps/api && uv run alembic upgrade head   # migrations sur DATABASE_URL ; aut
 pnpm api:seed         # = cd apps/api && uv run fanal seed : remplace l'espace de démo Maison Lumen (--now 2026-12-03T08:00+01:00 : données des maquettes)
 cd apps/api && uv run fanal token-key  # nouvelle clé pour TOKEN_ENCRYPTION_KEY (jetons des réseaux chiffrés, docs/accounts.md)
 cd apps/api && uv run fanal dispatch   # lance les tâches dues de la file (docs/queue.md) : publications par le Simulateur, e-mails écrits dans les logs jusqu'au T05c ; ou POST /internal/dispatch avec INTERNAL_SECRET
+cd apps/api && uv run fanal collect-stats   # chiffres de la veille des publications dans stats_daily (docs/stats.md), --day 2026-12-02 pour un autre jour ; ou POST /internal/collect-stats
 ```
 
 - Tests de la base (marqueur `database`) : `docker compose up -d db` et `DATABASE_URL` dans `apps/api/.env`, sinon sautés en local ; obligatoires en CI.

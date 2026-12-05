@@ -107,6 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     secret = read_jwt_secret(settings)
+    simulator = simulator_of(settings)
     app.state.resources = AppResources(
         database_sessions=create_session_factory(engine) if engine is not None else None,
         passwords=Argon2PasswordHasher(),
@@ -114,7 +115,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         clock=SystemClock(),
         media_files=LocalMediaFiles(folder=settings.media_folder, secret=secret),
         internal_callers=internal_callers_of(settings),
-        publisher=simulator_of(settings),
+        publisher=simulator,
+        stats_source=simulator,
         email_sender=LoggingEmailSender(),
         web_app_url=settings.web_app_url,
         token_cipher=FernetTokenCipher(read_token_key(settings)),

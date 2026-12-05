@@ -11,8 +11,9 @@ import asyncio
 import logging
 import re
 import sys
-from collections.abc import Sequence
-from datetime import UTC, datetime
+from collections.abc import Callable, Coroutine, Sequence
+from datetime import UTC, date, datetime
+from typing import Any
 
 from psycopg.errors import UndefinedColumn, UndefinedTable
 from sqlalchemy import create_engine, make_url, text
@@ -26,12 +27,15 @@ from fanal.adapters.database.demo.seed import seed_demo
 from fanal.adapters.database.engine import create_database_engine, create_session_factory
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.publishing import SqlPublishing
+from fanal.adapters.database.repositories.stats import SqlStats
 from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.security.token_cipher import draw_token_key
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.dispatch import DISPATCH_BATCH_SIZE, DispatchReport, dispatch_due_jobs
 from fanal.application.jobs.services import DispatchServices
 from fanal.application.publishing.ports import Publisher
+from fanal.application.stats.collect_stats import CollectReport, collect_daily_stats
+from fanal.application.stats.ports import StatsServices, StatsSource
 from fanal.composition import simulator_of
 from fanal.settings import Settings
 
@@ -44,6 +48,9 @@ MISSING_SCHEMA_ERRORS = (UndefinedTable, UndefinedColumn)
 
 NOW_EXAMPLE = "2026-12-03T08:00+01:00"
 """Time of the `--now` option in the help: the "today" of the mockups, at 8 a.m. in Paris."""
+
+DAY_EXAMPLE = "2026-12-02"
+"""Day of the `--day` option in the help: the day before the "today" of the mockups."""
 
 DISPOSABLE_DATABASE_NAME = re.compile(r"[a-z0-9_]+_e2e")
 """Databases that `recreate-database` may drop: lowercase letters, digits and underscores, ending
@@ -71,6 +78,21 @@ def parse_now(value: str) -> datetime:
     except ValueError as error:
         raise argparse.ArgumentTypeError(
             f"expected an ISO 8601 time with its offset, such as {NOW_EXAMPLE}: {value!r}"
+        ) from error
+
+
+def parse_day(value: str) -> date:
+    """Read the `--day` option: an ISO 8601 date.
+
+    Raises:
+        argparse.ArgumentTypeError: When the value is not such a date, so that argparse reports
+            it and exits with 2.
+    """
+    try:
+        return date.fromisoformat(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(
+            f"expected an ISO 8601 date, such as {DAY_EXAMPLE}: {value!r}"
         ) from error
 
 
@@ -118,6 +140,22 @@ def build_parser() -> argparse.ArgumentParser:
             "writing them in the logs, until Resend comes with the ticket T05c. A job that fails "
             "is tried again after 1, 5, then 15 minutes. Exits with 1 when a job fails for good."
         ),
+    )
+    stats_parser = commands.add_parser(
+        "collect-stats",
+        help="collect the daily figures of the published posts",
+        description=(
+            "Ask the Simulator for the figures of one day, impressions and interactions, of each "
+            "post published in the 90 days up to it, in the database of DATABASE_URL, and keep "
+            "them in stats_daily, replacing those of an earlier run. Exits with 1 when a network "
+            "does not give some."
+        ),
+    )
+    stats_parser.add_argument(
+        "--day",
+        type=parse_day,
+        default=None,
+        help=f"day to collect, instead of the day before in UTC, such as {DAY_EXAMPLE}",
     )
     return parser
 
@@ -237,6 +275,42 @@ def describe_report(report: DispatchReport) -> str:
     )
 
 
+def run_on_database[T](
+    *, settings: Settings, purpose: str, task: Callable[[str], Coroutine[Any, Any, T]]
+) -> T | None:
+    """Run a task on the database of the settings, or tell on the error output why it could not.
+
+    Args:
+        settings: Settings of the API, with the address of the database.
+        purpose: What the task does, for the message without a database: « dispatch the jobs ».
+        task: Runs the task on the address of the database.
+
+    Returns:
+        What the task returned; none without a database, when it cannot be reached, or when its
+        migrations are not all applied.
+    """
+    if not settings.database_url:
+        print(
+            f"Set DATABASE_URL, in apps/api/.env or the environment, to {purpose}.",
+            file=sys.stderr,
+        )
+        return None
+    logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
+    try:
+        return asyncio.run(task(settings.database_url))
+    except OperationalError as error:
+        print(f"Could not reach the database: {error.orig}", file=sys.stderr)
+        return None
+    except ProgrammingError as error:
+        if not isinstance(error.orig, MISSING_SCHEMA_ERRORS):
+            raise
+        print(
+            "The database lacks tables or columns: run `uv run alembic upgrade head` first.",
+            file=sys.stderr,
+        )
+        return None
+
+
 def dispatch(
     *,
     settings: Settings,
@@ -256,34 +330,74 @@ def dispatch(
         good, without a database, when it cannot be reached, or when its migrations are not all
         applied.
     """
-    if not settings.database_url:
-        print(
-            "Set DATABASE_URL, in apps/api/.env or the environment, to dispatch the jobs.",
-            file=sys.stderr,
-        )
-        return EXIT_FAILURE
-    logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
-    try:
-        report = asyncio.run(
-            run_due_jobs(
-                database_url=settings.database_url,
-                web_app_url=settings.web_app_url,
-                sender=sender or LoggingEmailSender(),
-                publisher=publisher or simulator_of(settings),
-            )
-        )
-    except OperationalError as error:
-        print(f"Could not reach the database: {error.orig}", file=sys.stderr)
-        return EXIT_FAILURE
-    except ProgrammingError as error:
-        if not isinstance(error.orig, MISSING_SCHEMA_ERRORS):
-            raise
-        print(
-            "The database lacks tables or columns: run `uv run alembic upgrade head` first.",
-            file=sys.stderr,
-        )
+    report = run_on_database(
+        settings=settings,
+        purpose="dispatch the jobs",
+        task=lambda database_url: run_due_jobs(
+            database_url=database_url,
+            web_app_url=settings.web_app_url,
+            sender=sender or LoggingEmailSender(),
+            publisher=publisher or simulator_of(settings),
+        ),
+    )
+    if report is None:
         return EXIT_FAILURE
     print(describe_report(report))
+    return EXIT_FAILURE if report.failed else EXIT_SUCCESS
+
+
+async def run_stats_collection(
+    *, database_url: str, source: StatsSource, day: date | None
+) -> CollectReport:
+    """Collect the figures of a day in a database, then close its connections."""
+    engine = create_database_engine(database_url)
+    try:
+        async with create_session_factory(engine)() as session:
+            services = StatsServices(
+                stats=SqlStats(session), source=source, clock=SystemClock(), unit_of_work=session
+            )
+            return await collect_daily_stats(services=services, day=day)
+    finally:
+        await engine.dispose()
+
+
+def describe_collection(report: CollectReport) -> str:
+    """Return the line that `collect-stats` prints once done.
+
+    Example:
+        "Collected the figures of 2026-12-04 for 37 posts, 1 missing."
+    """
+    return (
+        f"Collected the figures of {report.day.isoformat()} for {report.collected} posts, "
+        f"{report.failed} missing."
+    )
+
+
+def collect_stats(
+    *, settings: Settings, day: date | None = None, source: StatsSource | None = None
+) -> int:
+    """Collect the figures of a day for the posts published in the 90 days up to it, and report
+    it.
+
+    Args:
+        settings: Settings of the API, with the database and the behavior of the Simulator.
+        day: Day to collect; the day before, in UTC, by default.
+        source: Gives the figures of the posts; the Simulator of the settings by default.
+
+    Returns:
+        The exit code: 0 once every figure is kept; 1 when a network did not give some, without a
+        database, when it cannot be reached, or when its migrations are not all applied.
+    """
+    report = run_on_database(
+        settings=settings,
+        purpose="collect the statistics",
+        task=lambda database_url: run_stats_collection(
+            database_url=database_url, source=source or simulator_of(settings), day=day
+        ),
+    )
+    if report is None:
+        return EXIT_FAILURE
+    print(describe_collection(report))
     return EXIT_FAILURE if report.failed else EXIT_SUCCESS
 
 
@@ -302,5 +416,7 @@ def main(argv: Sequence[str] | None = None, *, settings: Settings | None = None)
         return recreate_database(settings=command_settings)
     if arguments.command == "dispatch":
         return dispatch(settings=command_settings)
+    if arguments.command == "collect-stats":
+        return collect_stats(settings=command_settings, day=arguments.day)
     now = arguments.now or datetime.now(UTC)
     return seed(settings=command_settings, now=now)
