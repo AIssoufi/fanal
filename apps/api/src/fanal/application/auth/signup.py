@@ -38,7 +38,9 @@ async def sign_up(*, command: SignUpCommand, services: AuthServices) -> SessionG
     now = services.clock.now()
     email = normalize_email(command.email)
     keys = [AttemptKey(AttemptKind.SIGNUP_BY_IP, command.client_ip)] if command.client_ip else []
-    await ensure_attempts_allowed(log=services.attempts, keys=keys, now=now)
+    await ensure_attempts_allowed(
+        log=services.attempts, keys=keys, now=now, limits=services.attempt_limits
+    )
     await record_attempts(log=services.attempts, keys=keys, now=now)
 
     if await services.accounts.find_user_by_email(email) is not None:

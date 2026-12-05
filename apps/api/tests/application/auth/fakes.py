@@ -1,7 +1,7 @@
 """In-memory doubles of the interfaces of the authentication, to test the use cases alone."""
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -19,7 +19,7 @@ from fanal.application.auth.ports import (
 )
 from fanal.application.auth.tokens import hash_token
 from fanal.application.jobs.ports import JobPayload, StoredJob
-from fanal.domain.attempts import AttemptKind
+from fanal.domain.attempts import ATTEMPT_LIMITS, AttemptKind, AttemptLimit
 from fanal.domain.demo import DEMO_VISITOR_EMAIL, DEMO_VISITOR_NAME
 from fanal.domain.jobs import JobStatus
 from fanal.domain.sessions import ACCESS_TOKEN_LIFETIME
@@ -493,6 +493,9 @@ class FakeServices:
     clock: FixedClock = field(default_factory=FixedClock)
     unit_of_work: CountingUnitOfWork = field(default_factory=CountingUnitOfWork)
     access_tokens: FakeAccessTokens = field(default_factory=FakeAccessTokens)
+    attempt_limits: Mapping[AttemptKind, AttemptLimit] = field(
+        default_factory=lambda: ATTEMPT_LIMITS
+    )
     password_resets: InMemoryPasswordResets = field(init=False)
 
     def __post_init__(self) -> None:
@@ -511,4 +514,5 @@ class FakeServices:
             access_tokens=self.access_tokens,
             clock=self.clock,
             unit_of_work=self.unit_of_work,
+            attempt_limits=self.attempt_limits,
         )

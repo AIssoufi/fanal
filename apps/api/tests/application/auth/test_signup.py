@@ -8,7 +8,7 @@ from fanal.application.auth.attempts import hash_attempt_key
 from fanal.application.auth.errors import EmailTakenError, TooManyAttemptsError
 from fanal.application.auth.sessions import hash_refresh_token
 from fanal.application.auth.signup import SignUpCommand, sign_up
-from fanal.domain.attempts import AttemptKind
+from fanal.domain.attempts import AttemptKind, attempt_limits
 from fanal.domain.workspaces import Role
 from tests.application.auth.fakes import HASH_PREFIX, PASSWORD, START, FakeServices
 
@@ -128,3 +128,16 @@ async def test_limits_each_ip_address_apart(fakes: FakeServices) -> None:
     )
 
     assert "other@maisonlumen.fr" in fakes.accounts.users
+
+
+@pytest.mark.parametrize("signups_per_hour", [1, 8])
+async def test_follows_the_limit_of_the_settings(signups_per_hour: int) -> None:
+    fakes = FakeServices(attempt_limits=attempt_limits(signups_per_hour=signups_per_hour))
+    for index in range(signups_per_hour):
+        await sign_up(command=command(email=f"user{index}@maisonlumen.fr"), services=fakes.services)
+
+    with pytest.raises(TooManyAttemptsError) as refusal:
+        await sign_up(command=command(email="late@maisonlumen.fr"), services=fakes.services)
+
+    assert refusal.value.retry_after == timedelta(hours=1)
+    assert len(fakes.accounts.users) == signups_per_hour

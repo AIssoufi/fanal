@@ -120,3 +120,66 @@ export async function signInThroughApi({ page, account }: SignInThroughApiParams
   });
   expect(response.status(), await response.text()).toBe(OK_STATUS);
 }
+
+/** Milliseconds in a day. */
+const DAY_MS = 86_400_000;
+
+/** Writes a day as `YYYY-MM-DD` on the clock of Paris, the zone of the accounts of the tests. */
+const PARIS_DAY_FORMAT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Paris',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/**
+ * Gives a day counted from today in Paris.
+ *
+ * @param offsetDays Days after today: 0 for today, 1 for tomorrow.
+ * @returns The day, `YYYY-MM-DD`.
+ */
+export function parisDay(offsetDays: number): string {
+  return PARIS_DAY_FORMAT.format(new Date(Date.now() + offsetDays * DAY_MS));
+}
+
+/**
+ * Connects a LinkedIn page to the workspace of the signed-in admin through the Simulator, from
+ * the accounts page, then goes back to it.
+ *
+ * @param page Page of the browser, signed in as an admin.
+ */
+export async function connectLinkedInPage(page: Page) {
+  const main = page.getByRole('main');
+  await page.goto('/comptes');
+  await main.getByRole('button', { name: 'Connecter un compte' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Connecter un compte' });
+  await dialog.getByRole('button', { name: 'LinkedIn Page entreprise ou profil' }).click();
+  await dialog.getByRole('button', { name: 'Continuer' }).click();
+  await page
+    .getByRole('dialog', { name: 'Autoriser Fanal' })
+    .getByRole('button', { name: 'Continuer vers LinkedIn' })
+    .click();
+
+  await expect(page.getByRole('dialog', { name: 'C’est fait' })).toBeVisible();
+  await page.getByRole('button', { name: 'Retour aux comptes' }).click();
+  await expect(main.getByText('1 compte, à jour')).toBeVisible();
+}
+
+/** Parameters of {@link writePost}. */
+export interface WritePostParams {
+  /** Page of the browser, on the editor. */
+  page: Page;
+  /** Text of the post. */
+  text: string;
+}
+
+/**
+ * Picks the LinkedIn page of the workspace in « Publier sur », and writes the text of the post.
+ *
+ * @example
+ * await writePost({ page, text: 'Atelier ouvert samedi.' });
+ */
+export async function writePost({ page, text }: WritePostParams) {
+  await page.getByRole('button', { name: /LinkedIn ·/u }).click();
+  await page.getByRole('textbox', { name: 'Contenu' }).fill(text);
+}

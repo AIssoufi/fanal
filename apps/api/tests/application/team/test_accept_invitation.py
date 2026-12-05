@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 
+from fanal.application.auth.attempts import hash_attempt_key
 from fanal.application.auth.errors import (
     EmailTakenError,
     InvalidCredentialsError,
@@ -17,7 +18,7 @@ from fanal.application.team.errors import (
     InvitationNotFoundError,
     MemberElsewhereError,
 )
-from fanal.domain.attempts import AttemptKind
+from fanal.domain.attempts import AttemptKind, attempt_limits
 from fanal.domain.users import NAME_MAX_LENGTH
 from fanal.domain.workspaces import Role
 from tests.application.auth.fakes import HASH_PREFIX, PASSWORD, START, FakeUser
@@ -227,3 +228,35 @@ async def test_tells_an_address_that_got_an_account_meanwhile(
         await accept_invitation(command=command(), services=fakes.services)
     monkeypatch.setattr(accounts, "find_user_by_email", original)
     assert invitation.accepted_at is None
+
+
+@pytest.mark.parametrize("signups_per_hour", [1, 5, 8])
+async def test_refuses_a_new_account_once_the_ip_used_its_sign_ups(
+    fakes: FakeTeamServices, invitation: FakeInvitation, signups_per_hour: int
+) -> None:
+    fakes.auth.attempt_limits = attempt_limits(signups_per_hour=signups_per_hour)
+    for _ in range(signups_per_hour):
+        await fakes.auth.attempts.record(
+            kind=AttemptKind.SIGNUP_BY_IP, key_hash=hash_attempt_key(CLIENT_IP), now=START
+        )
+
+    with pytest.raises(TooManyAttemptsError):
+        await accept_invitation(command=command(), services=fakes.services)
+
+    assert LEA_EMAIL not in fakes.auth.accounts.users
+    assert invitation.accepted_at is None
+
+
+async def test_accepts_once_the_limit_of_the_settings_leaves_room(
+    fakes: FakeTeamServices, invitation: FakeInvitation
+) -> None:
+    fakes.auth.attempt_limits = attempt_limits(signups_per_hour=6)
+    for _ in range(5):
+        await fakes.auth.attempts.record(
+            kind=AttemptKind.SIGNUP_BY_IP, key_hash=hash_attempt_key(CLIENT_IP), now=START
+        )
+
+    await accept_invitation(command=command(), services=fakes.services)
+
+    assert LEA_EMAIL in fakes.auth.accounts.users
+    assert invitation.accepted_at == START

@@ -97,7 +97,7 @@ Erreurs au format JSON « problem details » (RFC 9457).
 - `/docs` (Swagger UI, avec Authorize par JWT), `/redoc`, `/openapi.json`.
 - Description, exemples et erreurs sur chaque route, regroupées par ressource.
 - Routes `/internal` masquées (`include_in_schema=False`).
-- Doc publique en production. En option : export de `openapi.json` par la CI et doc statique sur api-docs.fanal.issoufi.fr.
+- Doc publique en production, sur `/docs` et `/redoc`. Pas de doc statique à part (décision d'Adam du 5 décembre 2026, T23e).
 
 ## Base de données
 
@@ -206,5 +206,5 @@ CI : sur chaque PR, qualité + tests + image Docker + branche Neon + prévisuali
 
 - API en Python (FastAPI).
 - X : connecteur simulé par défaut, connecteur réel en ticket optionnel.
-- Sous-domaines : fanal.issoufi.fr, storybook.fanal.issoufi.fr, api.fanal.issoufi.fr, api-docs.fanal.issoufi.fr.
+- Sous-domaines : fanal.issoufi.fr, storybook.fanal.issoufi.fr, api.fanal.issoufi.fr.
 - Connexion Google : ticket optionnel en fin de backlog.

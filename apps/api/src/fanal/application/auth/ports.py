@@ -5,12 +5,13 @@ records below are what these interfaces exchange: plain data, without any databa
 """
 
 import uuid
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Protocol
 
 from fanal.application.jobs.ports import JobQueue
-from fanal.domain.attempts import AttemptKind
+from fanal.domain.attempts import ATTEMPT_LIMITS, AttemptKind, AttemptLimit
 from fanal.domain.workspaces import Role
 
 
@@ -337,3 +338,7 @@ class AuthServices:
     access_tokens: AccessTokenIssuer
     clock: Clock
     unit_of_work: UnitOfWork
+    attempt_limits: Mapping[AttemptKind, AttemptLimit] = field(
+        default_factory=lambda: ATTEMPT_LIMITS
+    )
+    """Limit of each kind of attempt, from the settings of the API."""
