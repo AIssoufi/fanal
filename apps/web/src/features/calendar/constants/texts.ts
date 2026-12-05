@@ -41,6 +41,10 @@ export const CALENDAR_TEXTS = {
   /** Between the time and the networks of « À venir », and between the networks. */
   metaSeparator: ' · ',
   listSeparator: ', ',
+  /** « Aujourd’hui, jeudi 3 décembre », the title of the day chosen on a tablet. */
+  todaySeparator: ', ',
+  /** The day chosen on a tablet, without a post (TabletCalendar mockup). */
+  nothingThatDay: 'Rien de prévu ce jour-là.',
 } as const;
 
 /** Heads of the columns of the month, from Monday, as the Calendar mockup writes them. */

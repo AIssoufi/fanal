@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { CALENDAR_TEXTS, WEEKDAY_HEADS } from '../../constants/texts';
 import type { CalendarDay, CalendarEntry } from '../../types';
 import { formatDayLabel } from '../../utils/days';
+import * as numberStyles from '../dayNumber.css';
 import * as styles from './MonthGrid.css';
 
 /** Props of {@link MonthGrid}. */
@@ -81,9 +82,9 @@ interface MonthDayProps {
 function MonthDay({ day, entries = [], isToday }: MonthDayProps) {
   const dayClassName = day.isInMonth ? styles.day : `${styles.day} ${styles.otherMonthDay}`;
   const numberClassNames = [
-    styles.dayNumber,
-    day.isInMonth ? undefined : styles.otherMonthNumber,
-    isToday ? styles.todayNumber : undefined,
+    numberStyles.dayNumber,
+    day.isInMonth ? undefined : numberStyles.otherMonthNumber,
+    isToday ? numberStyles.todayNumber : undefined,
   ];
   return (
     <li aria-current={isToday ? 'date' : undefined} className={dayClassName}>

@@ -686,11 +686,11 @@ Maquette : Login (bouton absent de la maquette).
 - [ ] Bouton « Essayer la démo » sur la connexion, qui ouvre la session du T21b et mène au tableau de bord.
 
 ### T22 Tablette et mobile
-Statut : en cours, découpé en quatre sous-étapes
+Statut : en cours, découpé en cinq sous-étapes
 Maquettes : toutes les Tablet* et Mobile*, MobileMenu.
-- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés. (Tableau de bord au T22a, calendrier au T22b, rédaction au T22c.)
-- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (T22d.)
-- [ ] Tests Playwright sur les tailles 390×844 et 834×1194. (T22d.)
+- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés. (Tableau de bord au T22a, calendrier au T22b et au T22c, rédaction au T22d.)
+- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (T22e.)
+- [ ] Tests Playwright sur les tailles 390×844 et 834×1194. (T22e.)
 
 #### T22a Tableau de bord sur tablette et téléphone
 Statut : fait
@@ -706,17 +706,28 @@ Maquettes : TabletHome, MobileHome.
 - Les squelettes du chargement gardent leur mise en page, qui passe en une colonne : aucune maquette de chargement sur tablette ni téléphone.
 - Effets sur d'autres écrans : la carte d'une publication à valider est partagée avec `/validation`, qui la montre donc elle aussi sans initiales et avec la ligne courte sous 1200 px ; le titre de chaque page passe à 24 px sur téléphone, comme dans les maquettes MobileCalendar, MobileMenu et MobileStats.
 
-#### T22b Calendrier sur tablette et téléphone
-Statut : à faire
-Maquettes : TabletCalendar, MobileCalendar.
-- [ ] Calendrier sur tablette et téléphone, comme les maquettes.
+#### T22b Calendrier sur tablette
+Statut : fait
+Maquette : TabletCalendar.
+- [x] Mois du calendrier sur tablette, comme la maquette TabletCalendar : jours à choisir et publications du jour choisi. (Voir `docs/posts.md`, « Calendar ».)
 
-#### T22c Rédaction sur tablette et téléphone
+À valider par Adam :
+- Sur tablette, la page choisit son arbre par un hook, `useMediaQuery`, et non par le CSS seul comme le tableau de bord : la grille de boutons et le panneau du jour n'existent pas sur bureau.
+- Pas de filtre des réseaux sur tablette, comme la maquette : la page montre toutes les publications du mois, même si des réseaux sont masqués sur un écran plus large. Pas non plus de compteurs, de « À venir », de « Aujourd’hui » ni de bascule vers la semaine : la semaine reste ouverte par le lien d'une publication.
+- Écarts avec la maquette : chaque jour se lit en entier, « jeudi 3 décembre » (la maquette dit « 3 décembre »), comme la grille du bureau ; les jours hors du mois ne sont pas des boutons (la maquette en fait des boutons inactifs « Hors du mois ») ; le titre d'un autre jour prend une capitale, « Samedi 5 décembre » (la maquette l'écrit en minuscules) ; le fond du jour choisi (#F2F7F6, sans jeton) prend le jeton le plus proche, la surface atténuée, celle des jours hors du mois. Dans une case, une publication s'écrit sur deux lignes, l'heure puis le titre, la forme courte de `CalendarEvent` déjà utilisée par la semaine ; la maquette met les deux sur une ligne.
+- Choisir un jour remplace l'étape de l'historique au lieu d'en ajouter une, pour que le retour du navigateur quitte le calendrier plutôt que de parcourir les jours.
+
+#### T22c Calendrier sur téléphone
+Statut : à faire
+Maquette : MobileCalendar.
+- [ ] Calendrier sur téléphone, comme la maquette : bande de la semaine, jour choisi et ses publications.
+
+#### T22d Rédaction sur tablette et téléphone
 Statut : à faire
 Maquettes : TabletCompose, MobileCompose.
 - [ ] Écran de rédaction sur tablette et téléphone, comme les maquettes.
 
-#### T22d Autres écrans et tests aux deux tailles
+#### T22e Autres écrans et tests aux deux tailles
 Statut : à faire
 - [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR.
 - [ ] Tests Playwright sur les tailles 390×844 et 834×1194.

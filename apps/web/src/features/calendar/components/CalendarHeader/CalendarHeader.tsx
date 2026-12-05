@@ -31,12 +31,21 @@ export interface CalendarHeaderProps {
    * @default false
    */
   canWrite?: boolean;
+  /**
+   * Whether the header takes the short form of a tablet, from the TabletCalendar mockup: the
+   * title, the arrows and « Nouvelle publication », without « Planification », « Aujourd’hui »
+   * nor the switch of the views.
+   *
+   * @default false
+   */
+  isCompact?: boolean;
 }
 
 /**
  * Header of the calendar, shared by its two views as in the Calendar and CalendarWeek mockups:
  * « Planification » and the title, then the arrows of the view around « Aujourd’hui », the
- * Semaine and Mois switch and, for those who write, « Nouvelle publication ».
+ * Semaine and Mois switch and, for those who write, « Nouvelle publication ». The short form of a
+ * tablet keeps the title, the arrows and « Nouvelle publication ».
  */
 export function CalendarHeader({
   title = '',
@@ -46,11 +55,12 @@ export function CalendarHeader({
   onNext,
   onViewChange,
   canWrite = false,
+  isCompact = false,
 }: CalendarHeaderProps) {
   const labels = ARROW_LABELS[view];
   return (
     <PageHeader
-      eyebrow={CALENDAR_TEXTS.eyebrow}
+      eyebrow={isCompact ? undefined : CALENDAR_TEXTS.eyebrow}
       title={title}
       actions={
         <>
@@ -61,7 +71,7 @@ export function CalendarHeader({
               variant="outlined"
               onClick={onPrevious}
             />
-            <Button onClick={onToday}>{CALENDAR_TEXTS.today}</Button>
+            {!isCompact && <Button onClick={onToday}>{CALENDAR_TEXTS.today}</Button>}
             <IconButton
               label={labels.next}
               icon="chevronRight"
@@ -69,12 +79,14 @@ export function CalendarHeader({
               onClick={onNext}
             />
           </div>
-          <SegmentedControl
-            label={CALENDAR_TEXTS.views}
-            options={VIEW_OPTIONS}
-            value={view}
-            onChange={onViewChange}
-          />
+          {!isCompact && (
+            <SegmentedControl
+              label={CALENDAR_TEXTS.views}
+              options={VIEW_OPTIONS}
+              value={view}
+              onChange={onViewChange}
+            />
+          )}
           {canWrite && (
             <Link to="/publier" className={NEW_POST_CLASS_NAME}>
               {CALENDAR_TEXTS.newPost}

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,9 @@ import { sessionStore } from '../../../api/session/store';
 import { DEMO_ACCOUNT } from '../../../mocks/auth/constants';
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
+import { TABLET_ONLY_MEDIA } from '../../../styles/media';
 import { findAxeViolations } from '../../../test/axe';
+import { type MatchMediaMock, mockMatchMedia } from '../../../test/media';
 import { renderApp } from '../../../test/router';
 import { buildSessionResponse, openTestSession } from '../../../test/session';
 
@@ -295,5 +297,113 @@ describe('CalendarPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
     ).toBeInTheDocument();
+  });
+
+  describe('on a tablet', () => {
+    let media: MatchMediaMock | undefined;
+
+    beforeEach(() => {
+      media = mockMatchMedia([TABLET_ONLY_MEDIA]);
+    });
+
+    afterEach(() => {
+      media?.restore();
+      media = undefined;
+    });
+
+    /**
+     * Lists the posts of the panel of the day chosen.
+     *
+     * @param title Title of the panel.
+     * @returns The text of each link.
+     */
+    function panelEntries(title: string): string[] {
+      const panel = screen.getByRole('heading', { level: 2, name: title }).closest('section');
+      if (!(panel instanceof HTMLElement)) {
+        throw new Error(`No panel ${title}.`);
+      }
+      return within(panel)
+        .queryAllByRole('link')
+        .map((link) => link.textContent);
+    }
+
+    it('shows the month of the TabletCalendar mockup and the posts of today', async () => {
+      await renderApp({ path: '/calendrier' });
+
+      const main = screen.getByRole('main');
+      expect(screen.getByRole('heading', { level: 1, name: 'Décembre 2026' })).toBeInTheDocument();
+      expect(within(main).queryByText('Planification')).toBeNull();
+      expect(within(main).queryByRole('button', { name: 'Aujourd’hui' })).toBeNull();
+      expect(within(main).queryByRole('button', { name: 'X' })).toBeNull();
+      expect(within(main).queryByText('À venir')).toBeNull();
+      const today = screen.getByRole('button', { name: 'jeudi 3 décembre' });
+      expect(today).toHaveAttribute('aria-pressed', 'true');
+      expect(today).toHaveAttribute('aria-current', 'date');
+      await waitFor(() => {
+        expect(panelEntries('Aujourd’hui, jeudi 3 décembre')).toEqual([
+          '12:00Portrait de verrierProgrammée · LinkedIn',
+          '18:00Soufflage en directProgrammée · TikTok',
+        ]);
+      });
+      expect(await findAxeViolations(main)).toEqual([]);
+    });
+
+    it('chooses a day, whose posts it lists, in place of the day before in the history', async () => {
+      const user = userEvent.setup();
+      const { history } = await renderApp({ path: '/calendrier' });
+      await waitFor(() => {
+        expect(panelEntries('Aujourd’hui, jeudi 3 décembre')).toHaveLength(2);
+      });
+
+      await user.click(screen.getByRole('button', { name: 'samedi 5 décembre' }));
+
+      expect(history.location.href).toBe('/calendrier?jour=2026-12-05');
+      expect(history.length).toBe(1);
+      expect(screen.getByRole('button', { name: 'samedi 5 décembre' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(panelEntries('Samedi 5 décembre')).toEqual([
+        '10:00Ouverture du week-endProgrammée · Facebook, X',
+        '10:00Ouverture du week-endÉchec · Facebook, X',
+      ]);
+
+      await user.click(screen.getByRole('button', { name: 'lundi 7 décembre' }));
+
+      expect(
+        screen.getByRole('heading', { level: 2, name: 'Lundi 7 décembre' }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Rien de prévu ce jour-là.')).toBeInTheDocument();
+    });
+
+    it('shows every post once the window narrows, whatever the networks hidden before', async () => {
+      const user = userEvent.setup();
+      media?.setMatching([]);
+      await renderApp({ path: '/calendrier' });
+      await waitForPosts();
+      await user.click(screen.getByRole('button', { name: 'X' }));
+      expect(eventsOf('mardi 8 décembre')).toEqual([]);
+
+      act(() => {
+        media?.setMatching([TABLET_ONLY_MEDIA]);
+      });
+
+      expect(screen.getByRole('button', { name: 'mardi 8 décembre' })).toHaveTextContent(
+        'Fil : 5 étapes du verre soufflé',
+      );
+      expect(screen.queryByRole('button', { name: 'X' })).toBeNull();
+    });
+
+    it('opens the week of a post of the day chosen', async () => {
+      const user = userEvent.setup();
+      const { history } = await renderApp({ path: '/calendrier?jour=2026-12-10' });
+
+      const link = await screen.findByRole('link', { name: /Nouvelles suspensions/ });
+      await user.click(link);
+
+      expect(history.location.href).toBe(
+        '/calendrier?vue=semaine&jour=2026-12-10&publication=3f0a1b2c-0010-4d5e-9f60-718293a4b5c6',
+      );
+    });
   });
 });
