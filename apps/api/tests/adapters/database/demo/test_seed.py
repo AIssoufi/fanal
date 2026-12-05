@@ -52,7 +52,7 @@ FIRST_REVISION = "7822c43bc24a"
 """Migration that creates the tables, before posts had a title."""
 
 ROW_COUNTS: dict[type[Base], int] = {
-    Membership: 3,
+    Membership: 4,
     SocialAccount: 5,
     Post: 30,
     ThreadItem: 5,
@@ -110,7 +110,7 @@ def count_workspaces(url: str) -> int:
 def test_writes_the_demo_workspace(session: Session) -> None:
     summary = seed_demo(session, now=MOCKUP_DAY)
 
-    assert summary == SeedSummary(workspace_id=DEMO_WORKSPACE_ID, members=3, accounts=5, posts=30)
+    assert summary == SeedSummary(workspace_id=DEMO_WORKSPACE_ID, members=4, accounts=5, posts=30)
     workspace = session.get(Workspace, DEMO_WORKSPACE_ID)
     assert workspace is not None
     assert workspace.name == "Maison Lumen"
@@ -183,7 +183,7 @@ def test_queues_each_target_of_a_scheduled_post_at_its_date(
     ) == sorted((str(post_id), str(account_id), at) for post_id, account_id, at in expected)
 
 
-def test_writes_the_team_of_the_accounts_mockup(session: Session) -> None:
+def test_writes_the_team_of_the_accounts_mockup_and_the_visitor(session: Session) -> None:
     seed_demo(session, now=MOCKUP_DAY)
 
     rows = session.execute(
@@ -197,6 +197,7 @@ def test_writes_the_team_of_the_accounts_mockup(session: Session) -> None:
         ("Camille Roux", "camille@maisonlumen.fr", Role.ADMIN, False),
         ("Hugo Martin", "hugo@maisonlumen.fr", Role.EDITOR, True),
         ("Paul Garnier", "paul@maisonlumen.fr", Role.VIEWER, False),
+        ("Visiteur Démo", "demo@maisonlumen.fr", Role.EDITOR, False),
     ]
 
 
@@ -360,7 +361,7 @@ def test_command_seeds_the_database_of_the_settings(
     engine.dispose()
     assert exit_codes == [0, 0]
     assert posts == 30
-    assert "3 members, 5 social accounts, 30 posts" in capsys.readouterr().out
+    assert "4 members, 5 social accounts, 30 posts" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("revision", [None, FIRST_REVISION], ids=["no-tables", "no-title"])

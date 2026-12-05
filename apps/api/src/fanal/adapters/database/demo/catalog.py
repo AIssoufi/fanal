@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import time, timedelta
 from enum import StrEnum
 
+from fanal.domain.demo import DEMO_VISITOR_EMAIL, DEMO_VISITOR_NAME
 from fanal.domain.social_accounts import AccountSettings, Network
 from fanal.domain.workspaces import Role
 
@@ -157,9 +158,12 @@ MEMBERS: tuple[DemoMember, ...] = (
         requires_review=True,
     ),
     DemoMember(key="paul", name="Paul Garnier", email="paul@maisonlumen.fr", role=Role.VIEWER),
+    DemoMember(key="visitor", name=DEMO_VISITOR_NAME, email=DEMO_VISITOR_EMAIL, role=Role.EDITOR),
 )
 """Camille and Hugo come from the team of the Accounts mockup. Paul, the verrier of "Portrait de
-verrier", is the viewer that no mockup shows; Léa stays out, since InviteMember invites her."""
+verrier", is the viewer that no mockup shows; Léa stays out, since InviteMember invites her. The
+visitor is the shared account that "Essayer la démo" opens, an editor whose posts need no review;
+like every member of the demo, it has no password."""
 
 TIKTOK_EXPIRES_IN = timedelta(days=5)
 """The TikTok connection expires 5 days after the seed: "Connexion expire dans 5 jours"."""

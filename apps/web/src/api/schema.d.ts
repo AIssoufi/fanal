@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try the demo
+         * @description Opens a session of the shared demo account, Visiteur Démo, an editor of the Maison Lumen workspace whose posts need no review, without a password. The session ends with the browser, and the reset of each night closes it. Every visitor shares the account: it keeps its address and its password (403 `demo-account-locked` on a change), and a replaced refresh token that comes back closes only its own session. The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads. An IP address may open 10 demo sessions an hour: then 429, with the seconds to wait in `Retry-After`. Without the demo data, 503 `demo-unavailable`.
+         */
+        post: operations["post_demo_auth_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/refresh": {
         parameters: {
             query?: never;
@@ -115,7 +135,7 @@ export interface paths {
         put?: never;
         /**
          * Ask for a password reset link
-         * @description Sends a link to choose a new password to the account of the address, if there is one, valid for an hour, in place of the previous links of the account. The answer is the same whether the account exists or not. The e-mail leaves through the queue of jobs. An address may ask 3 times an hour, an IP address 10 times: then 429, with the seconds to wait in `Retry-After`.
+         * @description Sends a link to choose a new password to the account of the address, if there is one, valid for an hour, in place of the previous links of the account. The answer is the same whether the account exists or not. The e-mail leaves through the queue of jobs. The shared demo account gets none: it keeps its password. An address may ask 3 times an hour, an IP address 10 times: then 429, with the seconds to wait in `Retry-After`.
          */
         post: operations["post_password_reset_auth_password_reset_post"];
         delete?: never;
@@ -183,7 +203,7 @@ export interface paths {
         head?: never;
         /**
          * Change my profile
-         * @description Replaces the name, the address or the time zone of the signed-in user: a field left out keeps its value. The address changes at once; one that another account uses answers 409. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
+         * @description Replaces the name, the address or the time zone of the signed-in user: a field left out keeps its value. The address changes at once; one that another account uses answers 409. The shared demo account keeps its address: 403 `demo-account-locked`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
          */
         patch: operations["patch_me_me_patch"];
         trace?: never;
@@ -199,7 +219,7 @@ export interface paths {
         put?: never;
         /**
          * Change my password
-         * @description Replaces the password of the signed-in user once their current one is checked, then closes every other session of theirs: the session of the access token stays open. A wrong current password answers 422 on `current_password` and counts as a failed sign-in: after 5 for the address, or 20 from an IP address, within 15 minutes, 429. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
+         * @description Replaces the password of the signed-in user once their current one is checked, then closes every other session of theirs: the session of the access token stays open. A wrong current password answers 422 on `current_password` and counts as a failed sign-in: after 5 for the address, or 20 from an IP address, within 15 minutes, 429. The shared demo account keeps its password: 403 `demo-account-locked`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
          */
         post: operations["post_me_password_me_password_post"];
         delete?: never;
@@ -2355,6 +2375,44 @@ export interface operations {
             };
         };
     };
+    post_demo_auth_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The demo session is open. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     post_refresh_auth_refresh_post: {
         parameters: {
             query?: never;
@@ -2638,6 +2696,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Conflict */
             409: {
                 headers: {
@@ -2689,6 +2756,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

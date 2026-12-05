@@ -59,11 +59,13 @@ async def get_me(caller: Caller, services: Services) -> ProfileResponse:
     description=(
         "Replaces the name, the address or the time zone of the signed-in user: a field left "
         "out keeps its value. The address changes at once; one that another account uses "
-        f"answers 409. {SIGNED_IN_DESCRIPTION}"
+        "answers 409. The shared demo account keeps its address: 403 `demo-account-locked`. "
+        f"{SIGNED_IN_DESCRIPTION}"
     ),
     response_description="The profile, changed.",
     responses=problem_responses(
         HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
         HTTPStatus.CONFLICT,
         HTTPStatus.UNPROCESSABLE_CONTENT,
         HTTPStatus.SERVICE_UNAVAILABLE,
@@ -86,11 +88,13 @@ async def patch_me(
         "closes every other session of theirs: the session of the access token stays open. A "
         "wrong current password answers 422 on `current_password` and counts as a failed "
         "sign-in: after 5 for the address, or 20 from an IP address, within 15 minutes, 429. "
+        "The shared demo account keeps its password: 403 `demo-account-locked`. "
         f"{SIGNED_IN_DESCRIPTION}"
     ),
     response_description="The password is replaced.",
     responses=problem_responses(
         HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
         HTTPStatus.UNPROCESSABLE_CONTENT,
         HTTPStatus.TOO_MANY_REQUESTS,
         HTTPStatus.SERVICE_UNAVAILABLE,

@@ -220,6 +220,27 @@ async def test_keeps_one_session_when_closing_the_others(session: AsyncSession) 
     assert states == {"a": None, "b": NOW, "c": None}
 
 
+async def test_closes_every_token_of_one_session_only(session: AsyncSession) -> None:
+    user = await add_user(session)
+    sessions = SqlSessionRepository(session)
+    closed, kept = uuid.uuid4(), uuid.uuid4()
+    await add_session(sessions, user=user, token_hash="a" * 64, session_id=closed)
+    await add_session(sessions, user=user, token_hash="b" * 64, session_id=closed)
+    await add_session(sessions, user=user, token_hash="c" * 64, session_id=kept)
+    first = await sessions.find_for_update("a" * 64)
+    assert first is not None
+    await sessions.revoke(session_id=first.id, now=NOW - timedelta(hours=1))
+
+    await sessions.revoke_session(session_id=closed, now=NOW)
+
+    states = {}
+    for token_hash in ("a" * 64, "b" * 64, "c" * 64):
+        found = await sessions.find_for_update(token_hash)
+        assert found is not None
+        states[token_hash[0]] = found.revoked_at
+    assert states == {"a": NOW - timedelta(hours=1), "b": NOW, "c": None}
+
+
 async def test_finds_when_a_renewed_session_started(session: AsyncSession) -> None:
     user = await add_user(session)
     sessions = SqlSessionRepository(session)

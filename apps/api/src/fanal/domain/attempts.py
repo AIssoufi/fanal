@@ -1,5 +1,5 @@
-"""Limits on the attempts to sign in, to sign up and to reset a password, against password
-guessing and abuse.
+"""Limits on the attempts to sign in, to sign up, to reset a password and to open the demo,
+against password guessing and abuse.
 
 Each kind of attempt is counted per key, an e-mail address or an IP address, over a sliding
 window. Once the limit is reached, the next attempt waits until the oldest one of the window
@@ -26,6 +26,8 @@ class AttemptKind(StrEnum):
     """A request of a password reset link from one IP address, whatever the address."""
     ACCESS_REQUEST_BY_USER = "access_request_by_user"
     """A request of the editor role by one member, from the access denied screen."""
+    DEMO_SESSION_BY_IP = "demo_session_by_ip"
+    """A session of the shared demo account opened from one IP address."""
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,8 @@ ATTEMPT_LIMITS: dict[AttemptKind, AttemptLimit] = {
     AttemptKind.PASSWORD_RESET_BY_IP: AttemptLimit(count=10, window=timedelta(hours=1)),
     # Each request sends an e-mail to an admin, who needs no more than a reminder or two a day.
     AttemptKind.ACCESS_REQUEST_BY_USER: AttemptLimit(count=3, window=timedelta(days=1)),
+    # Each demo session stores a refresh token until the reset of the night; a visitor needs one.
+    AttemptKind.DEMO_SESSION_BY_IP: AttemptLimit(count=10, window=timedelta(hours=1)),
 }
 """Limit of each kind of attempt."""
 

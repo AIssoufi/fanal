@@ -664,7 +664,7 @@ Maquette : DashboardLoading.
 
 ### T21 Compte de démonstration
 Statut : en cours, découpé en trois sous-étapes
-- [ ] Bouton « Essayer la démo » sur la connexion ; session sur l'espace Maison Lumen avec rôle editor. (Session côté API au T21b, bouton au T21c.)
+- [ ] Bouton « Essayer la démo » sur la connexion ; session sur l'espace Maison Lumen avec rôle editor. (Session côté API au T21b, faite ; bouton au T21c, qui attend les maquettes de l'agent design.)
 - [x] `POST /internal/demo-reset` relance le seed chaque nuit ; aucun envoi réel depuis cet espace. (T21a.)
 
 #### T21a Remise à zéro de la démo
@@ -677,11 +677,20 @@ Statut : fait
 - « Aucun envoi réel » tient sans code nouveau : aucun e-mail ne part avant Resend (T05c) et le Simulateur publie pour tous les réseaux. La règle est inscrite dans `docs/demo.md` et dans les tickets qui brancheront des envois réels : T05c (aucun e-mail aux adresses `@maisonlumen.fr`), T18 et T24 (comptes de la démo sur le Simulateur).
 
 #### T21b Session de démonstration
-Statut : à faire
-- [ ] Route de l'API qui ouvre une session sur l'espace Maison Lumen avec le rôle editor, sans mot de passe ; le compte partagé ne peut ni changer de mot de passe ni d'adresse.
+Statut : fait
+- [x] Route de l'API qui ouvre une session sur l'espace Maison Lumen avec le rôle editor, sans mot de passe ; le compte partagé ne peut ni changer de mot de passe ni d'adresse. (Voir `docs/demo.md`, « Demo session ». `POST /auth/demo` ouvre une session de « Visiteur Démo » (`demo@maisonlumen.fr`), nouveau membre de la démo, rédacteur sans validation (décisions d'Adam du 5 décembre 2026). Un changement d'adresse ou de mot de passe répond 403 `demo-account-locked`. Migration : le type `demo_session_by_ip` rejoint la contrainte de `auth_attempts`.)
+
+À valider par Adam :
+- Un jeton de renouvellement déjà remplacé qui revient ferme toutes les sessions d'un compte ; pour le compte partagé, il ne ferme que la sienne, sinon un seul visiteur déconnecterait tous les autres.
+- Une adresse IP ouvre au plus 10 sessions de démo par heure (429 ensuite), pour que la table des sessions ne grossisse pas sans fin avant la remise à zéro de la nuit.
+- La session de démo dure comme une connexion sans « Rester connecté » : jusqu'à la fermeture du navigateur, 12 h sans activité au plus.
+- Une demande de mot de passe oublié pour `demo@maisonlumen.fr` n'envoie rien, comme pour une adresse inconnue.
+- Le visiteur peut changer son nom et son fuseau horaire, que tous les visiteurs partagent jusqu'à la remise à zéro.
+- Sans les données de la démo (avant le premier seed), la route répond 503 `demo-unavailable`.
+- Correction de ma question du 5 décembre : un rédacteur ne voit ni la carte « À valider » ni `/validation` ; tu as gardé le rôle rédacteur en le sachant.
 
 #### T21c Bouton « Essayer la démo »
-Statut : à faire
+Statut : à faire, attend les maquettes demandées à l'agent design le 5 décembre 2026 (bouton, signalement de la démo, profil verrouillé)
 Maquette : Login (bouton absent de la maquette).
 - [ ] Bouton « Essayer la démo » sur la connexion, qui ouvre la session du T21b et mène au tableau de bord.
 

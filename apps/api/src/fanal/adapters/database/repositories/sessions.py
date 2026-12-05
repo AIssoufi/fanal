@@ -97,6 +97,15 @@ class SqlSessionRepository:
             statement = statement.where(RefreshToken.session_id != except_session_id)
         await self._session.execute(statement.values(revoked_at=now))
 
+    async def revoke_session(self, *, session_id: uuid.UUID, now: datetime) -> None:
+        """Mark every valid refresh token of one session as no longer valid, the session
+        `session_id` that renewals keep."""
+        await self._session.execute(
+            update(RefreshToken)
+            .where(RefreshToken.session_id == session_id, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+
     async def find_started_at(self, session_id: uuid.UUID) -> datetime | None:
         """Return when a session started, or none for an unknown one."""
         return await self._session.scalar(

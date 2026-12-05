@@ -262,6 +262,11 @@ class SessionRepository(Protocol):
         session `except_session_id` when given."""
         ...
 
+    async def revoke_session(self, *, session_id: uuid.UUID, now: datetime) -> None:
+        """Mark every valid refresh token of one session as no longer valid, the session
+        `session_id` that renewals keep."""
+        ...
+
     async def find_started_at(self, session_id: uuid.UUID) -> datetime | None:
         """Return when a session started, or none for an unknown one."""
         ...

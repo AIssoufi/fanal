@@ -3,10 +3,11 @@
 from dataclasses import dataclass
 
 from fanal.application.auth.attempts import ensure_attempts_allowed, record_attempts
-from fanal.application.auth.errors import WrongPasswordError
+from fanal.application.auth.errors import DemoAccountLockedError, WrongPasswordError
 from fanal.application.auth.login import failure_keys
 from fanal.application.auth.ports import AccessClaims, AuthServices
 from fanal.application.profile.read_profile import find_profile
+from fanal.domain.demo import is_demo_visitor
 
 
 @dataclass(frozen=True)
@@ -31,11 +32,14 @@ async def change_password(
 
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
+        DemoAccountLockedError: When the caller is the shared demo account.
         TooManyAttemptsError: When the address or the IP address failed too often lately.
         WrongPasswordError: When the current password is wrong.
     """
     now = services.clock.now()
     profile = await find_profile(caller=caller, services=services)
+    if is_demo_visitor(profile.email):
+        raise DemoAccountLockedError
     keys = failure_keys(email=profile.email, client_ip=command.client_ip)
     await ensure_attempts_allowed(log=services.attempts, keys=keys, now=now)
 

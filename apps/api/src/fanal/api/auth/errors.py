@@ -10,6 +10,8 @@ from fanal.api.auth.cookies import clear_refresh_cookie
 from fanal.api.problems import ProblemError, ValidationIssue, problem_response
 from fanal.application.auth.errors import (
     AuthError,
+    DemoAccountLockedError,
+    DemoUnavailableError,
     EmailTakenError,
     InvalidAccessTokenError,
     InvalidCredentialsError,
@@ -90,6 +92,20 @@ def problem_for(error: AuthError) -> ProblemError:
                         field=CURRENT_PASSWORD_FIELD, code="wrong_password", message=str(error)
                     )
                 ],
+            )
+        case DemoUnavailableError():
+            return ProblemError(
+                status=HTTPStatus.SERVICE_UNAVAILABLE,
+                code="demo-unavailable",
+                title="Demo unavailable",
+                detail=str(error),
+            )
+        case DemoAccountLockedError():
+            return ProblemError(
+                status=HTTPStatus.FORBIDDEN,
+                code="demo-account-locked",
+                title="Shared demo account",
+                detail=str(error),
             )
         case TooManyAttemptsError():
             seconds = max(1, math.ceil(error.retry_after.total_seconds()))

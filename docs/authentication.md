@@ -8,17 +8,18 @@ The API signs users up and in by itself, without an outside provider ([ADR 0005]
 | -------------------- | -------------------------------------------------------------------------------- | ----------------------- |
 | `POST /auth/signup`  | Creates the user, their workspace and makes them its admin, then opens a session | 201, 409, 422, 429      |
 | `POST /auth/login`   | Opens a session on the first workspace of the user                               | 200, 401, 403, 422, 429 |
+| `POST /auth/demo`    | Opens a session of the shared demo account, without a password ([Demo](demo.md)) | 200, 429, 503           |
 | `POST /auth/refresh` | Replaces the refresh token of the cookie and returns a new access token          | 200, 401                |
 | `POST /auth/logout`  | Closes the session of the cookie and drops the cookie                            | 204                     |
 
-| Route                               | Does                                                                      | Answers            |
-| ----------------------------------- | ------------------------------------------------------------------------- | ------------------ |
-| `POST /auth/password-reset`         | Sends a password reset link to the account of an address, if there is one | 202, 422, 429      |
-| `POST /auth/password-reset/check`   | Tells the address of the account of a valid link, without using the link  | 200, 400, 422      |
-| `POST /auth/password-reset/confirm` | Replaces the password with a valid link, then closes every session        | 204, 400, 422      |
-| `GET /me`                           | Returns the profile of the signed-in user and when their session started  | 200, 401           |
-| `PATCH /me`                         | Changes their name, address or time zone                                  | 200, 401, 409, 422 |
-| `POST /me/password`                 | Changes their password, then closes their other sessions                  | 204, 401, 422, 429 |
+| Route                               | Does                                                                      | Answers                 |
+| ----------------------------------- | ------------------------------------------------------------------------- | ----------------------- |
+| `POST /auth/password-reset`         | Sends a password reset link to the account of an address, if there is one | 202, 422, 429           |
+| `POST /auth/password-reset/check`   | Tells the address of the account of a valid link, without using the link  | 200, 400, 422           |
+| `POST /auth/password-reset/confirm` | Replaces the password with a valid link, then closes every session        | 204, 400, 422           |
+| `GET /me`                           | Returns the profile of the signed-in user and when their session started  | 200, 401                |
+| `PATCH /me`                         | Changes their name, address or time zone                                  | 200, 401, 403, 409, 422 |
+| `POST /me/password`                 | Changes their password, then closes their other sessions                  | 204, 401, 403, 422, 429 |
 
 The routes that open a session return the access token, its lifetime (`expires_in`, in seconds), the user and the workspace with the user's role there and whether their posts go through a review (`requires_review`, always `false` but for an editor, [Posts](posts.md#reviews)); Swagger (`/docs`) shows the bodies and their examples, and its "Authorize" button takes an access token for the `/me` routes. Those read it in `Authorization: Bearer`: without a valid one, they answer 401 `invalid-access-token`, after which the web app renews its session once. Without a database (`DATABASE_URL` unset), every route answers 503.
 
@@ -28,7 +29,7 @@ The routes that open a session return the access token, its lifetime (`expires_i
 - **Session**: each sign-in or sign-up opens a session, with its own id and start time, which the refresh tokens that replace one another keep (`session_id`, `session_started_at`). The profile shows when the session started; changing the password keeps the session of the call open, which only the `sid` of the access token tells, since the cookie goes to `/auth` alone.
 - **Refresh token**: 256 random bits, in the `fanal_refresh` cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`, so only the renewal and the sign-out receive it. The database keeps its SHA-256 alone (`refresh_tokens`).
 - **Lifetime**: with "Rester connecté sur cet ordinateur" ticked (`remember`), the session lasts 30 days without activity and the cookie outlives the browser. Otherwise, and after a sign-up, the cookie goes when the browser closes and the session lasts 12 hours without activity. Each renewal pushes the expiry back and keeps that choice.
-- **Rotation**: a refresh token serves once. A renewal marks it as replaced (`replaced_at`) and hands out a new one. When a replaced token comes back, someone may hold a copy of it: every session of the user closes. A token closed by a sign-out is only refused.
+- **Rotation**: a refresh token serves once. A renewal marks it as replaced (`replaced_at`) and hands out a new one. When a replaced token comes back, someone may hold a copy of it: every session of the user closes. The shared demo account closes only the session of that token, so that one visitor never signs the others out ([Demo](demo.md#demo-session)). A token closed by a sign-out is only refused.
 - Two renewals with the same token run one after the other (the row is locked, `SELECT … FOR UPDATE`): the second one sees a replaced token. The web app must therefore renew once at a time, across its tabs too (T07b).
 
 The cookie needs the API on the same site as the web app: `api.fanal.issoufi.fr` and `fanal.issoufi.fr` share `issoufi.fr`, and `localhost:8000` and `localhost:5173` share `localhost`. A pull request preview on another domain, such as `*.pages.dev`, would not send it.
@@ -56,7 +57,7 @@ The addresses are stored in lowercase and without surrounding blanks, so `Camill
 ## Profile
 
 - **Values**: `GET /me` returns the name, the address and the time zone of the user, when they last chose their password (`password_changed_at`: at sign-up, then at each change or reset) and when the session of the access token started. `PATCH /me` replaces the values it is given; one left out, or `null`, stays.
-- **Address**: it changes at once, without a confirmation by e-mail. One that another account uses answers 409 `email-taken`.
+- **Address**: it changes at once, without a confirmation by e-mail. One that another account uses answers 409 `email-taken`. The shared demo account keeps its address and its password: a change answers 403 `demo-account-locked`, and a password reset request for its address sends nothing.
 - **Password**: `POST /me/password` checks the current password first. A wrong one answers 422 with the code `wrong_password` on `current_password`, and counts as a failed sign-in of the address and of the IP address, against the same limits: a stolen access token does not let anyone guess the password. Once changed, the failures of the address are forgotten and every other session of the user closes; the session of the call stays open.
 
 ## Limits on the attempts
@@ -69,6 +70,7 @@ The addresses are stored in lowercase and without surrounding blanks, so `Camill
 | Password reset requests for an address     | 3 within an hour     | 429 until the oldest request is an hour old    |
 | Password reset requests from an IP address | 10 within an hour    | Same                                           |
 | Requests of the editor role by a member    | 3 within a day       | 429 until the oldest request is a day old      |
+| Demo sessions opened from an IP address    | 10 within an hour    | 429 until the oldest session is an hour old    |
 
 - A 429 gives the seconds to wait in `Retry-After`. A successful sign-in forgets the failures of its address, not those of its IP address.
 - A password reset request counts whether the address has an account or not, so that the limit tells nothing either. Each one may send an e-mail, and the free offer of Resend sends 100 a day.
@@ -90,7 +92,9 @@ Every error is a problem (RFC 9457, `application/problem+json`). The `type` of t
 | `email-taken`          | 409    | Another account uses the address                                                                      |
 | `no-workspace`         | 403    | The account belongs to no workspace                                                                   |
 | `invalid-session`      | 401    | Refresh token missing, unknown, expired or closed                                                     |
+| `demo-account-locked`  | 403    | The shared demo account asks for another address or password                                          |
 | `too-many-attempts`    | 429    | A limit is reached; see `Retry-After`                                                                 |
+| `demo-unavailable`     | 503    | The demo account is missing, as before the first seed                                                 |
 | `database-unavailable` | 503    | The API has no database                                                                               |
 
 The other errors, such as an unknown route, have the type `about:blank`. A 422 never repeats the values sent, which may hold a password. The API exposes `Retry-After` to the web app through CORS (`expose_headers`), which browsers hide otherwise.
@@ -119,11 +123,11 @@ The other errors, such as an unknown route, have the type `about:blank`. A 422 n
 
 ## Code
 
-| Layer     | Where                                                                                                                                                                                                                                                          |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain    | `domain/passwords.py`, `domain/users.py`, `domain/sessions.py`, `domain/attempts.py`, `domain/password_resets.py`                                                                                                                                              |
-| Use cases | `application/auth/`: `signup.py`, `login.py`, `refresh_session.py`, `logout.py`, `request_password_reset.py`, `read_password_reset.py`, `reset_password.py`, their interfaces in `ports.py`; `application/profile/`; `application/emails/` (texts and sending) |
-| Adapters  | `adapters/security/` (Argon2id, JWT), `adapters/database/repositories/`, `adapters/email/` (logs)                                                                                                                                                              |
-| HTTP      | `api/auth/` (routes, bodies, cookie, access token, problems), `api/profile/` (`/me`), `api/problems.py`                                                                                                                                                        |
+| Layer     | Where                                                                                                                                                                                                                                                                             |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain    | `domain/passwords.py`, `domain/users.py`, `domain/sessions.py`, `domain/attempts.py`, `domain/password_resets.py`, `domain/demo.py`                                                                                                                                               |
+| Use cases | `application/auth/`: `signup.py`, `login.py`, `demo_session.py`, `refresh_session.py`, `logout.py`, `request_password_reset.py`, `read_password_reset.py`, `reset_password.py`, their interfaces in `ports.py`; `application/profile/`; `application/emails/` (texts and sending) |
+| Adapters  | `adapters/security/` (Argon2id, JWT), `adapters/database/repositories/`, `adapters/email/` (logs)                                                                                                                                                                                 |
+| HTTP      | `api/auth/` (routes, bodies, cookie, access token, problems), `api/profile/` (`/me`), `api/problems.py`                                                                                                                                                                           |
 
 The use cases are tested on in-memory doubles (`tests/application/auth/fakes.py`), the routes on the same doubles (`tests/api/auth/`, `tests/api/profile/`), then the whole cycle on Postgres (`tests/api/auth/test_database.py`).

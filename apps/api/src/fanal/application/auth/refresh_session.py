@@ -5,6 +5,7 @@ import logging
 from fanal.application.auth.errors import InvalidSessionError
 from fanal.application.auth.ports import AuthServices, SessionGrant
 from fanal.application.auth.sessions import SessionStart, hash_refresh_token, open_session
+from fanal.domain.demo import is_demo_visitor
 
 logger = logging.getLogger(__name__)
 
@@ -13,8 +14,9 @@ async def refresh_session(*, refresh_token: str | None, services: AuthServices) 
     """Replace a valid refresh token, keeping the choice of the user to stay signed in.
 
     A refresh token serves once. When one that was already replaced comes back, someone else
-    may hold a copy of it: every session of the user closes, theirs included. A token closed by
-    a sign-out is only refused.
+    may hold a copy of it: every session of the user closes, theirs included. The shared demo
+    account closes only that session, so that one visitor never signs the others out. A token
+    closed by a sign-out is only refused.
 
     Raises:
         InvalidSessionError: When the token is missing, unknown, expired or no longer valid.
@@ -27,8 +29,14 @@ async def refresh_session(*, refresh_token: str | None, services: AuthServices) 
         raise InvalidSessionError
 
     if session.replaced_at is not None:
-        logger.warning("Reuse of a replaced refresh token: closing every session of the user.")
-        await services.sessions.revoke_all(user_id=session.user_id, now=now)
+        user = await services.accounts.find_user_by_id(session.user_id)
+        is_shared_account = user is not None and is_demo_visitor(user.email)
+        if is_shared_account:
+            logger.warning("Reuse of a replaced refresh token of the demo: closing its session.")
+            await services.sessions.revoke_session(session_id=session.session_id, now=now)
+        else:
+            logger.warning("Reuse of a replaced refresh token: closing every session of the user.")
+            await services.sessions.revoke_all(user_id=session.user_id, now=now)
         await services.unit_of_work.commit()
         raise InvalidSessionError
 

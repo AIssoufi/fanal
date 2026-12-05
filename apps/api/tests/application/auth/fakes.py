@@ -20,6 +20,7 @@ from fanal.application.auth.ports import (
 from fanal.application.auth.tokens import hash_token
 from fanal.application.jobs.ports import JobPayload, StoredJob
 from fanal.domain.attempts import AttemptKind
+from fanal.domain.demo import DEMO_VISITOR_EMAIL, DEMO_VISITOR_NAME
 from fanal.domain.jobs import JobStatus
 from fanal.domain.sessions import ACCESS_TOKEN_LIFETIME
 from fanal.domain.workspaces import Role, review_required
@@ -135,6 +136,13 @@ class InMemoryAccounts:
             user.workspaces.append((uuid.uuid4(), workspace, Role.ADMIN))
         self.users[email] = user
         return user
+
+    def add_demo_visitor(self) -> FakeUser:
+        """Add the shared demo account: an editor of Maison Lumen without a password."""
+        visitor = self.add_user(email=DEMO_VISITOR_EMAIL, password_hash=None, workspace=None)
+        visitor.name = DEMO_VISITOR_NAME
+        visitor.workspaces.append((uuid.uuid4(), "Maison Lumen", Role.EDITOR))
+        return visitor
 
     def by_id(self, user_id: uuid.UUID) -> FakeUser | None:
         """Return the user of an id, or none."""
@@ -298,6 +306,11 @@ class InMemorySessions:
         for session in self.sessions:
             is_kept = session.session_id == except_session_id
             if session.user_id == user_id and session.revoked_at is None and not is_kept:
+                session.revoked_at = now
+
+    async def revoke_session(self, *, session_id: uuid.UUID, now: datetime) -> None:
+        for session in self.sessions:
+            if session.session_id == session_id and session.revoked_at is None:
                 session.revoked_at = now
 
     async def find_started_at(self, session_id: uuid.UUID) -> datetime | None:

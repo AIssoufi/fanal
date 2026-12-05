@@ -11,6 +11,7 @@ from fanal.application.auth.ports import AuthServices
 from fanal.application.auth.tokens import draw_token, hash_token
 from fanal.application.emails.messages import SEND_EMAIL_JOB, password_reset_payload
 from fanal.domain.attempts import AttemptKind
+from fanal.domain.demo import is_demo_visitor
 from fanal.domain.password_resets import PASSWORD_RESET_LIFETIME
 from fanal.domain.users import normalize_email
 
@@ -37,7 +38,8 @@ async def request_password_reset(*, command: PasswordResetCommand, services: Aut
 
     The caller learns nothing of whether the account exists: the use case ends the same way.
     The new link replaces those of the account that are still valid, and the e-mail leaves
-    through the queue, in the same transaction.
+    through the queue, in the same transaction. The shared demo account gets no link, as if it
+    had no account: it keeps its password.
 
     Raises:
         TooManyAttemptsError: When the address or the IP address asked too often lately.
@@ -49,7 +51,8 @@ async def request_password_reset(*, command: PasswordResetCommand, services: Aut
     await record_attempts(log=services.attempts, keys=keys, now=now)
 
     user = await services.accounts.find_user_by_email(email)
-    if user is not None:
+    is_resettable = user is not None and not is_demo_visitor(user.email)
+    if user is not None and is_resettable:
         token = draw_token()
         await services.password_resets.replace(
             user_id=user.id, token_hash=hash_token(token), expires_at=now + PASSWORD_RESET_LIFETIME

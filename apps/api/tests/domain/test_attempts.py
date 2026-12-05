@@ -33,6 +33,7 @@ def test_keeps_the_limits_of_the_documentation() -> None:
         AttemptKind.PASSWORD_RESET_BY_EMAIL: AttemptLimit(3, timedelta(hours=1)),
         AttemptKind.PASSWORD_RESET_BY_IP: AttemptLimit(10, timedelta(hours=1)),
         AttemptKind.ACCESS_REQUEST_BY_USER: AttemptLimit(3, timedelta(days=1)),
+        AttemptKind.DEMO_SESSION_BY_IP: AttemptLimit(10, timedelta(hours=1)),
     } == ATTEMPT_LIMITS
     assert timedelta(days=1) == LONGEST_WINDOW
 

@@ -43,9 +43,9 @@ async def test_replaces_the_demo_in_the_transaction_of_the_caller(engine: AsyncE
         assert (
             first
             == second
-            == DemoSummary(workspace_id=DEMO_WORKSPACE_ID, members=3, accounts=5, posts=30)
+            == DemoSummary(workspace_id=DEMO_WORKSPACE_ID, members=4, accounts=5, posts=30)
         )
-        assert await count_rows(session, Membership) == 3
+        assert await count_rows(session, Membership) == 4
         assert await count_rows(session, Post) == 30
         await session.rollback()
 
