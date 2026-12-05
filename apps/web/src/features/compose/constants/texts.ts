@@ -12,6 +12,11 @@ export const COMPOSE_TEXTS = {
   previewEmpty: 'Sélectionnez au moins un compte pour voir l’aperçu.',
   previewActions: ['J’aime', 'Commenter', 'Partager'],
   addMedia: 'Ajouter un média',
+  /** Views of the editor on a tablet (TabletCompose mockup). */
+  writeView: 'Écrire',
+  previewView: 'Aperçu',
+  /** Accessible name of the choice of the view on a tablet, absent from the mockup (à valider par Adam). */
+  views: 'Vue de l’éditeur',
   tipLabel: 'CONSEIL',
   tip: 'Sur X, un texte long passe mieux découpé en fil. Utilisez « Modifier le fil » pour répartir le message en plusieurs parties.',
 } as const;
