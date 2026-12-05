@@ -391,6 +391,44 @@ def test_writes_the_e_mail_of_an_approved_post() -> None:
     )
 
 
+def test_quotes_the_comment_of_an_approval() -> None:
+    payload = {**POST_APPROVED_PAYLOAD, "comment": "Parfait, merci Hugo.\nÀ jeudi."}
+
+    message = write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+    assert message.text == (
+        "Bonjour Hugo Martin,\n"
+        "\n"
+        "Camille Roux a validé « Nouvelles suspensions ». Elle est programmée et partira à la "
+        "date prévue.\n"
+        "\n"
+        "Son commentaire :\n"
+        "\n"
+        "Parfait, merci Hugo.\n"
+        "À jeudi.\n"
+        "\n"
+        "Pour la retrouver :\n"
+        f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}\n"
+        "\n"
+        "Fanal\n"
+    )
+
+
+def test_leaves_the_comment_out_of_the_payload_of_an_approval_without_one() -> None:
+    assert "comment" not in POST_APPROVED_PAYLOAD
+    assert (
+        post_approved_payload(
+            to="hugo@maisonlumen.fr",
+            name="Hugo Martin",
+            reviewer="Camille Roux",
+            post_id=REVIEWED_POST_ID,
+            post_name="Nouvelles suspensions",
+            comment="Parfait.",
+        )["comment"]
+        == "Parfait."
+    )
+
+
 def test_writes_the_e_mail_of_a_request_of_changes() -> None:
     message = write_email(payload=CHANGES_REQUESTED_PAYLOAD, web_app_url=WEB_APP_URL)
 
@@ -424,6 +462,7 @@ def test_writes_the_e_mail_of_a_request_of_changes() -> None:
         ),
         {**CHANGES_REQUESTED_PAYLOAD, "comment": None},
         {**POST_APPROVED_PAYLOAD, "post_id": "pas-un-uuid"},
+        {**POST_APPROVED_PAYLOAD, "comment": 3},
     ],
 )
 def test_refuses_a_review_payload_without_a_value(payload: dict[str, object]) -> None:

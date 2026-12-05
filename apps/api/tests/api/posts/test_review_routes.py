@@ -10,7 +10,7 @@ from http import HTTPStatus
 import pytest
 from fastapi.testclient import TestClient
 
-from fanal.domain.posts import PostStatus
+from fanal.domain.posts import REVIEW_COMMENT_MAX_LENGTH, PostStatus
 from fanal.domain.workspaces import Role
 from tests.api.posts.utils import PLANNED_AT, headers_of, member_headers, utc_text
 from tests.api.utils import assert_problem
@@ -108,6 +108,28 @@ def test_approves_a_submitted_post(
 
     assert response.status_code == HTTPStatus.OK
     assert response.json()["status"] == "scheduled"
+
+
+@pytest.mark.parametrize("body", [{}, {"comment": None}, {"comment": "Parfait, merci Hugo."}])
+def test_approves_a_submitted_post_with_or_without_a_comment(
+    client: TestClient, headers: dict[str, str], pending: FakePost, body: dict[str, object]
+) -> None:
+    response = client.post(f"/posts/{pending.id}/approve", headers=headers, json=body)
+
+    assert response.status_code == HTTPStatus.OK
+    assert pending.events[-1].comment == body.get("comment")
+
+
+@pytest.mark.parametrize(
+    "body", [{"comment": "x" * (REVIEW_COMMENT_MAX_LENGTH + 1)}, {"comment": 3}, ["Parfait"]]
+)
+def test_refuses_an_approval_with_a_wrong_comment(
+    client: TestClient, headers: dict[str, str], pending: FakePost, body: object
+) -> None:
+    response = client.post(f"/posts/{pending.id}/approve", headers=headers, json=body)
+
+    assert_problem(response, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
+    assert pending.status is PostStatus.PENDING_REVIEW
 
 
 def test_sends_a_submitted_post_back_with_a_comment(

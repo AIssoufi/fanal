@@ -371,7 +371,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a submitted post
-         * @description Approves a post that waits for a review and schedules it for its planned date, on each of its accounts. The member who submitted it receives an e-mail. The post is checked again: The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). A date passed meanwhile also answers 422; ask for changes then. Only a post that waits for a review (`pending_review`) is decided: any other answers 409 `post-not-pending-review`. Admins only: an editor or a viewer gets 403 `role-not-allowed`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         * @description Approves a post that waits for a review and schedules it for its planned date, on each of its accounts. The member who submitted it receives an e-mail, with the comment of the admin when the body gives one; the body is optional. The post is checked again: The post needs a text, an account, and texts that fit the limit of each network of its accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, where a link counts 23), and a description for each of its images: otherwise 422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, `no_alt_text` on `media.<rank from 0>`). A date passed meanwhile also answers 422; ask for changes then. Only a post that waits for a review (`pending_review`) is decided: any other answers 409 `post-not-pending-review`. Admins only: an editor or a viewer gets 403 `role-not-allowed`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
          */
         post: operations["approve_posts_item_posts__post_id__approve_post"];
         delete?: never;
@@ -722,6 +722,18 @@ export interface components {
          * @enum {string}
          */
         AccountStatus: "connected" | "expired";
+        /**
+         * ApprovalRequest
+         * @description What an admin adds when they approve a submitted post.
+         */
+        ApprovalRequest: {
+            /**
+             * Comment
+             * @description Optional word for the member who submitted the post, kept trimmed in its history and quoted in their e-mail; a blank comment counts as none.
+             * @example Parfait, merci Hugo.
+             */
+            comment?: string | null;
+        };
         /**
          * ChangesRequest
          * @description What an admin asks the author of a submitted post to change.
@@ -3047,7 +3059,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRequest"] | null;
+            };
+        };
         responses: {
             /** @description The post, scheduled. */
             200: {

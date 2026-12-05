@@ -121,14 +121,21 @@ POST_APPROVED_SUBJECT = "Votre publication est validée"
 POST_APPROVED_TEXT = """Bonjour {name},
 
 {reviewer} a validé {post}. Elle est programmée et partira à la date prévue.
-
+{note}
 Pour la retrouver :
 {link}
 
 Fanal
 """
-"""Text of the e-mail of an approved post, with the member who submitted it, the admin, the post
-and the link to the post."""
+"""Text of the e-mail of an approved post, with the member who submitted it, the admin, the post,
+the comment of the admin, if any, and the link to the post."""
+
+POST_APPROVED_NOTE = """
+Son commentaire :
+
+{comment}
+"""
+"""Comment of the admin in the e-mail of an approved post, between the decision and the link."""
 
 CHANGES_REQUESTED_SUBJECT = "Des modifications sont demandées sur votre publication"
 """Subject of the e-mail to the member whose submitted post an admin sent back."""
@@ -296,7 +303,13 @@ def role_changed_payload(
 
 
 def post_approved_payload(
-    *, to: str, name: str, reviewer: str, post_id: uuid.UUID, post_name: str
+    *,
+    to: str,
+    name: str,
+    reviewer: str,
+    post_id: uuid.UUID,
+    post_name: str,
+    comment: str | None = None,
 ) -> JobPayload:
     """Return the payload of the job that tells a member that an admin approved their post.
 
@@ -306,8 +319,9 @@ def post_approved_payload(
         reviewer: Name of the admin who approved it.
         post_id: Id of the post, for the link to its page.
         post_name: How the e-mail names the post, from `name_post`.
+        comment: What the admin adds, left out of the payload when there is none.
     """
-    return {
+    payload: JobPayload = {
         TEMPLATE_KEY: EmailTemplate.POST_APPROVED.value,
         "to": to,
         "name": name,
@@ -315,6 +329,9 @@ def post_approved_payload(
         "post_id": str(post_id),
         "post_name": post_name,
     }
+    if comment is not None:
+        payload["comment"] = comment
+    return payload
 
 
 def changes_requested_payload(
@@ -421,6 +438,19 @@ def read_text(payload: JobPayload, key: str) -> str:
     if not isinstance(value, str):
         raise InvalidEmailPayloadError(f"The payload lacks a text {key!r}.")
     return value
+
+
+def approval_note(payload: JobPayload) -> str:
+    """Return the comment of an approval as the e-mail quotes it, or nothing without one.
+
+    A payload queued before approvals took a comment has none.
+
+    Raises:
+        InvalidEmailPayloadError: When the comment is not a text.
+    """
+    if payload.get("comment") is None:
+        return ""
+    return POST_APPROVED_NOTE.format(comment=read_text(payload, "comment"))
 
 
 def read_networks(payload: JobPayload) -> list[Network]:
@@ -557,6 +587,7 @@ def write_post_approved(*, payload: JobPayload, web_app_url: str) -> EmailMessag
             name=read_text(payload, "name"),
             reviewer=read_text(payload, "reviewer"),
             post=f"« {read_text(payload, 'post_name')} »",
+            note=approval_note(payload),
             link=post_page_link(web_app_url=web_app_url, post_id=read_post_id(payload)),
         ),
     )

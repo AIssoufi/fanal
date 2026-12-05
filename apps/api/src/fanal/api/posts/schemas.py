@@ -236,6 +236,20 @@ EXAMPLE_COMMENT = "Ajoutez le prix des suspensions et la teinte de la photo."
 EXAMPLE_SUBMITTED_AT = datetime(2026, 12, 2, 16, 42, tzinfo=UTC)
 
 
+class ApprovalRequest(BaseModel):
+    """What an admin adds when they approve a submitted post."""
+
+    comment: str | None = Field(
+        default=None,
+        max_length=REVIEW_COMMENT_MAX_LENGTH,
+        description=(
+            "Optional word for the member who submitted the post, kept trimmed in its history "
+            "and quoted in their e-mail; a blank comment counts as none."
+        ),
+        examples=["Parfait, merci Hugo."],
+    )
+
+
 class ChangesRequest(BaseModel):
     """What an admin asks the author of a submitted post to change."""
 

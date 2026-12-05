@@ -9,18 +9,23 @@ from fanal.application.posts.members import find_reviewer
 from fanal.application.posts.ports import PostServices, StoredPost
 from fanal.application.posts.reviews import find_pending_post, find_submitter
 from fanal.application.posts.scheduling import post_content_issues, save_schedule
-from fanal.domain.posts import ReviewDecision
+from fanal.domain.posts import ReviewDecision, normalize_review_comment
 from fanal.domain.publishing import date_issue
 
 
 async def approve_post(
-    *, caller: AccessClaims, post_id: uuid.UUID, services: PostServices
+    *,
+    caller: AccessClaims,
+    post_id: uuid.UUID,
+    services: PostServices,
+    comment: str | None = None,
 ) -> StoredPost:
     """Approve a post of the workspace of the caller that waits for a review, schedule it for its
     planned date, and return it.
 
-    The decision is kept for the history of the post, and the member who submitted it receives
-    an e-mail, unless they are the admin who approves. The post is checked as a scheduled post
+    The decision and its optional comment, kept trimmed, a blank one as none, are kept for the
+    history of the post, and the member who submitted it receives an e-mail that quotes the
+    comment, unless they are the admin who approves. The post is checked as a scheduled post
     is: when its date has passed meanwhile, nothing changes, and the admin asks for changes.
 
     Raises:
@@ -33,6 +38,7 @@ async def approve_post(
             long for one of its networks, or an image without description.
     """
     reviewer = await find_reviewer(caller=caller, services=services)
+    text = normalize_review_comment(comment) if comment is not None else None
     workspace_id = reviewer.workspace_id
     post = await find_pending_post(workspace_id=workspace_id, post_id=post_id, services=services)
     now = services.clock.now()
@@ -49,7 +55,7 @@ async def approve_post(
         post_id=post_id,
         reviewer_id=reviewer.user_id,
         decision=ReviewDecision.APPROVED,
-        comment=None,
+        comment=text,
         now=now,
     )
     submitter = await find_submitter(workspace_id=workspace_id, post=post, services=services)
@@ -63,6 +69,7 @@ async def approve_post(
                 reviewer=reviewer.name,
                 post_id=post_id,
                 post_name=name_post(title=post.title, body=post.body),
+                comment=text,
             ),
             run_at=now,
             workspace_id=workspace_id,
