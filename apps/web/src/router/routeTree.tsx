@@ -4,6 +4,7 @@ import { accountsQueryOptions } from '../api/accounts';
 import { draftsQueryOptions, isMissingPostError, postQueryOptions } from '../api/posts';
 import { profileQueryOptions } from '../api/profile';
 import { pendingPostsQueryOptions, postHistoryQueryOptions } from '../api/reviews';
+import { statsQueryOptions } from '../api/stats';
 import { invitationQueryOptions, membersQueryOptions } from '../api/team';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
@@ -21,6 +22,8 @@ import { ComposeRoute } from '../features/compose/ComposeRoute/ComposeRoute';
 import { DraftsPage } from '../features/drafts/DraftsPage/DraftsPage';
 import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
 import { ReviewRoute } from '../features/review/ReviewRoute/ReviewRoute';
+import { DEFAULT_STATS_PERIOD } from '../features/stats/constants/periods';
+import { StatsPage } from '../features/stats/StatsPage/StatsPage';
 import { PAGES } from './constants';
 import type { RouterContext } from './types';
 import { parseAccountsSearch } from './utils/accounts';
@@ -188,11 +191,16 @@ const accountSettingsRoute = createRoute({
   component: AccountSettingsRoute,
 });
 
-/** Statistics (ticket T19). */
+/**
+ * Statistics. The loader reads the 30 days without throwing: a failed read reaches the page, whose
+ * query throws a server error to the error page, so that "Réessayer" reads them again.
+ */
 const statsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/statistiques',
-  component: () => <PlaceholderPage {...PAGES.stats} />,
+  loader: ({ context }) =>
+    context.queryClient.query(statsQueryOptions(DEFAULT_STATS_PERIOD)).catch(() => undefined),
+  component: StatsPage,
 });
 
 /**

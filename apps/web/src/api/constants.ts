@@ -90,6 +90,9 @@ export const HASHTAGS_QUERY_KEY = 'hashtags';
 /** Start of the keys of the accounts to mention in the query cache, before their search. */
 export const MENTIONS_QUERY_KEY = 'mentions';
 
+/** Start of the keys of the statistics in the query cache, before their period. */
+export const STATS_QUERY_KEY = 'stats';
+
 /** Key of the library of media of the workspace in the query cache. */
 export const MEDIA_QUERY_KEY = ['media'] as const;
 

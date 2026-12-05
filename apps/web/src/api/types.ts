@@ -108,6 +108,24 @@ export type MentionResponse = components['schemas']['MentionResponse'];
 /** Accounts to mention that answer a search, in the order of the directory. */
 export type MentionListResponse = components['schemas']['MentionListResponse'];
 
+/** Period of the Stats screen, `7d`, `30d` or `90d`, which ends on the last day collected. */
+export type StatsPeriod = components['schemas']['StatsPeriod'];
+
+/** Step of the chart of the interactions: `day` over 7 days, `week` otherwise. */
+export type StatsGranularity = components['schemas']['Granularity'];
+
+/** One bar of the chart of the interactions: a day, or a week cut to the period. */
+export type ChartBarResponse = components['schemas']['ChartBarResponse'];
+
+/** A post published on one account, among the three with the most interactions. */
+export type TopPostResponse = components['schemas']['TopPostResponse'];
+
+/** What the posts of one network did over the period. */
+export type NetworkStatsResponse = components['schemas']['NetworkStatsResponse'];
+
+/** Statistics of the workspace over a period, as `GET /stats` answers. */
+export type StatsResponse = components['schemas']['StatsResponse'];
+
 /** Kind of a media: `image` or `video`. */
 export type MediaKind = components['schemas']['MediaKind'];
 

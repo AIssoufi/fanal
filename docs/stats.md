@@ -22,9 +22,20 @@ The code lives in `apps/api/src/fanal/application/stats/` (`collect_stats.py`, t
 - **Key figures**: `posts` counts the posts published during the period, one per account (a post sent to three accounts counts three times), and `accounts` the social accounts of the workspace, disconnected ones aside (« sur 5 comptes »). `impressions` and `interactions` add up the figures of the days of the period, whenever their post was published. The screen computes the rate, interactions ÷ impressions, as the mockup writes it.
 - **Chart**: `chart` holds the interactions bar by bar, oldest first, one per day over 7 days (`granularity: "day"`), one per week from Monday to Sunday otherwise (`"week"`), the first and the last cut to the period: 7 bars, 5 over 30 days, 14 over 90 days.
 - **Most engaging posts**: `top_posts` lists the three targets with the most interactions over the period, then the most impressions, with the title, the text, the network and the publication time of their post.
-- **By network**: `networks` gives one row per network of the accounts, or that published or has figures in the period, in the order Facebook, LinkedIn, YouTube, TikTok, X, that of the mockup: posts, impressions and interactions.
+- **By network**: `networks` gives one row per network of the accounts, or that published or has figures in the period, in the order of the networks of the app, Facebook, LinkedIn, YouTube, TikTok, X: posts, impressions and interactions. The screen puts them in the order of the mockup.
 
 Each read runs four queries on the workspace alone (`SqlStatsReader`): its accounts, its figures between the two days, its posts published in the period, then the posts of the top three.
+
+## Screen
+
+`/statistiques` shows the Stats mockup (`apps/web/src/features/stats/`): the route reads the 30 days before the page shows, and a press on « 7 jours » or « 3 mois » keeps the figures on screen, dimmed, until the API answers. The period lives in the page, not in the address: it goes back to 30 days on the next visit.
+
+- **Key figures**: the posts with « sur 5 comptes », the impressions, the interactions, and the rate, interactions ÷ impressions with one figure after the comma (« 4,4 % », « 0 % » without impression).
+- **Chart**: one bar per day (« ven. ») or per week, numbered as in ISO 8601 (« Sem. 45 » over 30 days, « S38 » over 3 months), the last one in the accent and the others in the accent at 30 %, the light green of the mockup. Assistive technologies read it as one image, named by its summary: « Interactions par semaine sur les 30 derniers jours, de 380 à 510. »
+- **Most engaging posts**: the title of the post, or its text without title, its network and its day in the time zone of the user (« LinkedIn · 1er déc. »), and its interactions.
+- **By network**: in the order of the mockup, Facebook, LinkedIn, X, YouTube, TikTok, then any other network.
+
+The mocks answer the figures of the Stats mockup over a period that ends on Wednesday, December 2, 2026 (`apps/web/src/mocks/stats/`).
 
 ## Simulator
 
