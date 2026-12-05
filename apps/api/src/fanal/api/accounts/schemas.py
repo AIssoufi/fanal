@@ -2,12 +2,96 @@
 
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic.config import JsonDict
 
-from fanal.domain.social_accounts import AccountStatus, Network
+from fanal.api.auth.schemas import check_name
+from fanal.domain.social_accounts import (
+    ACCOUNT_NAME_MAX_LENGTH,
+    SIGNATURE_MAX_LENGTH,
+    SLOT_PATTERN,
+    SLOTS_MAX_COUNT,
+    AccountStatus,
+    Network,
+)
 
 EXAMPLE_ACCOUNT_ID = uuid.UUID("9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b")
+
+EXAMPLE_SLOTS = ["09:30", "12:00", "18:00"]
+
+EXAMPLE_SIGNATURE = "Maison Lumen, atelier de luminaires · #maisonlumen"
+
+EXAMPLE_UPDATE: JsonDict = {
+    "display_name": "Maison Lumen",
+    "slots": ["09:30", "12:00", "18:00"],
+    "signature": EXAMPLE_SIGNATURE,
+    "requires_review": True,
+}
+"""Change of every setting of an account, as the AccountSettings mockup saves it."""
+
+AccountName = Annotated[
+    str,
+    Field(
+        min_length=1,
+        max_length=ACCOUNT_NAME_MAX_LENGTH,
+        description=(
+            f"Name of the account in Fanal, seen by the team only: up to "
+            f"{ACCOUNT_NAME_MAX_LENGTH} characters, not blank, without its surrounding blanks. "
+            "The name on the network does not change."
+        ),
+        examples=["Maison Lumen"],
+    ),
+    AfterValidator(check_name),
+]
+"""Name of a social account in Fanal."""
+
+Slots = Annotated[
+    list[Annotated[str, StringConstraints(pattern=SLOT_PATTERN.pattern)]],
+    Field(
+        max_length=SLOTS_MAX_COUNT,
+        description=(
+            f"Usual times of the posts on the account, `HH:MM` on 24 hours, up to "
+            f"{SLOTS_MAX_COUNT}, in the time zone of the user who schedules: the scheduling "
+            "offers them first. Answered sorted, each once."
+        ),
+        examples=[EXAMPLE_SLOTS],
+    ),
+]
+"""Usual slots of a social account."""
+
+Signature = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=SIGNATURE_MAX_LENGTH),
+    Field(
+        description=(
+            f"Text added at the end of the posts on the account, up to {SIGNATURE_MAX_LENGTH} "
+            "characters once its surrounding blanks are removed. Blank adds nothing."
+        ),
+        examples=[EXAMPLE_SIGNATURE],
+    ),
+]
+"""Signature of a social account."""
+
+RequiresReview = Annotated[
+    bool,
+    Field(
+        description=(
+            "Whether the posts of the editors on the account go through a review by an admin."
+        ),
+        examples=[True],
+    ),
+]
+"""Review of the posts of the editors on a social account."""
+
+
+class AccountSettingsResponse(BaseModel):
+    """Settings of a social account in Fanal, which the network does not know."""
+
+    slots: Slots
+    signature: Signature
+    requires_review: RequiresReview
 
 
 class AccountResponse(BaseModel):
@@ -43,6 +127,19 @@ class AccountResponse(BaseModel):
     scheduled: int = Field(
         description="Scheduled posts that wait to go out on the account.", examples=[5]
     )
+    settings: AccountSettingsResponse
+
+
+class AccountUpdateRequest(BaseModel):
+    """New name in Fanal and settings of a social account. A field left out, or null, keeps its
+    value; new slots replace the old ones."""
+
+    model_config = ConfigDict(json_schema_extra={"examples": [EXAMPLE_UPDATE, {"signature": ""}]})
+
+    display_name: AccountName | None = None
+    slots: Slots | None = None
+    signature: Signature | None = None
+    requires_review: RequiresReview | None = None
 
 
 EXAMPLE_AUTHORIZE_URL = (

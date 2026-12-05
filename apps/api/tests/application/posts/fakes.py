@@ -32,7 +32,7 @@ from fanal.domain.posts import (
     ReviewDecision,
     TargetStatus,
 )
-from fanal.domain.social_accounts import AccountStatus, Network
+from fanal.domain.social_accounts import AccountSettings, AccountStatus, Network
 from fanal.domain.workspaces import Role
 from tests.application.auth.fakes import START, FakeServices, FakeUser, InMemoryAccounts
 
@@ -52,6 +52,8 @@ class FakeSocialAccount:
     status: AccountStatus = AccountStatus.CONNECTED
     token_encrypted: bytes | None = None
     expires_at: datetime | None = None
+    settings: AccountSettings = field(default_factory=AccountSettings)
+    updated_at: datetime | None = None
 
     def stored(self) -> StoredSocialAccount:
         """Return the account as the repository finds it, without its token."""
@@ -62,7 +64,13 @@ class FakeSocialAccount:
             handle=self.handle,
             status=self.status,
             expires_at=self.expires_at,
+            settings=self.settings,
         )
+
+    @property
+    def is_listed(self) -> bool:
+        """Whether the workspace still has it: a disconnected account is no longer listed."""
+        return self.status is not AccountStatus.DISCONNECTED
 
 
 @dataclass
@@ -139,8 +147,10 @@ class InMemoryPosts:
         handle: str = "@maisonlumen",
         status: AccountStatus = AccountStatus.CONNECTED,
         expires_at: datetime | None = None,
+        settings: AccountSettings | None = None,
     ) -> FakeSocialAccount:
-        """Connect a social account to a workspace, with the end of its token if any."""
+        """Connect a social account to a workspace, with the end of its token and its settings
+        if any."""
         account = FakeSocialAccount(
             id=uuid.uuid4(),
             workspace_id=workspace_id,
@@ -149,6 +159,7 @@ class InMemoryPosts:
             handle=handle,
             status=status,
             expires_at=expires_at,
+            settings=settings or AccountSettings(),
         )
         self.accounts.append(account)
         return account
@@ -286,8 +297,41 @@ class InMemoryPosts:
         return frozenset(
             account.id
             for account in self.accounts
-            if account.workspace_id == workspace_id and account.id in account_ids
+            if account.workspace_id == workspace_id
+            and account.id in account_ids
+            and account.is_listed
         )
+
+    def has_waiting_target(self, *, post: FakePost, account_id: uuid.UUID) -> bool:
+        """Whether a post has a target on an account that is not published."""
+        status = post.target_statuses.get(account_id, TargetStatus.PENDING)
+        return account_id in post.account_ids and status is not TargetStatus.PUBLISHED
+
+    async def find_posts_on_account_for_update(
+        self, *, workspace_id: uuid.UUID, account_id: uuid.UUID
+    ) -> list[tuple[uuid.UUID, PostStatus]]:
+        found = sorted(
+            (
+                post
+                for post in self.posts
+                if post.workspace_id == workspace_id
+                and self.has_waiting_target(post=post, account_id=account_id)
+            ),
+            key=lambda post: post.id,
+        )
+        self.locked.extend(post.id for post in found)
+        return [(post.id, post.status) for post in found]
+
+    async def remove_account_targets(
+        self, *, workspace_id: uuid.UUID, account_id: uuid.UUID
+    ) -> None:
+        for post in self.posts:
+            is_removed = post.workspace_id == workspace_id and self.has_waiting_target(
+                post=post, account_id=account_id
+            )
+            if is_removed:
+                post.account_ids.remove(account_id)
+                post.target_statuses.pop(account_id, None)
 
     async def find_media_ids(
         self, *, workspace_id: uuid.UUID, media_ids: Collection[uuid.UUID]
@@ -382,7 +426,9 @@ class InMemoryPosts:
 
     async def list_for_workspace(self, workspace_id: uuid.UUID) -> list[StoredSocialAccount]:
         found = [
-            account.stored() for account in self.accounts if account.workspace_id == workspace_id
+            account.stored()
+            for account in self.accounts
+            if account.workspace_id == workspace_id and account.is_listed
         ]
         return sorted(
             found,
@@ -423,7 +469,28 @@ class InMemoryPosts:
         self, *, workspace_id: uuid.UUID, account_id: uuid.UUID
     ) -> StoredSocialAccount | None:
         account = self.account_in(workspace_id=workspace_id, account_id=account_id)
-        return None if account is None else account.stored()
+        return None if account is None or not account.is_listed else account.stored()
+
+    async def save_settings(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        account_id: uuid.UUID,
+        display_name: str,
+        settings: AccountSettings,
+        now: datetime,
+    ) -> None:
+        account = self.account_in(workspace_id=workspace_id, account_id=account_id)
+        assert account is not None
+        account.display_name, account.settings, account.updated_at = display_name, settings, now
+
+    async def disconnect(
+        self, *, workspace_id: uuid.UUID, account_id: uuid.UUID, now: datetime
+    ) -> None:
+        account = self.account_in(workspace_id=workspace_id, account_id=account_id)
+        assert account is not None
+        account.status = AccountStatus.DISCONNECTED
+        account.token_encrypted, account.expires_at, account.updated_at = None, None, now
 
     def account_in(
         self, *, workspace_id: uuid.UUID, account_id: uuid.UUID | None
@@ -461,9 +528,11 @@ class InMemoryPosts:
             )
             if account is None:
                 account = self.add_account(
-                    workspace_id=workspace_id, network=network, handle=grant.handle
+                    workspace_id=workspace_id,
+                    network=network,
+                    display_name=grant.display_name,
+                    handle=grant.handle,
                 )
-            account.display_name = grant.display_name
         account.token_encrypted = token_encrypted
         account.expires_at = grant.expires_at
         account.status = AccountStatus.CONNECTED
@@ -545,7 +614,12 @@ class FakePostServices:
     def account_services(self) -> AccountServices:
         """Services of the use cases of the social accounts, on these doubles."""
         return AccountServices(
-            accounts=self.posts, members=self.auth.accounts, clock=self.auth.clock
+            accounts=self.posts,
+            members=self.auth.accounts,
+            posts=self.posts,
+            jobs=self.auth.jobs,
+            clock=self.auth.clock,
+            unit_of_work=self.auth.unit_of_work,
         )
 
     def add_member(

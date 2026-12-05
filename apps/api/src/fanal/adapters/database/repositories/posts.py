@@ -34,7 +34,7 @@ from fanal.application.posts.ports import (
 )
 from fanal.domain.hashtags import HASHTAG_MARK
 from fanal.domain.posts import PostEventKind, PostSort, PostStatus, ReviewDecision, TargetStatus
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import AccountStatus, Network
 
 REVIEW_EVENT_KINDS = {
     ReviewDecision.APPROVED: PostEventKind.APPROVED,
@@ -121,11 +121,47 @@ class SqlPostRepository:
     async def find_account_ids(
         self, *, workspace_id: uuid.UUID, account_ids: Collection[uuid.UUID]
     ) -> frozenset[uuid.UUID]:
-        """Return the ids among `account_ids` of the social accounts of the workspace."""
+        """Return the ids among `account_ids` of the social accounts of the workspace, but the
+        disconnected ones, which no post goes out on."""
         statement = select(SocialAccount.id).where(
-            SocialAccount.workspace_id == workspace_id, SocialAccount.id.in_(account_ids)
+            SocialAccount.workspace_id == workspace_id,
+            SocialAccount.id.in_(account_ids),
+            SocialAccount.status != AccountStatus.DISCONNECTED,
         )
         return frozenset(await self._session.scalars(statement))
+
+    async def find_posts_on_account_for_update(
+        self, *, workspace_id: uuid.UUID, account_id: uuid.UUID
+    ) -> list[tuple[uuid.UUID, PostStatus]]:
+        """Return the posts of a workspace that have a target on the account not yet published,
+        with their status, their rows locked in the order of their ids until the end of the
+        transaction."""
+        statement = (
+            select(Post.id, Post.status)
+            .join(PostTarget, PostTarget.post_id == Post.id)
+            .where(
+                Post.workspace_id == workspace_id,
+                PostTarget.social_account_id == account_id,
+                PostTarget.status != TargetStatus.PUBLISHED,
+            )
+            .order_by(Post.id)
+            .with_for_update(of=Post)
+        )
+        rows = await self._session.execute(statement)
+        return [(post_id, status) for post_id, status in rows.all()]
+
+    async def remove_account_targets(
+        self, *, workspace_id: uuid.UUID, account_id: uuid.UUID
+    ) -> None:
+        """Remove the targets on an account that are not published: those published stay, with
+        their statistics."""
+        await self._session.execute(
+            delete(PostTarget).where(
+                PostTarget.workspace_id == workspace_id,
+                PostTarget.social_account_id == account_id,
+                PostTarget.status != TargetStatus.PUBLISHED,
+            )
+        )
 
     async def find_media_ids(
         self, *, workspace_id: uuid.UUID, media_ids: Collection[uuid.UUID]

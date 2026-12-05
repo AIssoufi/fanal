@@ -32,7 +32,7 @@ from fanal.adapters.database.models import (
 )
 from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target_payload
 from fanal.domain.posts import PostStatus, ReviewDecision, TargetStatus
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import Network, saved_settings
 
 DEMO_NAMESPACE = uuid.UUID("59b6c77a-b305-4337-869d-e2715b888ae1")
 """Namespace of the ids of the demo rows, which derive from it (UUID version 5)."""
@@ -204,6 +204,7 @@ def seed_demo(session: Session, *, now: datetime) -> SeedSummary:
             display_name=account.display_name,
             handle=account.handle,
             expires_at=None if account.expires_in is None else now + account.expires_in,
+            settings=saved_settings(account.settings),
         )
         for account in ACCOUNTS
     }

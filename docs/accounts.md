@@ -10,8 +10,10 @@ A workspace publishes to its social accounts: a Facebook page, a LinkedIn page, 
 | `POST /accounts/connect/{network}`      | Starts connecting a new account, and returns the address of the network  | 200, 401, 403, 422      |
 | `POST /accounts/{account_id}/reconnect` | Starts renewing the token of an account, such as an expired one          | 200, 401, 403, 404, 422 |
 | `GET /accounts/callback/{network}`      | Ends the connection when the network sends the browser back              | 303, 422                |
+| `PATCH /accounts/{account_id}`          | Changes the name of an account in Fanal and its settings                 | 200, 401, 403, 404, 422 |
+| `DELETE /accounts/{account_id}`         | Disconnects an account                                                   | 204, 401, 403, 404, 422 |
 
-Only the admins connect and reconnect accounts. The callback needs no access token: the browser comes back from the network, and the state of the connection stands for the admin who started it.
+Only the admins connect, reconnect, change and disconnect accounts. The callback needs no access token: the browser comes back from the network, and the state of the connection stands for the admin who started it.
 
 ## Activity of an account
 
@@ -29,6 +31,28 @@ The month follows the time zone of the profile of the user, Paris when it has no
 A network gives each token an end, 60 days with the Simulator; `social_accounts.expires_at` keeps it, and `GET /accounts` gives it as `expires_at`, so that the web app warns before it comes. From that instant on, its end included, the account is `expired`, whatever the status it was saved with (`domain/social_accounts.py`, `current_status`). An account saved as `expired` stays so until it is reconnected, even with a token that has not ended.
 
 A target due on an expired account fails without reaching the network, as the network would refuse it, with the answer « La connexion à TikTok a expiré : reconnectez le compte dans Fanal pour publier. » (`application/publishing/publish_target_job.py`). It is tried again as any refused target, after 1, 5 and 15 minutes: an admin who reconnects the account meanwhile lets it go out; after the fifth try, the post fails and its author gets the e-mail.
+
+## Settings of an account
+
+`GET /accounts` gives each account its `settings`, which the network does not know, kept in the `settings` column (JSONB) of `social_accounts`; `PATCH /accounts/{account_id}` changes them, with the name of the account in Fanal (`display_name`). A field left out, or null, keeps its value.
+
+| Field             | Holds                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `display_name`    | Name of the account in Fanal, seen by the team only: not blank, up to 120 characters, without its surrounding blanks. The name on the network does not change.            |
+| `slots`           | Usual times of its posts, `HH:MM` on 24 hours, up to 12, in the time zone of the user who schedules; answered sorted, each once. The scheduling offers them first (T17g). |
+| `signature`       | Text added at the end of its posts (T17g), up to 200 characters once its surrounding blanks are removed; empty adds nothing.                                              |
+| `requires_review` | Whether the posts of the editors on the account go through a review by an admin (T17g).                                                                                   |
+
+An account connected before its settings has none: no slot, no signature, no review (`domain/social_accounts.py`, `settings_of`, which also gives its default to a malformed value). A reconnection, or a new connection of the same handle, keeps the name in Fanal and the settings. The demo gives the Facebook page the settings of the AccountSettings mockup: 09:30, 12:00 and 18:00, « Maison Lumen, atelier de luminaires · #maisonlumen », and the review of the editors.
+
+## Disconnecting an account
+
+`DELETE /accounts/{account_id}` marks the account `disconnected` and forgets its token and its end (`application/accounts/disconnect_account.py`):
+
+- Its targets not yet published leave their posts. The scheduled posts and the failed ones that had one go back to the drafts, as « Repasser en brouillon » does: their jobs leave the queue and their failed targets are pending again, so that the post goes out on its other accounts once scheduled again. The drafts, and the posts in review or sent back, keep their status, without the account.
+- Its targets published stay, with their statistics: the row of the account stays for them.
+- It leaves `GET /accounts`, and a post can no longer take it (422 `invalid-request`). `PATCH` and `DELETE` on it answer 404 `account-not-found`.
+- Connecting the same account again, the same network and handle, brings it back with its name in Fanal and its settings.
 
 ## Connecting an account
 
@@ -81,7 +105,7 @@ Changing the key of a database makes its tokens unreadable: the accounts then ne
 | Layer     | Where                                                                                                                                                                                                                                   |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Domain    | `domain/oauth.py` (S256 challenge, lifetime of a connection), `domain/social_accounts.py`                                                                                                                                               |
-| Use cases | `application/accounts/`: `list_accounts.py`, `connections.py` (start, reconnect, finish), their interfaces in `ports.py`, refusals in `errors.py`                                                                                       |
+| Use cases | `application/accounts/`: `list_accounts.py`, `connections.py` (start, reconnect, finish), `update_account.py`, `disconnect_account.py`, the admin check in `admins.py`, their interfaces in `ports.py`, refusals in `errors.py`         |
 | Adapters  | `adapters/oauth/simulator.py`, `adapters/security/token_cipher.py`, `adapters/database/repositories/social_accounts.py` and `account_connections.py`                                                                                    |
 | Routes    | `api/accounts/router.py`, the addresses of the web app in `redirects.py`, the problems in `errors.py`; the page of the Simulator in `api/simulator/router.py`                                                                           |
 | Web app   | `apps/web/src/features/accounts/` (page, cards, ConnectAccount dialog, hooks), `api/accounts.ts`, `router/utils/accounts.ts`, the mocks in `mocks/accounts/`                                                                            |

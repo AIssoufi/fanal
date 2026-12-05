@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { MOCK_WORKSPACE_ID } from '../posts/constants';
-import { MOCK_ACCOUNTS, MOCK_SOCIAL_ACCOUNTS } from './constants';
+import { MOCK_ACCOUNT_SETTINGS, MOCK_ACCOUNTS, MOCK_SOCIAL_ACCOUNTS } from './constants';
 import { mockAccountsState, resetMockAccounts } from './state';
 import type { MockAccountsState } from './types';
 import {
@@ -118,7 +118,7 @@ describe('connectMockAccount', () => {
     expect(state.accounts.filter(({ network }) => network === 'facebook')).toHaveLength(2);
   });
 
-  it('takes the name of the workspace on a renewal', () => {
+  it('keeps the name in Fanal and the settings of the account it renews', () => {
     const state = freshState();
 
     const account = connectMockAccount({
@@ -129,7 +129,11 @@ describe('connectMockAccount', () => {
       now: NOW,
     });
 
-    expect(account).toMatchObject({ display_name: 'MAISON LUMEN', handle: '@maisonlumen' });
+    expect(account).toMatchObject({
+      display_name: 'Maison Lumen',
+      handle: '@maisonlumen',
+      settings: MOCK_ACCOUNT_SETTINGS.facebook,
+    });
     expect(state.accounts).toHaveLength(MOCK_ACCOUNTS.length);
   });
 });

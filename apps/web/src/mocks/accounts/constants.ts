@@ -1,4 +1,4 @@
-import type { AccountResponse, Network } from '../../api/types';
+import type { AccountResponse, AccountSettings, Network } from '../../api/types';
 import { MS_PER_DAY } from '../../constants/dates';
 
 /** Ids of the social accounts of Maison Lumen in the mocks, one per network. */
@@ -45,6 +45,26 @@ export const MOCK_ACCOUNT_ENDS: Readonly<Record<Network, string | null>> = {
   x: null,
 };
 
+/** Settings of an account that never changed them. */
+export const MOCK_NO_SETTINGS: Readonly<AccountSettings> = {
+  slots: [],
+  signature: '',
+  requires_review: false,
+};
+
+/** Settings of each account of Maison Lumen: the Facebook page as the AccountSettings mockup. */
+export const MOCK_ACCOUNT_SETTINGS: Readonly<Record<Network, AccountSettings>> = {
+  facebook: {
+    slots: ['09:30', '12:00', '18:00'],
+    signature: 'Maison Lumen, atelier de luminaires · #maisonlumen',
+    requires_review: true,
+  },
+  linkedin: MOCK_NO_SETTINGS,
+  youtube: MOCK_NO_SETTINGS,
+  tiktok: MOCK_NO_SETTINGS,
+  x: MOCK_NO_SETTINGS,
+};
+
 /** Lifetime of a token that the Simulator grants: 60 days. */
 export const MOCK_TOKEN_LIFETIME_MS = 60 * MS_PER_DAY;
 
@@ -62,6 +82,7 @@ export const MOCK_ACCOUNTS: readonly AccountResponse[] = MOCK_NETWORKS.map((netw
   status: 'connected' as const,
   expires_at: MOCK_ACCOUNT_ENDS[network],
   ...MOCK_ACCOUNT_ACTIVITY[network],
+  settings: { ...MOCK_ACCOUNT_SETTINGS[network], slots: [...MOCK_ACCOUNT_SETTINGS[network].slots] },
 }));
 
 /** Path of the accounts page that the mock network sends the browser back to. */

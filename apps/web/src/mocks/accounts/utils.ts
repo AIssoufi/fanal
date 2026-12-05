@@ -1,5 +1,10 @@
 import type { AccountResponse, Network } from '../../api/types';
-import { MOCK_DEFAULT_HANDLE, MOCK_LINKEDIN_HANDLE, MOCK_TOKEN_LIFETIME_MS } from './constants';
+import {
+  MOCK_DEFAULT_HANDLE,
+  MOCK_LINKEDIN_HANDLE,
+  MOCK_NO_SETTINGS,
+  MOCK_TOKEN_LIFETIME_MS,
+} from './constants';
 import type { MockAccountsState, MockSocialAccount } from './types';
 
 /** Diacritics that the normalization of a name splits from their letters. */
@@ -63,8 +68,8 @@ function tokenEndFrom(now: number): string {
 
 /**
  * Connects the account that the Simulator grants to a workspace, as the API does: it renews the
- * account of the same network and handle, or adds a new one, without activity yet. Either way
- * its token lasts 60 days.
+ * account of the same network and handle, which keeps its name in Fanal and its settings, or
+ * adds a new one, without activity nor settings yet. Either way its token lasts 60 days.
  *
  * @param params The state, the workspace, the network and the time.
  * @returns The account connected.
@@ -84,7 +89,6 @@ export function connectMockAccount({
       account.handle === handle,
   );
   if (known) {
-    known.display_name = workspaceName;
     known.status = 'connected';
     known.expires_at = tokenEndFrom(now);
     return known;
@@ -99,6 +103,7 @@ export function connectMockAccount({
     expires_at: tokenEndFrom(now),
     published_this_month: 0,
     scheduled: 0,
+    settings: { ...MOCK_NO_SETTINGS, slots: [] },
   };
   state.accounts.push(account);
   return account;
@@ -157,5 +162,6 @@ export function toAccountResponse(account: MockSocialAccount): AccountResponse {
     expires_at: account.expires_at,
     published_this_month: account.published_this_month,
     scheduled: account.scheduled,
+    settings: { ...account.settings, slots: [...account.settings.slots] },
   };
 }

@@ -8,7 +8,7 @@ import {
   openViewerTestSession,
 } from '../../test/session';
 import { mockAuthState } from '../auth/state';
-import { MOCK_ACCOUNTS, MOCK_SOCIAL_ACCOUNTS } from './constants';
+import { MOCK_ACCOUNTS, MOCK_NO_SETTINGS, MOCK_SOCIAL_ACCOUNTS } from './constants';
 import { mockAccountsState } from './state';
 
 /** Days that a token of the Simulator lasts. */
@@ -78,6 +78,7 @@ describe('accountHandlers', () => {
       expires_at: expect.any(String) as unknown,
       published_this_month: 0,
       scheduled: 0,
+      settings: MOCK_NO_SETTINGS,
     });
     expect(lastsSixtyDays({ end: added?.expires_at, before })).toBe(true);
   });
