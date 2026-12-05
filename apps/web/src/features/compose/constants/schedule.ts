@@ -24,3 +24,11 @@ export const USUAL_SLOTS_SEPARATOR = ' : ';
 
 /** What sets two usual slots apart: « 09 h 30, 12 h 00 ». */
 export const USUAL_SLOT_LIST_SEPARATOR = ', ';
+
+/** Day of the « Programmation » button of a phone, « jeudi 10 déc. » (MobileCompose mockup). */
+export const SHORT_SCHEDULE_DAY_FORMAT = {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+} as const satisfies Intl.DateTimeFormatOptions;

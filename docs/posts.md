@@ -325,8 +325,7 @@ the network shown and when the post goes out.
   « Aperçu », a toggle button that shows the preview card in place of « Contenu » and « Fil de
   publications ». The account chips scroll on one row. The primary button waits in a bar at the
   bottom (`PhoneActionBar`); in « Programmer », it tells the number of accounts, « Programmer sur 3
-  comptes » (`getPhonePrimaryLabel`), and it first goes back to the text, as on a tablet. A viewer
-  has no bar.
+  comptes » (`getPhonePrimaryLabel`), and it first goes back to the text, as on a tablet. A viewer has no bar. « Programmation » is a button there (`PhoneSchedule`), which tells the planned date, « Jeudi 10 déc. à 09 h 30 », « Date à choisir » without a full one, or the mode chosen, and opens the « Quand publier ? » panel at the bottom of the screen: the fields of « Programmation » (`ScheduleFields`, shared with the card of a computer) and « Valider l’horaire », which closes it. A missing date shows under the button, which takes the focus. The dialog that follows the sending takes the whole screen.
 
 - **Toolbar of the text** (`TextToolbar`, in `ContentCard`): « Insérer un emoji » opens the twelve
   frequent emojis of the mockup, « Insérer un lien » a field for the address of a link, with the

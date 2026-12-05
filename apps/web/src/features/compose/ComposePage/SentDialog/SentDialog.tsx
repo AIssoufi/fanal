@@ -85,6 +85,8 @@ function getSwitchFailureMessage({ action, isRefused }: ScheduleSwitchFailure): 
  * brouillons"; "Reprogrammer" schedules it again at its date. The button keeps the focus from one
  * to the other. A failure shows in the dialog, since the page behind it is inert.
  *
+ * On a phone, the dialog takes the whole screen, as the final screen of the MobileCompose mockup.
+ *
  * Until the real sending of T13, a post published now is only scheduled for the time of the
  * request.
  */
@@ -110,6 +112,7 @@ export function SentDialog({
       title={title}
       description={subtitle}
       icon={<SentMark mode={mode} isUnscheduled={isUnscheduled} />}
+      className={styles.dialog}
       actions={
         <>
           {isScheduled && (

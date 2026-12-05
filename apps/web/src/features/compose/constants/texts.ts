@@ -221,6 +221,14 @@ export const PHONE_SCHEDULE_LABELS = {
   many: 'comptes',
 } as const;
 
+/** Texts of « Programmation » on a phone, word for word from the MobileCompose mockup, but `noDate`. */
+export const PHONE_SCHEDULE_TEXTS = {
+  title: 'Quand publier ?',
+  confirm: 'Valider l’horaire',
+  /** Value of the button without a full date, absent from the mockup (à valider par Adam). */
+  noDate: 'Date à choisir',
+} as const;
+
 /** Texts of the "Programmation" section, word for word from the Main mockup. */
 export const SCHEDULE_TEXTS = {
   title: 'Programmation',

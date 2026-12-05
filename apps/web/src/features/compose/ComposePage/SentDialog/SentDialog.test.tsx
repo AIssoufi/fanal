@@ -14,6 +14,7 @@ import { findAxeViolations } from '../../../../test/axe';
 import { renderWithRouter } from '../../../../test/router';
 import { openTestSession } from '../../../../test/session';
 import { SentDialog, type SentDialogProps } from './SentDialog';
+import * as styles from './SentDialog.css';
 
 /**
  * Gives the draft "Bonne année 2027" of the mocks, once scheduled on 10 December at 09 h 30.
@@ -66,6 +67,14 @@ describe('SentDialog', () => {
     await renderDialog();
 
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('takes the class that fills the screen of a phone', async () => {
+    await renderDialog({ post: scheduledPost(), mode: 'schedule' });
+
+    expect(screen.getByRole('dialog', { name: 'Publication programmée' })).toHaveClass(
+      styles.dialog,
+    );
   });
 
   it('shows the scheduled post of the Scheduled mockup', async () => {
