@@ -1,7 +1,13 @@
-/** Height of the chart, values and bars included, as in the mockup. */
+/** Height of the chart on a phone, bars included (MobileStats mockup). */
+export const PHONE_CHART_HEIGHT = '150px';
+
+/** Height of the chart from a tablet, values and bars included (Stats mockup). */
 export const CHART_HEIGHT = '236px';
 
-/** Height of the highest bar, as in the mockup. */
+/** Height of the highest bar on a phone (MobileStats mockup). */
+export const PHONE_BAR_MAX_HEIGHT = '140px';
+
+/** Height of the highest bar from a tablet (Stats mockup). */
 export const BAR_MAX_HEIGHT = '190px';
 
 /** Widest bar, as in the mockup. */

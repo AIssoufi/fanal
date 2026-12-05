@@ -6,15 +6,18 @@ import { findAxeViolations } from '../../../../test/axe';
 import { getStatsPeriodOption } from '../../utils/periods';
 import { InteractionsChart } from './InteractionsChart';
 
+/** Height of a bar in its `style`: the highest height times the share of the bar. */
+const BAR_HEIGHT = /^calc\(var\(--[\w-]+\) \* ([\d.e-]+)\)$/u;
+
 /**
- * Reads the heights of the bars of the chart, which jsdom computes from their `calc()`.
+ * Reads the share of the highest height that each bar of the chart takes, from its `style`.
  *
  * @param container Element of the chart.
- * @returns The height of each bar in pixels, in order.
+ * @returns The share of each bar, in order; `NaN` for a height of another form.
  */
-function barHeights(container: HTMLElement): number[] {
+function barShares(container: HTMLElement): number[] {
   return Array.from(container.querySelectorAll<HTMLElement>('figure > div > div'), (bar) =>
-    Number.parseFloat(bar.style.height.replace('calc(', '')),
+    Number(BAR_HEIGHT.exec(bar.style.height)?.[1]),
   );
 }
 
@@ -31,16 +34,17 @@ describe('InteractionsChart', () => {
 
     expect(screen.getByRole('heading', { level: 2, name: 'Interactions' })).toBeInTheDocument();
     expect(screen.getByText('Par semaine')).toBeInTheDocument();
+    expect(screen.getByText('·')).toHaveAttribute('aria-hidden', 'true');
     expect(
       screen.getByRole('img', {
         name: 'Interactions par semaine sur les 30 derniers jours, de 380 à 510.',
       }),
     ).toBeInTheDocument();
-    const expected = [380, 455, 510, 495, 470].map((value) => (190 * value) / 510);
-    barHeights(container).forEach((height, index) => {
-      expect(height).toBeCloseTo(expected[index] ?? Number.NaN, 2);
+    const shares = barShares(container);
+    expect(shares).toHaveLength(5);
+    [380, 455, 510, 495, 470].forEach((value, index) => {
+      expect(shares[index]).toBeCloseTo(value / 510, 6);
     });
-    expect(barHeights(container)).toHaveLength(5);
     const barClasses = Array.from(
       container.querySelectorAll('figure > div > div'),
       (bar) => bar.className,

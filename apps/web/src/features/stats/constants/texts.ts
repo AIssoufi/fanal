@@ -20,6 +20,10 @@ export const STATS_TEXTS = {
   impressionsHint: 'nombre d’affichages',
   /** Key figure of the interactions, and title of the chart. */
   interactions: 'Interactions',
+  /** One interaction, under a network on a phone. */
+  interactionCount: 'interaction',
+  /** Several interactions, under a network on a phone (MobileStats mockup). */
+  interactionsCount: 'interactions',
   /** What the interactions count. */
   interactionsHint: 'réactions, commentaires, partages',
   /** Key figure of the interaction rate, and column of the table. */

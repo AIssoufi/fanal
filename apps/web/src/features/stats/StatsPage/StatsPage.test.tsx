@@ -27,6 +27,15 @@ function keyFigures(): string[][] {
 }
 
 /**
+ * Finds the line about the data under the title.
+ *
+ * @returns Its paragraph.
+ */
+function dataLine(): HTMLElement {
+  return screen.getByText(/^Données de démonstration/u);
+}
+
+/**
  * Finds a button of the periods.
  *
  * @param name Name of the period, such as "7 jours".
@@ -52,9 +61,7 @@ describe('StatsPage', () => {
     expect(document.title).toBe('Fanal, statistiques');
     const main = screen.getByRole('main');
     expect(screen.getByRole('heading', { level: 1, name: 'Statistiques' })).toBeInTheDocument();
-    expect(
-      within(main).getByText('Données de démonstration · 30 derniers jours'),
-    ).toBeInTheDocument();
+    expect(dataLine()).toHaveTextContent('Données de démonstration · 30 derniers jours');
     expect(periodButton('30 jours')).toHaveAttribute('aria-pressed', 'true');
     expect(keyFigures()).toEqual([
       ['Publications', '38'],
@@ -76,6 +83,9 @@ describe('StatsPage', () => {
       'YTYouTube',
       'TTTikTok',
     ]);
+    expect(
+      within(screen.getByRole('list', { name: 'Par réseau' })).getAllByRole('listitem'),
+    ).toHaveLength(5);
     expect(await findAxeViolations(main)).toEqual([]);
   });
 
@@ -85,9 +95,9 @@ describe('StatsPage', () => {
 
     await user.click(periodButton('7 jours'));
 
-    expect(
-      await screen.findByText('Données de démonstration · 7 derniers jours'),
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(dataLine()).toHaveTextContent('Données de démonstration · 7 derniers jours');
+    });
     await waitFor(() => {
       expect(keyFigures()[0]).toEqual(['Publications', '9']);
     });
@@ -106,7 +116,7 @@ describe('StatsPage', () => {
       expect(keyFigures()[0]).toEqual(['Publications', '104']);
     });
     expect(screen.getByText('S36')).toBeInTheDocument();
-    expect(screen.getByText('Données de démonstration · 3 derniers mois')).toBeInTheDocument();
+    expect(dataLine()).toHaveTextContent('Données de démonstration · 3 derniers mois');
   });
 
   it('keeps the figures of the period on screen, dimmed, while another one loads', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatAccountsHint, formatCount, formatRate } from './figures';
+import { formatAccountsHint, formatCount, formatInteractionCount, formatRate } from './figures';
 
 describe('formatCount', () => {
   it('writes the thousands apart, with a narrow no-break space', () => {
@@ -34,6 +34,19 @@ describe('formatRate', () => {
     [5, -100],
   ])('writes 0 %% for %s interactions out of %s impressions', (interactions, impressions) => {
     expect(formatRate({ interactions, impressions })).toBe('0 %');
+  });
+});
+
+describe('formatInteractionCount', () => {
+  it('counts the interactions, in the plural from two', () => {
+    expect(formatInteractionCount(693).replace(/\s/gu, ' ')).toBe('693 interactions');
+    expect(formatInteractionCount(2020).replace(/\s/gu, ' ')).toBe('2 020 interactions');
+    expect(formatInteractionCount(1)).toBe('1 interaction');
+    expect(formatInteractionCount(0)).toBe('0 interaction');
+  });
+
+  it.each([undefined, null, Number.NaN, -2])('writes no interaction for %s', (interactions) => {
+    expect(formatInteractionCount(interactions)).toBe('0 interaction');
   });
 });
 

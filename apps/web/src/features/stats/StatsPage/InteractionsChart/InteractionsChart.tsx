@@ -6,7 +6,6 @@ import type { StatsPeriodOption } from '../../types';
 import { formatBarLabel, getBarRatios, summarizeChart } from '../../utils/chart';
 import { formatCount } from '../../utils/figures';
 import { getStatsPeriodOption } from '../../utils/periods';
-import { BAR_MAX_HEIGHT } from './constants';
 import * as styles from './InteractionsChart.css';
 
 /** Props of {@link InteractionsChart}. */
@@ -23,8 +22,9 @@ export interface InteractionsChartProps {
 
 /**
  * Card of the interactions of the period, bar by bar, from the Stats mockup: the value above each
- * bar, the last one in the accent, and the day or the week under it. Assistive technologies read
- * the chart as one image, named by its summary.
+ * bar, the last one in the accent, and the day or the week under it. On a phone, a smaller chart
+ * without the values, with the first and the last label only (MobileStats mockup). Assistive
+ * technologies read the chart as one image, named by its summary.
  */
 export function InteractionsChart({
   bars = [],
@@ -37,7 +37,14 @@ export function InteractionsChart({
   const summary = summarizeChart({ bars, period });
 
   return (
-    <Card title={STATS_TEXTS.interactions} meta={period.unit} className={className}>
+    <Card className={[styles.card, className].filter(Boolean).join(' ')}>
+      <div className={styles.head}>
+        <h2 className={styles.title}>{STATS_TEXTS.interactions}</h2>
+        <span aria-hidden="true" className={styles.separator}>
+          {STATS_TEXTS.separator}
+        </span>
+        <span className={styles.unit}>{period.unit}</span>
+      </div>
       {bars.length > 0 && (
         <>
           <figure role="img" aria-label={summary} className={styles.figure}>
@@ -46,7 +53,7 @@ export function InteractionsChart({
                 <span className={styles.value}>{formatCount(bar.interactions)}</span>
                 <div
                   className={styles.barRecipe({ current: index === lastIndex })}
-                  style={{ height: `calc(${BAR_MAX_HEIGHT} * ${String(ratios[index] ?? 0)})` }}
+                  style={{ height: `calc(${styles.barMaxHeight} * ${String(ratios[index] ?? 0)})` }}
                 />
               </div>
             ))}

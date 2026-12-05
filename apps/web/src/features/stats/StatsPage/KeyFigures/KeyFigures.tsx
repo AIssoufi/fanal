@@ -16,7 +16,8 @@ export interface KeyFiguresProps {
 
 /**
  * The four key figures of the Stats mockup, each in a card with what it counts and how to read
- * it: posts, impressions, interactions and interaction rate. A missing figure reads 0.
+ * it: posts, impressions, interactions and interaction rate. A missing figure reads 0. On a
+ * phone, two by two and without the line on how to read them (MobileStats mockup).
  */
 export function KeyFigures({ posts, accounts, impressions, interactions }: KeyFiguresProps) {
   const figures = [
