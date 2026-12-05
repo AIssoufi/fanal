@@ -388,9 +388,15 @@ Maquette : Dashboard (« À valider », « Valider », « Relire ») et MobileMe
 - [x] Badge du nombre de publications à valider dans la navigation, pour les admins. (Entrée « Publications à valider » de la maquette MobileMenu, avec son compteur, dans la barre latérale d'un admin, après « Brouillons » ; elle partage le cache de la liste, qu'une décision relit. Écart à valider par Adam : la maquette Sidebar n'a pas cette entrée. Le rail de la tablette et le menu du téléphone l'auront au T22.)
 
 #### T16e Annuler ma décision
-Statut : à faire ; l'écran attend les maquettes demandées à l'agent design le 5 décembre 2026
+Statut : en partie fait : la route de l'API ; le bouton de l'écran Review attend les maquettes demandées à l'agent design le 5 décembre 2026
 Maquette : Review (« Annuler ma décision »).
-- [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente. Décision d'Adam du 5 décembre 2026 : ajouter la route.
+- [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente. Décision d'Adam du 5 décembre 2026 : ajouter la route. (Fait : `POST /posts/{post_id}/cancel-decision`, voir `docs/posts.md`, « Reviews ». Reste : le bouton de l'écran, après la décision.)
+
+À valider par Adam :
+- Seul l'admin qui a pris la dernière décision l'annule (« ma décision ») ; un autre admin reçoit 409 `decision-not-cancellable`.
+- L'annulation n'est possible que tant que la publication n'a pas bougé depuis la décision : pas modifiée ni soumise de nouveau par son auteur, pas déprogrammée puis reprogrammée, et, une fois validée, avant sa date prévue.
+- La décision annulée disparaît de l'historique, plutôt qu'un nouvel événement « a annulé sa décision », qui demanderait un texte absent des maquettes.
+- L'e-mail de la décision est retiré de la file s'il n'est pas encore parti ; parti, aucun e-mail ne prévient de l'annulation, faute de texte dans les maquettes.
 
 ### T17 Comptes réseaux
 Statut : fait, découpé en dix sous-étapes

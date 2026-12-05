@@ -31,6 +31,7 @@ from fanal.application.posts.ports import (
     PostChanges,
     PostFilters,
     StoredPost,
+    StoredReview,
 )
 from fanal.domain.posts import PostSort, PostStatus, RepeatRule, ReviewDecision, TargetStatus
 from fanal.domain.social_accounts import AccountStatus, Network
@@ -785,3 +786,88 @@ async def test_keeps_the_media_of_each_workspace_to_itself(
 
     assert known == {ours}
     assert await media_rows(session, their_post) == [(1, theirs)]
+
+
+async def test_finds_the_last_decision_on_a_post(
+    session: AsyncSession, lumen: Brand, morel: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    post_id = await write(posts, lumen, networks=(Network.X,))
+    other_id = await write(posts, lumen, title="Autre", networks=(Network.X,))
+    for decision, minutes in [
+        (ReviewDecision.CHANGES_REQUESTED, 0),
+        (ReviewDecision.APPROVED, 10),
+    ]:
+        await posts.save_review(
+            workspace_id=lumen.workspace_id,
+            post_id=post_id,
+            reviewer_id=lumen.author.id,
+            decision=decision,
+            comment=None,
+            now=NOW + timedelta(minutes=minutes),
+        )
+
+    last = await posts.find_last_review(workspace_id=lumen.workspace_id, post_id=post_id)
+
+    assert last is not None
+    assert (last.reviewer_id, last.decision, last.decided_at) == (
+        lumen.author.id,
+        ReviewDecision.APPROVED,
+        NOW + timedelta(minutes=10),
+    )
+    assert await posts.find_last_review(workspace_id=lumen.workspace_id, post_id=other_id) is None
+    assert await posts.find_last_review(workspace_id=morel.workspace_id, post_id=post_id) is None
+
+
+async def test_forgets_one_decision_of_its_workspace_only(
+    session: AsyncSession, lumen: Brand, morel: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    post_id = await write(posts, lumen, networks=(Network.X,))
+    for minutes in (0, 10):
+        await posts.save_review(
+            workspace_id=lumen.workspace_id,
+            post_id=post_id,
+            reviewer_id=lumen.author.id,
+            decision=ReviewDecision.APPROVED,
+            comment=None,
+            now=NOW + timedelta(minutes=minutes),
+        )
+    last = await posts.find_last_review(workspace_id=lumen.workspace_id, post_id=post_id)
+    assert isinstance(last, StoredReview)
+
+    await posts.delete_review(workspace_id=morel.workspace_id, review_id=last.id)
+    kept = await posts.find_last_review(workspace_id=lumen.workspace_id, post_id=post_id)
+    await posts.delete_review(workspace_id=lumen.workspace_id, review_id=last.id)
+    earlier = await posts.find_last_review(workspace_id=lumen.workspace_id, post_id=post_id)
+
+    assert kept == last
+    assert earlier is not None
+    assert earlier.decided_at == NOW
+    events = await posts.list_review_events(workspace_id=lumen.workspace_id, post_id=post_id)
+    assert [event.at for event in events] == [NOW]
+
+
+async def test_finds_no_decision_of_a_reviewer_who_left_as_theirs(
+    session: AsyncSession, lumen: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    post_id = await write(posts, lumen, networks=(Network.X,))
+    reviewer = User(email="paul@maisonlumen.fr", name="Paul Garnier", password_hash=STORED_HASH)
+    session.add(reviewer)
+    await session.flush()
+    await posts.save_review(
+        workspace_id=lumen.workspace_id,
+        post_id=post_id,
+        reviewer_id=reviewer.id,
+        decision=ReviewDecision.APPROVED,
+        comment=None,
+        now=NOW,
+    )
+    await session.delete(reviewer)
+    await session.flush()
+
+    last = await posts.find_last_review(workspace_id=lumen.workspace_id, post_id=post_id)
+
+    assert last is not None
+    assert last.reviewer_id is None

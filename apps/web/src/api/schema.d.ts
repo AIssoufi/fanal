@@ -420,6 +420,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/posts/{post_id}/cancel-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel my decision on a post
+         * @description Cancels the last decision on a post, an approval or a request of changes, which puts it back among the posts to review (`pending_review`): « Annuler ma décision » of the Review screen. Only the admin who took that decision cancels it, while the post stays as it left it: an approved post before its date, a post sent back before its author changes or submits it; otherwise 409 `decision-not-cancellable`. The decision leaves the history of the post; the publications of an approved post leave the queue, and so does the e-mail of the decision, unless it was sent already. No body. Admins only: an editor or a viewer gets 403 `role-not-allowed`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         */
+        post: operations["cancel_decision_posts_item_posts__post_id__cancel_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/posts/{post_id}/history": {
         parameters: {
             query?: never;
@@ -3623,6 +3643,82 @@ export interface operations {
         };
         responses: {
             /** @description The post, sent back to its author. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancel_decision_posts_item_posts__post_id__cancel_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post, waiting for a review again. */
             200: {
                 headers: {
                     [name: string]: unknown;

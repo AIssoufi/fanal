@@ -27,6 +27,7 @@ from fanal.api.posts.schemas import (
 from fanal.api.problems import problem_responses
 from fanal.application.media.ports import MediaStorage
 from fanal.application.posts.approve_post import approve_post
+from fanal.application.posts.cancel_decision import cancel_decision
 from fanal.application.posts.create_post import create_post
 from fanal.application.posts.delete_post import delete_post
 from fanal.application.posts.get_post import get_post
@@ -540,6 +541,37 @@ async def request_changes_posts_item(
     post = await request_post_changes(
         caller=caller, post_id=post_id, comment=body.comment, services=services
     )
+    return post_response(post, storage)
+
+
+@router.post(
+    "/{post_id}/cancel-decision",
+    summary="Cancel my decision on a post",
+    description=(
+        "Cancels the last decision on a post, an approval or a request of changes, which puts "
+        "it back among the posts to review (`pending_review`): « Annuler ma décision » of the "
+        "Review screen. Only the admin who took that decision cancels it, while the post stays "
+        "as it left it: an approved post before its date, a post sent back before its author "
+        "changes or submits it; otherwise 409 `decision-not-cancellable`. The decision leaves "
+        "the history of the post; the publications of an approved post leave the queue, and so "
+        "does the e-mail of the decision, unless it was sent already. No body. "
+        f"{REVIEWERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
+    ),
+    response_description="The post, waiting for a review again.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def cancel_decision_posts_item(
+    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+) -> PostResponse:
+    """Cancel the last decision of the caller on a post of their workspace."""
+    post = await cancel_decision(caller=caller, post_id=post_id, services=services)
     return post_response(post, storage)
 
 

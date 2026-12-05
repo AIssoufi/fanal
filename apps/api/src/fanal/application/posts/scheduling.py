@@ -51,9 +51,13 @@ async def save_schedule(
     post: StoredPost,
     scheduled_at: datetime,
     services: PostServices,
+    now: datetime | None = None,
 ) -> StoredPost:
     """Schedule a checked post for `scheduled_at`, queue one `publish_target` job per target,
     due at that time, commit, and return the post.
+
+    The post is changed at `now`, the time of the clock by default: an approval gives the time
+    of its decision, so that the decision may be cancelled while the post stays as it left it.
 
     Raises:
         PostNotFoundError: When the post is gone once scheduled, deleted meanwhile.
@@ -62,7 +66,7 @@ async def save_schedule(
         workspace_id=workspace_id,
         post_id=post.id,
         scheduled_at=scheduled_at,
-        now=services.clock.now(),
+        now=now or services.clock.now(),
     )
     for target in post.targets:
         await services.jobs.enqueue(

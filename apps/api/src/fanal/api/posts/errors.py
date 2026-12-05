@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from fanal.api.problems import ProblemError, ValidationIssue, problem_response
 from fanal.application.posts.errors import (
     BlankReviewCommentError,
+    DecisionNotCancellableError,
     InvalidPeriodError,
     PostError,
     PostNotEditableError,
@@ -145,6 +146,13 @@ def problem_for(error: PostError) -> ProblemError:
                 status=HTTPStatus.CONFLICT,
                 code="post-not-pending-review",
                 title="Post waits for no review",
+                detail=str(error),
+            )
+        case DecisionNotCancellableError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="decision-not-cancellable",
+                title="Decision cannot be cancelled",
                 detail=str(error),
             )
         case BlankReviewCommentError():

@@ -1,5 +1,5 @@
-"""Tests of the routes of the reviews: submitting a post, approving it, asking for changes and
-reading its history, on in-memory doubles.
+"""Tests of the routes of the reviews: submitting a post, approving it, asking for changes,
+cancelling that decision and reading its history, on in-memory doubles.
 
 The tests of `tests/api/posts/test_database.py` run them on Postgres.
 """
@@ -211,7 +211,7 @@ def test_refuses_to_review_a_post_that_waits_for_none(
     assert_problem(response, status=HTTPStatus.CONFLICT, code="post-not-pending-review")
 
 
-@pytest.mark.parametrize("route", ["approve", "request-changes", "history"])
+@pytest.mark.parametrize("route", ["approve", "request-changes", "cancel-decision", "history"])
 def test_hides_a_post_of_another_workspace_from_the_reviews(
     client: TestClient, fakes: FakeServices, pending: FakePost, route: str
 ) -> None:
@@ -228,11 +228,88 @@ def test_hides_a_post_of_another_workspace_from_the_reviews(
     assert_problem(response, status=HTTPStatus.NOT_FOUND, code="post-not-found")
 
 
-@pytest.mark.parametrize("route", ["submit", "approve", "request-changes"])
+@pytest.mark.parametrize("route", ["submit", "approve", "request-changes", "cancel-decision"])
 def test_reviews_need_a_session(client: TestClient, pending: FakePost, route: str) -> None:
     response = client.post(f"/posts/{pending.id}/{route}", json={"comment": "x"})
 
     assert_problem(response, status=HTTPStatus.UNAUTHORIZED, code="invalid-access-token")
+
+
+@pytest.mark.parametrize(
+    ("route", "body"), [("approve", None), ("request-changes", {"comment": COMMENT})]
+)
+def test_cancels_a_decision_which_puts_the_post_back_to_review(
+    client: TestClient,
+    headers: dict[str, str],
+    pending: FakePost,
+    route: str,
+    body: dict[str, str] | None,
+) -> None:
+    client.post(f"/posts/{pending.id}/{route}", headers=headers, json=body)
+
+    response = client.post(f"/posts/{pending.id}/cancel-decision", headers=headers)
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()["status"] == "pending_review"
+    assert pending.events == []
+
+
+def test_refuses_to_cancel_without_a_decision(
+    client: TestClient, headers: dict[str, str], pending: FakePost
+) -> None:
+    response = client.post(f"/posts/{pending.id}/cancel-decision", headers=headers)
+
+    assert_problem(response, status=HTTPStatus.CONFLICT, code="decision-not-cancellable")
+    assert response.json()["detail"] == (
+        "Only the last decision of an admin, on a post unchanged since and not yet out, can be "
+        "cancelled."
+    )
+
+
+def test_refuses_to_cancel_a_decision_twice(
+    client: TestClient, headers: dict[str, str], pending: FakePost
+) -> None:
+    client.post(f"/posts/{pending.id}/approve", headers=headers)
+    client.post(f"/posts/{pending.id}/cancel-decision", headers=headers)
+
+    response = client.post(f"/posts/{pending.id}/cancel-decision", headers=headers)
+
+    assert_problem(response, status=HTTPStatus.CONFLICT, code="decision-not-cancellable")
+    assert pending.status is PostStatus.PENDING_REVIEW
+
+
+@pytest.mark.parametrize("role", [Role.EDITOR, Role.VIEWER])
+def test_refuses_a_cancellation_of_a_member_who_is_not_an_admin(
+    client: TestClient,
+    fakes: FakeServices,
+    post_fakes: FakePostServices,
+    camille: FakeUser,
+    headers: dict[str, str],
+    pending: FakePost,
+    role: Role,
+) -> None:
+    client.post(f"/posts/{pending.id}/approve", headers=headers)
+    member = member_headers(fakes, post_fakes, owner=camille, role=role)
+
+    response = client.post(f"/posts/{pending.id}/cancel-decision", headers=member)
+
+    assert_problem(response, status=HTTPStatus.FORBIDDEN, code="role-not-allowed")
+    assert pending.status is PostStatus.SCHEDULED
+
+
+@pytest.mark.parametrize(
+    ("post_id", "status", "code"),
+    [
+        (str(uuid.UUID(int=7)), HTTPStatus.NOT_FOUND, "post-not-found"),
+        ("pas-un-id", HTTPStatus.UNPROCESSABLE_CONTENT, "invalid-request"),
+    ],
+)
+def test_cancelling_refuses_an_unknown_or_wrong_id(
+    client: TestClient, headers: dict[str, str], post_id: str, status: HTTPStatus, code: str
+) -> None:
+    response = client.post(f"/posts/{post_id}/cancel-decision", headers=headers)
+
+    assert_problem(response, status=status, code=code)
 
 
 def test_tells_the_history_of_a_post_to_a_viewer(

@@ -30,6 +30,7 @@ from fanal.application.posts.ports import (
     PostEvent,
     PostFilters,
     StoredPost,
+    StoredReview,
     StoredTarget,
 )
 from fanal.domain.hashtags import HASHTAG_MARK
@@ -375,6 +376,30 @@ class SqlPostRepository:
             for row in reviews
         )
         return sorted(events, key=lambda event: event.at)
+
+    async def find_last_review(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID
+    ) -> StoredReview | None:
+        """Return the latest decision on a post of a workspace; none when no admin decided."""
+        row = (
+            await self._session.execute(
+                select(Review.id, Review.reviewer_id, Review.decision, Review.created_at)
+                .where(Review.post_id == post_id, Review.workspace_id == workspace_id)
+                .order_by(Review.created_at.desc(), Review.id.desc())
+                .limit(1)
+            )
+        ).one_or_none()
+        if row is None:
+            return None
+        return StoredReview(
+            id=row.id, reviewer_id=row.reviewer_id, decision=row.decision, decided_at=row.created_at
+        )
+
+    async def delete_review(self, *, workspace_id: uuid.UUID, review_id: uuid.UUID) -> None:
+        """Forget a decision of a workspace, which leaves the history of its post."""
+        await self._session.execute(
+            delete(Review).where(Review.id == review_id, Review.workspace_id == workspace_id)
+        )
 
     async def delete(self, *, workspace_id: uuid.UUID, post_id: uuid.UUID) -> None:
         """Delete a post of a workspace; the database deletes its thread, its targets, its media
