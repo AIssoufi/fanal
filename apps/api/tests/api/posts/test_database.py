@@ -49,7 +49,7 @@ from fanal.application.publishing.ports import (
 )
 from fanal.domain.jobs import JobStatus
 from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import AccountStatus, Network
 from fanal.domain.workspaces import Role
 from fanal.main import create_app
 from fanal.settings import Settings
@@ -587,6 +587,46 @@ def test_tries_a_refused_target_again_a_minute_later(
     target = db.scalars(select(PostTarget)).one()
     assert (target.status, target.last_error) == (TargetStatus.PUBLISHED, None)
     assert db.scalars(select(Post.status)).one() is PostStatus.PUBLISHED
+
+
+def test_fails_a_try_on_an_expired_account_until_it_is_reconnected(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    account = db.get_one(SocialAccount, camille.account_id)
+    account.expires_at = START
+    db.commit()
+    publish_now(client, camille, camille.account_id)
+    publisher = SlowPublisher()
+
+    refused = anyio.run(lambda: dispatch_once(engine=posts_engine, publisher=publisher))
+
+    assert refused == DispatchReport(retried=1)
+    assert publisher.requests == []
+    target = db.scalars(select(PostTarget)).one()
+    assert (target.status, target.last_error) == (
+        TargetStatus.PENDING,
+        "La connexion à X a expiré : reconnectez le compte dans Fanal pour publier.",
+    )
+
+    # Saved as expired, the account still refuses the post whatever the end of its token.
+    account.status, account.expires_at = AccountStatus.EXPIRED, START + timedelta(days=60)
+    db.commit()
+    later = START + timedelta(minutes=1)
+    flagged = anyio.run(lambda: dispatch_once(engine=posts_engine, publisher=publisher, now=later))
+
+    assert flagged == DispatchReport(retried=1)
+    assert publisher.requests == []
+
+    account.status = AccountStatus.CONNECTED
+    db.commit()
+    reconnected_at = later + timedelta(minutes=5)
+    retried = anyio.run(
+        lambda: dispatch_once(engine=posts_engine, publisher=publisher, now=reconnected_at)
+    )
+
+    assert retried == DispatchReport(done=1)
+    assert len(publisher.requests) == 1
 
 
 def test_two_dispatchers_at_once_publish_a_target_once(

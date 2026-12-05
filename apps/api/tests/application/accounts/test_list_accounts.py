@@ -175,3 +175,36 @@ async def test_starts_the_month_in_the_time_zone_of_the_caller(
     [listed] = await list_accounts(caller=caller_of(camille), services=fakes.account_services)
 
     assert listed.activity == AccountActivity(published=1)
+
+
+async def test_lists_an_account_whose_token_ended_as_expired(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    workspace_id = workspace_of(camille)
+    now = fakes.auth.clock.now()
+    ended = fakes.posts.add_account(
+        workspace_id=workspace_id, network=Network.TIKTOK, expires_at=now
+    )
+    ending = fakes.posts.add_account(
+        workspace_id=workspace_id, network=Network.X, expires_at=now + timedelta(seconds=1)
+    )
+    flagged = fakes.posts.add_account(
+        workspace_id=workspace_id,
+        network=Network.YOUTUBE,
+        status=AccountStatus.EXPIRED,
+        expires_at=now + timedelta(days=60),
+    )
+
+    accounts = await list_accounts(caller=caller_of(camille), services=fakes.account_services)
+
+    assert [(item.account.id, item.account.status) for item in accounts] == [
+        (flagged.id, AccountStatus.EXPIRED),
+        (ended.id, AccountStatus.EXPIRED),
+        (ending.id, AccountStatus.CONNECTED),
+    ]
+    assert [item.account.expires_at for item in accounts] == [
+        now + timedelta(days=60),
+        now,
+        now + timedelta(seconds=1),
+    ]
+    assert ended.status is AccountStatus.CONNECTED

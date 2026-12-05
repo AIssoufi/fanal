@@ -2,8 +2,10 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 
 import { accountsQueryOptions } from '../../../api/accounts';
+import type { AccountResponse } from '../../../api/types';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { ACCOUNTS_TEXTS } from '../constants/texts';
+import { readConnectionState } from '../utils/expiry';
 import { formatAccountsSummary, formatPublishedLabel } from '../utils/summary';
 import { AccountCard } from './AccountCard/AccountCard';
 import { AddAccountTile } from './AddAccountTile/AddAccountTile';
@@ -13,27 +15,38 @@ import * as styles from './ConnectedAccounts.css';
 export interface ConnectedAccountsProps {
   /**
    * Whether the user connects accounts, as an admin: the tile « Ajouter un compte » then ends the
-   * grid.
+   * grid, and « Reconnecter » shows on the accounts that expired or expire soon.
    *
    * @default false
    */
   canConnect?: boolean;
   /** Called when the admin chooses « Ajouter un compte », to open the ConnectAccount dialog. */
   onConnect?: () => void;
+  /** Called with an account when the admin chooses its « Reconnecter », to open the Reconnect dialog. */
+  onReconnect?: (account: AccountResponse) => void;
 }
 
 /**
  * « Comptes connectés » section of the Accounts mockup: how many accounts the workspace has and
- * how many need to be reconnected, then a card per account, in the order of the networks, with
- * its activity of the month in the time zone of the user. The accounts come from the query that
- * the route loaded; a read that fails reaches the server error page.
+ * how many need to be reconnected, as expired or expiring within a week, then a card per account,
+ * in the order of the networks, with its activity of the month and its days left in the time zone
+ * of the user. The accounts come from the query that the route loaded; a read that fails reaches
+ * the server error page.
  */
-export function ConnectedAccounts({ canConnect = false, onConnect }: ConnectedAccountsProps) {
+export function ConnectedAccounts({
+  canConnect = false,
+  onConnect,
+  onReconnect,
+}: ConnectedAccountsProps) {
   const { data } = useSuspenseQuery(accountsQueryOptions());
   const timeZone = useUserTimeZone();
   const titleId = useId();
-  const accounts = data.items;
-  const publishedLabel = formatPublishedLabel({ timeZone });
+  const now = new Date();
+  const accounts = data.items.map((account) => ({
+    account,
+    state: readConnectionState({ account, now, timeZone }),
+  }));
+  const publishedLabel = formatPublishedLabel({ now, timeZone });
 
   return (
     <section className={styles.section} aria-labelledby={titleId}>
@@ -41,12 +54,20 @@ export function ConnectedAccounts({ canConnect = false, onConnect }: ConnectedAc
         <h2 id={titleId} className={styles.title}>
           {ACCOUNTS_TEXTS.title}
         </h2>
-        <span className={styles.summary}>{formatAccountsSummary(accounts)}</span>
+        <span className={styles.summary}>
+          {formatAccountsSummary(accounts.map(({ state }) => state))}
+        </span>
       </div>
       <ul className={styles.grid}>
-        {accounts.map((account) => (
+        {accounts.map(({ account, state }) => (
           <li key={account.id}>
-            <AccountCard account={account} publishedLabel={publishedLabel} />
+            <AccountCard
+              account={account}
+              publishedLabel={publishedLabel}
+              connectionState={state}
+              canReconnect={canConnect}
+              onReconnect={onReconnect}
+            />
           </li>
         ))}
         {canConnect && (

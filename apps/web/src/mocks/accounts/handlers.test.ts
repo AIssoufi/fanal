@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { connectAccount, listAccounts } from '../../api/accounts';
+import { connectAccount, listAccounts, reconnectAccount } from '../../api/accounts';
+import { MS_PER_DAY } from '../../constants/dates';
 import {
   openReviewedEditorTestSession,
   openTestSession,
@@ -9,6 +10,21 @@ import {
 import { mockAuthState } from '../auth/state';
 import { MOCK_ACCOUNTS, MOCK_SOCIAL_ACCOUNTS } from './constants';
 import { mockAccountsState } from './state';
+
+/** Days that a token of the Simulator lasts. */
+const TOKEN_LIFETIME_DAYS = 60;
+
+/**
+ * Tells whether the end of a token comes 60 days after a time, within the length of the test.
+ *
+ * @param params The end, as the mocks answer it, and the time before the request.
+ * @returns Whether the token lasts 60 days from the request.
+ */
+function lastsSixtyDays({ end, before }: { end: string | null | undefined; before: number }) {
+  const lifetime = Date.parse(end ?? '') - before;
+  const expected = TOKEN_LIFETIME_DAYS * MS_PER_DAY;
+  return lifetime >= expected && lifetime < expected + MS_PER_DAY;
+}
 
 describe('accountHandlers', () => {
   it('lists the five accounts of Maison Lumen of the Main mockup', async () => {
@@ -42,6 +58,7 @@ describe('accountHandlers', () => {
 
   it('connects the account of the Simulator and answers the accounts page of the app', async () => {
     openTestSession();
+    const before = Date.now();
 
     const { authorize_url: url } = await connectAccount('youtube');
 
@@ -51,15 +68,18 @@ describe('accountHandlers', () => {
     const id = page.searchParams.get('connecte');
     const { items } = await listAccounts();
     expect(items).toHaveLength(MOCK_ACCOUNTS.length + 1);
-    expect(items.at(-1)).toEqual({
+    const added = items.at(-1);
+    expect(added).toEqual({
       id,
       network: 'youtube',
       display_name: 'Maison Lumen',
       handle: '@maisonlumen',
       status: 'connected',
+      expires_at: expect.any(String) as unknown,
       published_this_month: 0,
       scheduled: 0,
     });
+    expect(lastsSixtyDays({ end: added?.expires_at, before })).toBe(true);
   });
 
   it('renews an account of the same handle rather than adding one', async () => {
@@ -68,7 +88,9 @@ describe('accountHandlers', () => {
     const { authorize_url: url } = await connectAccount('linkedin');
 
     expect(new URL(url).searchParams.get('connecte')).toBe(MOCK_SOCIAL_ACCOUNTS.linkedin);
-    await expect(listAccounts()).resolves.toEqual({ items: MOCK_ACCOUNTS });
+    const { items } = await listAccounts();
+    expect(items.map(({ id }) => id)).toEqual(MOCK_ACCOUNTS.map(({ id }) => id));
+    expect(items.find(({ network }) => network === 'linkedin')?.expires_at).not.toBeNull();
   });
 
   it.each([
@@ -92,5 +114,70 @@ describe('accountHandlers', () => {
 
   it('answers 401 to a connection without a session', async () => {
     await expect(connectAccount('facebook')).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('reconnects an account of the workspace and answers the accounts page of the app', async () => {
+    openTestSession();
+    const before = Date.now();
+
+    const { authorize_url: url } = await reconnectAccount(MOCK_SOCIAL_ACCOUNTS.tiktok);
+
+    const page = new URL(url);
+    expect(page.origin).toBe(window.location.origin);
+    expect(page.pathname).toBe('/comptes');
+    expect(page.searchParams.get('reconnecte')).toBe(MOCK_SOCIAL_ACCOUNTS.tiktok);
+    const { items } = await listAccounts();
+    expect(items).toHaveLength(MOCK_ACCOUNTS.length);
+    const tiktok = items.find(({ id }) => id === MOCK_SOCIAL_ACCOUNTS.tiktok);
+    expect(tiktok).toMatchObject({ status: 'connected', handle: '@lumen.atelier', scheduled: 1 });
+    expect(lastsSixtyDays({ end: tiktok?.expires_at, before })).toBe(true);
+  });
+
+  it('answers account-not-found for an unknown account', async () => {
+    openTestSession();
+
+    await expect(reconnectAccount('7a1b2c3d-0009-4e5f-8a6b-1c2d3e4f5a60')).rejects.toMatchObject({
+      status: 404,
+      problem: { type: 'https://fanal.issoufi.fr/problems/account-not-found' },
+    });
+  });
+
+  it('refuses an id that is not one, as the API', async () => {
+    openTestSession();
+
+    await expect(reconnectAccount('abc')).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('answers account-not-found for an account of another workspace', async () => {
+    openTestSession();
+    const [account] = mockAuthState.accounts;
+    if (account) {
+      account.workspace = { ...account.workspace, id: 'autre-espace' };
+    }
+
+    await expect(reconnectAccount(MOCK_SOCIAL_ACCOUNTS.tiktok)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it.each([
+    ['a viewer', openViewerTestSession],
+    ['an editor', openReviewedEditorTestSession],
+  ])('refuses a reconnection by %s, and renews nothing', async (_role, openSession) => {
+    await openSession();
+
+    await expect(reconnectAccount(MOCK_SOCIAL_ACCOUNTS.tiktok)).rejects.toMatchObject({
+      status: 403,
+      problem: { type: 'https://fanal.issoufi.fr/problems/role-not-allowed' },
+    });
+    expect(mockAccountsState.accounts.find(({ network }) => network === 'tiktok')).toMatchObject({
+      expires_at: '2026-12-08T07:00:00Z',
+    });
+  });
+
+  it('answers 401 to a reconnection without a session', async () => {
+    await expect(reconnectAccount(MOCK_SOCIAL_ACCOUNTS.tiktok)).rejects.toMatchObject({
+      status: 401,
+    });
   });
 });

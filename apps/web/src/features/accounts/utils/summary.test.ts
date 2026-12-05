@@ -1,33 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
-import type { AccountResponse } from '../../../api/types';
-import { MOCK_ACCOUNTS } from '../../../mocks/accounts/constants';
-import {
-  formatAccountsSummary,
-  formatAddedTitle,
-  formatPublishedLabel,
-  isExpiredAccount,
-} from './summary';
+import type { ConnectionState } from '../types';
+import { formatAccountsSummary, formatAddedTitle, formatPublishedLabel } from './summary';
+
+/** Number of accounts of the Accounts mockup. */
+const ACCOUNT_COUNT = 5;
 
 /**
- * Returns the accounts of the mocks, the first ones expired.
+ * Returns the states of five accounts, the first ones to reconnect: expired, then expiring.
  *
- * @param expiredCount How many of them expired.
- * @returns Copies of the accounts.
+ * @param toReconnectCount How many of them ask to be reconnected.
+ * @returns The states.
  */
-function accountsWith(expiredCount: number): AccountResponse[] {
-  return MOCK_ACCOUNTS.map((account, index) => ({
-    ...account,
-    status: index < expiredCount ? 'expired' : 'connected',
-  }));
-}
-
-describe('isExpiredAccount', () => {
-  it('tells an expired account', () => {
-    expect(isExpiredAccount({ status: 'expired' })).toBe(true);
-    expect(isExpiredAccount({ status: 'connected' })).toBe(false);
+function accountsWith(toReconnectCount: number): ConnectionState[] {
+  return Array.from({ length: ACCOUNT_COUNT }, (_, index): ConnectionState => {
+    if (index >= toReconnectCount) {
+      return { kind: 'connected' };
+    }
+    return index % 2 === 0 ? { kind: 'expired' } : { kind: 'expiring', days: 5 };
   });
-});
+}
 
 describe('formatAccountsSummary', () => {
   it('tells accounts all up to date', () => {
@@ -43,11 +35,11 @@ describe('formatAccountsSummary', () => {
   });
 
   it('takes the singular for one account', () => {
-    const [first] = accountsWith(0);
-    const [expired] = accountsWith(1);
-
-    expect(formatAccountsSummary(first ? [first] : [])).toBe('1 compte, à jour');
-    expect(formatAccountsSummary(expired ? [expired] : [])).toBe('1 compte, 1 à reconnecter');
+    expect(formatAccountsSummary([{ kind: 'connected' }])).toBe('1 compte, à jour');
+    expect(formatAccountsSummary([{ kind: 'expired' }])).toBe('1 compte, 1 à reconnecter');
+    expect(formatAccountsSummary([{ kind: 'expiring', days: 0 }])).toBe(
+      '1 compte, 1 à reconnecter',
+    );
   });
 
   it('tells no account', () => {

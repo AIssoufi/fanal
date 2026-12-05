@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { Network } from '../../../api/types';
 import { useFocusWhen } from '../../../hooks/useFocusWhen/useFocusWhen';
 import { CONNECT_TEXTS } from '../constants/texts';
+import { formatContinueTo } from '../utils/networks';
 import { AuthorizeStep } from './AuthorizeStep/AuthorizeStep';
 import * as styles from './ConnectAccountDialog.css';
 import { CONNECT_STEPS } from './constants';
@@ -12,7 +13,7 @@ import { DoneStep } from './DoneStep/DoneStep';
 import { NetworkStep } from './NetworkStep/NetworkStep';
 import { StepProgress } from './StepProgress/StepProgress';
 import type { ConnectStep } from './types';
-import { formatContinueTo, formatStepLabel } from './utils';
+import { formatStepLabel } from './utils';
 
 /** Class of the link « Créer une publication », drawn as the primary button of the mockup. */
 const COMPOSE_CLASS_NAME = buttonRecipe({ variant: 'primary' });

@@ -3251,9 +3251,25 @@
           },
           "status": {
             "$ref": "#/components/schemas/AccountStatus",
-            "description": "`connected` while Fanal can publish with it; `expired` once it needs to be reconnected.",
+            "description": "`connected` while Fanal can publish with it; `expired` once it needs to be reconnected, as soon as its token has ended.",
             "examples": [
               "connected"
+            ]
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At",
+            "description": "End of the token of the account, in UTC: from then on it is expired, and its posts fail until it is reconnected. None when the token lasts.",
+            "examples": [
+              "2026-12-08T08:00:00Z"
             ]
           },
           "published_this_month": {
@@ -3280,6 +3296,7 @@
           "display_name",
           "handle",
           "status",
+          "expires_at",
           "published_this_month",
           "scheduled"
         ],

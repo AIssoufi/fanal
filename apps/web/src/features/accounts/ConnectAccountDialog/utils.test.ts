@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  formatChooseNetwork,
-  formatContinueTo,
-  formatStepLabel,
-  formatWindowNotice,
-} from './utils';
+import { formatChooseNetwork, formatStepLabel, formatWindowNotice } from './utils';
 
 describe('formatStepLabel', () => {
   it('counts the steps before the network', () => {
@@ -51,21 +46,4 @@ describe('formatWindowNotice', () => {
       'Une fenêtre va s’ouvrir. Connectez-vous avec le compte qui gère la page, puis autorisez Fanal.',
     );
   });
-});
-
-describe('formatContinueTo', () => {
-  it.each([
-    ['facebook', 'Continuer vers Facebook'],
-    ['x', 'Continuer vers X'],
-    ['tiktok', 'Continuer vers TikTok'],
-  ])('names the network %s', (network, label) => {
-    expect(formatContinueTo(network)).toBe(label);
-  });
-
-  it.each([undefined, '', 'Facebook'])(
-    'says « Continuer » for an unknown network (%j)',
-    (network) => {
-      expect(formatContinueTo(network)).toBe('Continuer');
-    },
-  );
 });

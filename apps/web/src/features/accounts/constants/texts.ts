@@ -1,6 +1,9 @@
 import type { Network } from '../../../api/types';
 import type { ConnectionFailure } from '../../../router/types';
 
+/** Separator of the network and the handle of an account, as in the mockups: « TikTok · @lumen.atelier ». */
+export const META_SEPARATOR = ' · ';
+
 /** Texts of the connected accounts of the Accounts mockup. */
 export const ACCOUNTS_TEXTS = {
   title: 'Comptes connectés',
@@ -8,8 +11,11 @@ export const ACCOUNTS_TEXTS = {
   add: 'Ajouter un compte',
   addNetworks: 'Facebook, LinkedIn, YouTube, TikTok ou X',
   connected: 'Connecté',
-  /** Absent from the mockups, which tell an expiry to come (ticket T17c). */
+  /** Absent from the mockups, which tell an expiry to come. */
   expired: 'Connexion expirée',
+  /** Start of the state of an account that expires soon: « Connexion expire dans 5 jours ». */
+  expiresSoon: 'Connexion expire',
+  reconnect: 'Reconnecter',
   publishedIn: 'Publiées en',
   scheduled: 'Programmées',
   settings: 'Paramètres',
@@ -85,3 +91,75 @@ export const FAILURE_MESSAGES: Readonly<Record<ConnectionFailure, string>> = {
   expire: 'La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ».',
   erreur: 'Le compte n’a pas pu être connecté. Réessayez.',
 };
+
+/** When the token of an account ends, after « Connexion expire » or « Expire ». */
+export const EXPIRY_TEXTS = {
+  in: 'dans',
+  days: 'jours',
+  /** Absent from the mockups, which show an end in 5 days. */
+  tomorrow: 'demain',
+  /** Absent from the mockups, which show an end in 5 days. */
+  today: 'aujourd’hui',
+  /** Start of the state of the account in the Reconnect dialog: « Expire dans 5 jours ». */
+  expires: 'Expire',
+} as const;
+
+/** Texts of the Reconnect dialog. */
+export const RECONNECT_TEXTS = {
+  /** Start of the title, before the network: « Reconnecter TikTok ». */
+  title: 'Reconnecter',
+  /** Absent from the mockup: the title without a known network. */
+  titleAlone: 'Reconnecter le compte',
+  doneTitle: 'Compte reconnecté',
+  securityStart: 'Par sécurité,',
+  securityEnd: 'demande de renouveler régulièrement l’autorisation donnée à Fanal.',
+  /** Absent from the mockup: the network of the sentence when it is not known. */
+  theNetwork: 'le réseau',
+  /** Start of the end to come: « Sans renouvellement, la connexion s’arrêtera dans 5 jours. ». */
+  stopsWithout: 'Sans renouvellement, la connexion s’arrêtera',
+  /** Absent from the mockup, which tells an expiry to come. */
+  stopped: 'La connexion s’est arrêtée : Fanal ne publie plus sur ce compte.',
+  affectedTitle: 'Publications concernées',
+  kept: 'Vos publications et vos statistiques sont conservées. Rien n’est supprimé.',
+  later: 'Plus tard',
+  renewed:
+    'Connexion renouvelée. Les publications programmées sur ce compte partiront normalement.',
+  backToAccounts: 'Retour aux comptes',
+  /** Absent from the mockups: the API refused to start the reconnection. */
+  failed: 'Le compte n’a pas pu être reconnecté. Réessayez.',
+} as const;
+
+/**
+ * Words of the posts that an expiry stops, in the Reconnect dialog: « 2 brouillons prévus sur ce
+ * compte, le 17 et le 31 décembre, ne pourront pas être publiés si la connexion expire. ».
+ */
+export const AFFECTED_POSTS_TEXTS = {
+  /** Only drafts, as in the mockup. */
+  drafts: {
+    one: 'brouillon prévu',
+    other: 'brouillons prévus',
+    publishedOne: 'publié',
+    publishedOther: 'publiés',
+  },
+  /** Absent from the mockup: posts in review or scheduled among them. */
+  posts: {
+    one: 'publication prévue',
+    other: 'publications prévues',
+    publishedOne: 'publiée',
+    publishedOther: 'publiées',
+  },
+  onAccount: 'sur ce compte',
+  /** Absent from the mockup, which tells several posts. */
+  cannotOne: 'ne pourra pas être',
+  cannotOther: 'ne pourront pas être',
+  ifExpires: 'si la connexion expire',
+  /** Absent from the mockup, which tells an expiry to come. */
+  untilReconnected: 'tant que le compte n’est pas reconnecté',
+  the: 'le',
+  /** The first day of a month, as French writes it: « le 1er janvier ». */
+  firstDay: '1er',
+  /** Absent from the mockup: the first of more days than it lists, « du 3 décembre ». */
+  from: 'du',
+  /** Absent from the mockup: the last of more days than it lists, « au 31 janvier ». */
+  to: 'au',
+} as const;

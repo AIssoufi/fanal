@@ -75,6 +75,28 @@ async def test_lists_the_accounts_in_the_order_of_the_networks_then_by_name(
     )
 
 
+async def test_reads_the_end_of_the_token_of_an_account(session: AsyncSession) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    expires_at = datetime(2026, 12, 8, 8, 0, tzinfo=UTC)
+    account = SocialAccount(
+        workspace_id=lumen.id,
+        network=Network.TIKTOK,
+        display_name="lumen.atelier",
+        handle="@lumen.atelier",
+        status=AccountStatus.CONNECTED,
+        expires_at=expires_at,
+    )
+    session.add(account)
+    await session.flush()
+    repository = SqlSocialAccountRepository(session)
+
+    [listed] = await repository.list_for_workspace(lumen.id)
+    found = await repository.find_account(workspace_id=lumen.id, account_id=account.id)
+
+    assert listed.expires_at == expires_at
+    assert found == listed
+
+
 async def test_keeps_each_workspace_to_itself(session: AsyncSession) -> None:
     lumen = await add_workspace(session, "Maison Lumen")
     morel = await add_workspace(session, "Atelier Morel")

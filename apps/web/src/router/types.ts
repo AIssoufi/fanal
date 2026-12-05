@@ -22,6 +22,8 @@ export type ConnectionFailure = (typeof CONNECTION_FAILURES)[number];
 export interface AccountsSearch {
   /** Id of the account that a connection just connected. */
   connecte?: string;
+  /** Id of the account that a reconnection just renewed. */
+  reconnecte?: string;
   /** Why a connection failed. */
   echec?: ConnectionFailure;
 }

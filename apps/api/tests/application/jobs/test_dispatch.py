@@ -10,12 +10,17 @@ from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target
 from fanal.application.publishing.ports import PublishMedia
 from fanal.domain.jobs import JobStatus
 from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import AccountStatus, Network
 from tests.application.auth.fakes import START
 from tests.application.jobs.fakes import WEB_APP_URL, Doubles
 from tests.application.publishing.fakes import WORKSPACE_ID
 
 pytestmark = pytest.mark.anyio
+
+EXPIRED_TIKTOK_ANSWER = (
+    "La connexion à TikTok a expiré : reconnectez le compte dans Fanal pour publier."
+)
+"""Answer that a target gets on a TikTok account whose connection ended."""
 
 
 @pytest.fixture
@@ -492,3 +497,57 @@ async def test_tells_nobody_of_a_published_post(doubles: Doubles) -> None:
 
     assert doubles.publishing.posts[0].status is PostStatus.PUBLISHED
     assert doubles.sender.sent == []
+
+
+async def test_fails_a_try_on_an_account_whose_token_ended_without_calling_the_network(
+    doubles: Doubles,
+) -> None:
+    [target] = await doubles.schedule(Network.TIKTOK)
+    target.account_expires_at = START
+
+    assert await doubles.dispatch() == DispatchReport(retried=1)
+
+    assert doubles.publisher.requests == []
+    assert (target.status, target.last_error, target.attempts) == (
+        TargetStatus.PENDING,
+        EXPIRED_TIKTOK_ANSWER,
+        1,
+    )
+    assert doubles.jobs.jobs[0].last_error == f"PublishError: {EXPIRED_TIKTOK_ANSWER}"
+
+
+async def test_publishes_on_an_account_until_its_token_ends(doubles: Doubles) -> None:
+    [target] = await doubles.schedule(Network.TIKTOK)
+    target.account_expires_at = START + timedelta(microseconds=1)
+
+    assert await doubles.dispatch() == DispatchReport(done=1)
+
+    assert target.status is TargetStatus.PUBLISHED
+
+
+async def test_fails_a_try_on_an_account_saved_as_expired(doubles: Doubles) -> None:
+    [target] = await doubles.schedule(Network.TIKTOK)
+    target.account_status = AccountStatus.EXPIRED
+
+    assert await doubles.dispatch() == DispatchReport(retried=1)
+
+    assert doubles.publisher.requests == []
+    assert target.last_error == EXPIRED_TIKTOK_ANSWER
+
+
+async def test_publishes_once_the_account_is_reconnected_before_the_last_try(
+    doubles: Doubles,
+) -> None:
+    [target] = await doubles.schedule(Network.TIKTOK)
+    target.account_expires_at = START
+    assert await doubles.dispatch() == DispatchReport(retried=1)
+
+    target.account_expires_at = START + timedelta(days=60)
+    doubles.clock.advance(timedelta(minutes=1))
+
+    assert await doubles.dispatch() == DispatchReport(done=1)
+    assert (target.status, target.last_error, target.attempts) == (
+        TargetStatus.PUBLISHED,
+        None,
+        2,
+    )

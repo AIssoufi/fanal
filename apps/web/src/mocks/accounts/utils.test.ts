@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
 import { MOCK_WORKSPACE_ID } from '../posts/constants';
-import { MOCK_ACCOUNTS } from './constants';
+import { MOCK_ACCOUNTS, MOCK_SOCIAL_ACCOUNTS } from './constants';
 import { mockAccountsState, resetMockAccounts } from './state';
 import type { MockAccountsState } from './types';
-import { connectMockAccount, simulatedHandle, toAccountResponse } from './utils';
+import {
+  connectMockAccount,
+  reconnectMockAccount,
+  simulatedHandle,
+  toAccountResponse,
+} from './utils';
 
 /** Name of the demo workspace, which the Simulator gives to its accounts. */
 const WORKSPACE_NAME = 'Maison Lumen';
+
+/** Time of the connections of the tests, 5 December 2026 at 10:00 in Paris. */
+const NOW = Date.parse('2026-12-05T09:00:00Z');
+
+/** End of a token granted at {@link NOW}, 60 days later. */
+const TOKEN_END = '2027-02-03T09:00:00.000Z';
 
 /**
  * Returns a state with the accounts of Maison Lumen, as the mocks start.
@@ -52,11 +63,13 @@ describe('connectMockAccount', () => {
       workspaceId: MOCK_WORKSPACE_ID,
       workspaceName: WORKSPACE_NAME,
       network: 'facebook',
+      now: NOW,
     });
 
     expect(account).toBe(facebook);
     expect(account).toMatchObject({
       status: 'connected',
+      expires_at: TOKEN_END,
       handle: '@maisonlumen',
       published_this_month: 12,
     });
@@ -71,6 +84,7 @@ describe('connectMockAccount', () => {
       workspaceId: MOCK_WORKSPACE_ID,
       workspaceName: WORKSPACE_NAME,
       network: 'youtube',
+      now: NOW,
     });
 
     expect(account).toMatchObject({
@@ -79,6 +93,7 @@ describe('connectMockAccount', () => {
       display_name: 'Maison Lumen',
       handle: '@maisonlumen',
       status: 'connected',
+      expires_at: TOKEN_END,
       published_this_month: 0,
       scheduled: 0,
     });
@@ -95,6 +110,7 @@ describe('connectMockAccount', () => {
       workspaceId: 'autre-espace',
       workspaceName: WORKSPACE_NAME,
       network: 'facebook',
+      now: NOW,
     });
 
     expect(account.workspaceId).toBe('autre-espace');
@@ -110,10 +126,50 @@ describe('connectMockAccount', () => {
       workspaceId: MOCK_WORKSPACE_ID,
       workspaceName: 'MAISON LUMEN',
       network: 'facebook',
+      now: NOW,
     });
 
     expect(account).toMatchObject({ display_name: 'MAISON LUMEN', handle: '@maisonlumen' });
     expect(state.accounts).toHaveLength(MOCK_ACCOUNTS.length);
+  });
+});
+
+describe('reconnectMockAccount', () => {
+  it('renews the token of an account for 60 days, keeping the rest', () => {
+    const state = freshState();
+    const tiktok = state.accounts.find(({ network }) => network === 'tiktok');
+    if (tiktok) {
+      tiktok.status = 'expired';
+    }
+
+    const account = reconnectMockAccount({
+      state,
+      workspaceId: MOCK_WORKSPACE_ID,
+      accountId: MOCK_SOCIAL_ACCOUNTS.tiktok,
+      now: NOW,
+    });
+
+    expect(account).toBe(tiktok);
+    expect(account).toMatchObject({
+      status: 'connected',
+      expires_at: TOKEN_END,
+      display_name: 'lumen.atelier',
+      handle: '@lumen.atelier',
+      published_this_month: 5,
+      scheduled: 1,
+    });
+    expect(state.accounts).toHaveLength(MOCK_ACCOUNTS.length);
+  });
+
+  it.each([
+    ['an unknown account', MOCK_WORKSPACE_ID, '7a1b2c3d-0009-4e5f-8a6b-1c2d3e4f5a60'],
+    ['an account of another workspace', 'autre-espace', MOCK_SOCIAL_ACCOUNTS.tiktok],
+    ['an empty id', MOCK_WORKSPACE_ID, ''],
+  ])('renews nothing for %s', (_case, workspaceId, accountId) => {
+    const state = freshState();
+
+    expect(reconnectMockAccount({ state, workspaceId, accountId, now: NOW })).toBeUndefined();
+    expect(state.accounts.map(toAccountResponse)).toEqual(MOCK_ACCOUNTS);
   });
 });
 

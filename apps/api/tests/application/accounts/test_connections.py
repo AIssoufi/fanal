@@ -290,7 +290,7 @@ async def test_a_reconnection_renews_its_account_whatever_the_network_granted(
 
     outcome = await finish(fakes, state=fakes.last_state(), network=Network.TIKTOK)
 
-    assert outcome == ConnectionOutcome(account_id=tiktok.id)
+    assert outcome == ConnectionOutcome(account_id=tiktok.id, is_reconnection=True)
     assert fakes.posts.posts.accounts == [tiktok]
     assert (tiktok.display_name, tiktok.handle) == ("lumen.atelier", "@lumen.atelier")
     assert tiktok.status is AccountStatus.CONNECTED

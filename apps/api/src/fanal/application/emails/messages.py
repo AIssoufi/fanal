@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 
 from fanal.application.jobs.ports import JobPayload
 from fanal.domain.jobs import MAX_ATTEMPTS
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import NETWORK_NAMES, Network
 from fanal.domain.workspaces import Role
 
 SEND_EMAIL_JOB = "send_email"
@@ -153,15 +153,6 @@ Fanal
 """
 """Text of the e-mail of a request of changes, with the member who submitted the post, the admin,
 the post, the comment of the admin and the link to the post."""
-
-NETWORK_NAMES: dict[Network, str] = {
-    Network.FACEBOOK: "Facebook",
-    Network.LINKEDIN: "LinkedIn",
-    Network.YOUTUBE: "YouTube",
-    Network.TIKTOK: "TikTok",
-    Network.X: "X",
-}
-"""Name of each network in the e-mails."""
 
 POST_START_LENGTH = 50
 """Most characters of the text of a post that name it in an e-mail, when it has no title."""
