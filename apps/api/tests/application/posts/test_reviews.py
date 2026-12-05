@@ -1,6 +1,7 @@
 """Tests of the reviews of the posts, on in-memory doubles: submitting a post, approving it or
 asking for changes, and reading its history."""
 
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 
 import pytest
@@ -22,7 +23,7 @@ from fanal.application.posts.errors import (
     RoleNotAllowedError,
 )
 from fanal.application.posts.get_post_history import get_post_history
-from fanal.application.posts.ports import PostAuthor, PostEvent
+from fanal.application.posts.ports import PostAuthor, PostEvent, StoredPost
 from fanal.application.posts.publish_post_now import publish_post_now
 from fanal.application.posts.request_post_changes import request_post_changes
 from fanal.application.posts.schedule_post import schedule_post
@@ -30,7 +31,7 @@ from fanal.application.posts.submit_post import submit_post
 from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB
 from fanal.domain.posts import PostEventKind, PostStatus
 from fanal.domain.publishing import PublishingIssue, PublishingIssueCode
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import AccountSettings, Network
 from fanal.domain.workspaces import Role
 from tests.application.auth.fakes import START, FakeUser
 from tests.application.posts.fakes import FakePost, FakePostServices, caller_of, workspace_of
@@ -39,6 +40,9 @@ pytestmark = pytest.mark.anyio
 
 TOMORROW = START + timedelta(days=1)
 """A planned date ahead of the clock of the doubles."""
+
+SendOut = Callable[..., Awaitable[StoredPost]]
+"""`schedule_post` or `publish_post_now`, called with the caller, the post and the services."""
 
 HUGO_EMAIL = "hugo@maisonlumen.fr"
 """Address of Hugo Martin, editor of Maison Lumen whose posts go through a review."""
@@ -72,11 +76,17 @@ def ready_post(
     status: PostStatus = PostStatus.DRAFT,
     body: str = "Nos nouvelles suspensions arrivent jeudi.",
     scheduled_at: datetime | None = TOMORROW,
+    reviewed_networks: frozenset[Network] = frozenset(),
 ) -> FakePost:
-    """Save a post of the workspace of `owner` that may go out, on Facebook and X."""
+    """Save a post of the workspace of `owner` that may go out, on Facebook and X, whose
+    accounts on `reviewed_networks` ask a review of the editors."""
     workspace_id = workspace_of(owner)
     accounts = [
-        fakes.posts.add_account(workspace_id=workspace_id, network=network)
+        fakes.posts.add_account(
+            workspace_id=workspace_id,
+            network=network,
+            settings=AccountSettings(requires_review=network in reviewed_networks),
+        )
         for network in (Network.FACEBOOK, Network.X)
     ]
     return fakes.posts.add_post(
@@ -157,6 +167,48 @@ async def test_refuses_a_submission_that_no_review_needs(
     assert fakes.auth.unit_of_work.commits == 0
 
 
+async def test_submits_a_post_of_an_editor_on_an_account_that_asks_a_review(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    editor = fakes.add_member(
+        email="lea@maisonlumen.fr", workspace_id=workspace_of(camille), role=Role.EDITOR
+    )
+    post = ready_post(fakes, editor, reviewed_networks=frozenset({Network.X}))
+
+    submitted = await submit_post(
+        caller=caller_of(editor), post_id=post.id, services=fakes.services
+    )
+
+    assert submitted.status is PostStatus.PENDING_REVIEW
+    assert [event.kind for event in post.events] == [PostEventKind.SUBMITTED]
+
+
+async def test_submits_again_a_post_sent_back_whose_accounts_ask_no_review_any_more(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    editor = fakes.add_member(
+        email="lea@maisonlumen.fr", workspace_id=workspace_of(camille), role=Role.EDITOR
+    )
+    post = ready_post(fakes, editor, status=PostStatus.CHANGES_REQUESTED)
+
+    submitted = await submit_post(
+        caller=caller_of(editor), post_id=post.id, services=fakes.services
+    )
+
+    assert submitted.status is PostStatus.PENDING_REVIEW
+
+
+async def test_refuses_a_submission_of_an_admin_on_an_account_that_asks_a_review(
+    fakes: FakePostServices, camille: FakeUser
+) -> None:
+    post = ready_post(fakes, camille, reviewed_networks=frozenset({Network.FACEBOOK}))
+
+    with pytest.raises(ReviewNotRequiredError):
+        await submit_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert post.status is PostStatus.DRAFT
+
+
 async def test_refuses_a_submission_of_a_viewer(fakes: FakePostServices, camille: FakeUser) -> None:
     viewer = fakes.add_member(
         email="ines@maisonlumen.fr", workspace_id=workspace_of(camille), role=Role.VIEWER
@@ -234,15 +286,43 @@ async def test_finds_no_post_of_another_workspace_to_submit(
 
 @pytest.mark.parametrize("action", [schedule_post, publish_post_now], ids=["schedule", "now"])
 async def test_refuses_to_schedule_a_post_of_an_editor_whose_posts_go_through_a_review(
-    fakes: FakePostServices, hugo: FakeUser, action: object
+    fakes: FakePostServices, hugo: FakeUser, action: SendOut
 ) -> None:
     post = ready_post(fakes, hugo)
 
     with pytest.raises(ReviewRequiredError):
-        await action(caller=caller_of(hugo), post_id=post.id, services=fakes.services)  # type: ignore[operator]
+        await action(caller=caller_of(hugo), post_id=post.id, services=fakes.services)
 
     assert post.status is PostStatus.DRAFT
     assert fakes.auth.jobs.jobs == []
+
+
+@pytest.mark.parametrize("action", [schedule_post, publish_post_now], ids=["schedule", "now"])
+async def test_refuses_to_send_out_a_post_of_an_editor_on_an_account_that_asks_a_review(
+    fakes: FakePostServices, camille: FakeUser, action: SendOut
+) -> None:
+    editor = fakes.add_member(
+        email="lea@maisonlumen.fr", workspace_id=workspace_of(camille), role=Role.EDITOR
+    )
+    post = ready_post(fakes, editor, reviewed_networks=frozenset({Network.FACEBOOK}))
+
+    with pytest.raises(ReviewRequiredError):
+        await action(caller=caller_of(editor), post_id=post.id, services=fakes.services)
+
+    assert post.status is PostStatus.DRAFT
+    assert fakes.auth.jobs.jobs == []
+    assert fakes.auth.unit_of_work.commits == 0
+
+
+@pytest.mark.parametrize("action", [schedule_post, publish_post_now], ids=["schedule", "now"])
+async def test_lets_an_admin_send_out_a_post_on_an_account_that_asks_a_review(
+    fakes: FakePostServices, camille: FakeUser, action: SendOut
+) -> None:
+    post = ready_post(fakes, camille, reviewed_networks=frozenset({Network.FACEBOOK, Network.X}))
+
+    sent = await action(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert sent.status is PostStatus.SCHEDULED
 
 
 async def test_schedules_a_post_of_an_editor_without_a_review(

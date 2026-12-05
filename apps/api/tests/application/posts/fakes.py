@@ -213,6 +213,7 @@ class InMemoryPosts:
                     display_name=account.display_name,
                     handle=account.handle,
                     status=post.target_statuses.get(account.id, TargetStatus.PENDING),
+                    requires_review=account.settings.requires_review,
                 )
                 for account in (accounts[account_id] for account_id in post.account_ids)
             ),

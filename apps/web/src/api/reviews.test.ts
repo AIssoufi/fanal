@@ -4,6 +4,7 @@ import { REVIEW_COMMENT_MAX_LENGTH } from '../constants/reviews';
 import { DEMO_ACCOUNT } from '../mocks/auth/constants';
 import { HUGO, MOCK_POST_SEEDS } from '../mocks/posts/constants';
 import {
+  openEditorTestSession,
   openReviewedEditorTestSession,
   openTestSession,
   openViewerTestSession,
@@ -26,6 +27,9 @@ const NOW = new Date('2026-12-04T09:00:00Z');
 
 /** Id of the draft "Live depuis l’atelier", planned on 17 December at 17 h 30 in Paris. */
 const LIVE_ID = MOCK_POST_SEEDS.filter(({ status }) => status === 'draft')[1]?.id ?? '';
+
+/** Id of the draft "Bonne année 2027", on the Facebook page that asks a review of the editors. */
+const NEW_YEAR_ID = MOCK_POST_SEEDS.find(({ title }) => title === 'Bonne année 2027')?.id ?? '';
 
 /** Id of "Nouvelles suspensions", which Hugo Martin submitted. */
 const PENDING_ID = MOCK_POST_SEEDS.find(({ status }) => status === 'pending_review')?.id ?? '';
@@ -103,6 +107,29 @@ describe('submitPost', () => {
     await openViewerTestSession();
 
     expect(await problemOf(submitPost(LIVE_ID))).toBe('role-not-allowed');
+  });
+
+  it('submits, never sends out, a post on an account that asks a review', async () => {
+    await openEditorTestSession();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+
+    expect(await problemOf(schedulePost(NEW_YEAR_ID))).toBe('review-required');
+    expect(await problemOf(publishPostNow(NEW_YEAR_ID))).toBe('review-required');
+    await expect(submitPost(NEW_YEAR_ID)).resolves.toMatchObject({ status: 'pending_review' });
+  });
+
+  it('lets that editor schedule a post on accounts that ask none, not submit it', async () => {
+    await openEditorTestSession();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+
+    expect(await problemOf(submitPost(LIVE_ID))).toBe('review-not-required');
+    await expect(schedulePost(LIVE_ID)).resolves.toMatchObject({ status: 'scheduled' });
+  });
+
+  it('refuses the submission of an admin on an account that asks a review', async () => {
+    openTestSession();
+
+    expect(await problemOf(submitPost(NEW_YEAR_ID))).toBe('review-not-required');
   });
 });
 

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { PostEventResponse } from '../../api/types';
-import { HUGO, MOCK_POST_SEEDS } from '../posts/constants';
+import type { PostEventResponse, SessionResponse } from '../../api/types';
+import { MOCK_ACCOUNTS } from '../accounts/constants';
+import type { MockAccountsState } from '../accounts/types';
+import { DEMO_ACCOUNT } from '../auth/constants';
+import { HUGO, MOCK_POST_SEEDS, MOCK_WORKSPACE_ID } from '../posts/constants';
 import type { MockPostSeed } from '../posts/types';
 import type { MockReviewsState } from './types';
 import { REVIEW_COMMENT_MAX_LENGTH } from '../../constants/reviews';
@@ -10,6 +13,7 @@ import {
   getMockSeedEvents,
   listMockEvents,
   listMockHistory,
+  mockPostNeedsReview,
   readMockReviewComment,
 } from './utils';
 
@@ -189,5 +193,109 @@ describe('readMockReviewComment', () => {
     expect(readMockReviewComment({ body: ['Parfait'], isRequired: false })).toEqual({
       issues: [{ field: 'body', code: 'model_attributes_type' }],
     });
+  });
+});
+
+/**
+ * Gives a post of the mocks as they start.
+ *
+ * @param isWanted Tells the post wanted.
+ * @returns The first post that matches.
+ */
+function seedOf(isWanted: (seed: MockPostSeed) => boolean): MockPostSeed {
+  const seed = MOCK_POST_SEEDS.find(isWanted);
+  if (!seed) {
+    throw new Error('The mocks lack the post of the test.');
+  }
+  return seed;
+}
+
+/** Workspace of an editor of Maison Lumen whose posts go out without a review. */
+const EDITOR_WORKSPACE: SessionResponse['workspace'] = {
+  ...DEMO_ACCOUNT.workspace,
+  role: 'editor',
+  requires_review: false,
+};
+
+/** Draft "Bonne année 2027", on Facebook, whose page asks a review, LinkedIn, TikTok and X. */
+const NEW_YEAR = seedOf(({ title }) => title === 'Bonne année 2027');
+
+/** Draft "Témoignage client : la suspension Opaline", on LinkedIn alone. */
+const TESTIMONY = seedOf(({ networks }) => networks.join() === 'linkedin');
+
+/**
+ * Returns the accounts of the mocks as they start, the Facebook page asking a review.
+ *
+ * @returns A new state of the accounts.
+ */
+function startAccounts(): MockAccountsState {
+  return {
+    accounts: MOCK_ACCOUNTS.map((account) => ({ ...account, workspaceId: MOCK_WORKSPACE_ID })),
+  };
+}
+
+describe('mockPostNeedsReview', () => {
+  it('reviews the post of an editor on the Facebook page, which asks it', () => {
+    const accounts = startAccounts();
+
+    expect(mockPostNeedsReview({ workspace: EDITOR_WORKSPACE, post: NEW_YEAR, accounts })).toBe(
+      true,
+    );
+  });
+
+  it('lets that editor send out a post on LinkedIn alone, or on no account', () => {
+    const accounts = startAccounts();
+    const nowhere = { ...NEW_YEAR, networks: [] };
+
+    expect(mockPostNeedsReview({ workspace: EDITOR_WORKSPACE, post: TESTIMONY, accounts })).toBe(
+      false,
+    );
+    expect(mockPostNeedsReview({ workspace: EDITOR_WORKSPACE, post: nowhere, accounts })).toBe(
+      false,
+    );
+  });
+
+  it('reviews every post of an editor whose posts go through a review', () => {
+    const workspace = { ...EDITOR_WORKSPACE, requires_review: true };
+
+    expect(mockPostNeedsReview({ workspace, post: TESTIMONY, accounts: startAccounts() })).toBe(
+      true,
+    );
+  });
+
+  it('reviews again the post of that editor that a review sent back', () => {
+    const sentBack = { ...TESTIMONY, status: 'changes_requested' as const };
+
+    expect(
+      mockPostNeedsReview({
+        workspace: EDITOR_WORKSPACE,
+        post: sentBack,
+        accounts: startAccounts(),
+      }),
+    ).toBe(true);
+  });
+
+  it('lets an admin send out a post on the Facebook page', () => {
+    const workspace = DEMO_ACCOUNT.workspace;
+
+    expect(mockPostNeedsReview({ workspace, post: NEW_YEAR, accounts: startAccounts() })).toBe(
+      false,
+    );
+  });
+
+  it('forgets a disconnected account, and the accounts of another workspace', () => {
+    const disconnected = startAccounts();
+    disconnected.accounts = disconnected.accounts.map((account) => ({
+      ...account,
+      status: 'disconnected' as const,
+    }));
+    const elsewhere = { ...EDITOR_WORKSPACE, id: 'atelier-morel' };
+
+    expect(
+      mockPostNeedsReview({ workspace: EDITOR_WORKSPACE, post: NEW_YEAR, accounts: disconnected }),
+    ).toBe(false);
+    expect(
+      mockPostNeedsReview({ workspace: elsewhere, post: NEW_YEAR, accounts: startAccounts() }),
+    ).toBe(false);
   });
 });

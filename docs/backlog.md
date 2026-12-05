@@ -392,11 +392,11 @@ Maquette : Review (« Annuler ma décision »).
 - [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente : à ajouter ou à retirer, à décider par Adam.
 
 ### T17 Comptes réseaux
-Statut : en cours, découpé en huit sous-étapes
+Statut : en cours, découpé en dix sous-étapes
 Maquettes : Accounts (partie comptes), ConnectAccount, Reconnect, AccountSettings.
 - [x] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur. (API au T17a, écran au T17b.)
 - [x] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion. (Chiffrement et route de reconnexion au T17a, expiration et écran Reconnect au T17c.)
-- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion. (API au T17e, écran au T17f, déconnexion depuis l'écran au T17h, effets des réglages au T17g.)
+- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion. (API au T17e, écran au T17f, déconnexion depuis l'écran au T17h ; effets des réglages : validation au T17g, signature au T17i, créneaux habituels au T17j.)
 - [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif de comptes fourni par le Simulateur, recherche par nom ou identifiant, mention insérée au curseur (sorti du T10f, décision d'Adam du 4 décembre 2026). (T17d.)
 
 #### T17a API de connexion des comptes
@@ -494,11 +494,25 @@ Maquette : AccountSettings.
 - La confirmation donne le focus à « Garder le compte », le choix sans risque, que la phrase des publications décrit.
 - Rien ne s'enregistre pendant la déconnexion, et rien ne se déconnecte pendant l'enregistrement.
 
-#### T17g Effets des paramètres d'un compte
+#### T17g Validation demandée par un compte
+Statut : fait
+Maquettes : AccountSettings, Review.
+- [x] Les publications d'un rédacteur sur un compte qui le demande passent par la validation : l'API refuse de les programmer ou de les publier tout de suite (403 `review-required`) et accepte leur soumission ; l'écran de publication propose « Soumettre pour validation » dès qu'un tel compte est choisi, mocks compris. (Voir `docs/posts.md`, « Reviews ».)
+
+À valider par Adam :
+- Le bouton principal passe à « Soumettre pour validation » dès que le rédacteur choisit un tel compte, sans phrase qui dise pourquoi : aucune maquette n'en montre.
+- Un administrateur publie sans validation sur un tel compte, comme pour la validation demandée à un membre.
+- Une publication renvoyée par une validation y repasse toujours, même si ses comptes n'en demandent plus : sans cela, le rédacteur ne pourrait ni la programmer (l'API ne programme qu'un brouillon) ni la soumettre.
+
+#### T17i Signature d'un compte
 Statut : à faire
-- [ ] Les créneaux habituels d'un compte sont proposés en premier quand on programme sur ce compte.
+Maquette : AccountSettings.
 - [ ] La signature d'un compte s'ajoute à la fin des publications qui partent sur ce compte, aperçu et limite de caractères compris.
-- [ ] Les publications d'un rédacteur sur un compte qui le demande passent par la validation.
+
+#### T17j Créneaux habituels à la programmation
+Statut : à faire
+Maquettes : AccountSettings, MobileCompose (« Créneaux habituels : 09 h 30, 12 h 00, 18 h 00 » sous la date et l'heure).
+- [ ] Les créneaux habituels d'un compte sont proposés en premier quand on programme sur ce compte.
 
 #### T17d Comptes à mentionner
 Statut : à faire
