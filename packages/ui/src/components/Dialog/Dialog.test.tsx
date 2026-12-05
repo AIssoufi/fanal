@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Icon } from '../Icon/Icon';
@@ -77,6 +78,29 @@ describe('Dialog', () => {
     const onClose = vi.fn();
     render(<Dialog open title="Inviter un membre" onClose={onClose} />);
 
+    screen.getByRole<HTMLDialogElement>('dialog').close();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open when it mounts open in strict mode, without telling the caller', () => {
+    const onClose = vi.fn();
+    render(
+      <StrictMode>
+        <Dialog open title="Connecter un compte" onClose={onClose} />
+      </StrictMode>,
+    );
+
+    expect(screen.getByRole('dialog', { name: 'Connecter un compte' })).toHaveAttribute('open');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('does not tell the caller of the close it asked for', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Dialog open title="Inviter un membre" onClose={onClose} />);
+
+    rerender(<Dialog open={false} title="Inviter un membre" onClose={onClose} />);
+    rerender(<Dialog open title="Inviter un membre" onClose={onClose} />);
     screen.getByRole<HTMLDialogElement>('dialog').close();
 
     expect(onClose).toHaveBeenCalledTimes(1);

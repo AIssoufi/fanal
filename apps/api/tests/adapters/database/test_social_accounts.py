@@ -9,9 +9,10 @@ import pytest
 from sqlalchemy import Engine, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from fanal.adapters.database.models import SocialAccount, Workspace
+from fanal.adapters.database.models import Post, PostTarget, SocialAccount, Workspace
 from fanal.adapters.database.repositories.social_accounts import SqlSocialAccountRepository
-from fanal.application.accounts.ports import GrantedAccount, StoredSocialAccount
+from fanal.application.accounts.ports import AccountActivity, GrantedAccount, StoredSocialAccount
+from fanal.domain.posts import PostStatus, TargetStatus
 from fanal.domain.social_accounts import AccountStatus, Network
 from tests.adapters.database.utils import rolled_back_session
 
@@ -301,3 +302,75 @@ async def test_keeps_a_grant_without_an_end(session: AsyncSession) -> None:
     )
 
     assert (await row_of(session, account_id)).expires_at is None
+
+
+async def add_target(
+    session: AsyncSession,
+    account: SocialAccount,
+    *,
+    status: PostStatus,
+    target: TargetStatus = TargetStatus.PENDING,
+    published_at: datetime | None = None,
+) -> None:
+    """Save a post of the workspace of an account, with a target on it."""
+    post = Post(workspace_id=account.workspace_id, status=status)
+    session.add(post)
+    await session.flush()
+    session.add(
+        PostTarget(
+            workspace_id=account.workspace_id,
+            post_id=post.id,
+            social_account_id=account.id,
+            status=target,
+            published_at=published_at,
+        )
+    )
+    await session.flush()
+
+
+async def add_published(session: AsyncSession, account: SocialAccount, *, at: datetime) -> None:
+    """Save a post published on an account at a time."""
+    await add_target(
+        session,
+        account,
+        status=PostStatus.PUBLISHED,
+        target=TargetStatus.PUBLISHED,
+        published_at=at,
+    )
+
+
+async def test_counts_the_posts_published_since_a_time_and_the_scheduled_ones(
+    session: AsyncSession,
+) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    morel = await add_workspace(session, "Atelier Morel")
+    linkedin = await add_account(session, lumen, network=Network.LINKEDIN)
+    x = await add_account(session, lumen)
+    quiet = await add_account(session, lumen, network=Network.YOUTUBE)
+    other = await add_account(session, morel)
+    await add_published(session, linkedin, at=NOW)
+    await add_published(session, linkedin, at=NOW + timedelta(days=1))
+    await add_published(session, linkedin, at=NOW - timedelta(seconds=1))
+    # Only a target that went out counts, whatever its date.
+    await add_target(
+        session, linkedin, status=PostStatus.FAILED, target=TargetStatus.FAILED, published_at=NOW
+    )
+    await add_target(session, x, status=PostStatus.SCHEDULED)
+    await add_target(session, x, status=PostStatus.SCHEDULED)
+    await add_target(
+        session, x, status=PostStatus.SCHEDULED, target=TargetStatus.PUBLISHED, published_at=NOW
+    )
+    await add_target(session, quiet, status=PostStatus.DRAFT)
+    await add_target(session, quiet, status=PostStatus.PENDING_REVIEW)
+    await add_target(session, other, status=PostStatus.SCHEDULED)
+    accounts = SqlSocialAccountRepository(session)
+
+    activity = await accounts.count_activity(workspace_id=lumen.id, published_since=NOW)
+
+    assert activity == {
+        linkedin.id: AccountActivity(published=2, scheduled=0),
+        x.id: AccountActivity(published=1, scheduled=2),
+    }
+    assert await accounts.count_activity(workspace_id=morel.id, published_since=NOW) == {
+        other.id: AccountActivity(scheduled=1)
+    }

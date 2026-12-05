@@ -81,6 +81,12 @@ export type AccountResponse = components['schemas']['AccountResponse'];
 /** Social accounts of the workspace, in the order of the networks, then by name. */
 export type AccountListResponse = components['schemas']['AccountListResponse'];
 
+/**
+ * Address of the authorization page of a network, where the admin lets Fanal publish, as
+ * `POST /accounts/connect/{network}` answers it.
+ */
+export type AuthorizationResponse = components['schemas']['AuthorizationResponse'];
+
 /** Hashtag of the team and how many posts use it, as `GET /hashtags` answers. */
 export type HashtagResponse = components['schemas']['HashtagResponse'];
 

@@ -119,6 +119,8 @@ def test_connects_an_account_with_its_token_encrypted(
             "display_name": "Maison Lumen",
             "handle": "@maisonlumen",
             "status": "connected",
+            "published_this_month": 0,
+            "scheduled": 0,
         }
     ]
     row = row_of(accounts_engine, account_id)

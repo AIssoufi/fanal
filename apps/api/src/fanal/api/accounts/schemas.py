@@ -25,6 +25,16 @@ class AccountResponse(BaseModel):
         "be reconnected.",
         examples=[AccountStatus.CONNECTED],
     )
+    published_this_month: int = Field(
+        description=(
+            "Posts published on the account since the start of the month, in the time zone of "
+            "the profile of the signed-in user."
+        ),
+        examples=[9],
+    )
+    scheduled: int = Field(
+        description="Scheduled posts that wait to go out on the account.", examples=[5]
+    )
 
 
 EXAMPLE_AUTHORIZE_URL = (

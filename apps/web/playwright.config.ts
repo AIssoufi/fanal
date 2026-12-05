@@ -64,6 +64,8 @@ export default defineConfig({
       env: {
         DATABASE_URL: E2E_DATABASE_URL,
         CORS_ORIGINS: WEB_URL,
+        // Where the API sends the browser back once a social account is connected.
+        WEB_APP_URL: WEB_URL,
         // Empty: the API draws its own signing key, and sends no error to Sentry.
         JWT_SECRET: '',
         SENTRY_DSN: '',

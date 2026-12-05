@@ -1,5 +1,6 @@
 """Tests of the rules of an e-mail address, of a name and of a time zone."""
 
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -14,6 +15,7 @@ from fanal.domain.users import (
     is_valid_name,
     normalize_email,
     normalize_name,
+    start_of_month,
     zone_of,
 )
 
@@ -117,3 +119,28 @@ def test_gives_the_time_zone_of_a_known_name() -> None:
 def test_falls_back_on_paris_without_a_known_name(name: str | None) -> None:
     assert zone_of(name) == ZoneInfo(DEFAULT_TIME_ZONE)
     assert DEFAULT_TIME_ZONE == "Europe/Paris"
+
+
+@pytest.mark.parametrize(
+    ("now", "zone", "start"),
+    [
+        (
+            datetime(2026, 12, 5, 9, 30, 12, 345, tzinfo=UTC),
+            "Europe/Paris",
+            "2026-12-01T00:00:00+01:00",
+        ),
+        (datetime(2026, 11, 30, 23, 0, tzinfo=UTC), "Europe/Paris", "2026-12-01T00:00:00+01:00"),
+        (
+            datetime(2026, 11, 30, 22, 59, 59, tzinfo=UTC),
+            "Europe/Paris",
+            "2026-11-01T00:00:00+01:00",
+        ),
+        (datetime(2026, 12, 1, 3, 0, tzinfo=UTC), "America/New_York", "2026-11-01T00:00:00-04:00"),
+        (datetime(2026, 4, 15, 12, 0, tzinfo=UTC), "Europe/Paris", "2026-04-01T00:00:00+02:00"),
+        (datetime(2027, 1, 1, 0, 0, tzinfo=UTC), "UTC", "2027-01-01T00:00:00+00:00"),
+    ],
+)
+def test_starts_the_month_at_midnight_of_its_first_day_in_the_zone(
+    now: datetime, zone: str, start: str
+) -> None:
+    assert start_of_month(now=now, zone=ZoneInfo(zone)).isoformat() == start

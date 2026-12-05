@@ -78,7 +78,7 @@ export function Dialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
-  useModalDialog({ dialogRef, open });
+  const { isOwnClose } = useModalDialog({ dialogRef, open });
 
   const hasDescription = !isEmptyNode(description);
 
@@ -92,7 +92,8 @@ export function Dialog({
 
   /** A close the caller did not ask for, such as a form with `method="dialog"`. */
   function handleNativeClose() {
-    if (open) {
+    const isAskedByBrowser = !isOwnClose();
+    if (open && isAskedByBrowser) {
       onClose?.();
     }
   }

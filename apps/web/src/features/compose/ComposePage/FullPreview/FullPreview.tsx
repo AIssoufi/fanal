@@ -88,7 +88,7 @@ export function FullPreview({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [device, setDevice] = useState<PreviewDevice>(DEFAULT_DEVICE);
-  useModalDialog({ dialogRef, open });
+  const { isOwnClose } = useModalDialog({ dialogRef, open });
 
   const when = getPreviewWhen({ mode, date, time });
   const networks = getNetworksOf(accounts);
@@ -99,9 +99,10 @@ export function FullPreview({
     onClose?.();
   }
 
-  /** Tells the editor about a dialog that closed by itself. */
+  /** Tells the editor about a dialog that closed by itself, not through its `open` state. */
   function handleNativeClose() {
-    if (open) {
+    const isAskedByBrowser = !isOwnClose();
+    if (open && isAskedByBrowser) {
       onClose?.();
     }
   }

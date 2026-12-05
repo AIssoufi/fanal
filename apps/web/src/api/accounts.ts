@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { apiClient } from './client';
 import { ACCOUNTS_QUERY_KEY } from './constants';
-import type { AccountListResponse } from './types';
+import type { AccountListResponse, AuthorizationResponse, Network } from './types';
 import { readApiData } from './utils';
 
 /**
@@ -25,4 +25,21 @@ export async function listAccounts(): Promise<AccountListResponse> {
  */
 export function accountsQueryOptions() {
   return queryOptions({ queryKey: ACCOUNTS_QUERY_KEY, queryFn: listAccounts });
+}
+
+/**
+ * Starts connecting a new account of a network to the workspace (`POST /accounts/connect/{network}`),
+ * with OAuth and PKCE: the browser then goes to the address it answers, and the network sends it
+ * back to `/comptes` of the app, with the account connected or the reason it failed.
+ *
+ * @param network Network of the account to connect.
+ * @returns The address of the authorization page of the network.
+ * @throws {ApiError} 401 `invalid-access-token` once the renewal failed, 403 `role-not-allowed`
+ *   for an editor or a viewer, 403 `no-workspace`, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function connectAccount(network: Network): Promise<AuthorizationResponse> {
+  return readApiData<AuthorizationResponse>(
+    await apiClient.POST('/accounts/connect/{network}', { params: { path: { network } } }),
+  );
 }

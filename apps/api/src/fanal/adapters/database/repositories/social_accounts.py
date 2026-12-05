@@ -3,12 +3,13 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Row, select, update
+from sqlalchemy import Row, and_, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from fanal.adapters.database.models import SocialAccount
-from fanal.application.accounts.ports import GrantedAccount, StoredSocialAccount
+from fanal.adapters.database.models import Post, PostTarget, SocialAccount
+from fanal.application.accounts.ports import AccountActivity, GrantedAccount, StoredSocialAccount
+from fanal.domain.posts import PostStatus, TargetStatus
 from fanal.domain.social_accounts import AccountStatus, Network
 
 NETWORK_ORDER = {network: index for index, network in enumerate(Network)}
@@ -56,6 +57,34 @@ class SqlSocialAccountRepository:
             select(*ACCOUNT_COLUMNS).where(SocialAccount.workspace_id == workspace_id)
         )
         return sorted((account_of(row) for row in rows.all()), key=account_order)
+
+    async def count_activity(
+        self, *, workspace_id: uuid.UUID, published_since: datetime
+    ) -> dict[uuid.UUID, AccountActivity]:
+        """Return the posts published on each account of a workspace since a time, and its
+        scheduled posts whose target waits, for the accounts that have any."""
+        is_published = and_(
+            PostTarget.status == TargetStatus.PUBLISHED,
+            PostTarget.published_at >= published_since,
+        )
+        is_waiting = and_(
+            Post.status == PostStatus.SCHEDULED, PostTarget.status == TargetStatus.PENDING
+        )
+        rows = await self._session.execute(
+            select(
+                PostTarget.social_account_id,
+                func.count().filter(is_published),
+                func.count().filter(is_waiting),
+            )
+            .join(Post, Post.id == PostTarget.post_id)
+            .where(PostTarget.workspace_id == workspace_id)
+            .group_by(PostTarget.social_account_id)
+        )
+        return {
+            account_id: AccountActivity(published=published, scheduled=scheduled)
+            for account_id, published, scheduled in rows.all()
+            if published or scheduled
+        }
 
     async def find_account(
         self, *, workspace_id: uuid.UUID, account_id: uuid.UUID

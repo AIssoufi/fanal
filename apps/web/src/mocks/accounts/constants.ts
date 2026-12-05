@@ -20,6 +20,17 @@ export const MOCK_ACCOUNT_NAMES: Readonly<
   x: { display_name: 'Maison Lumen', handle: '@maisonlumen' },
 };
 
+/** Posts published this month and scheduled posts of each account, as the Accounts mockup shows. */
+export const MOCK_ACCOUNT_ACTIVITY: Readonly<
+  Record<Network, Pick<AccountResponse, 'published_this_month' | 'scheduled'>>
+> = {
+  facebook: { published_this_month: 12, scheduled: 6 },
+  linkedin: { published_this_month: 9, scheduled: 5 },
+  youtube: { published_this_month: 2, scheduled: 1 },
+  tiktok: { published_this_month: 5, scheduled: 1 },
+  x: { published_this_month: 10, scheduled: 4 },
+};
+
 /** Networks of the accounts of Maison Lumen, in the order of the design system. */
 const MOCK_NETWORKS: readonly Network[] = ['facebook', 'linkedin', 'youtube', 'tiktok', 'x'];
 
@@ -29,4 +40,23 @@ export const MOCK_ACCOUNTS: readonly AccountResponse[] = MOCK_NETWORKS.map((netw
   network,
   ...MOCK_ACCOUNT_NAMES[network],
   status: 'connected' as const,
+  ...MOCK_ACCOUNT_ACTIVITY[network],
 }));
+
+/** Path of the accounts page that the mock network sends the browser back to. */
+export const MOCK_ACCOUNTS_PAGE = '/comptes';
+
+/** Parameter of the accounts page that names the account just connected, as the API sets it. */
+export const MOCK_CONNECTED_PARAMETER = 'connecte';
+
+/** Handle of the LinkedIn accounts that the Simulator grants: a company page. */
+export const MOCK_LINKEDIN_HANDLE = 'Page entreprise';
+
+/** Handle of an account whose name holds no letter nor digit, as the Simulator makes it. */
+export const MOCK_DEFAULT_HANDLE = '@fanal';
+
+/** Problems that the mocks of the accounts answer. */
+export const MOCK_ACCOUNT_PROBLEMS = {
+  roleNotAllowed: { status: 403, code: 'role-not-allowed', title: 'Role not allowed' },
+  invalidRequest: { status: 422, code: 'invalid-request', title: 'Invalid request' },
+} as const;

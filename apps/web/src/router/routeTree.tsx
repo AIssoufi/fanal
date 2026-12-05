@@ -22,6 +22,7 @@ import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
 import { ReviewRoute } from '../features/review/ReviewRoute/ReviewRoute';
 import { PAGES } from './constants';
 import type { RouterContext } from './types';
+import { parseAccountsSearch } from './utils/accounts';
 import { parseCalendarSearch } from './utils/calendar';
 import { parseLinkTokenSearch } from './utils/linkToken';
 import { parseLoginSearch } from './utils/returnPath';
@@ -147,13 +148,22 @@ const reviewRoute = createRoute({
 });
 
 /**
- * Accounts and team (tickets T15 and T17): the team, read before the page shows. The loader never
- * fails: a failed read reaches the server error page from the page, whose "Réessayer" reads again.
+ * Accounts and team (tickets T15 and T17): the social accounts and the team, read before the page
+ * shows. The loader never fails: a failed read reaches the server error page from the page, whose
+ * "Réessayer" reads again. The network sends the browser back here after a connection, with
+ * `?connecte=<id>` or `?echec=<reason>`.
  */
 const accountsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/comptes',
-  loader: ({ context }) => context.queryClient.query(membersQueryOptions()).catch(() => undefined),
+  validateSearch: parseAccountsSearch,
+  loader: async ({ context }) => {
+    const { queryClient } = context;
+    await Promise.all([
+      queryClient.query(accountsQueryOptions()).catch(() => undefined),
+      queryClient.query(membersQueryOptions()).catch(() => undefined),
+    ]);
+  },
   component: AccountsPage,
 });
 
