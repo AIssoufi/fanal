@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatInvitationSubtitle, formatInvitationTitle } from './utils';
+import { buildSessionResponse } from '../../../test/session';
+import {
+  formatElsewhereAdvice,
+  formatInvitationSubtitle,
+  formatInvitationTitle,
+  formatValidityLine,
+  formatValidUntil,
+  formatWelcomeToast,
+  getRoleSummary,
+} from './utils';
+
+/** Time of the display: Saturday 5 December 2026, 10:00 in Paris. */
+const NOW = Date.parse('2026-12-05T09:00:00Z');
+
+/** Time zone of the tests. */
+const PARIS = 'Europe/Paris';
 
 describe('formatInvitationTitle', () => {
   it('names the workspace to join, without its blanks', () => {
@@ -43,4 +58,114 @@ describe('formatInvitationSubtitle', () => {
       expect(formatInvitationSubtitle(params)).toBeUndefined();
     },
   );
+});
+
+describe('getRoleSummary', () => {
+  it('tells an editor whose posts go through a review that an admin reads them, as the mockup', () => {
+    expect(getRoleSummary({ role: 'editor', requiresReview: true })).toBe(
+      'Vous écrivez et programmez des publications. Un administrateur les relit avant leur envoi.',
+    );
+  });
+
+  it.each([
+    ['editor', false, 'Vous écrivez et programmez des publications sur tous les comptes.'],
+    ['editor', undefined, 'Vous écrivez et programmez des publications sur tous les comptes.'],
+    ['admin', true, 'Vous gérez les comptes et l’équipe, et publiez sans validation.'],
+    ['viewer', false, 'Vous consultez le calendrier et les statistiques, sans rien modifier.'],
+  ])('tells what a %s allows, review %j', (role, requiresReview, sentence) => {
+    expect(getRoleSummary({ role, requiresReview })).toBe(sentence);
+  });
+
+  it.each([undefined, null, 'owner', 42])('tells nothing for the role %j', (role) => {
+    expect(getRoleSummary({ role, requiresReview: true })).toBeUndefined();
+  });
+});
+
+describe('formatValidUntil', () => {
+  it('writes the last day of the link, as the mockup', () => {
+    const params = { expiresAt: '2026-12-12T08:00:00Z', now: NOW, timeZone: PARIS };
+
+    expect(formatValidUntil(params)).toBe('samedi 12 décembre');
+  });
+
+  it('writes the first day of a month as an ordinal', () => {
+    const params = { expiresAt: '2026-12-01T08:00:00Z', now: NOW, timeZone: PARIS };
+
+    expect(formatValidUntil(params)).toBe('mardi 1er décembre');
+  });
+
+  it('follows the time zone, and writes another year', () => {
+    const params = { expiresAt: '2026-12-31T23:30:00Z', now: NOW };
+
+    expect(formatValidUntil({ ...params, timeZone: PARIS })).toBe('vendredi 1er janvier 2027');
+    expect(formatValidUntil({ ...params, timeZone: 'UTC' })).toBe('jeudi 31 décembre');
+  });
+
+  it.each([undefined, null, '', 'demain', 42])('writes nothing for the date %j', (expiresAt) => {
+    expect(formatValidUntil({ expiresAt, now: NOW, timeZone: PARIS })).toBeUndefined();
+  });
+
+  it('writes nothing for an unknown time zone or a time that is not one', () => {
+    const expiresAt = '2026-12-12T08:00:00Z';
+
+    expect(formatValidUntil({ expiresAt, now: NOW, timeZone: 'Mars/Olympus' })).toBeUndefined();
+    expect(formatValidUntil({ expiresAt, now: Number.NaN, timeZone: PARIS })).toBeUndefined();
+  });
+});
+
+describe('formatValidityLine', () => {
+  it('tells until when the link works, then what to do when it is not for the visitor', () => {
+    expect(
+      formatValidityLine({ expiresAt: '2026-12-12T08:00:00Z', now: NOW, timeZone: PARIS }),
+    ).toBe(
+      'Ce lien reste valable jusqu’au samedi 12 décembre. Ce n’est pas vous ? Ignorez simplement cette invitation.',
+    );
+  });
+
+  it('keeps the second sentence alone without a valid date', () => {
+    expect(formatValidityLine({ expiresAt: null, now: NOW, timeZone: PARIS })).toBe(
+      'Ce n’est pas vous ? Ignorez simplement cette invitation.',
+    );
+  });
+});
+
+describe('formatElsewhereAdvice', () => {
+  it('names the admin to ask, as the mockup', () => {
+    expect(formatElsewhereAdvice(' Camille Roux ')).toBe(
+      'Fanal ne permet qu’un espace par compte. Demandez à Camille Roux d’inviter une autre adresse.',
+    );
+  });
+
+  it.each([null, undefined, '  ', 42])('asks for another address without the name %j', (name) => {
+    expect(formatElsewhereAdvice(name)).toBe(
+      'Fanal ne permet qu’un espace par compte. Demandez une invitation pour une autre adresse.',
+    );
+  });
+});
+
+describe('formatWelcomeToast', () => {
+  it('welcomes the new member by their first name, with the workspace and the role', () => {
+    const session = buildSessionResponse({
+      user: { id: 'lea', email: 'lea@maisonlumen.fr', name: 'Léa Moreau', is_demo: false },
+      workspace: { id: 'ws', name: 'Maison Lumen', role: 'editor', requires_review: true },
+    });
+
+    expect(formatWelcomeToast(session)).toEqual({
+      title: 'Bienvenue, Léa',
+      message: 'Vous avez rejoint Maison Lumen avec le rôle rédacteur.',
+    });
+  });
+
+  it('leaves out what is missing', () => {
+    expect(formatWelcomeToast(undefined)).toEqual({
+      title: 'Bienvenue',
+      message: 'Vous avez rejoint l’équipe.',
+    });
+    expect(
+      formatWelcomeToast({
+        user: { id: 'x', email: 'x@y.fr', name: '  ', is_demo: false },
+        workspace: { id: 'ws', name: ' ', role: 'owner' as 'admin', requires_review: false },
+      }),
+    ).toEqual({ title: 'Bienvenue', message: 'Vous avez rejoint l’équipe.' });
+  });
 });

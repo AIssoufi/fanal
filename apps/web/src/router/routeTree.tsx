@@ -252,18 +252,20 @@ const forgotPasswordRoute = createRoute({
 });
 
 /**
- * Page of the link of an invitation (ticket T15c), which reads the invitation of its `jeton`
- * before it shows. The read never fails the loader: the page reads the cache.
+ * Page of the link of an invitation (tickets T15c and T15g), which starts to read the invitation
+ * of its `jeton` without waiting for it: the page shows its skeleton meanwhile, then reads the
+ * cache. The read never fails the loader.
  */
 const invitationRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/invitation',
   validateSearch: parseLinkTokenSearch,
   loaderDeps: ({ search }) => ({ token: search.jeton }),
-  loader: ({ context, deps }) =>
-    deps.token === undefined
-      ? undefined
-      : context.queryClient.query(invitationQueryOptions(deps.token)).catch(() => undefined),
+  loader: ({ context, deps }) => {
+    if (deps.token !== undefined) {
+      void context.queryClient.query(invitationQueryOptions(deps.token)).catch(() => undefined);
+    }
+  },
   component: InvitationPage,
 });
 

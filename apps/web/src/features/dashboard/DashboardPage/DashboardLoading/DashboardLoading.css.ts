@@ -1,18 +1,13 @@
 import { vars } from '@fanal/tokens';
 import { BORDER_WIDTH } from '@fanal/ui/styles';
-import { keyframes, style } from '@vanilla-extract/css';
+import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
 import { FIGURE_MIN_WIDTH } from '../../../../components/FigureCards/constants';
-import { REDUCED_MOTION_MEDIA, TABLET_MEDIA } from '../../../../styles/media';
+import { TABLET_MEDIA } from '../../../../styles/media';
+import { skeletonPulse } from '../../../../styles/skeleton.css';
 import { DAY_WIDTH } from '../constants';
-import { ASIDE_BLOCK_HEIGHT, PILL_WIDTH, PULSE_DURATION, PULSE_LOW_OPACITY } from './constants';
-
-/** A beat of the skeletons, which fade a little and come back. */
-const pulse = keyframes({
-  '0%, 100%': { opacity: 1 },
-  '50%': { opacity: PULSE_LOW_OPACITY },
-});
+import { ASIDE_BLOCK_HEIGHT, PILL_WIDTH } from './constants';
 
 /** The four figures, laid out as the key figures. */
 export const figures = style({
@@ -63,16 +58,15 @@ export const rowText = style({
  * `radius.xs`. Lines of 10 and 12 px take `space[3]`.
  */
 export const bone = recipe({
-  base: {
-    display: 'block',
-    flex: 'none',
-    borderRadius: vars.radius.xs,
-    background: vars.color.border,
-    animation: `${pulse} ${PULSE_DURATION} ease-in-out infinite`,
-    '@media': {
-      [REDUCED_MOTION_MEDIA]: { animation: 'none' },
+  base: [
+    skeletonPulse,
+    {
+      display: 'block',
+      flex: 'none',
+      borderRadius: vars.radius.xs,
+      background: vars.color.border,
     },
-  },
+  ],
   variants: {
     size: {
       line: { height: vars.space[3] },

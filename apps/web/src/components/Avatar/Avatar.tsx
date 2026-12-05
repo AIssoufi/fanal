@@ -1,5 +1,12 @@
 import { avatarRecipe } from './Avatar.css';
-import { AVATAR_SIZES, AVATAR_TONES, type AvatarSize, type AvatarTone } from './constants';
+import {
+  AVATAR_SHAPES,
+  AVATAR_SIZES,
+  AVATAR_TONES,
+  type AvatarShape,
+  type AvatarSize,
+  type AvatarTone,
+} from './constants';
 import { getInitials } from './utils';
 
 /** Props of {@link Avatar}. */
@@ -21,15 +28,28 @@ export interface AvatarProps {
    * @default 'signal'
    */
   tone?: AvatarTone;
+  /**
+   * Shape: `circle` for a person, `square` for a workspace, as the Invitation mockup draws it. An
+   * unknown shape renders `circle`.
+   *
+   * @default 'circle'
+   */
+  shape?: AvatarShape;
   /** Class added to the circle. */
   className?: string;
 }
 
 /**
- * Initials of a person or a workspace in a circle. Decorative: the name it stands for is written
+ * Initials of a person or a workspace in a circle, or in a rounded square for a workspace. Decorative: the name it stands for is written
  * next to it or names the link around it. Renders nothing for a name without initials.
  */
-export function Avatar({ name, size = 'md', tone = 'signal', className }: AvatarProps) {
+export function Avatar({
+  name,
+  size = 'md',
+  tone = 'signal',
+  shape = 'circle',
+  className,
+}: AvatarProps) {
   const initials = getInitials(name);
   if (initials === '') {
     return null;
@@ -37,9 +57,9 @@ export function Avatar({ name, size = 'md', tone = 'signal', className }: Avatar
 
   const knownSize = AVATAR_SIZES.includes(size) ? size : 'md';
   const knownTone = AVATAR_TONES.includes(tone) ? tone : 'signal';
-  const classNames = [avatarRecipe({ size: knownSize, tone: knownTone }), className]
-    .filter(Boolean)
-    .join(' ');
+  const knownShape = AVATAR_SHAPES.includes(shape) ? shape : 'circle';
+  const recipeClassName = avatarRecipe({ size: knownSize, tone: knownTone, shape: knownShape });
+  const classNames = [recipeClassName, className].filter(Boolean).join(' ');
   return (
     <span aria-hidden="true" className={classNames}>
       {initials}

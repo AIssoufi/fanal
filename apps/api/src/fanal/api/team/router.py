@@ -159,7 +159,8 @@ async def post_invitation(
     summary="Read an invitation",
     description=(
         "Returns what the page of an invitation shows: the address, the workspace, who sent it, "
-        "the role, and whether the address has an account. Needs no session. An unknown, "
+        "the role with its review, until when the link works, and whether the address has an "
+        "account. Needs no session. An unknown, "
         "accepted or expired invitation answers 404 `invitation-not-found`."
     ),
     response_description="The invitation, which may be accepted.",
@@ -177,6 +178,8 @@ async def get_invitation(token: InvitationToken, services: Services) -> Invitati
         workspace_name=preview.workspace_name,
         invited_by=preview.invited_by,
         role=preview.role,
+        requires_review=preview.requires_review,
+        expires_at=preview.expires_at,
         has_account=preview.has_account,
     )
 

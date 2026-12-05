@@ -64,6 +64,29 @@ describe('Callout', () => {
     expect(container.querySelectorAll('p')).toHaveLength(1);
   });
 
+  it('shows what to do next under the message', () => {
+    render(
+      <Callout message="Vous faites déjà partie de cet espace de travail.">
+        <a href="/connexion">Aller à la connexion</a>
+      </Callout>,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Vous faites déjà partie de cet espace de travail.Aller à la connexion',
+    );
+    expect(screen.getByRole('link', { name: 'Aller à la connexion' })).toBeVisible();
+  });
+
+  it('renders nothing with an action but no message', () => {
+    const { container } = render(
+      <Callout>
+        <a href="/connexion">Aller à la connexion</a>
+      </Callout>,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('renders nothing with a title but no message', () => {
     const { container } = render(<Callout title="Démo partagée" />);
 

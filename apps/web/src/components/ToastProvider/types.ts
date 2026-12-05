@@ -7,6 +7,8 @@ export interface InfoToastRequest {
   tone?: 'default';
   /** What happened, such as "Brouillon enregistré". */
   message: string;
+  /** Short line above the message, such as « Bienvenue, Léa ». None by default. */
+  title?: string;
   /** Text of the action, such as "Annuler" or "Voir". */
   actionLabel?: string;
   /** Called when the user presses the action; the toast then goes away. */
@@ -22,6 +24,8 @@ export interface ErrorToastRequest {
   tone: 'error';
   /** What failed, such as "Impossible d’enregistrer le brouillon.". */
   message: string;
+  /** No title: an error tells what failed in its message. */
+  title?: never;
   /** Text of the action, such as "Réessayer". */
   actionLabel: string;
   /** Called when the user presses the action; the toast then goes away. */

@@ -21,6 +21,32 @@ describe('Toast', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('tells a title above the message', () => {
+    render(
+      <Toast
+        title="Bienvenue, Léa"
+        message="Vous avez rejoint Maison Lumen avec le rôle rédacteur."
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Bienvenue, LéaVous avez rejoint Maison Lumen avec le rôle rédacteur.',
+    );
+    expect(screen.getByText('Bienvenue, Léa')).toBeVisible();
+  });
+
+  it.each(['', '   '])('leaves out the blank title %j', (title) => {
+    render(<Toast title={title} message="Brouillon enregistré" />);
+
+    expect(screen.getByRole('status')).toHaveTextContent(/^Brouillon enregistré$/u);
+  });
+
+  it('renders nothing with a title but no message', () => {
+    const { container } = render(<Toast title="Bienvenue, Léa" />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('reports an error at once, as an alert', () => {
     render(<Toast tone="error" message="Impossible d’enregistrer le brouillon." />);
 

@@ -117,6 +117,8 @@ describe('toInvitationPreview', () => {
       workspace_name: 'Maison Lumen',
       invited_by: 'Camille Roux',
       role: 'editor',
+      requires_review: true,
+      expires_at: invitation.expiresAt,
       has_account: false,
     });
   });

@@ -1,9 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { InvitationPreviewResponse } from '../../../../api/types';
+import { ToastContext } from '../../../../components/ToastProvider/context';
+import type { ToastApi, ToastRequest } from '../../../../components/ToastProvider/types';
 import { DEMO_INVITATION } from '../../../../mocks/team/constants';
 import { server } from '../../../../mocks/server';
 import { apiUrl } from '../../../../mocks/utils';
@@ -17,8 +19,13 @@ const DEMO_PREVIEW: InvitationPreviewResponse = {
   workspace_name: 'Maison Lumen',
   invited_by: 'Camille Roux',
   role: 'editor',
+  requires_review: true,
+  expires_at: '2026-12-12T08:00:00Z',
   has_account: false,
 };
+
+/** Time of the tests: Saturday 5 December 2026, 10:00 in Paris, a week before the end. */
+const NOW = new Date('2026-12-05T09:00:00Z');
 
 /**
  * Renders the form on the page of the demo link.
@@ -33,15 +40,36 @@ function renderForm(props: InvitationFormProps = {}) {
   });
 }
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('InvitationForm', () => {
   it('asks a new address for a name, a new password and the terms', async () => {
     const { container } = await renderForm();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Rejoindre Maison Lumen' })).toBeVisible();
     expect(screen.getByText('Camille Roux vous invite avec le rôle rédacteur.')).toBeVisible();
-    const email = screen.getByRole('textbox', { name: 'E-mail professionnel' });
+    expect(screen.getByText('Invitation de Camille Roux')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Vous écrivez et programmez des publications. Un administrateur les relit avant leur envoi.',
+      ),
+    ).toBeVisible();
+    const email = screen.getByRole('textbox', { name: 'Adresse e-mail' });
     expect(email).toHaveValue('lea@maisonlumen.fr');
     expect(email).toHaveAttribute('readonly');
+    expect(email).toHaveAccessibleDescription('L’invitation est liée à cette adresse.');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(
+      screen.getByText(
+        /^Ce lien reste valable jusqu’au samedi 12 décembre\. Ce n’est pas vous \? Ignorez simplement cette invitation\.$/u,
+      ),
+    ).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Prénom et nom' })).toBeVisible();
     expect(screen.getByLabelText('Mot de passe')).toHaveAttribute('autocomplete', 'new-password');
     expect(screen.getByRole('list')).toHaveTextContent('8 caractères minimum');
@@ -58,6 +86,9 @@ describe('InvitationForm', () => {
     });
 
     expect(screen.getByText('Votre rôle dans l’équipe : lecteur.')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Vous avez déjà un compte Fanal avec cette adresse. Saisissez son mot de passe pour rejoindre l’espace.',
+    );
     expect(screen.queryByRole('textbox', { name: 'Prénom et nom' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Mot de passe')).toHaveAttribute(
@@ -68,15 +99,30 @@ describe('InvitationForm', () => {
       'href',
       '/mot-de-passe-oublie',
     );
-    expect(screen.getByRole('button', { name: 'Se connecter' })).toHaveAccessibleDescription(
-      'Saisissez votre mot de passe.',
-    );
+    expect(
+      screen.getByRole('button', { name: 'Se connecter et rejoindre' }),
+    ).toHaveAccessibleDescription('Saisissez votre mot de passe.');
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
-  it('creates the account of Léa, then opens the dashboard', async () => {
+  it('creates the account of Léa, then welcomes her on the dashboard', async () => {
     const user = userEvent.setup();
-    const { router } = await renderForm();
+    const toasts: ToastRequest[] = [];
+    const toastApi: ToastApi = {
+      showToast: (toast) => {
+        toasts.push(toast);
+        return String(toasts.length);
+      },
+      dismissToast: () => undefined,
+    };
+    const { router } = await renderWithRouter({
+      ui: (
+        <ToastContext.Provider value={toastApi}>
+          <InvitationForm token={DEMO_INVITATION.token} invitation={DEMO_PREVIEW} />
+        </ToastContext.Provider>
+      ),
+      path: `/invitation?jeton=${DEMO_INVITATION.token}`,
+    });
 
     await user.type(screen.getByRole('textbox', { name: 'Prénom et nom' }), 'Léa Moreau');
     await user.type(screen.getByLabelText('Mot de passe'), 'Verrerie2026');
@@ -92,6 +138,75 @@ describe('InvitationForm', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/');
     });
+    await waitFor(() => {
+      expect(toasts).toEqual([
+        {
+          title: 'Bienvenue, Léa',
+          message: 'Vous avez rejoint Maison Lumen avec le rôle rédacteur.',
+        },
+      ]);
+    });
+  });
+
+  it('waits with « Création du compte… » while the account is created', async () => {
+    const user = userEvent.setup();
+    let answer: ((response: Response) => void) | undefined;
+    server.use(
+      http.post(
+        apiUrl('/invitations/{token}/accept'),
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      ),
+    );
+    await renderForm();
+    await user.type(screen.getByRole('textbox', { name: 'Prénom et nom' }), 'Léa Moreau');
+    await user.type(screen.getByLabelText('Mot de passe'), 'Verrerie2026');
+    await user.click(screen.getByRole('checkbox'));
+
+    await user.click(screen.getByRole('button', { name: 'Créer mon compte' }));
+
+    const button = await screen.findByRole('button', { name: 'Création du compte…' });
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('textbox', { name: 'Prénom et nom' })).toHaveValue('Léa Moreau');
+    answer?.(HttpResponse.error());
+    expect(await screen.findByRole('button', { name: 'Créer mon compte' })).toBeEnabled();
+  });
+
+  it.each([
+    [
+      'already-member',
+      'Vous faites déjà partie de cet espace de travail. Connectez-vous pour y accéder.Aller à la connexion',
+    ],
+    [
+      'member-elsewhere',
+      'Votre compte travaille déjà dans un autre espace de travail.Fanal ne permet qu’un espace par compte. Demandez à Camille Roux d’inviter une autre adresse.',
+    ],
+  ])('tells the refusal %s under the button', async (code, text) => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(apiUrl('/invitations/{token}/accept'), () =>
+        HttpResponse.json(
+          { type: `https://fanal.issoufi.fr/problems/${code}`, status: 409 },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { container } = await renderForm({ invitation: { ...DEMO_PREVIEW, has_account: true } });
+
+    await user.type(screen.getByLabelText('Mot de passe'), 'Lanterne2026{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('tells the end of the link alone without a valid date', async () => {
+    await renderForm({ invitation: { ...DEMO_PREVIEW, expires_at: 'bientôt' } });
+
+    expect(
+      screen.getByText(/^Ce n’est pas vous \? Ignorez simplement cette invitation\.$/u),
+    ).toBeVisible();
   });
 
   it('keeps the rules found while typing out of the fields, in the line under the button', async () => {

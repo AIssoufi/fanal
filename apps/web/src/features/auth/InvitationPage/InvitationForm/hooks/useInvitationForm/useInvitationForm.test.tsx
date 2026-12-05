@@ -33,6 +33,8 @@ function renderForm(params: UseInvitationFormParams = {}) {
     workspace_name: 'Maison Lumen',
     invited_by: 'Camille Roux',
     role: 'editor',
+    requires_review: true,
+    expires_at: '2026-12-12T08:00:00Z',
     has_account: false,
   });
   const { result } = renderHook(
@@ -85,6 +87,12 @@ describe('useInvitationForm', () => {
     await act(() => result.current.submit());
 
     expect(onAccepted).toHaveBeenCalledOnce();
+    expect(onAccepted).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user: expect.objectContaining({ name: 'Léa Moreau' }) as unknown,
+        workspace: expect.objectContaining({ name: 'Maison Lumen', role: 'editor' }) as unknown,
+      }),
+    );
     expect(sessionStore.getState().session).toMatchObject({
       user: { email: 'lea@maisonlumen.fr', name: 'Léa Moreau' },
       workspace: { name: 'Maison Lumen', role: 'editor' },
@@ -140,9 +148,39 @@ describe('useInvitationForm', () => {
     await act(() => result.current.submit());
 
     expect(result.current.form.getFieldState('password').error?.message).toBe(
-      'Mot de passe incorrect.',
+      'Mot de passe incorrect. Vérifiez-le ou choisissez « Mot de passe oublié ? ».',
     );
     expect(result.current.formError).toBeUndefined();
+  });
+
+  it.each([
+    ['a member already', 'already-member'],
+    ['an account of another workspace', 'member-elsewhere'],
+  ])('tells %s apart from the errors, until the next sending', async (_case, code) => {
+    server.use(
+      http.post(
+        apiUrl('/invitations/{token}/accept'),
+        () =>
+          HttpResponse.json(
+            { type: `https://fanal.issoufi.fr/problems/${code}`, status: 409 },
+            { status: 409 },
+          ),
+        { once: true },
+      ),
+    );
+    const onAccepted = vi.fn();
+    const { result } = renderForm({ hasAccount: true, onAccepted });
+    act(() => {
+      result.current.form.setValue('password', 'Lanterne2026');
+    });
+
+    await act(() => result.current.submit());
+
+    expect(result.current.refusal).toBe(code);
+    expect(result.current.formError).toBeUndefined();
+    expect(onAccepted).not.toHaveBeenCalled();
+    await act(() => result.current.submit());
+    expect(result.current.refusal).toBeUndefined();
   });
 
   it('tells a lost network under the button, then sends again', async () => {

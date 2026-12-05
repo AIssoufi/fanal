@@ -21,6 +21,9 @@ EXAMPLE_GUEST_EMAIL = "lea@maisonlumen.fr"
 
 EXAMPLE_GUEST_NAME = "Léa Moreau"
 
+EXAMPLE_EXPIRES_AT = "2026-12-12T08:00:00Z"
+"""End of an invitation sent on 5 December 2026, as the Invitation mockup tells it."""
+
 INVITATION_TOKEN_MAX_LENGTH = 64
 """Longest token of an invitation that the API reads: those it hands out have 43 characters."""
 
@@ -109,6 +112,12 @@ class InvitationPreviewResponse(BaseModel):
         examples=[EXAMPLE_NAME],
     )
     role: Role
+    requires_review: bool = Field(description=REVIEW_DESCRIPTION, examples=[True])
+    expires_at: datetime = Field(
+        description="Until when the invitation may be accepted, in UTC: seven days after it "
+        "was sent.",
+        examples=[EXAMPLE_EXPIRES_AT],
+    )
     has_account: bool = Field(
         description="Whether the address has an account already: it then accepts with its "
         "password, without a name."

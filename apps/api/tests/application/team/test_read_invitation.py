@@ -28,6 +28,8 @@ async def test_tells_who_invites_lea_and_where(fakes: FakeTeamServices, camille:
         workspace_name="Maison Lumen",
         invited_by="Camille Roux",
         role=Role.EDITOR,
+        requires_review=True,
+        expires_at=START + timedelta(days=7),
         has_account=False,
     )
     assert fakes.invitations.locked == []

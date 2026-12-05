@@ -269,6 +269,8 @@ describe('teamHandlers, links of the invitations', () => {
       workspace_name: 'Maison Lumen',
       invited_by: 'Camille Roux',
       role: 'editor',
+      requires_review: true,
+      expires_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/u) as unknown,
       has_account: false,
     });
   });

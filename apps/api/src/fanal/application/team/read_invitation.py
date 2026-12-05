@@ -1,6 +1,7 @@
 """Reading an invitation, for the page that its link opens."""
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from fanal.application.auth.tokens import hash_token
 from fanal.application.team.errors import InvitationNotFoundError
@@ -18,6 +19,10 @@ class InvitationPreview:
     invited_by: str | None
     """Name of the admin who sent it; none once their account is gone."""
     role: Role
+    requires_review: bool
+    """Whether the posts of the member will go through a review: an editor's only, when asked."""
+    expires_at: datetime
+    """Until when the invitation may be accepted."""
     has_account: bool
     """Whether the address has an account already, which accepts with its password."""
 
@@ -60,5 +65,7 @@ async def read_invitation(*, token: str, services: TeamServices) -> InvitationPr
         workspace_name=invitation.workspace_name,
         invited_by=invitation.invited_by,
         role=invitation.role,
+        requires_review=invitation.requires_review,
+        expires_at=invitation.expires_at,
         has_account=user is not None,
     )

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { joinClassNames } from '../../utils/classNames';
 import { Icon } from '../Icon/Icon';
 import * as styles from './Callout.css';
@@ -21,15 +23,17 @@ export interface CalloutProps {
   tone?: CalloutTone;
   /** Class added to the callout, to place it. */
   className?: string;
+  /** What to do next, under the message, such as a link « Aller à la connexion ». */
+  children?: ReactNode;
 }
 
 /**
  * Boxed message under the action it is about, such as the failure of "Essayer la démo", with
- * an icon of its tone and an optional title. Unlike a banner, it sits inside the content, next to
+ * an icon of its tone, an optional title and what to do next under the message. Unlike a banner, it sits inside the content, next to
  * its action. Renders nothing without a message, so it can stay in place and fill when the state
  * comes.
  */
-export function Callout({ message, title, tone, className }: CalloutProps) {
+export function Callout({ message, title, tone, className, children }: CalloutProps) {
   if (!isText(message)) {
     return null;
   }
@@ -44,6 +48,7 @@ export function Callout({ message, title, tone, className }: CalloutProps) {
       <div className={styles.texts}>
         {isText(title) && <p className={styles.title}>{title}</p>}
         <p className={styles.message}>{message}</p>
+        {children}
       </div>
     </div>
   );

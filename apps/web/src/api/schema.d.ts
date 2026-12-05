@@ -773,7 +773,7 @@ export interface paths {
         };
         /**
          * Read an invitation
-         * @description Returns what the page of an invitation shows: the address, the workspace, who sent it, the role, and whether the address has an account. Needs no session. An unknown, accepted or expired invitation answers 404 `invitation-not-found`.
+         * @description Returns what the page of an invitation shows: the address, the workspace, who sent it, the role with its review, until when the link works, and whether the address has an account. Needs no session. An unknown, accepted or expired invitation answers 404 `invitation-not-found`.
          */
         get: operations["get_invitation_invitations__token__get"];
         put?: never;
@@ -1115,6 +1115,19 @@ export interface components {
              */
             invited_by: string | null;
             role: components["schemas"]["Role"];
+            /**
+             * Requires Review
+             * @description Whether the posts of the member go through a review before they go out. Only an editor's do: for an admin or a viewer, the API keeps `false`.
+             * @example true
+             */
+            requires_review: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description Until when the invitation may be accepted, in UTC: seven days after it was sent.
+             * @example 2026-12-12T08:00:00Z
+             */
+            expires_at: string;
             /**
              * Has Account
              * @description Whether the address has an account already: it then accepts with its password, without a name.
