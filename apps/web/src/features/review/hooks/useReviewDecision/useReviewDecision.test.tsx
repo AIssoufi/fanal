@@ -118,6 +118,27 @@ describe('useReviewDecision', () => {
     expect(onDecided).not.toHaveBeenCalled();
   });
 
+  it('forgets the decision once cancelled, so that the form comes back', async () => {
+    const { result } = renderDecision();
+    await act(() => result.current.decide({ verdict: 'approved', comment: '' }));
+
+    act(() => {
+      result.current.forget();
+    });
+
+    expect(result.current.verdict).toBeUndefined();
+  });
+
+  it('forgets nothing before a decision', () => {
+    const { result } = renderDecision();
+
+    act(() => {
+      result.current.forget();
+    });
+
+    expect(result.current.verdict).toBeUndefined();
+  });
+
   it('asks for changes with the comment', async () => {
     const { result, queryClient } = renderDecision();
 

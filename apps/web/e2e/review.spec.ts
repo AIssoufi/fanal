@@ -34,7 +34,7 @@ const POST_TEXT = 'Cuisson raku samedi.';
 /** Time of the submitted post, tomorrow. */
 const POST_TIME = '10:15';
 
-test('invites an editor whose posts go through a review, who submits a post that the admin approves', async ({
+test('invites an editor whose posts go through a review, who submits a post that the admin approves, then cancels that decision', async ({
   browser,
   page,
   request,
@@ -134,6 +134,20 @@ test('invites an editor whose posts go through a review, who submits a post that
     expect(dispatchDueJobs()).toContain(
       `E-mail to ${EDITOR.email}\nSubject: Votre publication est validée`,
     );
+  });
+
+  await test.step('cancels the decision, which puts the post back among those to review', async () => {
+    await main.getByRole('button', { name: 'Annuler ma décision' }).click();
+
+    await expect(
+      page.getByText('Décision annulée : la publication est de nouveau à valider.'),
+    ).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2, name: 'Votre décision' })).toBeFocused();
+    await expect(main.getByText(`${ADMIN_ACCOUNT.name} a validé · à l’instant`)).toHaveCount(0);
+    expect(await findAxeViolations(page)).toEqual([]);
+
+    await page.goto('/validation');
+    await expect(main.getByRole('article', { name: POST_TEXT })).toBeVisible();
   });
 
   await editorContext.close();

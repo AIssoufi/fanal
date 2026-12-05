@@ -15,7 +15,14 @@ import { mockAccountsState } from '../accounts/state';
 import { listMockPostAccounts } from '../accounts/utils';
 import { MOCK_REVIEW_PROBLEMS, SUBMITTABLE_STATUSES } from './constants';
 import { mockReviewsState } from './state';
-import { addMockEvent, listMockHistory, mockPostNeedsReview, readMockReviewComment } from './utils';
+import {
+  addMockEvent,
+  canMockCancelDecision,
+  cancelMockDecision,
+  listMockHistory,
+  mockPostNeedsReview,
+  readMockReviewComment,
+} from './utils';
 
 /** Parameters of {@link findMockPendingPost}. */
 interface FindMockPendingPostParams {
@@ -60,9 +67,8 @@ function findMockPendingPost({ request, postId }: FindMockPendingPostParams): Mo
 /**
  * Mocks of the routes of the reviews, which behave as the API for the workspace of the access
  * token: an editor whose posts go through a review, or who posts on an account that asks one,
- * submits a post, an admin approves it or asks for changes, and every member reads the history of
- * a post. A missing or unknown token answers
- * 401.
+ * submits a post, an admin approves it or asks for changes, then may cancel that decision, and
+ * every member reads the history of a post. A missing or unknown token answers 401.
  */
 export const reviewHandlers = [
   http.post(apiUrl('/posts/{post_id}/submit'), ({ request, params }) => {
@@ -190,6 +196,33 @@ export const reviewHandlers = [
     return HttpResponse.json(toMockPost({ seed: sentBack, now }));
   }),
 
+  http.post(apiUrl('/posts/{post_id}/cancel-decision'), ({ request, params }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    const { account } = caller;
+    if (account.workspace.role !== 'admin') {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.roleNotAllowed });
+    }
+    const post = findMockPost({
+      state: mockPostsState,
+      workspaceId: account.workspace.id,
+      postId: params.post_id,
+    });
+    if (!post) {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.postNotFound });
+    }
+    const now = Date.now();
+    const decided = { state: mockReviewsState, seed: post, now };
+    if (!canMockCancelDecision({ ...decided, caller: account })) {
+      return problemResponse({ problem: MOCK_REVIEW_PROBLEMS.decisionNotCancellable });
+    }
+    const pending = cancelMockDecision(decided);
+    mockPostsState.savedPosts.set(pending.id, pending);
+    return HttpResponse.json(toMockPost({ seed: pending, now }));
+  }),
+
   http.get(apiUrl('/posts/{post_id}/history'), ({ request, params }) => {
     const caller = findMockCaller({ state: mockAuthState, request });
     if (!caller) {
@@ -204,7 +237,12 @@ export const reviewHandlers = [
       return problemResponse({ problem: MOCK_POST_PROBLEMS.postNotFound });
     }
     return HttpResponse.json(
-      listMockHistory({ state: mockReviewsState, seed: post, now: Date.now() }),
+      listMockHistory({
+        state: mockReviewsState,
+        seed: post,
+        now: Date.now(),
+        caller: caller.account,
+      }),
     );
   }),
 ];

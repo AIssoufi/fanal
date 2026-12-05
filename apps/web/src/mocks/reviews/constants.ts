@@ -1,4 +1,4 @@
-import type { PostStatus } from '../../api/types';
+import type { PostEventKind, PostStatus } from '../../api/types';
 
 /** Statuses of the posts that an editor whose posts go through a review may submit, as the API. */
 export const SUBMITTABLE_STATUSES: readonly PostStatus[] = ['draft', 'changes_requested'];
@@ -17,4 +17,18 @@ export const MOCK_REVIEW_PROBLEMS = {
     code: 'post-not-pending-review',
     title: 'Post waits for no review',
   },
+  decisionNotCancellable: {
+    status: 409,
+    code: 'decision-not-cancellable',
+    title: 'Decision cannot be cancelled',
+  },
 } as const;
+
+/**
+ * Status that each decision of a review gives the post, as `DECISION_STATUSES` of the domain of
+ * the API; the other events are no decision.
+ */
+export const MOCK_DECISION_STATUSES: Readonly<Partial<Record<PostEventKind, PostStatus>>> = {
+  approved: 'scheduled',
+  changes_requested: 'changes_requested',
+};

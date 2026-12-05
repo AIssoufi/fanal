@@ -380,9 +380,9 @@ Maquettes : Invitation, MobileInvitation.
 - [ ] Résumé de l'invitation, textes, états d'erreur et de chargement, toast de bienvenue de la maquette ; `requires_review` et `expires_at` dans `GET /invitations/{token}`.
 
 ### T16 Validation des publications
-Statut : en cours, découpé en cinq sous-étapes ; T16a à T16d faits, T16e à faire
+Statut : fait, découpé en cinq sous-étapes
 Maquette : Review. Doc : `docs/posts.md`, « Reviews ».
-- [ ] Un editor avec validation requise soumet au lieu de programmer ; un admin approuve ou demande des modifications avec commentaire. (API au T16a, soumission dans l'éditeur au T16b, décision sur l'écran Review au T16c, « Annuler ma décision » au T16e.)
+- [x] Un editor avec validation requise soumet au lieu de programmer ; un admin approuve ou demande des modifications avec commentaire. (API au T16a, soumission dans l'éditeur au T16b, décision sur l'écran Review au T16c, « Annuler ma décision » au T16e.)
 - [x] Liste des publications à valider, badge dans la navigation, e-mail à l'auteur. (E-mails au T16a, liste et badge au T16d.)
 
 #### T16a API de la validation
@@ -410,15 +410,29 @@ Maquette : Dashboard (« À valider », « Valider », « Relire ») et MobileMe
 - [x] Badge du nombre de publications à valider dans la navigation, pour les admins. (Entrée « Publications à valider » de la maquette MobileMenu, avec son compteur, dans la barre latérale d'un admin, après « Brouillons » ; elle partage le cache de la liste, qu'une décision relit. Écart à valider par Adam : la maquette Sidebar n'a pas cette entrée. Le rail de la tablette et le menu du téléphone l'auront au T22.)
 
 #### T16e Annuler ma décision
-Statut : en partie fait : la route de l'API ; reste le bouton de l'écran Review, maquettes ReviewUndo et MobileReviewUndo livrées, critères dans `docs/maquettes/complements-5-decembre.md`
-Maquette : Review (« Annuler ma décision »).
-- [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente. Décision d'Adam du 5 décembre 2026 : ajouter la route. (Fait : `POST /posts/{post_id}/cancel-decision`, voir `docs/posts.md`, « Reviews ». Reste : le bouton de l'écran, après la décision.)
+Statut : fait (route de l'API, puis bouton de l'écran Review)
+Maquettes : Review (« Annuler ma décision »), ReviewUndo, MobileReviewUndo ; critères dans `docs/maquettes/complements-5-decembre.md`. Doc : `docs/posts.md`, « Reviews » et « Review screen ».
+- [x] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente. Décision d'Adam du 5 décembre 2026 : ajouter la route. (`POST /posts/{post_id}/cancel-decision`.)
+- [x] Après une décision sur l'écran Review, « Annuler ma décision » (bouton discret, icône d'annulation) pour l'admin qui l'a prise seulement : l'historique dit `can_cancel_decision`, calculé par la règle du domaine.
+- [x] Pendant l'appel : « Annulation… », bouton en attente.
+- [x] Succès : statut « À valider », panneau « Votre décision » vide, toast « Décision annulée : la publication est de nouveau à valider. », focus sur « Votre décision » ; listes, badge et historique relus.
+- [x] 409 `decision-not-cancellable` : « Trop tard pour annuler » avec la phrase de la maquette (publication partie avec « Voir la publication », publication reprise par l'auteur avec « Retour au tableau de bord »), sinon la phrase sans nom.
+- [x] Erreur réseau : toast « Impossible d’annuler la décision. Réessayez dans un instant. » avec « Réessayer ».
+- [x] Tests : composants, hook, mocks de `cancel-decision`, parcours `e2e/review.spec.ts` (valider puis annuler), axe.
 
 À valider par Adam :
 - Seul l'admin qui a pris la dernière décision l'annule (« ma décision ») ; un autre admin reçoit 409 `decision-not-cancellable`.
 - L'annulation n'est possible que tant que la publication n'a pas bougé depuis la décision : pas modifiée ni soumise de nouveau par son auteur, pas déprogrammée puis reprogrammée, et, une fois validée, avant sa date prévue.
 - La décision annulée disparaît de l'historique, plutôt qu'un nouvel événement « a annulé sa décision », qui demanderait un texte absent des maquettes.
 - L'e-mail de la décision est retiré de la file s'il n'est pas encore parti ; parti, aucun e-mail ne prévient de l'annulation, faute de texte dans les maquettes.
+- `can_cancel_decision` est un champ de la réponse de l'historique (`GET /posts/{post_id}/history`), que l'écran lit déjà, plutôt que de la publication.
+- Le bouton n'apparaît qu'après une décision prise sur l'écran ; un admin qui rouvre plus tard une publication décidée voit, comme avant, la publication et son historique sans panneau.
+- Pas d'étiquette « De retour » dans « À valider » : l'API ne garde aucune trace d'une décision annulée (elle quitte l'historique) ; il faudrait une nouvelle donnée.
+- « La publication est partie le … » dès que la date prévue d'une publication validée est passée, même si l'envoi n'a pas encore eu lieu ou a échoué ; la date est la date prévue.
+- « Hugo Martin a déjà repris la publication. » pour toute publication renvoyée dont l'annulation est refusée, avec le nom de qui l'a soumise ; sans nom, ou pour une publication validée puis déprogrammée et reprogrammée, la phrase des critères « La publication a changé depuis votre décision. Votre décision ne peut plus être annulée. », absente des maquettes.
+- « Voir la publication » ouvre la publication dans l'éditeur (`/publier/<id>`, en lecture seule une fois partie), faute de page dédiée.
+- Après un 409, le focus va sur la sortie de l’encadré (« Voir la publication » ou « Retour au tableau de bord »), puisque le bouton disparaît ; l’encadré, `role="alert"`, est annoncé.
+- Icône `undo` ajoutée au kit, dessinée d'après la maquette ReviewUndo.
 
 ### T17 Comptes réseaux
 Statut : fait, découpé en dix sous-étapes
