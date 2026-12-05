@@ -212,6 +212,8 @@ def test_reads_an_invitation_without_a_session(
         "workspace_name": "Maison Lumen",
         "invited_by": "Camille Roux",
         "role": "editor",
+        "requires_review": True,
+        "expires_at": "2026-12-10T09:00:00Z",
         "has_account": False,
     }
 

@@ -110,8 +110,8 @@ export interface ToInvitationPreviewParams {
  * Returns what the page of the link shows, as `GET /invitations/{token}` answers it.
  *
  * @param params The invitation and the accounts.
- * @returns The address, the workspace, who invites, the role, and whether the address has an
- *   account.
+ * @returns The address, the workspace, who invites, the role with its review, until when the
+ *   link works, and whether the address has an account.
  */
 export function toInvitationPreview({
   invitation,
@@ -122,6 +122,8 @@ export function toInvitationPreview({
     workspace_name: invitation.workspaceName,
     invited_by: invitation.invitedBy,
     role: invitation.role,
+    requires_review: invitation.requiresReview,
+    expires_at: invitation.expiresAt,
     has_account: findMockAccount({ state: authState, email: invitation.email }) !== undefined,
   };
 }

@@ -98,6 +98,8 @@ def test_invites_lea_who_joins_and_changes_role(team_engine: Engine, client: Tes
         "workspace_name": "Maison Lumen",
         "invited_by": "Camille Roux",
         "role": "editor",
+        "requires_review": True,
+        "expires_at": "2026-12-10T09:00:00Z",
         "has_account": False,
     }
 
