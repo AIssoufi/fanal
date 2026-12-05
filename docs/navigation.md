@@ -26,3 +26,5 @@ The « Menu » tab leads to `/menu` (`AppLayout/MenuPage/`), from the MobileMenu
 - **« Fanal 0.1.0 · Démo technique »**: the version of the web app, read from its `package.json`, which release-please keeps up to date.
 
 Each number is part of the name of its link (« Brouillons 4 »), so that a screen reader reads it with the section. Without a session, the card is left out and the sections show without numbers.
+
+Visiteur Démo, the shared account of the demo, reads the menu of the MobileDemo mockup ([Demo](demo.md#web-app)): under the card, the box « Démo partagée » (`Callout` of `@fanal/ui`, `info` tone); then the same sections; then « Créer mon compte », which leaves the demo for the sign-up page, and « Quitter la démo » in place of « Se déconnecter ».

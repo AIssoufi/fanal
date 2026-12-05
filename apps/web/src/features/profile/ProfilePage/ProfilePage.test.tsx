@@ -7,7 +7,7 @@ import { sessionStore } from '../../../api/session/store';
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
 import { renderApp } from '../../../test/router';
-import { signInWithMocks } from '../../../test/session';
+import { openDemoTestSession, signInWithMocks } from '../../../test/session';
 
 /** Title of the server error page. */
 const SERVER_ERROR_TITLE = 'Fanal ne répond pas pour le moment';
@@ -28,6 +28,23 @@ describe('ProfilePage', () => {
     );
     expect(within(main).getByText(/^Session ouverte sur cet ordinateur depuis le /)).toBeVisible();
     expect(screen.getAllByRole('navigation', { name: 'Navigation principale' })).toHaveLength(3);
+  });
+
+  it('shows the profile of Visiteur Démo, locked, under the banner of the demo', async () => {
+    await openDemoTestSession();
+    await renderApp({ path: '/profil' });
+
+    const main = screen.getByRole('main');
+    expect(within(main).getByRole('note', { name: 'Démo' })).toBeInTheDocument();
+    expect(within(main).getByRole('textbox', { name: 'Adresse e-mail' })).toHaveValue(
+      'demo@maisonlumen.fr',
+    );
+    expect(within(main).getByRole('textbox', { name: 'Adresse e-mail' })).toHaveAttribute(
+      'readonly',
+    );
+    expect(within(main).getByText('Rédacteur')).toBeInTheDocument();
+    expect(within(main).getByText(/^Dans la démo depuis \d{2} h \d{2}\. /)).toBeVisible();
+    expect(within(main).getByRole('button', { name: 'Quitter la démo' })).toBeInTheDocument();
   });
 
   it('shows the new name in the navigation once saved', async () => {

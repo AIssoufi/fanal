@@ -1,8 +1,9 @@
 import { Button, Card } from '@fanal/ui';
 
 import { LOG_OUT_LABEL } from '../../../../auth/constants/messages';
+import { DEMO_TEXTS } from '../../../../../constants/demo';
 import { PROFILE_TEXTS } from '../../../constants/texts';
-import { formatSessionStart } from '../../../utils/dates';
+import { getDemoSessionLine, getSessionLine } from '../../../utils/session';
 import * as styles from './SessionCard.css';
 
 /** Props of {@link SessionCard}. */
@@ -21,11 +22,20 @@ export interface SessionCardProps {
   onLogOut?: () => unknown;
   /** Whether a sign-out is on its way, which disables the button. */
   isLoggingOut?: boolean;
+  /**
+   * Whether the session belongs to Visiteur Démo: the card then tells the hour the visitor entered
+   * the demo and that the reset of the night closes it, and its button « Quitter la démo ».
+   *
+   * @default false
+   */
+  isDemo?: boolean;
 }
 
 /**
  * "Session" card of the Profile mockup: since when the user is signed in on this computer, and the
- * button that signs out, outlined in the danger color. Without a start, the line is left out.
+ * button that signs out, outlined in the danger color. Without a start, the line is left out. For
+ * Visiteur Démo, the card of the DemoProfile mockup: « Dans la démo depuis 14 h 32. La remise à
+ * zéro de cette nuit fermera la session. » and « Quitter la démo ».
  */
 export function SessionCard({
   startedAt,
@@ -33,19 +43,22 @@ export function SessionCard({
   now = new Date(),
   onLogOut,
   isLoggingOut = false,
+  isDemo = false,
 }: SessionCardProps) {
-  const start = formatSessionStart({ startedAt, timeZone, now });
+  const line = isDemo
+    ? getDemoSessionLine({ startedAt, timeZone, now })
+    : getSessionLine({ startedAt, timeZone, now });
 
   return (
     <Card title={PROFILE_TEXTS.sessionTitle}>
-      {start && <p className={styles.text}>{`${PROFILE_TEXTS.sessionStart} ${start}.`}</p>}
+      {line && <p className={styles.text}>{line}</p>}
       <Button
-        icon="logOut"
+        icon={isDemo ? undefined : 'logOut'}
         disabled={isLoggingOut}
         className={styles.logOut}
         onClick={() => void onLogOut?.()}
       >
-        {LOG_OUT_LABEL}
+        {isDemo ? DEMO_TEXTS.leave : LOG_OUT_LABEL}
       </Button>
     </Card>
   );

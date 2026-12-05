@@ -2,13 +2,13 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it, vi } from 'vitest';
 
-import { MEMBERS_QUERY_KEY } from '../../../../../../api/constants';
-import { sessionStore } from '../../../../../../api/session/store';
-import { DEMO_ACCOUNT } from '../../../../../../mocks/auth/constants';
-import { server } from '../../../../../../mocks/server';
-import { apiUrl } from '../../../../../../mocks/utils';
-import { createQueryWrapper, createTestQueryClient } from '../../../../../../test/query';
-import { composeDraftStore } from '../../../../../compose/store/composeDraftStore';
+import { MEMBERS_QUERY_KEY } from '../../../../api/constants';
+import { sessionStore } from '../../../../api/session/store';
+import { DEMO_ACCOUNT } from '../../../../mocks/auth/constants';
+import { server } from '../../../../mocks/server';
+import { apiUrl } from '../../../../mocks/utils';
+import { createQueryWrapper, createTestQueryClient } from '../../../../test/query';
+import { composeDraftStore } from '../../../compose/store/composeDraftStore';
 import { type UseDemoSessionParams, useDemoSession } from './useDemoSession';
 
 /** Problem of a demo without data, as the API answers it. */

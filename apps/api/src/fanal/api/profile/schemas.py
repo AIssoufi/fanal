@@ -70,6 +70,13 @@ class ProfileResponse(BaseModel):
         ),
         examples=[EXAMPLE_SESSION_STARTED_AT],
     )
+    is_demo: bool = Field(
+        description=(
+            "Whether the user is Visiteur Démo, the shared account of the demo: its address and "
+            "password never change, and no e-mail leaves the demo."
+        ),
+        examples=[False],
+    )
 
 
 class ProfileUpdateRequest(BaseModel):

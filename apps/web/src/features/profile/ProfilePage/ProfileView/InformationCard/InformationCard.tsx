@@ -5,7 +5,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { Avatar } from '../../../../../components/Avatar/Avatar';
 import { FormAlert } from '../../../../auth/FormAlert/FormAlert';
 import { PROFILE_FORM_ID } from '../../../constants/forms';
-import { PROFILE_TEXTS } from '../../../constants/texts';
+import { DEMO_PROFILE_TEXTS, PROFILE_TEXTS } from '../../../constants/texts';
 import type { ProfileFormOutput } from '../../../schemas';
 import type { ProfileFormValues, TimeZoneOption } from '../../../types';
 import * as styles from './InformationCard.css';
@@ -26,13 +26,22 @@ export interface InformationCardProps {
   formError?: string;
   /** Sends the card, from the "Enregistrer" button of the page or the Enter key. */
   onSubmit?: (event: BaseSyntheticEvent) => unknown;
+  /**
+   * Whether the profile is the one of Visiteur Démo, as the DemoProfile mockup draws it: a line
+   * tells that the account has no photo, and the address is read-only, with a hint that tells
+   * why. The name and the time zone still change.
+   *
+   * @default false
+   */
+  isDemo?: boolean;
 }
 
 /**
  * "Informations" card of the Profile mockup: the initials of the user, then the name, the address
  * and the time zone in a grid that wraps on a narrow screen. Its form has the id that the
  * "Enregistrer" button of the page header submits. "Langue" and "Changer la photo" are left out:
- * the app speaks French only and stores no photo (agreed with Adam, T08c).
+ * the app speaks French only and stores no photo (agreed with Adam, T08c). Visiteur Démo reads
+ * that the account has no photo, and cannot change the address (`isDemo`).
  */
 export function InformationCard({
   form,
@@ -40,12 +49,20 @@ export function InformationCard({
   timeZoneOptions = [],
   formError,
   onSubmit,
+  isDemo = false,
 }: InformationCardProps) {
   const { errors } = form.formState;
 
   return (
     <Card title={PROFILE_TEXTS.informationTitle}>
-      <Avatar name={avatarName} size="lg" />
+      {isDemo ? (
+        <div className={styles.photo}>
+          <Avatar name={avatarName} size="lg" />
+          <p className={styles.noPhoto}>{DEMO_PROFILE_TEXTS.noPhoto}</p>
+        </div>
+      ) : (
+        <Avatar name={avatarName} size="lg" />
+      )}
       <form
         id={PROFILE_FORM_ID}
         noValidate
@@ -67,6 +84,8 @@ export function InformationCard({
             label={PROFILE_TEXTS.emailLabel}
             type="email"
             autoComplete="email"
+            readOnly={isDemo}
+            hint={isDemo ? DEMO_PROFILE_TEXTS.emailLocked : undefined}
             error={errors.email?.message}
           />
           <TimeZoneField

@@ -6,7 +6,12 @@ import { sessionStore } from '../../api/session/store';
 import { DEMO_ACCOUNT } from '../../mocks/auth/constants';
 import { setNetwork } from '../../test/network';
 import { renderApp, renderWithRouter } from '../../test/router';
-import { buildSessionResponse, openTestSession, signInWithMocks } from '../../test/session';
+import {
+  buildSessionResponse,
+  openDemoTestSession,
+  openTestSession,
+  signInWithMocks,
+} from '../../test/session';
 import { AppLayout } from './AppLayout';
 import * as styles from './AppLayout.css';
 
@@ -124,5 +129,38 @@ describe('AppLayout', () => {
     await renderWithRouter({ ui: <AppLayout /> });
 
     expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('shows the banner of the demo above the page of Visiteur Démo', async () => {
+    await openDemoTestSession();
+    await renderWithRouter({ ui: <AppLayout /> });
+
+    const main = screen.getByRole('main');
+    expect(within(main).getByRole('note', { name: 'Démo' })).toBe(main.firstElementChild);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('shows no banner of the demo to another account, nor without a session', async () => {
+    const { unmount } = await renderWithRouter({ ui: <AppLayout /> });
+    expect(screen.queryByRole('note', { name: 'Démo' })).toBeNull();
+    unmount();
+
+    openTestSession();
+    await renderWithRouter({ ui: <AppLayout /> });
+
+    expect(screen.queryByRole('note', { name: 'Démo' })).toBeNull();
+  });
+
+  it('opens « La démo a été remise à zéro » in place of the session expired dialog', async () => {
+    await openDemoTestSession();
+    await renderWithRouter({ ui: <AppLayout /> });
+
+    act(() => {
+      sessionStore.getState().expireSession();
+    });
+
+    expect(screen.getByRole('alertdialog', { name: 'La démo a été remise à zéro' })).toBeVisible();
+    expect(screen.queryByRole('alertdialog', { name: 'Votre session a expiré' })).toBeNull();
+    expect(screen.getByRole('note', { name: 'Démo', hidden: true })).toBeInTheDocument();
   });
 });

@@ -1,9 +1,10 @@
 import { Button, Callout } from '@fanal/ui';
 import { useId } from 'react';
 
-import { DEMO_BOX_TEXTS, DEMO_ERROR_CALLOUTS } from './constants';
+import { DEMO_ERROR_CALLOUTS, DEMO_OPENING_LABEL } from '../../constants/demo';
+import { useDemoSession } from '../../hooks/useDemoSession/useDemoSession';
+import { DEMO_BOX_TEXTS } from './constants';
 import * as styles from './DemoBox.css';
-import { useDemoSession } from './hooks/useDemoSession/useDemoSession';
 
 /** Props of {@link DemoBox}. */
 export interface DemoBoxProps {
@@ -31,7 +32,7 @@ export function DemoBox({ onOpened }: DemoBoxProps) {
         <p className={styles.description}>{DEMO_BOX_TEXTS.description}</p>
       </div>
       <Button isLoading={isOpening} className={styles.button} onClick={() => void open()}>
-        {isOpening ? DEMO_BOX_TEXTS.opening : DEMO_BOX_TEXTS.open}
+        {isOpening ? DEMO_OPENING_LABEL : DEMO_BOX_TEXTS.open}
       </Button>
       <Callout message={callout?.message} tone={callout?.tone} />
     </section>

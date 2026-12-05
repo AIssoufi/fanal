@@ -2,6 +2,7 @@ import { vars } from '@fanal/tokens';
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
+import { FONT_WEIGHT } from '../../styles/constants';
 import type { CalloutTone } from './types';
 
 /**
@@ -20,6 +21,7 @@ export const calloutRecipe = recipe({
     tone: {
       danger: { background: vars.color.dangerTint, color: vars.color.danger },
       neutral: { background: vars.color.ground, color: vars.color.inkSoft },
+      info: { background: vars.color.accentTint, color: vars.color.accentStrong },
     } satisfies Record<CalloutTone, object>,
   },
 });
@@ -31,9 +33,24 @@ export const icon = style({
   height: vars.space[5],
 });
 
+/** Title and message, one under the other: the 2 px of the MobileDemo mockup take `space[1]`. */
+export const texts = style({
+  flex: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.space[1],
+  minWidth: 0,
+});
+
+/** Title of the callout, such as "Démo partagée": the body text, in semibold. */
+export const title = style({
+  ...vars.text.body,
+  fontWeight: FONT_WEIGHT.semibold,
+  margin: 0,
+});
+
 /** Message of the callout, in the body text. */
 export const message = style({
   ...vars.text.body,
-  flex: 1,
   margin: 0,
 });

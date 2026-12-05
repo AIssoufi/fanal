@@ -31,6 +31,7 @@ from fanal.application.auth.request_password_reset import (
 )
 from fanal.application.auth.reset_password import PasswordResetConfirmation, reset_password
 from fanal.application.auth.signup import SignUpCommand, sign_up
+from fanal.domain.demo import is_demo_visitor
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -48,7 +49,12 @@ def session_response(grant: SessionGrant) -> SessionResponse:
     return SessionResponse(
         access_token=grant.access_token,
         expires_in=int(grant.access_token_lifetime.total_seconds()),
-        user=SessionUser(id=identity.user_id, email=identity.email, name=identity.name),
+        user=SessionUser(
+            id=identity.user_id,
+            email=identity.email,
+            name=identity.name,
+            is_demo=is_demo_visitor(identity.email),
+        ),
         workspace=SessionWorkspace(
             id=identity.workspace_id,
             name=identity.workspace_name,

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Callout } from './Callout';
 import { CALLOUT_TONES } from './constants';
 
-/** Stories of the Callout component, with the error states of the DemoAccess mockup. */
+/** Stories of the Callout component, with the states of the DemoAccess and MobileDemo mockups. */
 const meta = {
   title: 'Components/Callout',
   component: Callout,
@@ -28,5 +28,15 @@ export const Neutral: Story = {
   args: {
     tone: 'neutral',
     message: 'La démo n’est pas prête pour le moment. Réessayez dans quelques minutes.',
+  },
+};
+
+/** A lasting fact with its title, as « Démo partagée » in the phone menu of the demo. */
+export const Info: Story = {
+  args: {
+    tone: 'info',
+    title: 'Démo partagée',
+    message:
+      'Les autres visiteurs voient vos changements, et tout revient à zéro chaque nuit. Rien ne part vraiment sur les réseaux.',
   },
 };

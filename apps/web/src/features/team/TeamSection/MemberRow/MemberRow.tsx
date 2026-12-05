@@ -2,9 +2,9 @@ import { useId } from 'react';
 
 import type { MemberResponse } from '../../../../api/types';
 import { Avatar } from '../../../../components/Avatar/Avatar';
+import { RolePill } from '../../../../components/RolePill/RolePill';
 import { CheckboxField } from '../../../../components/CheckboxField/CheckboxField';
 import { TEAM_TEXTS } from '../../constants/texts';
-import { getRoleLabel } from '../../../../utils/roles';
 import { getReviewCell } from '../../utils/labels';
 import * as styles from './MemberRow.css';
 
@@ -52,7 +52,6 @@ export function MemberRow({
     requiresReview: member.requires_review,
     canManage,
   });
-  const roleLabel = getRoleLabel(member.role);
 
   return (
     <li className={styles.row}>
@@ -63,9 +62,7 @@ export function MemberRow({
         </span>
         <span className={styles.email}>{member.email}</span>
       </div>
-      {roleLabel !== '' && (
-        <span className={styles.rolePill({ admin: member.role === 'admin' })}>{roleLabel}</span>
-      )}
+      <RolePill role={member.role} />
       <div className={styles.review}>
         {reviewCell === 'toggle' && (
           <CheckboxField

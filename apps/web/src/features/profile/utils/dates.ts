@@ -1,7 +1,16 @@
 import { FIRST_DAY_OF_MONTH, FIRST_DAY_ORDINAL, MS_PER_DAY } from '../../../constants/dates';
 import { APP_LOCALE } from '../../../constants/locale';
 import { formatTimeZoneLabel, toUsableTimeZone } from '../../../utils/timeZones';
-import { DAYS_PER_MONTH, MONTHS_PER_YEAR, PROFILE_TIME_ZONES } from '../constants/dates';
+import {
+  DAY_HOUR_SEPARATOR,
+  DAY_PREFIX,
+  DAYS_PER_MONTH,
+  HOUR_SEPARATOR,
+  MONTHS_PER_YEAR,
+  PROFILE_TIME_ZONES,
+  SESSION_DAY_FORMAT,
+  SESSION_HOUR_FORMAT,
+} from '../constants/dates';
 import type { TimeZoneOption } from '../types';
 
 /**
@@ -87,6 +96,45 @@ export function formatSessionStart({
       return isFirstDay ? FIRST_DAY_ORDINAL : value;
     })
     .join('');
+}
+
+/**
+ * Writes since when a session of the demo is open, in the time zone of the user: the hour alone
+ * when it opened today, as the DemoProfile mockup ends « Dans la démo depuis 14 h 32 », or the day
+ * and the hour otherwise, since the reset of the night may not have run (à valider par Adam).
+ *
+ * @param params The start of the session, the time zone and the current date.
+ * @returns « 14 h 32 », or « le 4 décembre à 22 h 10 », or `undefined` without a valid start.
+ * @example formatDemoSessionStart({ startedAt: '2026-12-08T13:32:00Z', now }) // "14 h 32"
+ */
+export function formatDemoSessionStart({
+  startedAt,
+  timeZone,
+  now,
+}: FormatSessionStartParams): string | undefined {
+  if (!startedAt) {
+    return undefined;
+  }
+  const start = new Date(startedAt);
+  if (!isValidDate(start)) {
+    return undefined;
+  }
+  const zone = toUsableTimeZone(timeZone);
+  const hourParts = new Intl.DateTimeFormat(APP_LOCALE, {
+    ...SESSION_HOUR_FORMAT,
+    timeZone: zone,
+  }).formatToParts(start);
+  const hour = hourParts.find(({ type }) => type === 'hour')?.value ?? '';
+  const minute = hourParts.find(({ type }) => type === 'minute')?.value ?? '';
+  const time = `${hour}${HOUR_SEPARATOR}${minute}`;
+
+  const dayFormat = new Intl.DateTimeFormat(APP_LOCALE, { ...SESSION_DAY_FORMAT, timeZone: zone });
+  const isToday = isValidDate(now) && dayFormat.format(start) === dayFormat.format(now);
+  if (isToday) {
+    return time;
+  }
+  const day = formatSessionStart({ startedAt, timeZone, now });
+  return `${DAY_PREFIX} ${day ?? ''} ${DAY_HOUR_SEPARATOR} ${time}`;
 }
 
 /** Parameters of {@link formatPasswordAge}. */

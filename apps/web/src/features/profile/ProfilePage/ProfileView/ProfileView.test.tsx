@@ -20,6 +20,7 @@ const PROFILE: ProfileResponse = {
   time_zone: 'Europe/Paris',
   password_changed_at: '2026-09-03T07:30:00Z',
   session_started_at: '2026-12-01T08:15:00Z',
+  is_demo: false,
 };
 
 /**
@@ -35,7 +36,50 @@ async function renderView(onLogOut?: () => unknown) {
   });
 }
 
+/** Profile of Visiteur Démo, the shared demo account, as the API answers it. */
+const DEMO_PROFILE: ProfileResponse = {
+  ...PROFILE,
+  id: '3c9e7a51-2b4d-4e8f-9a06-1d5f7b8c9e20',
+  name: 'Visiteur Démo',
+  email: 'demo@maisonlumen.fr',
+  session_started_at: '2026-12-04T08:32:00Z',
+  is_demo: true,
+};
+
 describe('ProfileView', () => {
+  it('shows the profile of Visiteur Démo as the DemoProfile mockup', async () => {
+    await signInWithMocks();
+    const { container } = render(
+      <ProfileView profile={DEMO_PROFILE} now={NOW} role="editor" requiresReview={false} />,
+      { wrapper: createQueryWrapper() },
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Adresse e-mail' })).toHaveAttribute('readonly');
+    expect(screen.getByRole('heading', { name: 'Notifications par e-mail' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Votre accès à la démo' })).toBeInTheDocument();
+    expect(screen.getByText('Rédacteur')).toBeInTheDocument();
+    expect(screen.getByText('Publie sans validation')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Mot de passe' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Modifier le mot de passe' })).toBeNull();
+    expect(
+      screen.getByText(
+        'Dans la démo depuis 09 h 32. La remise à zéro de cette nuit fermera la session.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Quitter la démo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeInTheDocument();
+    expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('shows none of the cards of the demo to another account', async () => {
+    await renderView();
+
+    expect(screen.queryByRole('heading', { name: 'Votre accès à la démo' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Notifications par e-mail' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Modifier le mot de passe' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument();
+  });
+
   it('renders the header and the cards without any prop', () => {
     render(<ProfileView />, { wrapper: createQueryWrapper() });
 

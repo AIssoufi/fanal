@@ -5615,6 +5615,14 @@
             "examples": [
               "2026-12-01T08:15:00Z"
             ]
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "description": "Whether the user is Visiteur Démo, the shared account of the demo: its address and password never change, and no e-mail leaves the demo.",
+            "examples": [
+              false
+            ]
           }
         },
         "type": "object",
@@ -5624,7 +5632,8 @@
           "name",
           "time_zone",
           "password_changed_at",
-          "session_started_at"
+          "session_started_at",
+          "is_demo"
         ],
         "title": "ProfileResponse",
         "description": "Profile of the signed-in user, as the page \"Mon profil\" shows it."
@@ -5769,13 +5778,22 @@
             "examples": [
               "Camille Roux"
             ]
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "description": "Whether the user is Visiteur Démo, the shared account of the demo (`POST /auth/demo`): the web app then shows the banner of the demo and locks its address and password.",
+            "examples": [
+              false
+            ]
           }
         },
         "type": "object",
         "required": [
           "id",
           "email",
-          "name"
+          "name",
+          "is_demo"
         ],
         "title": "SessionUser",
         "description": "User of a session."

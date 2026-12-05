@@ -15,6 +15,7 @@ from fanal.application.auth.ports import ProfileChanges
 from fanal.application.profile.change_password import PasswordChange, change_password
 from fanal.application.profile.read_profile import Profile, read_profile
 from fanal.application.profile.update_profile import update_profile
+from fanal.domain.demo import is_demo_visitor
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -35,6 +36,7 @@ def profile_response(profile: Profile) -> ProfileResponse:
         time_zone=details.time_zone,
         password_changed_at=details.password_changed_at,
         session_started_at=profile.session_started_at,
+        is_demo=is_demo_visitor(details.email),
     )
 
 

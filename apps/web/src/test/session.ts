@@ -1,6 +1,6 @@
 import { http } from 'msw/http';
 
-import { logIn } from '../api/auth';
+import { logIn, openDemoSession } from '../api/auth';
 import { acceptInvitation } from '../api/team';
 import { sessionStore } from '../api/session/store';
 import type { SessionResponse } from '../api/types';
@@ -25,7 +25,12 @@ export function buildSessionResponse(overrides: Partial<SessionResponse> = {}): 
     access_token: 'test-access-token',
     token_type: 'bearer',
     expires_in: TEST_TOKEN_LIFETIME_SECONDS,
-    user: { id: DEMO_ACCOUNT.id, email: DEMO_ACCOUNT.email, name: DEMO_ACCOUNT.name },
+    user: {
+      id: DEMO_ACCOUNT.id,
+      email: DEMO_ACCOUNT.email,
+      name: DEMO_ACCOUNT.name,
+      is_demo: false,
+    },
     workspace: { ...DEMO_ACCOUNT.workspace },
     ...overrides,
   };
@@ -116,6 +121,18 @@ export async function openEditorTestSession(): Promise<void> {
     account.workspace = workspace;
   }
   sessionStore.getState().openSession({ response: { ...response, workspace }, remember: false });
+}
+
+/**
+ * Signs the app in as Visiteur Démo, the shared demo account of the mocks, through the API, as the
+ * button « Essayer la démo » does.
+ *
+ * @returns The session that the mocks answered.
+ */
+export async function openDemoTestSession(): Promise<SessionResponse> {
+  const response = await openDemoSession();
+  sessionStore.getState().openSession({ response, remember: false });
+  return response;
 }
 
 /** Number of requests that reached a route, read once the test has run. */

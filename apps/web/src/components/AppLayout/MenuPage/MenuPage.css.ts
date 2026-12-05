@@ -34,6 +34,17 @@ export const logOut = style({
   color: vars.color.danger,
 });
 
+/**
+ * « Créer mon compte » of the demo, the secondary button of the kit across the column, 15 px, as
+ * « Quitter la démo » under it. Its 52 px take the height of the buttons, 44 px.
+ */
+export const createAccount = style({
+  ...vars.text.bodyLg,
+  fontWeight: FONT_WEIGHT.semibold,
+  width: '100%',
+  textDecoration: 'none',
+});
+
 /** « Fanal 0.1.0 · Démo technique », 12 px in the muted ink, centered. */
 export const version = style({
   ...vars.text.caption,

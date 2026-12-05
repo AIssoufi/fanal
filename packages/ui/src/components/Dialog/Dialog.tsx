@@ -1,4 +1,4 @@
-import { type ReactNode, type SyntheticEvent, useId, useRef } from 'react';
+import { type ReactNode, type SyntheticEvent, useEffect, useId, useRef } from 'react';
 
 import { joinClassNames } from '../../utils/classNames';
 import { isEmptyNode } from '../../utils/nodes';
@@ -59,6 +59,14 @@ export interface DialogProps {
    * @default 'md'
    */
   size?: DialogSize;
+  /**
+   * Whether the title takes the focus as the dialog opens, instead of the first control: for a
+   * dialog that reports what happened before it offers anything, such as « La démo a été remise à
+   * zéro ».
+   *
+   * @default false
+   */
+  focusTitle?: boolean;
   /** Class added to the dialog. */
   className?: string;
 }
@@ -67,7 +75,7 @@ export interface DialogProps {
  * Modal dialog on a veil, built on the native `<dialog>`: the page behind becomes inert, the
  * focus stays inside, and it goes back to where it was when the dialog closes. Its title names
  * it; its description, when given, describes it. A mark, such as an icon, may sit above the
- * title or beside it.
+ * title or beside it. The focus goes to the first control, or to the title with `focusTitle`.
  */
 export function Dialog({
   open = false,
@@ -81,12 +89,21 @@ export function Dialog({
   alert = false,
   dismissible = !alert,
   size = 'md',
+  focusTitle = false,
   className,
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
   const descriptionId = useId();
   const { isOwnClose } = useModalDialog({ dialogRef, open });
+
+  // After the effect of `useModalDialog`, which opens the dialog and focuses its first control.
+  useEffect(() => {
+    if (open && focusTitle) {
+      titleRef.current?.focus();
+    }
+  }, [open, focusTitle]);
 
   const hasDescription = !isEmptyNode(description);
   const markPosition = DIALOG_ICON_POSITIONS.includes(iconPosition) ? iconPosition : 'top';
@@ -122,7 +139,12 @@ export function Dialog({
           {!isEmptyNode(icon) && (
             <div className={styles.iconRecipe({ iconPosition: markPosition })}>{icon}</div>
           )}
-          <h2 id={titleId} className={styles.title}>
+          <h2
+            ref={titleRef}
+            id={titleId}
+            tabIndex={focusTitle ? -1 : undefined}
+            className={styles.title}
+          >
             {title}
           </h2>
           {hasDescription && (

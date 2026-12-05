@@ -32,6 +32,36 @@ describe('Dialog', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Inviter un membre' })).toBeVisible();
   });
 
+  it('focuses its title as it opens, with focusTitle', () => {
+    render(
+      <Dialog
+        open
+        alert
+        focusTitle
+        title="La démo a été remise à zéro"
+        actions={<button type="button">Rouvrir la démo</button>}
+      />,
+    );
+
+    const title = screen.getByRole('heading', { name: 'La démo a été remise à zéro' });
+    expect(title).toHaveFocus();
+    expect(title).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('leaves its title out of the focus order without focusTitle', () => {
+    render(<Dialog open title="Inviter un membre" />);
+
+    const title = screen.getByRole('heading', { name: 'Inviter un membre' });
+    expect(title).not.toHaveFocus();
+    expect(title).not.toHaveAttribute('tabindex');
+  });
+
+  it('does not focus the title of a closed dialog', () => {
+    render(<Dialog focusTitle title="La démo a été remise à zéro" />);
+
+    expect(document.body).toHaveFocus();
+  });
+
   it('shows its content and its actions', () => {
     render(
       <Dialog open title="Inviter un membre" actions={<button type="button">Annuler</button>}>

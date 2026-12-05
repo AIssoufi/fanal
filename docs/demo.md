@@ -29,6 +29,16 @@ While the request runs, the button turns grey, says « Ouverture de la démo… 
 | 429                     | Trop de démos ouvertes depuis cette connexion. Réessayez dans une heure. | Red, an alert  |
 | Lost network, any other | La démo ne répond pas pour le moment. Réessayez dans un instant.         | Red, an alert  |
 
+### During the demo
+
+The session tells whether it belongs to Visiteur Démo: `user.is_demo` in the answer of the routes that open or renew a session, and `is_demo` in `GET /me` ([Authentication](authentication.md#routes)). The web app reads it from the session store (`isDemoSession`, `useIsDemoSession`) and never compares the address itself.
+
+- **Banner**: at the top of the content of every signed-in page, above the title and beside the navigation, « Démo partagée : les autres visiteurs voient vos changements, et tout revient à zéro chaque nuit. » with « Créer mon compte » (`AppLayout/DemoBanner/`). A phone shows one line, « Démo partagée, remise à zéro chaque nuit », without the link; screen readers read the long sentence everywhere. It cannot be closed, and it is a note (`role="note"`, named « Démo »), read once rather than announced.
+- **« Créer mon compte »** (`AppLayout/CreateAccountLink/`): signs out of the demo (`POST /auth/logout`), then opens `/inscription`. When the API cannot be reached, the visitor stays in the demo and a toast offers « Réessayer », as for any sign-out.
+- **Phone menu**: the box « Démo partagée », the sections, « Créer mon compte » and « Quitter la démo » ([Navigation](navigation.md#phone-menu)).
+- **Profile** (`/profil`), from the DemoProfile mockup: the initials with « Le compte de démonstration n’a pas de photo. »; the name and the time zone change, the address is read-only with « Compte de démonstration partagé : l’adresse ne se change pas. »; « Notifications par e-mail » tells that no e-mail leaves the demo; « Votre accès à la démo » shows the role of the session and whether its posts go through a review; « Mot de passe » has no form; « Session » tells « Dans la démo depuis 14 h 32. La remise à zéro de cette nuit fermera la session. », from `session_started_at` in the time zone of the user (the day too, « le 4 décembre à 22 h 10 », when the session opened another day), and « Quitter la démo » signs out.
+- **Reset**: when the API refuses to renew a demo session, which the reset of the night closes, the dialog « La démo a été remise à zéro » opens over the page in place of « Votre session a expiré » (`features/auth/DemoResetDialog/`), its title focused. « Rouvrir la démo » opens a new demo session and the dashboard, with the messages of the sign-in page on a failure; « Aller à la connexion » forgets the session and opens the sign-in page. On a phone, the dialog rises from the bottom of the screen.
+
 In development, the mocks answer `POST /auth/demo` with Visiteur Démo (`DEMO_VISITOR` of `apps/web/src/mocks/auth/constants.ts`), an editor of the Maison Lumen of the mocks without a password. The user journeys run on an API whose database holds the demo (`uv run fanal seed`), and `e2e/demo.spec.ts` opens it ([Testing](testing.md#writing-user-journeys)).
 
 ## Nightly reset
@@ -61,5 +71,11 @@ Nothing leaves Fanal from the demo workspace:
 | `apps/api/src/fanal/domain/demo.py`                         | The shared account: its address, its name, `is_demo_visitor`               |
 | `apps/api/src/fanal/application/auth/demo_session.py`       | Use case: opens a session of the shared account                            |
 | `apps/api/src/fanal/api/auth/router.py`                     | `POST /auth/demo`                                                          |
-| `apps/web/src/features/auth/LoginPage/DemoBox/`             | Box « Découvrir sans compte », its texts and `useDemoSession`              |
+| `apps/web/src/features/auth/LoginPage/DemoBox/`             | Box « Découvrir sans compte » and its texts                                |
+| `apps/web/src/features/auth/hooks/useDemoSession/`          | Opens a demo session, for the box and the reset dialog                     |
 | `apps/web/src/features/auth/utils/demo.ts`                  | `getDemoError`: the reason of a failure, from the error of the request     |
+| `apps/web/src/features/auth/constants/demo.ts`              | Messages of a failure, « Ouverture de la démo… »                           |
+| `apps/web/src/features/auth/DemoResetDialog/`               | « La démo a été remise à zéro »                                            |
+| `apps/web/src/components/AppLayout/DemoBanner/`             | Banner of the demo, above every signed-in page                             |
+| `apps/web/src/components/AppLayout/CreateAccountLink/`      | « Créer mon compte »: leaves the demo for the sign-up page                 |
+| `apps/web/src/hooks/useIsDemoSession/`                      | Whether the session, open or expired, is a demo one                        |

@@ -11,6 +11,13 @@ export const MENU_TEXTS = {
   separator: ' · ',
 } as const;
 
+/** Box « Démo partagée » of the menu of Visiteur Démo, from the MobileDemo mockup. */
+export const DEMO_MENU_TEXTS = {
+  title: 'Démo partagée',
+  message:
+    'Les autres visiteurs voient vos changements, et tout revient à zéro chaque nuit. Rien ne part vraiment sur les réseaux.',
+} as const;
+
 /**
  * Badge of the accounts to reconnect: « 1 alerte » comes from the MobileMenu mockup, the plural
  * « alertes » is absent from it (à valider par Adam).
