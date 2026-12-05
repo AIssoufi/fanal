@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { AccountResponse } from '../../../../api/types';
 import { MOCK_ACCOUNTS } from '../../../../mocks/accounts/constants';
@@ -23,6 +24,9 @@ function findLinkedIn(): AccountResponse {
 
 /** LinkedIn page of Maison Lumen, of the Accounts mockup. */
 const LINKEDIN = findLinkedIn();
+
+/** State of an account that expires in 5 days, as TikTok in the Accounts mockup. */
+const EXPIRING = { kind: 'expiring', days: 5 } as const;
 
 describe('AccountCard', () => {
   it('shows the account, its status, its activity and its settings', async () => {
@@ -58,6 +62,65 @@ describe('AccountCard', () => {
     expect(within(card).getByText('Connexion expirée')).toBeInTheDocument();
     expect(within(card).queryByText('Connecté')).not.toBeInTheDocument();
     expect(card).toHaveClass(styles.card.expired);
+  });
+
+  it('tells an account that expires soon, and lets an admin reconnect it', async () => {
+    const onReconnect = vi.fn();
+    const { container } = await renderWithRouter({
+      ui: (
+        <AccountCard
+          account={LINKEDIN}
+          connectionState={EXPIRING}
+          canReconnect
+          onReconnect={onReconnect}
+        />
+      ),
+    });
+
+    const card = screen.getByRole('article', { name: 'Maison Lumen' });
+    expect(within(card).getByText('Connexion expire dans 5 jours')).toBeInTheDocument();
+    expect(card).toHaveClass(styles.card.expired);
+    const reconnect = within(card).getByRole('button', { name: 'Reconnecter' });
+    expect(reconnect).toHaveAccessibleDescription('Maison Lumen');
+    expect(within(card).getAllByRole('button').concat(within(card).getAllByRole('link'))).toEqual([
+      reconnect,
+      within(card).getByRole('link', { name: 'Paramètres' }),
+    ]);
+    await userEvent.click(reconnect);
+    expect(onReconnect).toHaveBeenCalledExactlyOnceWith(LINKEDIN);
+    expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('lets an admin reconnect an expired account', async () => {
+    await renderWithRouter({
+      ui: <AccountCard account={{ ...LINKEDIN, status: 'expired' }} canReconnect />,
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reconnecter' }));
+  });
+
+  it('offers no reconnection to a member who is not an admin', async () => {
+    await renderWithRouter({ ui: <AccountCard account={LINKEDIN} connectionState={EXPIRING} /> });
+
+    expect(screen.getByText('Connexion expire dans 5 jours')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reconnecter' })).not.toBeInTheDocument();
+  });
+
+  it('offers no reconnection for an account connected', async () => {
+    await renderWithRouter({
+      ui: <AccountCard account={LINKEDIN} connectionState={{ kind: 'connected' }} canReconnect />,
+    });
+
+    expect(screen.queryByRole('button', { name: 'Reconnecter' })).not.toBeInTheDocument();
+  });
+
+  it('reads the state from the account without one, as once its token ended', async () => {
+    await renderWithRouter({
+      ui: <AccountCard account={{ ...LINKEDIN, expires_at: '2020-01-01T00:00:00Z' }} />,
+    });
+
+    expect(screen.getByText('Connexion expirée')).toBeInTheDocument();
+    expect(screen.getByRole('article')).toHaveClass(styles.card.expired);
   });
 
   it('counts zero for an account without activity', async () => {

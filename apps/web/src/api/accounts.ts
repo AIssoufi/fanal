@@ -43,3 +43,23 @@ export async function connectAccount(network: Network): Promise<AuthorizationRes
     await apiClient.POST('/accounts/connect/{network}', { params: { path: { network } } }),
   );
 }
+
+/**
+ * Starts renewing the token of an account of the workspace, such as one that expires
+ * (`POST /accounts/{account_id}/reconnect`): the browser then goes to the address it answers, and
+ * the network sends it back to `/comptes?reconnecte=<id>` of the app, or with the reason it failed.
+ *
+ * @param accountId Id of the account to reconnect.
+ * @returns The address of the authorization page of its network.
+ * @throws {ApiError} 401 `invalid-access-token` once the renewal failed, 403 `role-not-allowed`
+ *   for an editor or a viewer, 403 `no-workspace`, 404 `account-not-found` for an account gone or
+ *   of another workspace, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function reconnectAccount(accountId: string): Promise<AuthorizationResponse> {
+  return readApiData<AuthorizationResponse>(
+    await apiClient.POST('/accounts/{account_id}/reconnect', {
+      params: { path: { account_id: accountId } },
+    }),
+  );
+}

@@ -771,10 +771,16 @@ export interface components {
              */
             handle: string;
             /**
-             * @description `connected` while Fanal can publish with it; `expired` once it needs to be reconnected.
+             * @description `connected` while Fanal can publish with it; `expired` once it needs to be reconnected, as soon as its token has ended.
              * @example connected
              */
             status: components["schemas"]["AccountStatus"];
+            /**
+             * Expires At
+             * @description End of the token of the account, in UTC: from then on it is expired, and its posts fail until it is reconnected. None when the token lasts.
+             * @example 2026-12-08T08:00:00Z
+             */
+            expires_at: string | null;
             /**
              * Published This Month
              * @description Posts published on the account since the start of the month, in the time zone of the profile of the signed-in user.

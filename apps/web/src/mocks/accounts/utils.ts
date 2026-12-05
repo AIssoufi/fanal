@@ -1,5 +1,5 @@
 import type { AccountResponse, Network } from '../../api/types';
-import { MOCK_DEFAULT_HANDLE, MOCK_LINKEDIN_HANDLE } from './constants';
+import { MOCK_DEFAULT_HANDLE, MOCK_LINKEDIN_HANDLE, MOCK_TOKEN_LIFETIME_MS } from './constants';
 import type { MockAccountsState, MockSocialAccount } from './types';
 
 /** Diacritics that the normalization of a name splits from their letters. */
@@ -47,13 +47,26 @@ export interface ConnectMockAccountParams {
   workspaceName: string;
   /** Network of the account. */
   network: Network;
+  /** Time of the connection, in milliseconds since the epoch, which the token lasts from. */
+  now: number;
+}
+
+/**
+ * Gives the end of a token that the Simulator grants now.
+ *
+ * @param now Time of the grant, in milliseconds since the epoch.
+ * @returns The end, 60 days later, in ISO 8601.
+ */
+function tokenEndFrom(now: number): string {
+  return new Date(now + MOCK_TOKEN_LIFETIME_MS).toISOString();
 }
 
 /**
  * Connects the account that the Simulator grants to a workspace, as the API does: it renews the
- * account of the same network and handle, or adds a new one, without activity yet.
+ * account of the same network and handle, or adds a new one, without activity yet. Either way
+ * its token lasts 60 days.
  *
- * @param params The state, the workspace and the network.
+ * @param params The state, the workspace, the network and the time.
  * @returns The account connected.
  */
 export function connectMockAccount({
@@ -61,6 +74,7 @@ export function connectMockAccount({
   workspaceId,
   workspaceName,
   network,
+  now,
 }: ConnectMockAccountParams): MockSocialAccount {
   const handle = simulatedHandle({ network, name: workspaceName });
   const known = state.accounts.find(
@@ -72,6 +86,7 @@ export function connectMockAccount({
   if (known) {
     known.display_name = workspaceName;
     known.status = 'connected';
+    known.expires_at = tokenEndFrom(now);
     return known;
   }
   const account: MockSocialAccount = {
@@ -81,10 +96,48 @@ export function connectMockAccount({
     display_name: workspaceName,
     handle,
     status: 'connected',
+    expires_at: tokenEndFrom(now),
     published_this_month: 0,
     scheduled: 0,
   };
   state.accounts.push(account);
+  return account;
+}
+
+/** Parameters of {@link reconnectMockAccount}. */
+export interface ReconnectMockAccountParams {
+  /** State of the mocks of the accounts, which the reconnection changes. */
+  state: MockAccountsState;
+  /** Id of the workspace of the admin. */
+  workspaceId: string;
+  /** Id of the account to reconnect. */
+  accountId: string;
+  /** Time of the reconnection, in milliseconds since the epoch, which the token lasts from. */
+  now: number;
+}
+
+/**
+ * Renews the token of an account of a workspace, as a reconnection through the Simulator does:
+ * the account keeps its name, its handle and its activity, and is connected for 60 days.
+ *
+ * @param params The state, the workspace, the account and the time.
+ * @returns The account renewed, or `undefined` when the workspace has no account of that id.
+ */
+export function reconnectMockAccount({
+  state,
+  workspaceId,
+  accountId,
+  now,
+}: ReconnectMockAccountParams): MockSocialAccount | undefined {
+  const account = state.accounts.find(
+    ({ id, workspaceId: accountWorkspaceId }) =>
+      id === accountId && accountWorkspaceId === workspaceId,
+  );
+  if (!account) {
+    return undefined;
+  }
+  account.status = 'connected';
+  account.expires_at = tokenEndFrom(now);
   return account;
 }
 
@@ -101,6 +154,7 @@ export function toAccountResponse(account: MockSocialAccount): AccountResponse {
     display_name: account.display_name,
     handle: account.handle,
     status: account.status,
+    expires_at: account.expires_at,
     published_this_month: account.published_this_month,
     scheduled: account.scheduled,
   };

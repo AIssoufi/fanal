@@ -6,9 +6,11 @@ import { useStore } from 'zustand';
 
 import { accountsQueryOptions } from '../../../api/accounts';
 import { sessionStore } from '../../../api/session/store';
+import type { AccountResponse } from '../../../api/types';
 import { PageHeader } from '../../../components/PageHeader/PageHeader';
 import { useCanManageTeam } from '../../../hooks/useCanManageTeam/useCanManageTeam';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
+import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
 import { parseAccountsSearch } from '../../../router/utils/accounts';
 import { TeamSection } from '../../team/TeamSection/TeamSection';
@@ -16,16 +18,21 @@ import { formatWorkspaceLabel } from '../../team/utils/labels';
 import { ConnectAccountDialog } from '../ConnectAccountDialog/ConnectAccountDialog';
 import { ConnectedAccounts } from '../ConnectedAccounts/ConnectedAccounts';
 import { ACCOUNTS_TEXTS } from '../constants/texts';
+import { useAffectedPostsSummary } from '../hooks/useAffectedPostsSummary/useAffectedPostsSummary';
 import { useConnectAccount } from '../hooks/useConnectAccount/useConnectAccount';
 import { useFailedConnectionToast } from '../hooks/useFailedConnectionToast/useFailedConnectionToast';
+import { ReconnectDialog } from '../ReconnectDialog/ReconnectDialog';
+import { readConnectionState } from '../utils/expiry';
 import * as styles from './AccountsPage.css';
 
 /**
  * "Comptes et équipe" page of the Accounts mockup, at `/comptes`: the name of the workspace above
  * the title, the connected accounts, then the team. An admin opens the ConnectAccount dialog from
- * « Connecter un compte » or the tile « Ajouter un compte ». The network sends the browser back
- * here: `?connecte=<id>` opens the dialog on « C’est fait », which drops the parameter once
- * closed; `?echec=<reason>` shows a toast.
+ * « Connecter un compte » or the tile « Ajouter un compte », and the Reconnect dialog from
+ * « Reconnecter » on an account that expires. The network sends the browser back here:
+ * `?connecte=<id>` opens the ConnectAccount dialog on « C’est fait », `?reconnecte=<id>` the
+ * Reconnect dialog on « Compte reconnecté », each dropping the parameter once closed;
+ * `?echec=<reason>` shows a toast.
  */
 export function AccountsPage() {
   useDocumentTitle(PAGES.accounts.documentTitle);
@@ -34,18 +41,31 @@ export function AccountsPage() {
     (state) => (state.session ?? state.expiredSession)?.workspace.name,
   );
   // The router keeps a parameter that its validation leaves out, so the search is checked again.
-  const { connecte, echec } = parseAccountsSearch(useSearch({ from: '/app/comptes' }));
+  const { connecte, reconnecte, echec } = parseAccountsSearch(useSearch({ from: '/app/comptes' }));
   const navigate = useNavigate();
   const canConnect = useCanManageTeam();
   const connection = useConnectAccount();
+  const timeZone = useUserTimeZone();
   const { data } = useQuery(accountsQueryOptions());
   const [isConnectOpen, setIsConnectOpen] = useState(false);
   // Each opening mounts a new dialog, which starts at the choice of the network.
   const [connectCount, setConnectCount] = useState(0);
+  // Account whose « Reconnecter » the admin chose, as its card showed it.
+  const [chosenAccount, setChosenAccount] = useState<AccountResponse>();
   useFailedConnectionToast(echec);
 
   const isDone = connecte !== undefined;
   const connectedNetwork = data?.items.find(({ id }) => id === connecte)?.network;
+  const isReconnected = reconnecte !== undefined;
+  const isReconnectOpen = chosenAccount !== undefined || isReconnected;
+  // Once renewed, the account comes from the list, read again; before, from the card chosen.
+  const accountToReconnect = isReconnected
+    ? data?.items.find(({ id }) => id === reconnecte)
+    : (data?.items.find(({ id }) => id === chosenAccount?.id) ?? chosenAccount);
+  const affectedPosts = useAffectedPostsSummary({
+    account: accountToReconnect,
+    enabled: isReconnectOpen && !isReconnected,
+  });
 
   /** Opens the ConnectAccount dialog at its first step. */
   function openConnect() {
@@ -58,6 +78,21 @@ export function AccountsPage() {
     setIsConnectOpen(false);
     if (isDone) {
       void navigate({ to: '/comptes', search: {}, replace: true });
+    }
+  }
+
+  /** Closes the Reconnect dialog, and drops the account renewed from the address. */
+  function closeReconnect() {
+    setChosenAccount(undefined);
+    if (isReconnected) {
+      void navigate({ to: '/comptes', search: {}, replace: true });
+    }
+  }
+
+  /** Sends the admin to the network of the account to reconnect. */
+  function reconnect() {
+    if (accountToReconnect) {
+      void connection.reconnect(accountToReconnect.id);
     }
   }
 
@@ -74,7 +109,11 @@ export function AccountsPage() {
         title={PAGES.accounts.title}
         actions={actions}
       />
-      <ConnectedAccounts canConnect={canConnect} onConnect={openConnect} />
+      <ConnectedAccounts
+        canConnect={canConnect}
+        onConnect={openConnect}
+        onReconnect={setChosenAccount}
+      />
       <TeamSection />
       <ConnectAccountDialog
         key={connectCount}
@@ -87,6 +126,16 @@ export function AccountsPage() {
           void connection.connect(network);
         }}
         onClose={closeConnect}
+      />
+      <ReconnectDialog
+        open={isReconnectOpen}
+        account={accountToReconnect}
+        connectionState={readConnectionState({ account: accountToReconnect, timeZone })}
+        isDone={isReconnected}
+        affectedPosts={affectedPosts}
+        isReconnecting={connection.isConnecting}
+        onReconnect={reconnect}
+        onClose={closeReconnect}
       />
     </div>
   );

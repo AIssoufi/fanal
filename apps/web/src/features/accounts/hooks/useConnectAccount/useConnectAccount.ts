@@ -2,14 +2,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
 
-import { connectAccount } from '../../../../api/accounts';
+import { connectAccount, reconnectAccount } from '../../../../api/accounts';
 import { ACCOUNTS_QUERY_KEY } from '../../../../api/constants';
-import type { Network } from '../../../../api/types';
+import type { AuthorizationResponse, Network } from '../../../../api/types';
 import { useToast } from '../../../../hooks/useToast/useToast';
-import { ACCOUNTS_TEXTS, FAILURE_MESSAGES } from '../../constants/texts';
+import { ACCOUNTS_TEXTS, FAILURE_MESSAGES, RECONNECT_TEXTS } from '../../constants/texts';
 import { followAuthorization } from '../../utils/navigation';
 
-/** What {@link useConnectAccount} gives to the ConnectAccount dialog. */
+/** What {@link useConnectAccount} gives to the ConnectAccount and Reconnect dialogs. */
 export interface AccountConnection {
   /**
    * Whether a connection is on its way: from the request until the browser leaves for the
@@ -19,15 +19,25 @@ export interface AccountConnection {
   isConnecting: boolean;
   /** Starts connecting an account of a network. */
   connect: (network: Network) => Promise<void>;
+  /** Starts renewing the token of an account of the workspace, by its id. */
+  reconnect: (accountId: string) => Promise<void>;
+}
+
+/** Parameters of the start of an authorization, inside {@link useConnectAccount}. */
+interface AuthorizeParams {
+  /** Asks the API for the address of the authorization page of the network. */
+  request: () => Promise<AuthorizationResponse>;
+  /** Message of the toast when the API refuses. */
+  refusal: string;
 }
 
 /**
- * Starts connecting an account of a network: the API answers the address of the authorization
- * page of the network, where the browser goes; the network then sends it back to `/comptes`. The
- * accounts are read again on the way, for the mocks, whose network answers without a reload.
- * When the API cannot be reached, an error toast offers to try again; when it refuses, as for a
- * member who is no longer an admin, a toast tells that the account could not be connected.
- * Must be rendered inside a router.
+ * Starts connecting an account of a network, or reconnecting an account of the workspace: the API
+ * answers the address of the authorization page of the network, where the browser goes; the
+ * network then sends it back to `/comptes`. The accounts are read again on the way, for the
+ * mocks, whose network answers without a reload. When the API cannot be reached, an error toast
+ * offers to try again; when it refuses, as for a member who is no longer an admin, a toast tells
+ * that the account could not be connected, or reconnected. Must be rendered inside a router.
  *
  * @returns Whether a connection is on its way, and how to start one.
  */
@@ -37,13 +47,13 @@ export function useConnectAccount(): AccountConnection {
   const { showToast } = useToast();
   const [isConnecting, setIsConnecting] = useState(false);
 
-  const connect = useCallback(
-    async function start(network: Network): Promise<void> {
+  const authorize = useCallback(
+    async function start({ request, refusal }: AuthorizeParams): Promise<void> {
       setIsConnecting(true);
       let url: string | undefined;
       let isUnreachable = false;
       try {
-        ({ authorize_url: url } = await connectAccount(network));
+        ({ authorize_url: url } = await request());
       } catch (error) {
         isUnreachable = error instanceof TypeError;
       }
@@ -65,15 +75,27 @@ export function useConnectAccount(): AccountConnection {
           message: ACCOUNTS_TEXTS.failed,
           actionLabel: ACCOUNTS_TEXTS.retry,
           onAction: () => {
-            void start(network);
+            void start({ request, refusal });
           },
         });
         return;
       }
-      showToast({ message: FAILURE_MESSAGES.erreur });
+      showToast({ message: refusal });
     },
     [navigate, queryClient, showToast],
   );
 
-  return { isConnecting, connect };
+  const connect = useCallback(
+    (network: Network) =>
+      authorize({ request: () => connectAccount(network), refusal: FAILURE_MESSAGES.erreur }),
+    [authorize],
+  );
+
+  const reconnect = useCallback(
+    (accountId: string) =>
+      authorize({ request: () => reconnectAccount(accountId), refusal: RECONNECT_TEXTS.failed }),
+    [authorize],
+  );
+
+  return { isConnecting, connect, reconnect };
 }

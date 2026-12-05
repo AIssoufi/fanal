@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MOCK_ACCOUNTS, MOCK_SOCIAL_ACCOUNTS } from '../../../mocks/accounts/constants';
 import { mockAccountsState } from '../../../mocks/accounts/state';
@@ -10,6 +10,13 @@ import { apiUrl } from '../../../mocks/utils';
 import { findAxeViolations } from '../../../test/axe';
 import { renderApp } from '../../../test/router';
 import { openViewerTestSession, signInWithMocks } from '../../../test/session';
+
+/** Time of the seed of the demo, 3 December 2026 at 08:00 in Paris, as the Accounts mockup. */
+const NOW = new Date('2026-12-03T07:00:00Z');
+
+/** Sentence of the Reconnect mockup under « Publications concernées ». */
+const AFFECTED =
+  '2 brouillons prévus sur ce compte, le 17 et le 31 décembre, ne pourront pas être publiés si la connexion expire.';
 
 /**
  * Returns the section of the connected accounts, once read.
@@ -30,6 +37,14 @@ function toasts() {
 }
 
 describe('AccountsPage', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows the accounts, then the team, under the name of the workspace', async () => {
     await signInWithMocks();
     await renderApp({ path: '/comptes' });
@@ -60,6 +75,108 @@ describe('AccountsPage', () => {
     expect(within(accounts).getAllByRole('article')).toHaveLength(MOCK_ACCOUNTS.length);
     expect(screen.queryByRole('button', { name: 'Connecter un compte' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Ajouter un compte /u })).not.toBeInTheDocument();
+    expect(within(accounts).getByText('Connexion expire dans 5 jours')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reconnecter' })).not.toBeInTheDocument();
+  });
+
+  it('reconnects the TikTok account that expires, then tells it renewed', async () => {
+    await signInWithMocks();
+    const { history } = await renderApp({ path: '/comptes' });
+    const accounts = await findAccountsSection();
+    expect(within(accounts).getByText('5 comptes, 1 à reconnecter')).toBeInTheDocument();
+    const tiktok = within(accounts).getByRole('article', { name: 'lumen.atelier' });
+    expect(within(tiktok).getByText('Connexion expire dans 5 jours')).toBeInTheDocument();
+
+    await userEvent.click(within(tiktok).getByRole('button', { name: 'Reconnecter' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Reconnecter TikTok' });
+    expect(within(dialog).getByText('Expire dans 5 jours')).toBeInTheDocument();
+    expect(await within(dialog).findByText(AFFECTED)).toBeInTheDocument();
+    expect(await findAxeViolations(dialog)).toEqual([]);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Continuer vers TikTok' }));
+
+    const done = await screen.findByRole('dialog', { name: 'Compte reconnecté' });
+    expect(history.location.search).toBe(`?reconnecte=${MOCK_SOCIAL_ACCOUNTS.tiktok}`);
+    expect(
+      within(done).getByText(
+        'Connexion renouvelée. Les publications programmées sur ce compte partiront normalement.',
+      ),
+    ).toHaveFocus();
+    await waitFor(() => {
+      expect(within(accounts).getByText('5 comptes, tous à jour')).toBeInTheDocument();
+    });
+    expect(within(tiktok).getByText('Connecté')).toBeInTheDocument();
+
+    await userEvent.click(within(done).getByRole('button', { name: 'Retour aux comptes' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(history.location.search).toBe('');
+    expect(within(tiktok).queryByRole('button', { name: 'Reconnecter' })).not.toBeInTheDocument();
+  });
+
+  it('closes the Reconnect dialog with « Plus tard », without reconnecting', async () => {
+    await signInWithMocks();
+    const { history } = await renderApp({ path: '/comptes' });
+    const accounts = await findAccountsSection();
+
+    await userEvent.click(within(accounts).getByRole('button', { name: 'Reconnecter' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(history.location.search).toBe('');
+    expect(within(accounts).getByText('Connexion expire dans 5 jours')).toBeInTheDocument();
+  });
+
+  it('opens on « Compte reconnecté » when the network sends the browser back', async () => {
+    const postReads: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      const url = new URL(request.url);
+      if (url.pathname.endsWith('/posts') && url.searchParams.has('network')) {
+        postReads.push(url.search);
+      }
+    });
+    await signInWithMocks();
+    await renderApp({ path: `/comptes?reconnecte=${MOCK_SOCIAL_ACCOUNTS.tiktok}` });
+
+    const dialog = await screen.findByRole('dialog', { name: 'Compte reconnecté' });
+    expect(await within(dialog).findByText('lumen.atelier')).toBeInTheDocument();
+    expect(within(dialog).getByText('Connecté')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Publications concernées')).not.toBeInTheDocument();
+    server.events.removeAllListeners();
+    // The posts that the expiry would stop are read only before the renewal.
+    expect(postReads).toEqual([]);
+  });
+
+  it('never shows the account chosen as renewed when the network renewed another', async () => {
+    await signInWithMocks();
+    const { history } = await renderApp({ path: '/comptes' });
+    const accounts = await findAccountsSection();
+    await userEvent.click(within(accounts).getByRole('button', { name: 'Reconnecter' }));
+    expect(screen.getByRole('dialog', { name: 'Reconnecter TikTok' })).toBeInTheDocument();
+
+    act(() => {
+      history.push('/comptes?reconnecte=7a1b2c3d-0099-4e5f-8a6b-1c2d3e4f5a60');
+    });
+
+    const dialog = await screen.findByRole('dialog', { name: 'Compte reconnecté' });
+    expect(within(dialog).queryByText('lumen.atelier')).not.toBeInTheDocument();
+  });
+
+  it('tells an account renewed that the list does not know', async () => {
+    await signInWithMocks();
+    await renderApp({ path: '/comptes?reconnecte=7a1b2c3d-0099-4e5f-8a6b-1c2d3e4f5a60' });
+
+    const dialog = await screen.findByRole('dialog', { name: 'Compte reconnecté' });
+    expect(
+      within(dialog).getByText(
+        'Connexion renouvelée. Les publications programmées sur ce compte partiront normalement.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText('Connecté')).not.toBeInTheDocument();
   });
 
   it('connects a YouTube account, then shows it in the list', async () => {
@@ -84,7 +201,7 @@ describe('AccountsPage', () => {
     await waitFor(() => {
       expect(within(accounts).getAllByRole('article')).toHaveLength(MOCK_ACCOUNTS.length + 1);
     });
-    expect(within(accounts).getByText('6 comptes, tous à jour')).toBeInTheDocument();
+    expect(within(accounts).getByText('6 comptes, 1 à reconnecter')).toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Retour aux comptes' }));
 

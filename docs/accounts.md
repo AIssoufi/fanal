@@ -89,7 +89,17 @@ Changing the key of a database makes its tokens unreadable: the accounts then ne
 
 ## Web app
 
-The accounts page (`/comptes`, `features/accounts/`) shows « Comptes connectés » above the team: a card per account of the Accounts mockup, with its network and handle, its status (« Connecté », or « Connexion expirée » with a warm outline), « Publiées en déc. » in the month of the user, « Programmées » and « Paramètres », which opens `/comptes/<id>` (T17c). The line beside the title counts them: « 5 comptes, tous à jour », « 5 comptes, 1 à reconnecter », « 1 compte, à jour » or « Aucun compte ».
+The accounts page (`/comptes`, `features/accounts/`) shows « Comptes connectés » above the team: a card per account of the Accounts mockup, with its network and handle, its state, « Publiées en déc. » in the month of the user, « Programmées » and « Paramètres », which opens `/comptes/<id>` (T17e). The line beside the title counts them: « 5 comptes, tous à jour », « 5 comptes, 1 à reconnecter », « 1 compte, à jour » or « Aucun compte ».
+
+The state of a card comes from `status` and `expires_at` (`utils/expiry.ts`, `readConnectionState`), counted in days of the calendar of the user, so that a token ending at 01:00 tomorrow in Paris ends « demain »:
+
+| The account                                | The card                                                       |
+| ------------------------------------------ | -------------------------------------------------------------- |
+| Without an end, or an end in over 7 days   | « Connecté »                                                   |
+| An end within 7 days                       | « Connexion expire dans 5 jours », « demain », « aujourd’hui » |
+| `expired`, or an end that has already come | « Connexion expirée »                                          |
+
+The last two take a warm outline, count as « à reconnecter » in the line beside the title, and give an admin « Reconnecter » before « Paramètres ».
 
 An admin connects an account from « Connecter un compte » in the header or the tile « Ajouter un compte » that ends the grid; the other members only read the list. The ConnectAccount dialog has two steps before the network:
 
@@ -98,15 +108,18 @@ An admin connects an account from « Connecter un compte » in the header or the
 
 The network sends the browser back to `/comptes`, which reads its search (`router/utils/accounts.ts`):
 
-| Address                  | The page                                                                                                                                           |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/comptes?connecte=<id>` | Opens the dialog on « C’est fait », « Compte LinkedIn ajouté », with « Retour aux comptes » and « Créer une publication »; closing it drops the id |
-| `/comptes?echec=refus`   | Shows the toast « Connexion annulée : le réseau n’a pas autorisé Fanal. », once, and drops the reason from the address                             |
-| `/comptes?echec=expire`  | « La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ». »                                                                 |
-| `/comptes?echec=erreur`  | « Le compte n’a pas pu être connecté. Réessayez. »                                                                                                 |
+| Address                    | The page                                                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/comptes?connecte=<id>`   | Opens the dialog on « C’est fait », « Compte LinkedIn ajouté », with « Retour aux comptes » and « Créer une publication »; closing it drops the id |
+| `/comptes?reconnecte=<id>` | Opens the Reconnect dialog on « Compte reconnecté », with « Retour aux comptes »; closing it drops the id                                          |
+| `/comptes?echec=refus`     | Shows the toast « Connexion annulée : le réseau n’a pas autorisé Fanal. », once, and drops the reason from the address                             |
+| `/comptes?echec=expire`    | « La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ». »                                                                 |
+| `/comptes?echec=erreur`    | « Le compte n’a pas pu être connecté. Réessayez. »                                                                                                 |
 
-An id that is not a UUID and an unknown reason are left out. When `POST /accounts/connect/{network}` fails, the dialog stays on its step with a toast: « Réessayer » when the API cannot be reached, « Le compte n’a pas pu être connecté. Réessayez. » when it refuses.
+An id that is not a UUID and an unknown reason are left out; `connecte` wins over `reconnecte`, which wins over `echec`. When `POST /accounts/connect/{network}` fails, the dialog stays on its step with a toast: « Réessayer » when the API cannot be reached, « Le compte n’a pas pu être connecté. Réessayez. » when it refuses.
 
-With the mocks of the API, `POST /accounts/connect/{network}` plays the whole journey at once: it connects the account that the Simulator would grant (named after the workspace, `@maisonlumen`, « Page entreprise » on LinkedIn), renewing the one of the same network and handle, then answers `/comptes?connecte=<id>` on the origin of the app. The app opens an address of its own origin without reloading the page, so that the session of the mocks stays; any other address leaves the app. The accounts connected in the mocks last until the page reloads.
+« Reconnecter » opens the Reconnect dialog of the mockup (`ReconnectDialog/`): the account and its state (« Expire dans 5 jours »), why the network asks to renew the authorization, then « Publications concernées », the posts still to go out on the account (drafts, in review, changes asked and scheduled) planned from the end of its token, or from now once it expired: « 2 brouillons prévus sur ce compte, le 17 et le 31 décembre, ne pourront pas être publiés si la connexion expire. » (`hooks/useAffectedPostsSummary/`, `utils/affectedPosts.ts`). Beyond three days, the sentence names the first and the last (« du 3 au 31 décembre »); without such a post, the box is left out. « Continuer vers TikTok » calls `POST /accounts/{account_id}/reconnect` and sends the browser to the network, which sends it back to `/comptes?reconnecte=<id>`: the dialog opens on « Compte reconnecté », with the account « Connecté » and the renewal, which takes the focus; « Retour aux comptes » drops the id. « Plus tard » closes it without reconnecting. When the API refuses, a toast tells « Le compte n’a pas pu être reconnecté. Réessayez. ».
 
-The reconnection, the expiry and the settings of an account come with T17c.
+With the mocks of the API, `POST /accounts/connect/{network}` plays the whole journey at once: it connects the account that the Simulator would grant (named after the workspace, `@maisonlumen`, « Page entreprise » on LinkedIn), renewing the one of the same network and handle, then answers `/comptes?connecte=<id>` on the origin of the app. `POST /accounts/{account_id}/reconnect` likewise renews the token of the account for 60 days and answers `/comptes?reconnecte=<id>`. The app opens an address of its own origin without reloading the page, so that the session of the mocks stays; any other address leaves the app. The accounts connected in the mocks last until the page reloads. The TikTok account of the mocks ends on 8 December 2026 at 08:00 in Paris, 5 days after the time of the mockups.
+
+The settings of an account come with T17e.

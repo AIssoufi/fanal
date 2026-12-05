@@ -13,6 +13,22 @@ describe('parseAccountsSearch', () => {
     });
   });
 
+  it('keeps the account just reconnected', () => {
+    expect(parseAccountsSearch({ reconnecte: ACCOUNT_ID })).toEqual({ reconnecte: ACCOUNT_ID });
+  });
+
+  it('prefers the account connected to the account reconnected, and that one to a reason', () => {
+    expect(parseAccountsSearch({ connecte: ACCOUNT_ID, reconnecte: ACCOUNT_ID })).toEqual({
+      connecte: ACCOUNT_ID,
+    });
+    expect(parseAccountsSearch({ reconnecte: ACCOUNT_ID, echec: 'refus' })).toEqual({
+      reconnecte: ACCOUNT_ID,
+    });
+    expect(parseAccountsSearch({ connecte: 'abc', reconnecte: ACCOUNT_ID })).toEqual({
+      reconnecte: ACCOUNT_ID,
+    });
+  });
+
   it.each(['refus', 'expire', 'erreur'])('keeps the reason %s of a failure', (echec) => {
     expect(parseAccountsSearch({ echec })).toEqual({ echec });
   });
@@ -33,6 +49,9 @@ describe('parseAccountsSearch', () => {
     ['an id with more', { connecte: `${ACCOUNT_ID}0` }],
     ['an empty id', { connecte: '' }],
     ['an id that is not text', { connecte: 42 }],
+    ['an account reconnected that is not one', { reconnecte: 'abc' }],
+    ['an empty account reconnected', { reconnecte: '' }],
+    ['an account reconnected that is not text', { reconnecte: [ACCOUNT_ID] }],
     ['an unknown reason', { echec: 'autre' }],
     ['a reason in capitals', { echec: 'REFUS' }],
     ['a reason that is not text', { echec: ['refus'] }],

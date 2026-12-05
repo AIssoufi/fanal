@@ -1,17 +1,17 @@
-import { buttonRecipe, isNetwork, NetworkBadge, NETWORKS } from '@fanal/ui';
+import { Button, buttonRecipe, NetworkBadge } from '@fanal/ui';
 import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 
 import type { AccountResponse } from '../../../../api/types';
+import { ConnectionStatus } from '../../ConnectionStatus/ConnectionStatus';
 import { ACCOUNTS_TEXTS } from '../../constants/texts';
-import { isExpiredAccount } from '../../utils/summary';
+import type { ConnectionState } from '../../types';
+import { formatCardState, needsReconnection, readConnectionState } from '../../utils/expiry';
+import { formatAccountMeta } from '../../utils/networks';
 import * as styles from './AccountCard.css';
 
 /** Class of the link « Paramètres », drawn as a secondary button. */
 const SETTINGS_CLASS_NAME = buttonRecipe({ variant: 'secondary' });
-
-/** Separator of the network and the handle, as in the mockup. */
-const META_SEPARATOR = ' · ';
 
 /** Props of {@link AccountCard}. */
 export interface AccountCardProps {
@@ -19,25 +19,44 @@ export interface AccountCardProps {
   account?: AccountResponse;
   /** Label of the count of the posts published this month, such as « Publiées en déc. ». */
   publishedLabel?: string;
+  /**
+   * How the connection of the account stands, in the time zone of the user. Without it, the card
+   * reads it from the account now, in Paris.
+   */
+  connectionState?: ConnectionState;
+  /**
+   * Whether the user reconnects accounts, as an admin: « Reconnecter » then shows on an account
+   * that expired or expires soon.
+   *
+   * @default false
+   */
+  canReconnect?: boolean;
+  /** Called with the account when the admin chooses « Reconnecter », to open the Reconnect dialog. */
+  onReconnect?: (account: AccountResponse) => void;
 }
 
 /**
  * Card of a social account of the Accounts mockup: the badge of its network, its name, its
  * network and handle, its status, the posts published on it this month and its scheduled posts,
- * and « Paramètres », which opens its settings. An account to reconnect shows a warm outline
- * and « Connexion expirée ». Must be rendered inside a router, for its link.
+ * and « Paramètres », which opens its settings. An account that expired or expires soon shows a
+ * warm outline, « Connexion expirée » or « Connexion expire dans 5 jours », and « Reconnecter »
+ * for an admin. Must be rendered inside a router, for its link.
  */
 export function AccountCard({
   account,
   publishedLabel = ACCOUNTS_TEXTS.publishedIn,
+  connectionState,
+  canReconnect = false,
+  onReconnect,
 }: AccountCardProps) {
   const nameId = useId();
   if (!account) {
     return null;
   }
-  const tone = isExpiredAccount(account) ? 'expired' : 'connected';
-  const networkName = isNetwork(account.network) ? NETWORKS[account.network].name : '';
-  const meta = [networkName, account.handle].filter(Boolean).join(META_SEPARATOR);
+  const state = connectionState ?? readConnectionState({ account });
+  const isToReconnect = needsReconnection(state);
+  const tone = isToReconnect ? 'expired' : 'connected';
+  const showsReconnect = canReconnect && isToReconnect;
 
   return (
     <article className={styles.card[tone]} aria-labelledby={nameId}>
@@ -47,13 +66,10 @@ export function AccountCard({
           <h3 id={nameId} className={styles.name}>
             {account.display_name}
           </h3>
-          <p className={styles.meta}>{meta}</p>
+          <p className={styles.meta}>{formatAccountMeta(account)}</p>
         </div>
       </div>
-      <p className={styles.status[tone]}>
-        <span className={styles.dot[tone]} aria-hidden="true" />
-        {tone === 'expired' ? ACCOUNTS_TEXTS.expired : ACCOUNTS_TEXTS.connected}
-      </p>
+      <ConnectionStatus state={state} label={formatCardState(state)} />
       <dl className={styles.stats}>
         <div className={styles.stat}>
           <dt className={styles.statLabel}>{publishedLabel}</dt>
@@ -65,6 +81,17 @@ export function AccountCard({
         </div>
       </dl>
       <div className={styles.actions}>
+        {showsReconnect && (
+          <Button
+            variant="primary"
+            aria-describedby={nameId}
+            onClick={() => {
+              onReconnect?.(account);
+            }}
+          >
+            {ACCOUNTS_TEXTS.reconnect}
+          </Button>
+        )}
         <Link
           to="/comptes/$accountId"
           params={{ accountId: account.id }}

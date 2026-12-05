@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { accountsQueryOptions } from '../../../../api/accounts';
 import { ToastProvider } from '../../../../components/ToastProvider/ToastProvider';
-import { MOCK_ACCOUNTS } from '../../../../mocks/accounts/constants';
+import { MOCK_ACCOUNTS, MOCK_SOCIAL_ACCOUNTS } from '../../../../mocks/accounts/constants';
 import { mockAccountsState } from '../../../../mocks/accounts/state';
 import { server } from '../../../../mocks/server';
 import { apiUrl } from '../../../../mocks/utils';
@@ -30,8 +30,24 @@ function ConnectButton() {
   );
 }
 
+/** Button that reconnects the TikTok account of the mocks with the hook. */
+function ReconnectButton() {
+  const { reconnect, isConnecting } = useConnectAccount();
+  return (
+    <button
+      type="button"
+      disabled={isConnecting}
+      onClick={() => {
+        void reconnect(MOCK_SOCIAL_ACCOUNTS.tiktok);
+      }}
+    >
+      Reconnecter TikTok
+    </button>
+  );
+}
+
 /**
- * Renders the button on the accounts page, inside the toasts of the app, with the accounts read.
+ * Renders the buttons on the accounts page, inside the toasts of the app, with the accounts read.
  *
  * @returns The render result with the router, and the client of the data layer.
  */
@@ -42,6 +58,7 @@ async function renderButton() {
     ui: (
       <ToastProvider>
         <ConnectButton />
+        <ReconnectButton />
       </ToastProvider>
     ),
     path: '/comptes',
@@ -150,5 +167,58 @@ describe('useConnectAccount', () => {
     expect(screen.getByRole('button', { name: 'Connecter YouTube' })).toBeEnabled();
     expect(router.state.location.search).toEqual({});
     expect(mockAccountsState.accounts).toHaveLength(MOCK_ACCOUNTS.length);
+  });
+
+  it('follows the network back after a reconnection, and reads the accounts again', async () => {
+    const { router, queryClient } = await renderButton();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reconnecter TikTok' }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ reconnecte: MOCK_SOCIAL_ACCOUNTS.tiktok });
+    });
+    expect(queryClient.getQueryState(accountsQueryOptions().queryKey)?.isInvalidated).toBe(true);
+    expect(screen.getByRole('button', { name: 'Reconnecter TikTok' })).toBeEnabled();
+  });
+
+  it('offers to try the reconnection again when the API cannot be reached', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.use(
+      http.post(apiUrl('/accounts/{account_id}/reconnect'), () => HttpResponse.error(), {
+        once: true,
+      }),
+    );
+    const { router } = await renderButton();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reconnecter TikTok' }));
+    await userEvent.click(await within(toasts()).findByRole('button', { name: 'Réessayer' }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ reconnecte: MOCK_SOCIAL_ACCOUNTS.tiktok });
+    });
+  });
+
+  it('tells a reconnection that the API refuses', async () => {
+    server.use(
+      http.post(apiUrl('/accounts/{account_id}/reconnect'), () =>
+        HttpResponse.json(
+          {
+            type: 'https://fanal.issoufi.fr/problems/account-not-found',
+            title: 'Account not found',
+            status: 404,
+          },
+          { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    const { router } = await renderButton();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reconnecter TikTok' }));
+
+    expect(
+      await within(toasts()).findByText('Le compte n’a pas pu être reconnecté. Réessayez.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reconnecter TikTok' })).toBeEnabled();
+    expect(router.state.location.search).toEqual({});
   });
 });

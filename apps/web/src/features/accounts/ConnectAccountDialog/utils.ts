@@ -44,16 +44,3 @@ export function formatWindowNotice(network?: string): string {
     : [CONNECT_TEXTS.windowStart, CONNECT_TEXTS.windowEnd];
   return parts.join(' ');
 }
-
-/**
- * Names the button that sends the browser to the network.
- *
- * @param network Network of the account.
- * @returns Such as « Continuer vers LinkedIn », or « Continuer » for an unknown network.
- */
-export function formatContinueTo(network?: string): string {
-  if (!isNetwork(network)) {
-    return CONNECT_TEXTS.next;
-  }
-  return `${CONNECT_TEXTS.continueTo} ${NETWORKS[network].name}`;
-}

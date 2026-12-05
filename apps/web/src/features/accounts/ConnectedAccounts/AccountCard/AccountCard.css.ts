@@ -2,9 +2,6 @@ import { vars } from '@fanal/tokens';
 import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
 import { style, styleVariants } from '@vanilla-extract/css';
 
-/** Diameter of the dot of the status, 8 px as in the mockup. */
-const STATUS_DOT_SIZE = vars.space[2];
-
 /** Card of an account: white, 14 px of radius, 20 px inside, its parts 16 px apart. */
 const cardBase = style({
   display: 'flex',
@@ -20,8 +17,9 @@ const cardBase = style({
 });
 
 /**
- * Outline of the card: the border of the cards, or a warm one for an account to reconnect. The
- * mockup draws it in a tint without a token: the strong danger color, graphic only, takes it.
+ * Outline of the card: the border of the cards, or a warm one for an account to reconnect, as
+ * one that expires soon. The mockup draws it in a tint without a token: the strong danger color,
+ * graphic only, takes it.
  */
 export const card = styleVariants({
   connected: [cardBase, { borderColor: vars.color.border }],
@@ -60,35 +58,6 @@ export const meta = style({
   margin: 0,
   color: vars.color.inkMuted,
   overflowWrap: 'anywhere',
-});
-
-/** Status line, 13 px semibold, with its dot 8 px before. */
-const statusBase = style({
-  ...vars.text.label,
-  display: 'flex',
-  alignItems: 'center',
-  gap: vars.space[2],
-  margin: 0,
-});
-
-/** Status of the account: green when connected, the danger text when it expired. */
-export const status = styleVariants({
-  connected: [statusBase, { color: vars.color.accentStrong }],
-  expired: [statusBase, { color: vars.color.danger }],
-});
-
-/** Dot of the status, round. */
-const dotBase = style({
-  flex: 'none',
-  width: STATUS_DOT_SIZE,
-  height: STATUS_DOT_SIZE,
-  borderRadius: vars.radius.full,
-});
-
-/** Color of the dot: the accent when connected, the strong danger color when expired. */
-export const dot = styleVariants({
-  connected: [dotBase, { background: vars.color.accent }],
-  expired: [dotBase, { background: vars.color.dangerStrong }],
 });
 
 /** The two counts side by side, 8 px apart. */

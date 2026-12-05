@@ -395,7 +395,7 @@ Maquette : Review (« Annuler ma décision »).
 Statut : en cours, découpé en cinq sous-étapes
 Maquettes : Accounts (partie comptes), ConnectAccount, Reconnect, AccountSettings.
 - [x] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur. (API au T17a, écran au T17b.)
-- [ ] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion. (Chiffrement et route de reconnexion au T17a, expiration et écran Reconnect au T17c.)
+- [x] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion. (Chiffrement et route de reconnexion au T17a, expiration et écran Reconnect au T17c.)
 - [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion. (T17e.)
 - [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif de comptes fourni par le Simulateur, recherche par nom ou identifiant, mention insérée au curseur (sorti du T10f, décision d'Adam du 4 décembre 2026). (T17d.)
 
@@ -435,10 +435,27 @@ Textes absents des maquettes, à valider par Adam :
 - « Choisissez le réseau du compte à ajouter à l’espace de travail. », quand la session ne donne pas le nom de l'espace.
 
 #### T17c Expiration et reconnexion d'un compte
-Statut : à faire
+Statut : fait
 Maquettes : Accounts (compte à reconnecter), Reconnect.
-- [ ] Statut expiré d'après la date d'expiration du jeton, donnée par `GET /accounts` ; une publication sur un compte expiré échoue comme un refus du réseau.
-- [ ] Carte d'un compte qui expire bientôt ou a expiré, avec « Reconnecter » ; écran Reconnect : publications concernées, départ vers le fournisseur, retour et confirmation.
+- [x] Statut expiré d'après la date d'expiration du jeton, donnée par `GET /accounts` ; une publication sur un compte expiré échoue comme un refus du réseau. (`expires_at` dans `GET /accounts` ; un compte est `expired` dès la fin de son jeton, fin comprise ; une cible due sur un compte expiré échoue sans appeler le réseau et repart comme un refus. Voir `docs/accounts.md`, « Expiry of an account ».)
+- [x] Carte d'un compte qui expire bientôt ou a expiré, avec « Reconnecter » ; écran Reconnect : publications concernées, départ vers le fournisseur, retour et confirmation. (État compté en jours du calendrier de l'utilisateur ; dialogue Reconnect avec « Publications concernées » lues dans `GET /posts`, départ par `POST /accounts/{id}/reconnect`, retour sur `/comptes?reconnecte=<id>` et « Compte reconnecté ». Voir `docs/accounts.md`, « Web app ».)
+
+À valider par Adam :
+- Une carte annonce l'expiration à partir de 7 jours avant la fin du jeton ; avant, elle reste « Connecté ».
+- Une publication due sur un compte expiré échoue avec la réponse « La connexion à TikTok a expiré : reconnectez le compte dans Fanal pour publier. » et repart comme un refus du réseau (après 1, 5 et 15 minutes) : un compte reconnecté entre-temps la laisse partir.
+- `/comptes?reconnecte=<id>` n'est donné que lorsque le compte choisi est bien celui que le réseau a renouvelé ; sinon, le retour reste `?connecte=<id>`.
+- « Publications concernées » compte les brouillons, les publications en validation, à modifier et programmées sur le compte, prévues à partir de la fin du jeton, ou à partir de maintenant une fois le compte expiré ; sans aucune, l'encadré disparaît.
+- Avec les mocks, le compte TikTok expire le 8 décembre 2026 à 8 h, 5 jours après l'heure des maquettes, pour montrer la carte de la maquette.
+- Les pastilles de réseau du dialogue gardent les 32 px du design system, comme au T17b.
+- Sur téléphone, l'état du compte passe sous son nom dans le dialogue, pour que le nom ne soit pas coupé.
+
+Textes absents des maquettes, à valider par Adam :
+- « Connexion expire demain », « Connexion expire aujourd’hui », « Expire demain » et « Expire aujourd’hui » ; « Connexion expirée » dans le dialogue.
+- « Reconnecter le compte » et « le réseau », quand le réseau est inconnu.
+- « La connexion s’est arrêtée : Fanal ne publie plus sur ce compte. », pour un compte déjà expiré.
+- Les variantes de « Publications concernées » : « 1 brouillon prévu … ne pourra pas être publié », « publications prévues » quand elles ne sont pas toutes des brouillons, « tant que le compte n’est pas reconnecté » pour un compte expiré, « du 3 au 31 décembre » au-delà de trois jours, et « le 1er ».
+- « Le compte n’a pas pu être reconnecté. Réessayez. », quand l'API refuse la reconnexion.
+- La réponse de l'API pour une publication sur un compte expiré : « La connexion à TikTok a expiré : reconnectez le compte dans Fanal pour publier. ».
 
 #### T17e Paramètres d'un compte
 Statut : à faire

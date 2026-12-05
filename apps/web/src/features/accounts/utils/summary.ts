@@ -1,42 +1,33 @@
 import { isNetwork, NETWORKS } from '@fanal/ui';
 
-import type { AccountResponse } from '../../../api/types';
 import { APP_LOCALE } from '../../../constants/locale';
 import { toUsableTimeZone } from '../../../utils/timeZones';
 import { SHORT_MONTH_FORMAT } from '../constants/dates';
 import { ACCOUNTS_TEXTS, CONNECT_TEXTS } from '../constants/texts';
+import type { ConnectionState } from '../types';
+import { needsReconnection } from './expiry';
 
 /** Count of a single account, which takes the singular. */
 const SINGLE_COUNT = 1;
 
 /**
- * Tells whether an account needs to be reconnected before Fanal publishes on it again.
- *
- * @param account Account of the workspace.
- * @returns Whether its connection expired.
- */
-export function isExpiredAccount(account: Pick<AccountResponse, 'status'>): boolean {
-  return account.status === 'expired';
-}
-
-/**
  * Sums up the accounts of the workspace, beside « Comptes connectés »: how many there are, and how
- * many need to be reconnected.
+ * many need to be reconnected, as expired or expiring soon.
  *
- * @param accounts Accounts of the workspace.
+ * @param states How the connection of each account of the workspace stands.
  * @returns Such as « 5 comptes, 1 à reconnecter », « 5 comptes, tous à jour » or « Aucun compte ».
- * @example formatAccountsSummary(accounts) // '5 comptes, tous à jour'
+ * @example formatAccountsSummary([{ kind: 'connected' }, { kind: 'expired' }]) // '2 comptes, 1 à reconnecter'
  */
-export function formatAccountsSummary(accounts: readonly AccountResponse[] = []): string {
-  const count = accounts.length;
+export function formatAccountsSummary(states: readonly ConnectionState[] = []): string {
+  const count = states.length;
   if (count === 0) {
     return ACCOUNTS_TEXTS.none;
   }
   const isSingle = count === SINGLE_COUNT;
   const noun = isSingle ? ACCOUNTS_TEXTS.account : ACCOUNTS_TEXTS.accounts;
-  const expiredCount = accounts.filter(isExpiredAccount).length;
-  if (expiredCount > 0) {
-    return `${String(count)} ${noun}, ${String(expiredCount)} ${ACCOUNTS_TEXTS.toReconnect}`;
+  const toReconnectCount = states.filter(needsReconnection).length;
+  if (toReconnectCount > 0) {
+    return `${String(count)} ${noun}, ${String(toReconnectCount)} ${ACCOUNTS_TEXTS.toReconnect}`;
   }
   const upToDate = isSingle ? ACCOUNTS_TEXTS.upToDate : ACCOUNTS_TEXTS.allUpToDate;
   return `${String(count)} ${noun}, ${upToDate}`;

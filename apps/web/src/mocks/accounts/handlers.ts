@@ -1,14 +1,41 @@
 import { isNetwork } from '@fanal/ui';
 import { http, HttpResponse } from 'msw/http';
 
+import { ACCOUNT_ID_PATTERN } from '../../router/constants';
 import { MOCK_PROBLEMS } from '../auth/constants';
 import { problemResponse } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
 import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
-import { MOCK_ACCOUNT_PROBLEMS, MOCK_ACCOUNTS_PAGE, MOCK_CONNECTED_PARAMETER } from './constants';
+import {
+  MOCK_ACCOUNT_PROBLEMS,
+  MOCK_ACCOUNTS_PAGE,
+  MOCK_CONNECTED_PARAMETER,
+  MOCK_RECONNECTED_PARAMETER,
+} from './constants';
 import { mockAccountsState } from './state';
-import { connectMockAccount, toAccountResponse } from './utils';
+import { connectMockAccount, reconnectMockAccount, toAccountResponse } from './utils';
+
+/** Parameters of {@link accountsPageOf}. */
+interface AccountsPageOfParams {
+  /** Parameter that names the account: `connecte` or `reconnecte`. */
+  parameter: string;
+  /** Id of the account connected or renewed. */
+  accountId: string;
+}
+
+/**
+ * Gives the address of the accounts page that the network sends the browser back to, on the
+ * origin of the app.
+ *
+ * @param params The parameter and the account.
+ * @returns Such as `http://localhost:5173/comptes?reconnecte=<id>`.
+ */
+function accountsPageOf({ parameter, accountId }: AccountsPageOfParams): string {
+  const page = new URL(MOCK_ACCOUNTS_PAGE, globalThis.location.origin);
+  page.searchParams.set(parameter, accountId);
+  return page.href;
+}
 
 /**
  * Mocks of the routes of the social accounts, which behave as the API for the workspace of the
@@ -19,6 +46,8 @@ import { connectMockAccount, toAccountResponse } from './utils';
  * connects the account that the Simulator would grant, then answers the address of the accounts
  * page that the network would send the browser back to, on the origin of the app. The app
  * follows it without leaving the page, so that the session of the mocks stays.
+ * `POST /accounts/{account_id}/reconnect` does the same for an account of the workspace, which
+ * it renews for 60 days.
  */
 export const accountHandlers = [
   http.get(apiUrl('/accounts'), ({ request }) => {
@@ -51,9 +80,36 @@ export const accountHandlers = [
       workspaceId: workspace.id,
       workspaceName: workspace.name,
       network,
+      now: Date.now(),
     });
-    const page = new URL(MOCK_ACCOUNTS_PAGE, globalThis.location.origin);
-    page.searchParams.set(MOCK_CONNECTED_PARAMETER, account.id);
-    return HttpResponse.json({ authorize_url: page.href });
+    const url = accountsPageOf({ parameter: MOCK_CONNECTED_PARAMETER, accountId: account.id });
+    return HttpResponse.json({ authorize_url: url });
+  }),
+
+  http.post(apiUrl('/accounts/{account_id}/reconnect'), ({ request, params }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    const { workspace } = caller.account;
+    if (workspace.role !== 'admin') {
+      return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.roleNotAllowed });
+    }
+    const { account_id: accountId } = params;
+    const isAccountId = typeof accountId === 'string' && ACCOUNT_ID_PATTERN.test(accountId);
+    if (!isAccountId) {
+      return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.invalidRequest });
+    }
+    const account = reconnectMockAccount({
+      state: mockAccountsState,
+      workspaceId: workspace.id,
+      accountId,
+      now: Date.now(),
+    });
+    if (!account) {
+      return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.accountNotFound });
+    }
+    const url = accountsPageOf({ parameter: MOCK_RECONNECTED_PARAMETER, accountId: account.id });
+    return HttpResponse.json({ authorize_url: url });
   }),
 ];
