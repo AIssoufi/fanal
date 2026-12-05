@@ -10,6 +10,7 @@ from fanal.application.posts.ports import PostServices, StoredPost
 from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target_payload
 from fanal.domain.posts import PostAction, allowed_actions
 from fanal.domain.publishing import PublishingIssue, alt_text_issues, content_issues
+from fanal.domain.social_accounts import Network
 
 
 async def find_schedulable_post(
@@ -32,10 +33,14 @@ async def find_schedulable_post(
 
 def post_content_issues(post: StoredPost) -> list[PublishingIssue]:
     """Return what the text, the thread, the accounts and the images of a post lack before it
-    goes out."""
+    goes out: its text counts with the signature of each account."""
+    signatures: dict[Network, list[str]] = {}
+    for target in post.targets:
+        signatures.setdefault(target.network, []).append(target.signature)
     issues = content_issues(
         messages=[post.body, *post.thread],
         networks=[target.network for target in post.targets],
+        signatures=signatures,
     )
     return [*issues, *alt_text_issues(post.media)]
 

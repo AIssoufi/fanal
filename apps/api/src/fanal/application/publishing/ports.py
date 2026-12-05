@@ -92,6 +92,8 @@ class TargetToPublish:
     account_expires_at: datetime | None = None
     """End of the token of the account, after which the post cannot go out on it; none when
     the token lasts."""
+    signature: str = ""
+    """Signature of the account, added at the end of the text of the post."""
 
 
 @dataclass(frozen=True)

@@ -5,6 +5,7 @@ import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
 import { findMockCaller } from '../profile/utils';
 import { mockAccountsState } from '../accounts/state';
+import { listMockPostAccounts } from '../accounts/utils';
 import { MOCK_REVIEW_PROBLEMS } from '../reviews/constants';
 import { mockPostNeedsReview } from '../reviews/utils';
 import { apiUrl } from '../utils';
@@ -66,7 +67,12 @@ function sendingHandler({ route, atPlannedDate }: SendingHandlerParams) {
       return problemResponse({ problem: MOCK_REVIEW_PROBLEMS.reviewRequired });
     }
     const now = Date.now();
-    const issues = findMockSendingIssues({ post, needsDate: atPlannedDate, now });
+    const accounts = listMockPostAccounts({
+      state: mockAccountsState,
+      workspaceId: workspace.id,
+      networks: post.networks,
+    });
+    const issues = findMockSendingIssues({ post, needsDate: atPlannedDate, now, accounts });
     if (issues.length > 0) {
       return problemResponse({ problem: MOCK_POST_PROBLEMS.invalidRequest, errors: issues });
     }

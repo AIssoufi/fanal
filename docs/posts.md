@@ -66,6 +66,8 @@ The month view asks for its month, from midnight of its first day to midnight of
 
 On X, the messages of a thread go out one after the other; on Facebook and LinkedIn, the first one goes out and the next ones become comments (Thread mockup). Each message must fit the limit of every network of the post: an issue names its message, `thread.0` for the first next one.
 
+The text of a post goes out with the signature of each account (`settings.signature`, [Accounts](accounts.md#settings-of-an-account), T17i): the text without the spaces and line breaks at its end, a blank line, then the signature (`domain/social_accounts.py`, `sign`). The signature counts in the limit of the network of the account; on a network of several accounts, the text fits with each one. The next messages of a thread go out unsigned. The post keeps its text unsigned: the queue signs it for each account when it publishes it ([Queue of jobs](queue.md#publishing-a-target)), so a signature changed meanwhile goes out.
+
 ## Reviews
 
 An admin ticks « validation requise » for an editor ([Team](team.md)): the posts of that editor then go out only once an admin approves them (Review mockup). The session tells it in `workspace.requires_review` ([Authentication](authentication.md#routes)), so that the editor offers « Soumettre » instead of « Programmer ».
@@ -181,6 +183,11 @@ the network shown and when the post goes out.
 
 - **Counting**: `countCharacters` counts code points, and on X each `http(s)` link as 23, as the
   API does (`domain/networks.py`); the limits come from `NETWORKS` of `@fanal/ui`.
+- **Signature** ([Rules](#rules)): `utils/signature.ts` signs the text as the API does
+  (`signText`). The counter of each network, the checks before sending and the first message of
+  the thread on X count the signatures of the chosen accounts (`countSignedCharacters`, the
+  longest one on a network of several accounts); the preview of an account ends its text with its
+  signature. The text area keeps the text unsigned.
 - **Draft in progress**: a Zustand store (`features/compose/store/`), persisted in the
   `sessionStorage` of the tab under `fanal-compose-draft` (version 2: an older draft is dropped).
   It holds the owner, the id of the saved post, the text, the accounts, the mode, the planned day

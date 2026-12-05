@@ -3,7 +3,8 @@ import { useId } from 'react';
 
 import { THREAD_TEXTS } from '../../../constants/texts';
 import { MAIN_MESSAGE_INDEX, THREAD_NETWORK } from '../../../constants/thread';
-import { countCharacters } from '../../../utils/characterCount';
+import type { NetworkSignatures } from '../../../types';
+import { countSignedCharacters } from '../../../utils/signature';
 import { getMessageLabel } from '../../../utils/thread';
 import { ThreadRail } from '../../ThreadRail/ThreadRail';
 import { THREAD_MESSAGE_ROWS } from '../constants';
@@ -25,6 +26,8 @@ export interface ThreadMessageFieldProps {
   total?: number;
   /** Text of the message. */
   text?: string;
+  /** Signatures of the chosen accounts, by network: the first message counts those of X. */
+  signatures?: NetworkSignatures;
   /** Id of the text area; a generated one without it. */
   textId?: string;
   /** Id of "Monter", to give the focus back after a move. */
@@ -43,13 +46,15 @@ export interface ThreadMessageFieldProps {
 
 /**
  * One message of the "Créer un fil" dialog, from the Thread mockup: its number, its label, its
- * text and a gauge of its count on X, red past the limit. "Monter" and "Descendre" move it with
+ * text and a gauge of its count on X, the signature of the X accounts included for the text of
+ * the post, red past the limit. "Monter" and "Descendre" move it with
  * the keyboard as well as the mouse; "Retirer" removes a reply, never the text of the post.
  */
 export function ThreadMessageField({
   index = MAIN_MESSAGE_INDEX,
   total = 1,
   text = '',
+  signatures,
   textId,
   moveUpId,
   moveDownId,
@@ -63,7 +68,11 @@ export function ThreadMessageField({
   const label = getMessageLabel(index);
   const isFirst = index <= MAIN_MESSAGE_INDEX;
   const isLast = index >= total - 1;
-  const count = countCharacters({ text, network: THREAD_NETWORK });
+  const count = countSignedCharacters({
+    text,
+    network: THREAD_NETWORK,
+    signatures: isFirst ? signatures : undefined,
+  });
   const isTooLong = count > NETWORKS[THREAD_NETWORK].characterLimit;
 
   return (

@@ -60,6 +60,21 @@ describe('ThreadMessageField', () => {
     expect(screen.getByRole('button', { name: 'Descendre : Réponse 2' })).toBeDisabled();
   });
 
+  it('counts the signature of the X accounts in the text of the post, not in a reply', () => {
+    const signatures = { x: ['Lumen'] };
+    const { rerender } = renderInList(
+      <ThreadMessageField index={0} total={2} text="Live" signatures={signatures} />,
+    );
+    expect(screen.getByText('11 / 280')).toBeInTheDocument();
+
+    rerender(
+      <ol>
+        <ThreadMessageField index={1} total={2} text="Live" signatures={signatures} />
+      </ol>,
+    );
+    expect(screen.getByText('4 / 280')).toBeInTheDocument();
+  });
+
   it('marks a message too long for X, from one character past its limit', () => {
     const { rerender } = renderInList(<ThreadMessageField text={'a'.repeat(280)} />);
     expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-invalid');

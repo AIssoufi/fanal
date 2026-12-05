@@ -482,8 +482,8 @@ class SqlPostRepository:
         return media
 
     async def _read_targets(self, post_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[StoredTarget]]:
-        """Return the targets of the posts, with the name of their accounts, their tries and
-        whether the accounts ask a review."""
+        """Return the targets of the posts, with the name of their accounts, their tries,
+        whether the accounts ask a review and their signatures."""
         statement = (
             select(
                 PostTarget,
@@ -511,6 +511,7 @@ class SqlPostRepository:
                     first_attempt_at=target.first_attempt_at,
                     last_attempt_at=target.last_attempt_at,
                     requires_review=settings_of(settings).requires_review,
+                    signature=settings_of(settings).signature,
                 )
             )
         return targets

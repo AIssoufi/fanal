@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { mockAccountOn } from '../../test/accounts';
+import { MOCK_NO_SETTINGS } from '../accounts/constants';
 import { MOCK_MEDIA_SEEDS } from '../media/constants';
 import { MOCK_POST_SEEDS, MOCK_X_REFUSAL } from './constants';
 import { findMockSendingIssues, retryMockPost, sendMockPost, unscheduleMockPost } from './sending';
@@ -55,6 +57,35 @@ describe('findMockSendingIssues', () => {
       { field: 'thread.0', code: 'too_long' },
       { field: 'thread.0', code: 'too_long' },
     ]);
+  });
+
+  it('counts the signature of each account of the text, not of the thread', () => {
+    const accounts = [
+      { ...mockAccountOn('x'), settings: { ...MOCK_NO_SETTINGS, signature: 'Lumen' } },
+    ];
+    const post = {
+      ...LIVE,
+      body: 'a'.repeat(280 - 7),
+      thread: ['b'.repeat(280)],
+      networks: ['x'],
+    } satisfies MockPostSeed;
+
+    expect(findMockSendingIssues({ post, needsDate: false, now: NOW, accounts })).toEqual([]);
+    expect(
+      findMockSendingIssues({
+        post: { ...post, body: `${post.body}a` },
+        needsDate: false,
+        now: NOW,
+        accounts,
+      }),
+    ).toEqual([{ field: 'body', code: 'too_long' }]);
+    expect(
+      findMockSendingIssues({
+        post: { ...post, body: `${post.body}a` },
+        needsDate: false,
+        now: NOW,
+      }),
+    ).toEqual([]);
   });
 
   it('asks a description for each image, not for a video nor an unknown media', () => {

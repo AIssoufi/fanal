@@ -4,7 +4,8 @@ import { APP_LOCALE } from '../../../constants/locale';
 import type { Network, ProblemIssue } from '../../../api/types';
 import { PUBLISH_ISSUE_TEXTS } from '../constants/texts';
 import type { ComposeMode } from '../store/types';
-import { countCharacters } from './characterCount';
+import type { NetworkSignatures } from '../types';
+import { countSignedCharacters } from './signature';
 import { type DescribedMedia, needsAltText } from './media';
 import { countTooLongMessages, formatTooLongMessages } from './thread';
 
@@ -52,6 +53,8 @@ export interface GetPublishIssuesParams {
   thread?: readonly string[];
   /** Networks of the chosen accounts. */
   networks: readonly Network[];
+  /** Signatures of the chosen accounts, by network, which the text counts; none by default. */
+  signatures?: NetworkSignatures;
   /** Media of the post, with their kinds and descriptions; none by default. */
   media?: readonly DescribedMedia[];
   /** Mode chosen in "Programmation": only "Programmer" needs a planned date. */
@@ -64,7 +67,8 @@ export interface GetPublishIssuesParams {
 
 /**
  * Lists what a post lacks to go out, as the API checks it (`domain/publishing.py`): an account,
- * a text and next messages of its thread that fit each network, a description for each image, and
+ * a text that fits each network with the signature of its accounts, next messages of its thread
+ * that fit each network, a description for each image, and
  * to schedule it a planned date ahead of now. A draft lacks nothing.
  *
  * @param params The post, its mode and the time of the check.
@@ -74,6 +78,7 @@ export function getPublishIssues({
   body,
   thread = [],
   networks,
+  signatures,
   media = [],
   mode,
   scheduledAt,
@@ -87,7 +92,10 @@ export function getPublishIssues({
     issues.account_ids = PUBLISH_ISSUE_TEXTS.noAccount;
   }
   const tooLong = networks
-    .map((network) => ({ network, count: countCharacters({ text: body, network }) }))
+    .map((network) => ({
+      network,
+      count: countSignedCharacters({ text: body, network, signatures }),
+    }))
     .filter(({ network, count }) => count > NETWORKS[network].characterLimit)
     .map(formatTooLongMessage);
   if (body.trim() === '') {

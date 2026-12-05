@@ -101,6 +101,20 @@ async def test_takes_nothing_with_a_limit_of_zero(doubles: Doubles) -> None:
     assert doubles.sender.sent == []
 
 
+async def test_publishes_the_text_signed_by_each_account(doubles: Doubles) -> None:
+    facebook, x = await doubles.schedule(Network.FACEBOOK, Network.X)
+    facebook.signature = "Maison Lumen"
+
+    await doubles.dispatch()
+
+    bodies = {request.network: request.body for request in doubles.publisher.requests}
+    assert bodies == {
+        Network.FACEBOOK: "Nos suspensions arrivent jeudi.\n\nMaison Lumen",
+        Network.X: "Nos suspensions arrivent jeudi.",
+    }
+    assert x.signature == ""
+
+
 async def test_publishes_every_target_then_the_post(doubles: Doubles) -> None:
     facebook, x = await doubles.schedule(Network.FACEBOOK, Network.X)
 

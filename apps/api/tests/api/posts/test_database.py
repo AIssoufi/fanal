@@ -58,6 +58,7 @@ from tests.adapters.security.scheduler_keys import INTERNAL_SECRET
 from tests.api.posts.utils import utc_text
 from tests.api.utils import BASE_URL, assert_problem
 from tests.application.auth.fakes import PASSWORD, START, FixedClock
+from tests.application.publishing.fakes import RecordingPublisher
 
 pytestmark = pytest.mark.database
 
@@ -556,6 +557,38 @@ def test_queues_and_publishes_each_target_of_a_post(
     assert db.scalars(select(Job.status)).one() is JobStatus.DONE
     read = client.get(f"/posts/{post_id}", headers=camille.headers).json()
     assert (read["status"], read["targets"][0]["status"]) == ("published", "published")
+
+
+def test_publishes_a_text_signed_by_its_account_within_the_limit_of_its_network(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    signature = {"signature": "  Maison Lumen \n"}
+    signed = client.patch(
+        f"/accounts/{camille.account_id}", json=signature, headers=camille.headers
+    )
+    assert signed.status_code == HTTPStatus.OK, signed.json()
+    created = client.post(
+        "/posts",
+        json={"body": "a" * 267, "account_ids": [str(camille.account_id)]},
+        headers=camille.headers,
+    )
+    post_id = created.json()["id"]
+
+    too_long = client.post(f"/posts/{post_id}/publish-now", headers=camille.headers)
+
+    assert_problem(too_long, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
+    assert [(issue["field"], issue["code"]) for issue in too_long.json()["errors"]] == [
+        ("body", "too_long")
+    ]
+    client.patch(f"/posts/{post_id}", json={"body": "a" * 266}, headers=camille.headers)
+    sent = client.post(f"/posts/{post_id}/publish-now", headers=camille.headers)
+    assert sent.status_code == HTTPStatus.OK, sent.json()
+    publisher = RecordingPublisher()
+
+    anyio.run(lambda: dispatch_once(engine=posts_engine, publisher=publisher))
+
+    assert [request.body for request in publisher.requests] == ["a" * 266 + "\n\nMaison Lumen"]
 
 
 def test_tries_a_refused_target_again_a_minute_later(

@@ -4,7 +4,8 @@ import { useId, useRef } from 'react';
 import type { MediaResponse, Network } from '../../../../api/types';
 import { POST_MEDIA_MAX_COUNT } from '../../constants/media';
 import { COMPOSE_TEXTS } from '../../constants/texts';
-import { countCharacters } from '../../utils/characterCount';
+import type { NetworkSignatures } from '../../types';
+import { countSignedCharacters } from '../../utils/signature';
 import { CONTENT_ROWS } from './constants';
 import { FieldError } from '../FieldError/FieldError';
 import * as styles from './ContentCard.css';
@@ -20,6 +21,8 @@ export interface ContentCardProps {
   onBodyChange?: (body: string) => void;
   /** Networks of the accounts of the post, one counter each; none by default. */
   networks?: readonly Network[];
+  /** Signatures of the chosen accounts, by network, which each counter adds; none by default. */
+  signatures?: NetworkSignatures;
   /**
    * Whether the text is locked, for a viewer or a post that left the drafts.
    *
@@ -46,15 +49,17 @@ const NO_MEDIA: readonly MediaResponse[] = [];
 /**
  * "Contenu" section of the editor, from the Main mockup: the toolbar of the text, which inserts
  * emojis and links at the cursor, one text for every network, and under it a counter per network
- * of the post, which counts as that network does (a link counts 23 on X) and turns red past its
- * limit. The media of the post follow the text, with "Ajouter un média" while the post shows fewer
- * than 4. An error under the editor tells what the text or the media lack to go out. A locked text
- * shows no toolbar, and its media without a way to add one.
+ * of the post, which counts as that network does (a link counts 23 on X), the signature of its
+ * accounts included, and turns red past its limit. The media of the post follow the text, with
+ * "Ajouter un média" while the post shows fewer than 4. An error under the editor tells what the
+ * text or the media lack to go out. A locked text shows no toolbar, and its media without a way to
+ * add one.
  */
 export function ContentCard({
   body = '',
   onBodyChange,
   networks = [],
+  signatures,
   readOnly = false,
   id,
   error,
@@ -111,7 +116,7 @@ export function ContentCard({
             <CharCounter
               key={network}
               network={network}
-              count={countCharacters({ text: body, network })}
+              count={countSignedCharacters({ text: body, network, signatures })}
             />
           ))}
         </div>

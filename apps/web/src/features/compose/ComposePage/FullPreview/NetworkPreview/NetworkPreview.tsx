@@ -3,6 +3,7 @@ import { useId } from 'react';
 
 import type { AccountResponse, MediaResponse, Network } from '../../../../../api/types';
 import { countCharacters } from '../../../utils/characterCount';
+import { getAccountSignature, signText } from '../../../utils/signature';
 import { getNetworkNote } from '../../../utils/preview';
 import { PreviewPost } from '../../PreviewPost/PreviewPost';
 import { DEFAULT_DEVICE, PREVIEW_LINES } from '../constants';
@@ -55,12 +56,13 @@ export function NetworkPreview({
     return null;
   }
 
+  const text = signText({ text: body, signature: getAccountSignature(account) });
   const countParams = {
-    count: countCharacters({ text: body, network }),
+    count: countCharacters({ text, network }),
     limit: NETWORKS[network].characterLimit,
   };
   const isOver = getCountLevel(countParams) === 'over';
-  const note = getNetworkNote({ network, body, messageCount });
+  const note = getNetworkNote({ network, body: text, messageCount });
   const isKnownDevice = device in PREVIEW_LINES;
   const usableDevice = isKnownDevice ? device : DEFAULT_DEVICE;
 

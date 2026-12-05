@@ -130,6 +130,26 @@ describe('ComposePage', () => {
     expect(await findAxeViolations(main)).toEqual([]);
   });
 
+  it('counts and previews the text of the Facebook page with its signature', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    await findAccountChips();
+    const signature = 'Maison Lumen, atelier de luminaires · #maisonlumen';
+
+    await user.click(chipOf('Facebook'));
+    await user.type(contentBox(), 'Live jeudi.');
+
+    const count = 'Live jeudi.'.length + 2 + Array.from(signature).length;
+    expect(screen.getByText('Facebook', { selector: 'strong' }).parentElement).toHaveTextContent(
+      `${String(count)} / 63 206`,
+    );
+    const preview = screen.getByRole('article');
+    const text = within(preview).getByText((content) => content.startsWith('Live jeudi.'));
+    expect(text.textContent).toBe(`Live jeudi.\n\n${signature}`);
+    expect(contentBox()).toHaveValue('Live jeudi.');
+  });
+
   it('counts and previews the text, then saves the draft and takes its address', async () => {
     const user = userEvent.setup();
     openTestSession();

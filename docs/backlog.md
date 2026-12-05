@@ -505,9 +505,16 @@ Maquettes : AccountSettings, Review.
 - Une publication renvoyée par une validation y repasse toujours, même si ses comptes n'en demandent plus : sans cela, le rédacteur ne pourrait ni la programmer (l'API ne programme qu'un brouillon) ni la soumettre.
 
 #### T17i Signature d'un compte
-Statut : à faire
+Statut : fait
 Maquette : AccountSettings.
-- [ ] La signature d'un compte s'ajoute à la fin des publications qui partent sur ce compte, aperçu et limite de caractères compris.
+- [x] La signature d'un compte s'ajoute à la fin des publications qui partent sur ce compte, aperçu et limite de caractères compris : l'API la compte dans la limite de chaque réseau et l'envoie au réseau ; l'éditeur la compte dans ses compteurs, ses contrôles et le premier message du fil sur X, et l'aperçu la montre, mocks compris. (Voir `docs/posts.md`, « Rules » et « Editor ».)
+
+À valider par Adam :
+- La maquette dit seulement « Signature ajoutée à la fin des publications ». Ici, une ligne vide la sépare du texte, dont les espaces et retours à la ligne de fin tombent.
+- Dans un fil, seule la publication elle-même (le premier message) est signée ; les réponses partent sans signature.
+- Sur un réseau où plusieurs comptes sont choisis, le compteur et le contrôle retiennent la signature la plus longue.
+- La zone de texte garde le texte sans signature ; seuls l'aperçu et les compteurs la montrent. La carte du fil compte la signature dans le premier message sans l'afficher.
+- La signature est lue au moment de l'envoi au réseau : une signature changée entre la programmation et l'envoi part telle quelle, sans nouveau contrôle de longueur.
 
 #### T17j Créneaux habituels à la programmation
 Statut : à faire

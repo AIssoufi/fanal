@@ -1,7 +1,11 @@
 import { NETWORKS } from '@fanal/ui';
 
-import type { ProblemIssue } from '../../api/types';
+import type { AccountResponse, ProblemIssue } from '../../api/types';
 import { countCharacters } from '../../features/compose/utils/characterCount';
+import {
+  countSignedCharacters,
+  getNetworkSignatures,
+} from '../../features/compose/utils/signature';
 import { mockMediaState } from '../media/state';
 import { findMockMedia } from '../media/utils';
 import { MOCK_UNTRIED_TARGET } from './constants';
@@ -16,12 +20,15 @@ export interface FindMockSendingIssuesParams {
   needsDate: boolean;
   /** Time of the request, in milliseconds since 1970. */
   now: number;
+  /** Connected accounts of the draft, whose signatures its text counts; none by default. */
+  accounts?: readonly AccountResponse[];
 }
 
 /**
  * Lists what a draft lacks to go out, in the order of the API (`domain/publishing.py`): a text,
- * an account, messages that fit each network (with the counting of the editor), a description for
- * each image, and to schedule it a planned date ahead of now.
+ * an account, messages that fit each network (with the counting of the editor, the text with the
+ * signature of each account), a description for each image, and to schedule it a planned date
+ * ahead of now.
  *
  * @param params The draft, whether it needs a date, and the time of the request.
  * @returns One issue per missing value, empty when the draft may go out.
@@ -30,7 +37,9 @@ export function findMockSendingIssues({
   post,
   needsDate,
   now,
+  accounts = [],
 }: FindMockSendingIssuesParams): ProblemIssue[] {
+  const signatures = getNetworkSignatures(accounts);
   const issues: ProblemIssue[] = [];
   if (post.body.trim() === '') {
     issues.push({ field: 'body', code: 'no_text' });
@@ -38,18 +47,20 @@ export function findMockSendingIssues({
   if (post.networks.length === 0) {
     issues.push({ field: 'account_ids', code: 'no_account' });
   }
-  const messages = [
-    { field: 'body', text: post.body },
-    ...post.thread.map((text, index) => ({ field: `thread.${String(index)}`, text })),
-  ];
-  for (const { field, text } of messages) {
+  for (const network of post.networks) {
+    const count = countSignedCharacters({ text: post.body, network, signatures });
+    if (count > NETWORKS[network].characterLimit) {
+      issues.push({ field: 'body', code: 'too_long' });
+    }
+  }
+  post.thread.forEach((text, index) => {
     for (const network of post.networks) {
       const isTooLong = countCharacters({ text, network }) > NETWORKS[network].characterLimit;
       if (isTooLong) {
-        issues.push({ field, code: 'too_long' });
+        issues.push({ field: `thread.${String(index)}`, code: 'too_long' });
       }
     }
-  }
+  });
   (post.mediaIds ?? []).forEach((mediaId, index) => {
     const media = findMockMedia({ mediaId, state: mockMediaState });
     const isUndescribedImage = media?.kind === 'image' && (media.alt_text ?? '').trim() === '';

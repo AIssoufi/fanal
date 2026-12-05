@@ -3,6 +3,7 @@ import {
   MOCK_DEFAULT_HANDLE,
   MOCK_LINKEDIN_HANDLE,
   MOCK_NO_SETTINGS,
+  MOCK_SOCIAL_ACCOUNTS,
   MOCK_TOKEN_LIFETIME_MS,
 } from './constants';
 import type { MockAccountsState, MockSocialAccount } from './types';
@@ -204,4 +205,29 @@ export function findLiveMockAccount({
   accountId,
 }: FindLiveMockAccountParams): MockSocialAccount | undefined {
   return listMockAccounts({ state, workspaceId }).find(({ id }) => id === accountId);
+}
+
+/** Parameters of {@link listMockPostAccounts}. */
+export interface ListMockPostAccountsParams extends ListMockAccountsParams {
+  /** Networks of a post of the mocks, which names one account of its workspace on each. */
+  networks: readonly Network[];
+}
+
+/**
+ * Finds the accounts of a post of the mocks, which names them by network: one per network in a
+ * workspace of the mocks. A disconnected account, or one of another workspace, is left out.
+ *
+ * @param params The state, the workspace and the networks of the post.
+ * @returns The connected accounts of the post, in the order of its networks.
+ */
+export function listMockPostAccounts({
+  state,
+  workspaceId,
+  networks,
+}: ListMockPostAccountsParams): MockSocialAccount[] {
+  return networks.flatMap((network) => {
+    const accountId = MOCK_SOCIAL_ACCOUNTS[network];
+    const account = findLiveMockAccount({ state, workspaceId, accountId });
+    return account ? [account] : [];
+  });
 }

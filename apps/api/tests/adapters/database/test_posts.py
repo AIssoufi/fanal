@@ -203,25 +203,27 @@ async def test_saves_a_draft_with_its_targets(session: AsyncSession, lumen: Bran
     assert (post.thread, post.repeat_rule) == ((), None)
 
 
-async def test_tells_the_targets_whose_account_asks_a_review(
+async def test_reads_the_review_and_the_signature_of_the_account_of_each_target(
     session: AsyncSession, lumen: Brand
 ) -> None:
     facebook = await session.get(SocialAccount, lumen.accounts[Network.FACEBOOK])
     assert facebook is not None
-    facebook.settings = {"slots": [], "signature": "", "requires_review": True}
+    facebook.settings = {"slots": [], "signature": "Maison Lumen", "requires_review": True}
     linkedin = await session.get(SocialAccount, lumen.accounts[Network.LINKEDIN])
     assert linkedin is not None
-    linkedin.settings = {"requires_review": "oui"}
+    linkedin.settings = {"requires_review": "oui", "signature": 12}
     await session.flush()
     posts = SqlPostRepository(session)
 
     post_id = await write(posts, lumen, networks=(Network.FACEBOOK, Network.LINKEDIN, Network.X))
 
     post = await read(posts, lumen, post_id)
-    assert [(target.network, target.requires_review) for target in post.targets] == [
-        (Network.FACEBOOK, True),
-        (Network.LINKEDIN, False),
-        (Network.X, False),
+    assert [
+        (target.network, target.requires_review, target.signature) for target in post.targets
+    ] == [
+        (Network.FACEBOOK, True, "Maison Lumen"),
+        (Network.LINKEDIN, False, ""),
+        (Network.X, False, ""),
     ]
 
 
