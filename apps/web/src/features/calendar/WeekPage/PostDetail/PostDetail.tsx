@@ -1,7 +1,8 @@
-import { Button, NetworkBadge, NETWORKS, StatusPill } from '@fanal/ui';
+import { Button, StatusPill } from '@fanal/ui';
 import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 
+import { NetworkList } from '../../../../components/NetworkList/NetworkList';
 import { CALENDAR_TEXTS } from '../../constants/texts';
 import type { CalendarEntry } from '../../types';
 import { formatEntryMoment } from '../../utils/entries';
@@ -84,16 +85,7 @@ export function PostDetail({
         {entry.title}
       </h2>
       <p className={styles.when}>{formatEntryMoment(entry)}</p>
-      {entry.networks.length > 0 && (
-        <ul className={styles.networks}>
-          {entry.networks.map((network) => (
-            <li key={network} className={styles.network}>
-              <NetworkBadge network={network} size="sm" />
-              {NETWORKS[network].name}
-            </li>
-          ))}
-        </ul>
-      )}
+      <NetworkList networks={entry.networks} />
       {hasText && <p className={styles.text}>{text}</p>}
       <div className={styles.actions}>
         {canEdit && (

@@ -4,13 +4,13 @@ import { http, HttpResponse } from 'msw/http';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CAMILLE } from '../../../../mocks/posts/constants';
-import { toMockPost } from '../../../../mocks/posts/utils';
-import { server } from '../../../../mocks/server';
-import { apiUrl } from '../../../../mocks/utils';
-import { findAxeViolations } from '../../../../test/axe';
-import { createQueryWrapper } from '../../../../test/query';
-import { openTestSession } from '../../../../test/session';
+import { CAMILLE } from '../../mocks/posts/constants';
+import { toMockPost } from '../../mocks/posts/utils';
+import { server } from '../../mocks/server';
+import { apiUrl } from '../../mocks/utils';
+import { findAxeViolations } from '../../test/axe';
+import { createQueryWrapper } from '../../test/query';
+import { openTestSession } from '../../test/session';
 import { PostPreview } from './PostPreview';
 
 /** « Portrait de verrier », given a thread of two messages, on X then LinkedIn. */
@@ -52,7 +52,13 @@ describe('PostPreview', () => {
 
   it('shows the post on each of its accounts, in the order of the workspace', async () => {
     const { container } = renderPreview(
-      <PostPreview open post={POST} date="2026-12-03" time="12:00" />,
+      <PostPreview
+        open
+        post={POST}
+        date="2026-12-03"
+        time="12:00"
+        backLabel="Retour au calendrier"
+      />,
     );
 
     const dialog = screen.getByRole('dialog', { name: 'Aperçu' });
@@ -74,13 +80,21 @@ describe('PostPreview', () => {
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
-  it('goes back to the calendar', async () => {
+  it('goes back to the screen that opened it, under its label', async () => {
     const onClose = vi.fn();
-    renderPreview(<PostPreview open post={POST} onClose={onClose} />);
+    renderPreview(
+      <PostPreview open post={POST} onClose={onClose} backLabel="Retour au calendrier" />,
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Retour au calendrier' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes back under the label of the editor without one', () => {
+    renderPreview(<PostPreview open post={POST} />);
+
+    expect(screen.getByRole('button', { name: 'Retour à l’édition' })).toBeInTheDocument();
   });
 
   it('shows no account when those of the workspace cannot be read', async () => {
