@@ -6,6 +6,7 @@ import {
   findRequestedChanges,
   formatRequestedChanges,
   getAllowedMode,
+  getPhonePrimaryLabel,
   getPrimaryLabel,
 } from './review';
 
@@ -48,6 +49,30 @@ describe('getPrimaryLabel', () => {
     ['draft', false, 'Enregistrer le brouillon'],
   ])('labels %s for a review %s %j', (mode, requiresReview, label) => {
     expect(getPrimaryLabel({ mode, requiresReview })).toBe(label);
+  });
+});
+
+describe('getPhonePrimaryLabel', () => {
+  it.each<[number, string]>([
+    [3, 'Programmer sur 3 comptes'],
+    [2, 'Programmer sur 2 comptes'],
+    [1, 'Programmer sur 1 compte'],
+    [0, 'Programmer'],
+    [-2, 'Programmer'],
+    [1.5, 'Programmer'],
+    [Number.NaN, 'Programmer'],
+  ])('tells %d accounts in « Programmer »', (accountCount, label) => {
+    expect(getPhonePrimaryLabel({ mode: 'schedule', requiresReview: false, accountCount })).toBe(
+      label,
+    );
+  });
+
+  it.each<[ComposeMode, boolean, string]>([
+    ['now', false, 'Publier maintenant'],
+    ['draft', false, 'Enregistrer le brouillon'],
+    ['schedule', true, 'Soumettre pour validation'],
+  ])('keeps the label of %s for a review %s: %j', (mode, requiresReview, label) => {
+    expect(getPhonePrimaryLabel({ mode, requiresReview, accountCount: 3 })).toBe(label);
   });
 });
 

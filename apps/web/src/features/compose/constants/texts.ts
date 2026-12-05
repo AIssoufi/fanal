@@ -12,7 +12,9 @@ export const COMPOSE_TEXTS = {
   previewEmpty: 'Sélectionnez au moins un compte pour voir l’aperçu.',
   previewActions: ['J’aime', 'Commenter', 'Partager'],
   addMedia: 'Ajouter un média',
-  /** Views of the editor on a tablet (TabletCompose mockup). */
+  /** Link of the header of a phone, which leaves the editor (MobileCompose mockup). */
+  cancel: 'Annuler',
+  /** Views of the editor on a tablet (TabletCompose mockup); « Aperçu » is also the switch of a phone. */
   writeView: 'Écrire',
   previewView: 'Aperçu',
   /** Accessible name of the choice of the view on a tablet, absent from the mockup (à valider par Adam). */
@@ -207,6 +209,16 @@ export const PRIMARY_LABELS = {
   now: 'Publier maintenant',
   schedule: 'Programmer',
   draft: 'Enregistrer le brouillon',
+} as const;
+
+/**
+ * Primary button of a phone in the "Programmer" mode, « Programmer sur 3 comptes » (MobileCompose
+ * mockup); the singular, « Programmer sur 1 compte », is absent from it (à valider par Adam).
+ */
+export const PHONE_SCHEDULE_LABELS = {
+  start: 'Programmer sur',
+  one: 'compte',
+  many: 'comptes',
 } as const;
 
 /** Texts of the "Programmation" section, word for word from the Main mockup. */
