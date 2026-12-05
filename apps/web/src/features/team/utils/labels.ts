@@ -2,6 +2,7 @@ import { getRoleName, isRole } from '../../../utils/roles';
 import { stripBlanks } from '../../auth/utils/rules';
 import { REVIEWED_ROLES } from '../constants/roles';
 import { INVITE_TEXTS, WORKSPACE_LABEL_PREFIX } from '../constants/texts';
+import type { ReviewCell } from '../types';
 
 /**
  * Writes the line that names the workspace, above the title of the Accounts page and of the
@@ -51,9 +52,6 @@ export function isReviewedRole(role: unknown): boolean {
   return isRole(role) && REVIEWED_ROLES.has(role);
 }
 
-/** What the review cell of a member shows. */
-export type ReviewCell = 'toggle' | 'required' | 'free' | 'none';
-
 /** Parameters of {@link getReviewCell}. */
 export interface GetReviewCellParams {
   /** Role of the member. */
@@ -65,12 +63,12 @@ export interface GetReviewCellParams {
 }
 
 /**
- * Picks what the review cell of a member shows, as in the Accounts mockup: an admin may tick the
- * review of an editor; the others read it; an admin publishes without review; a viewer publishes
- * nothing, so the cell stays empty.
+ * Picks what the review cell of a member shows, as in the TeamRoles mockup: an admin may tick the
+ * review of an editor; the others read it; an admin publishes without review; a viewer reads the
+ * posts without creating any. An unknown role leaves the cell empty.
  *
  * @param params The member and whether the user may change it.
- * @returns `toggle` for the box, `required` or `free` for the text, `none` for nothing.
+ * @returns `toggle` for the box, `required`, `free` or `reader` for the text, `none` for nothing.
  * @example getReviewCell({ role: 'admin', requiresReview: false, canManage: true }) // "free"
  */
 export function getReviewCell({
@@ -80,6 +78,9 @@ export function getReviewCell({
 }: GetReviewCellParams): ReviewCell {
   if (role === 'admin') {
     return 'free';
+  }
+  if (role === 'viewer') {
+    return 'reader';
   }
   if (!isReviewedRole(role)) {
     return 'none';

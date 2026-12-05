@@ -54,3 +54,8 @@ export const visuallyHiddenOnPhone = style({
 export const visuallyHiddenBelowDesktop = style({
   '@media': { [BELOW_DESKTOP_MEDIA]: VISUALLY_HIDDEN },
 });
+
+/** Out of sight from a tablet but read by screen readers, such as a label that a phone shows. */
+export const visuallyHiddenFromTablet = style({
+  '@media': { [TABLET_MEDIA]: VISUALLY_HIDDEN },
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MemberListResponse, MemberResponse } from '../../../api/types';
-import { replaceMember, setMemberReview } from './members';
+import { replaceMember, setMemberReview, setMemberRole } from './members';
 
 /** Hugo Martin, editor whose posts go through a review. */
 const HUGO: MemberResponse = {
@@ -63,5 +63,24 @@ describe('replaceMember', () => {
 
   it('keeps no team as none', () => {
     expect(replaceMember({ team: undefined, member: HUGO })).toBeUndefined();
+  });
+});
+
+describe('setMemberRole', () => {
+  it('changes the role of the member only, keeping their review until the API answers', () => {
+    const team = setMemberRole({ team: TEAM, userId: HUGO.user_id, role: 'viewer' });
+
+    expect(team?.items).toEqual([CAMILLE, { ...HUGO, role: 'viewer' }]);
+    expect(TEAM.items[1]?.role).toBe('editor');
+  });
+
+  it('keeps the team for a member it does not hold', () => {
+    expect(setMemberRole({ team: TEAM, userId: 'someone-else', role: 'admin' })?.items).toEqual(
+      TEAM.items,
+    );
+  });
+
+  it('keeps a team that the cache does not hold yet', () => {
+    expect(setMemberRole({ team: undefined, userId: HUGO.user_id, role: 'admin' })).toBeUndefined();
   });
 });

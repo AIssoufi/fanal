@@ -9,6 +9,7 @@ import { DEMO_ERROR_CALLOUTS, DEMO_OPENING_LABEL } from '../constants/demo';
 import { AFTER_LOGIN_PATH, AFTER_LOGOUT_PATH } from '../constants/forms';
 import { useDemoSession } from '../hooks/useDemoSession/useDemoSession';
 import { DEMO_RESET_TEXTS } from './constants';
+import { phoneSheet } from '../../../styles/dialogs.css';
 import * as styles from './DemoResetDialog.css';
 
 /** Class of « Aller à la connexion »: a link drawn as the secondary button of the kit. */
@@ -48,7 +49,7 @@ export function DemoResetDialog() {
       size="sm"
       title={DEMO_RESET_TEXTS.title}
       description={DEMO_RESET_TEXTS.description}
-      className={styles.dialog}
+      className={phoneSheet}
       icon={
         <span className={styles.mark}>
           <Icon name="refresh" />

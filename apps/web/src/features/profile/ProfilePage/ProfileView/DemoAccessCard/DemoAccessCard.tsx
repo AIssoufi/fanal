@@ -1,7 +1,7 @@
 import { Card } from '@fanal/ui';
 
 import { RolePill } from '../../../../../components/RolePill/RolePill';
-import { TEAM_TEXTS } from '../../../../team/constants/texts';
+import { REVIEW_LINES } from '../../../../team/constants/texts';
 import { getReviewCell } from '../../../../team/utils/labels';
 import { DEMO_PROFILE_TEXTS } from '../../../constants/texts';
 import * as styles from './DemoAccessCard.css';
@@ -17,17 +17,17 @@ export interface DemoAccessCardProps {
 /**
  * Card « Votre accès à la démo » of the DemoProfile mockup: the role of Visiteur Démo in a pill,
  * whether their posts go through a review, and what they may do, nothing of which leaves for the
- * networks. The review line follows the team: none for a viewer.
+ * networks. The review line follows the team: « Lit les publications, sans en créer » for a
+ * viewer.
  */
 export function DemoAccessCard({ role, requiresReview = false }: DemoAccessCardProps) {
-  const reviewCell = getReviewCell({ role, requiresReview, canManage: false });
+  const reviewLine = REVIEW_LINES[getReviewCell({ role, requiresReview, canManage: false })];
 
   return (
     <Card title={DEMO_PROFILE_TEXTS.accessTitle}>
       <div className={styles.role}>
         <RolePill role={role} />
-        {reviewCell === 'required' && <p className={styles.review}>{TEAM_TEXTS.reviewRequired}</p>}
-        {reviewCell === 'free' && <p className={styles.review}>{TEAM_TEXTS.noReview}</p>}
+        {reviewLine && <p className={styles.review}>{reviewLine}</p>}
       </div>
       <p className={styles.text}>{DEMO_PROFILE_TEXTS.access}</p>
     </Card>

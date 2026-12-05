@@ -319,10 +319,10 @@ Maquette : CalendarWeek.
 ## Phase 3 : équipe et réseaux
 
 ### T15 Équipe, invitations et droits
-Statut : en cours, découpé en sept sous-étapes ; T15a, T15b, T15c, T15d et T15f faits, T15e et T15g à faire
+Statut : en cours, découpé en sept sous-étapes ; T15a à T15f faits, T15g à faire
 Maquettes : Accounts (partie équipe), InviteMember, AccessDenied, Signup (page de l'invitation). Doc : `docs/team.md`.
 - [x] Invitation par e-mail avec lien valable 7 jours, acceptation avec création de compte ou connexion. (API au T15a, dialogue au T15b, page du lien au T15c.)
-- [ ] Changement de rôle et de « validation requise » par un admin. (API au T15a, « validation requise » au T15b, rôle au T15e.)
+- [x] Changement de rôle et de « validation requise » par un admin. (API au T15a, « validation requise » au T15b, rôle au T15e.)
 - [x] Droits vérifiés dans les cas d'usage ; écran accès refusé sur 403 ; tests par rôle. (Cas d'usage et tests par rôle de l'API au T15a, demande d'accès au T15d, écran au T15f.)
 
 #### T15a API de l'équipe
@@ -353,9 +353,26 @@ Maquette : AccessDenied.
 - [x] Écran accès refusé sur un 403 `role-not-allowed`, avec « Demander l’accès rédacteur » (API au T15d). (Voir `docs/team.md`, « Web app ». `components/AccessDeniedPage/` remplace l'éditeur de `/publier` pour un lecteur, dans la mise en page de l'app ; « Demander l’accès rédacteur » envoie `POST /access-requests`, puis le message de la maquette remplace les boutons et prend le focus ; un échec s'affiche sous les boutons. Un 403 `role-not-allowed` renouvelle la session (`api/session/authorizedFetch.ts`), qui rapporte le rôle donné depuis par un admin ; un 409 `access-not-needed` aussi. Les mocks gagnent `POST /access-requests` et une invitation de lecteur, `/invitation?jeton=mock-invitation-lecteur` (`ines@maisonlumen.fr`). Pas de parcours e2e sur la vraie API : une session de lecteur demande le jeton de l'e-mail d'invitation, le parcours est couvert avec les mocks. Choix à valider par Adam : l'écran s'affiche d'après le rôle de la session, avant tout 403, sur `/publier` seulement ; `/publier/{id}` garde l'éditeur en lecture seule du T10, où le lecteur lit la publication, ce que la maquette lui permet (« permet de consulter ») ; un rédacteur devenu lecteur voit l'écran à son premier changement refusé, après le toast de l'échec ; un lecteur devenu rédacteur obtient l'éditeur en cliquant sur le bouton ; la barre latérale marque « Publications », comme sur l'éditeur ; « Voir le calendrier » mène à `/calendrier`. Écarts à valider par Adam : « Demande envoyée à Camille Roux, administrateur. Vous recevrez un e-mail dès sa réponse. » au lieu de « administratrice » et « dès qu’elle aura répondu », l'API ne connaissant pas le genre de l'admin ; le rond du cadenas fait 44 px au lieu de 56 ; le titre 24 px (`display-md`) au lieu de 26 ; la marge du bas 40 px (`space[10]`) au lieu de 48 ; icône `lock` ajoutée à `@fanal/ui`. Textes absents des maquettes, à valider par Adam : « Votre rôle de lecteur permet de consulter le calendrier et les statistiques, mais pas de créer de publication. » sans nom d'espace ; « Demande envoyée. Vous recevrez un e-mail dès sa réponse. » sans nom d'admin ; « Votre rôle vous permet déjà de créer des publications : rechargez la page. » ; « Votre espace de travail n’a plus d’administrateur pour recevoir la demande. » ; « Vous avez déjà envoyé plusieurs demandes aujourd’hui. Réessayez demain. » ; un serveur qui ne répond pas reprend le message des brouillons, « Le serveur ne répond pas. Vérifiez votre connexion puis réessayez. » ; le titre de l'onglet « Fanal, accès refusé » vient du `<title>` de la maquette.)
 
 #### T15e Changement de rôle
-Statut : à faire (sorti du T15b) ; maquettes livrées le 5 décembre 2026, critères détaillés dans `docs/maquettes/complements-5-decembre.md`
+Statut : fait (sorti du T15b) ; maquettes livrées le 5 décembre 2026, critères détaillés dans `docs/maquettes/complements-5-decembre.md`
 Maquettes : TeamRoles, MobileTeamRoles.
-- [ ] Changement de rôle d'un membre par un admin (`PATCH /members/{user_id}`, prêt au T15a) : liste déroulante Admin / Rédacteur / Lecteur à la place de la pastille, pour un admin (décision d'Adam du 5 décembre 2026).
+- [x] Changement de rôle d'un membre par un admin (`PATCH /members/{user_id}`, prêt au T15a) : liste déroulante Admin / Rédacteur / Lecteur à la place de la pastille, pour un admin (décision d'Adam du 5 décembre 2026). (Voir `docs/team.md`, « Web app », « Roles ».)
+- [x] Liste native stylée comme un champ, « Rôle de <nom> » lu par les lecteurs d'écran, visible au-dessus de la liste sur téléphone, où la liste prend toute la largeur (`TeamSection/MemberRow/RoleSelect/`).
+- [x] Envoi immédiat, sans confirmation ; liste en attente, grisée avec l'indicateur ; toast « <Nom> est maintenant <rôle>. Un e-mail l’en informe. » ; échec réseau ou 5xx : ancienne valeur et toast « Le rôle de <Nom> n’a pas pu être changé. » avec « Réessayer » (`hooks/useMemberRole/`).
+- [x] Case « Validation requise avant publication » d'un rédacteur selon la réponse de l'API ; « Lit les publications, sans en créer » pour un lecteur ; « Publie sans validation » pour un admin.
+- [x] Sa propre ligne : pastille fixe et aide pour le seul admin ; sinon liste, et « Ne plus être administrateur ? » avec « Annuler » et « Devenir rédacteur » ou « Devenir lecteur » ; après confirmation, session renouvelée et page au nouveau rôle.
+- [x] 409 `last-admin` : la liste reprend « Administrateur », encadré d'erreur sous la ligne.
+- [x] Rédacteurs et lecteurs : pastilles en lecture seule ; état vide « Vous êtes seul dans l’équipe » avec « Inviter un membre ».
+- [x] Tests : libellés, hook (succès, échec, 5xx, 409, son propre rôle), liste, ligne, confirmation, état vide, section avec les mocks de `PATCH /members`, axe ; parcours `e2e/roles.spec.ts` (un admin passe un lecteur en rédacteur), lancé dans le projet `roles` après celui de la validation, qui lit aussi les e-mails de la file.
+
+À valider par Adam :
+- Ajout au kit `@fanal/ui` : l'icône `chevronDown` de la liste des rôles. La fenêtre « Ne plus être administrateur ? » et celle de la démo partagent le style du panneau depuis le bas sur téléphone (`styles/dialogs.css.ts`).
+- Pendant l'envoi, la liste est `aria-disabled` plutôt que `disabled`, comme les boutons en attente du kit : elle garde le focus du clavier et refuse un autre choix ; l'aspect grisé est celui de la maquette.
+- Textes dérivés de la maquette : « Vous deviendrez lecteur. » et « Devenir lecteur », pour un admin qui choisit Lecteur (la maquette montre Rédacteur) ; « Rôle de Camille Roux (vous) » sur sa propre ligne, comme la maquette ; aucun toast quand l'admin change son propre rôle, puisqu'aucun e-mail ne part (l'API ne prévient pas l'auteur du changement).
+- Téléphone : les membres restent des lignes dans la carte « Équipe » de `/comptes`, sans la page « Équipe » à part ni le lien « ‹ Menu » de MobileTeamRoles ; la liste fait 44 px de haut (48 px sur la maquette, jeton le plus proche).
+- Le chargement de l'équipe reste celui de la route (lecture avant l'affichage de la page) : pas de squelette de la liste, que la page n'affiche jamais.
+- La marque de l'état vide fait 44 px (48 px) et son icône 24 px (22 px), jetons les plus proches.
+- Le message 409 `last-admin` reste sous la ligne jusqu'au changement suivant d'un rôle.
+- Les mocks gardent l'équipe de la maquette Accounts (Camille Roux, Hugo Martin) ; Paul Garnier, lecteur de TeamRoles, n'y est pas ajouté : l'invitation `mock-invitation-lecteur` donne un lecteur.
 
 #### T15g Page d'invitation alignée sur sa maquette
 Statut : à faire ; critères dans `docs/maquettes/complements-5-decembre.md`

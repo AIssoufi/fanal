@@ -67,7 +67,8 @@ describe('getReviewCell', () => {
     ['editor', true, false, 'required'],
     ['editor', false, false, 'free'],
     ['editor', 'oui', false, 'free'],
-    ['viewer', false, true, 'none'],
+    ['viewer', false, true, 'reader'],
+    ['viewer', true, false, 'reader'],
     ['owner', true, true, 'none'],
     [undefined, undefined, true, 'none'],
   ])('shows a %s reviewed %j to a manager %s: %s', (role, requiresReview, canManage, expected) => {

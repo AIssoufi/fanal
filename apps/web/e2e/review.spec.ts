@@ -50,7 +50,8 @@ test('invites an editor whose posts go through a review, who submits a post that
   });
 
   await test.step('invites an editor whose posts need a review', async () => {
-    await main.getByRole('button', { name: 'Inviter un membre' }).click();
+    // The header button: the empty state of an admin alone holds another one.
+    await main.getByRole('button', { name: 'Inviter un membre' }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Inviter un membre' });
     await dialog.getByLabel('Adresse e-mail').fill(EDITOR.email);
     await expect(dialog.getByRole('radio', { name: 'Rédacteur' })).toBeChecked();
