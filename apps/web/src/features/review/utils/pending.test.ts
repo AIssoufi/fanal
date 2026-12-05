@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { PostResponse, PostTargetResponse } from '../../../api/types';
 import { MOCK_POST_SEEDS } from '../../../mocks/posts/constants';
 import { toMockPost } from '../../../mocks/posts/utils';
-import { formatPendingAccounts, formatPendingCount, formatPendingLine } from './pending';
+import {
+  formatCompactPendingLine,
+  formatPendingAccounts,
+  formatPendingCount,
+  formatPendingLine,
+} from './pending';
 
 /** Time of the display: Thursday 3 December 2026, 9:00 in Paris, as in the mockups. */
 const NOW = Date.parse('2026-12-03T08:00:00Z');
@@ -97,5 +102,33 @@ describe('formatPendingLine', () => {
     expect(formatPendingLine({ post: SUSPENSIONS, timeZone: PARIS, now: Number.NaN })).toBe(
       'Hugo Martin · 3 comptes',
     );
+  });
+});
+
+describe('formatCompactPendingLine', () => {
+  it('writes the author, the day and the accounts, as the TabletHome mockup', () => {
+    expect(formatCompactPendingLine({ post: SUSPENSIONS, timeZone: PARIS, now: NOW })).toBe(
+      'Hugo Martin · 10 déc. · 3 comptes',
+    );
+    expect(formatCompactPendingLine({ post: MONTAGE, timeZone: PARIS, now: NOW })).toBe(
+      'Hugo Martin · 12 déc. · YouTube',
+    );
+  });
+
+  it('leaves out what the post lacks, and writes nothing without a post', () => {
+    const anonymous = { ...SUSPENSIONS, author: null };
+    const undated = { ...SUSPENSIONS, scheduled_at: null };
+    const nowhere = { ...SUSPENSIONS, targets: [] };
+
+    expect(formatCompactPendingLine({ post: anonymous, timeZone: PARIS, now: NOW })).toBe(
+      '10 déc. · 3 comptes',
+    );
+    expect(formatCompactPendingLine({ post: undated, timeZone: PARIS, now: NOW })).toBe(
+      'Hugo Martin · 3 comptes',
+    );
+    expect(formatCompactPendingLine({ post: nowhere, timeZone: PARIS, now: NOW })).toBe(
+      'Hugo Martin · 10 déc.',
+    );
+    expect(formatCompactPendingLine({ post: undefined, timeZone: PARIS, now: NOW })).toBe('');
   });
 });

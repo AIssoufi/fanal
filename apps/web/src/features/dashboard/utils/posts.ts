@@ -78,9 +78,19 @@ export function formatScheduledCount(count: number): string {
  */
 export function formatTodayMeta(post: Pick<DashboardPost, 'networks' | 'status'>): string {
   const state = PILL_STATUS_LABELS[post.status];
-  const names = post.networks.map((network) => NETWORKS[network].name);
-  if (names.length === 0) {
+  const names = formatNetworkNames(post);
+  if (names === '') {
     return state;
   }
-  return `${names.join(DASHBOARD_TEXTS.listSeparator)}${DASHBOARD_TEXTS.metaSeparator}${state}`;
+  return `${names}${DASHBOARD_TEXTS.metaSeparator}${state}`;
+}
+
+/**
+ * Writes the networks of a post, as a post of today shows them on a tablet or a phone.
+ *
+ * @param post The post.
+ * @returns « TikTok, X », or an empty text without networks.
+ */
+export function formatNetworkNames(post: Pick<DashboardPost, 'networks'>): string {
+  return post.networks.map((network) => NETWORKS[network].name).join(DASHBOARD_TEXTS.listSeparator);
 }

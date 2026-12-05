@@ -6,8 +6,11 @@ import * as styles from './PageHeader.css';
 export interface PageHeaderProps {
   /** Title of the page, its only first-level heading, such as "Brouillons". */
   title: string;
-  /** Short text above the title, which tells the section of the page, such as "Publications". */
-  eyebrow?: string;
+  /**
+   * Short text above the title, which tells the section of the page, such as "Publications", or
+   * the day on the dashboard.
+   */
+  eyebrow?: ReactNode;
   /** Actions on the right of the title, such as the "Enregistrer" button. */
   actions?: ReactNode;
   /**
@@ -19,7 +22,8 @@ export interface PageHeaderProps {
 
 /**
  * Header of a page of the app, from the Profile and Drafts mockups: a short text above the title,
- * and the actions of the page on the right, which wrap under the title on a narrow screen.
+ * and the actions of the page on the right, which wrap under the title on a narrow screen. On a
+ * phone, the title is smaller and closer to the text above it, as in the mobile mockups.
  */
 export function PageHeader({ title, eyebrow, actions, titleRef }: PageHeaderProps) {
   return (

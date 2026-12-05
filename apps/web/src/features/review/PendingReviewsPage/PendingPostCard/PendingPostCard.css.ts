@@ -2,6 +2,8 @@ import { vars } from '@fanal/tokens';
 import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
+import { BELOW_DESKTOP_MEDIA } from '../../../../styles/media';
+
 /**
  * A post to review, as in the Dashboard mockup: bordered, its rows 10 px apart, which takes
  * `space[3]`, inside 14 px, which takes `space[4]`.
@@ -57,7 +59,10 @@ export const actions = style({
   marginTop: 'auto',
 });
 
-/** A button of the card, as wide as its text. */
+/** A button of the card, as wide as its text; on a tablet or a phone, the buttons share the row. */
 export const action = style({
   flex: 'none',
+  '@media': {
+    [BELOW_DESKTOP_MEDIA]: { flex: 1 },
+  },
 });

@@ -9,6 +9,14 @@ export const FULL_DATE_FORMAT = new Intl.DateTimeFormat(APP_LOCALE, {
   timeZone: 'UTC',
 });
 
+/** Day without its year, « jeudi 3 décembre », on the UTC clock of a date field. */
+export const SHORT_DATE_FORMAT = new Intl.DateTimeFormat(APP_LOCALE, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
 /** Name of a month, « décembre », on the UTC clock of a date field. */
 export const MONTH_NAME_FORMAT = new Intl.DateTimeFormat(APP_LOCALE, {
   month: 'long',

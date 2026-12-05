@@ -18,10 +18,30 @@ const NOVEMBER_START = '2026-10-31T23:00:00.000Z';
 
 /** The figures with the mocks on the day of the mockup, November aside. */
 const MOCK_FIGURES = [
-  { label: 'Programmées en décembre', value: '6', hint: 'dont 2 aujourd’hui' },
-  { label: 'Brouillons', value: '4', hint: '3 avec une date prévue' },
-  { label: 'Publiées en novembre', value: '0', hint: undefined },
-  { label: 'Comptes connectés', value: '5', hint: '1 à reconnecter bientôt' },
+  {
+    label: 'Programmées en décembre',
+    value: '6',
+    hint: 'dont 2 aujourd’hui',
+    compactLabel: 'Programmées',
+    compactHint: 'en décembre',
+  },
+  { label: 'Brouillons', value: '4', hint: '3 avec une date prévue', compactHint: '3 datés' },
+  {
+    label: 'Publiées en novembre',
+    value: '0',
+    hint: undefined,
+    compactLabel: 'Publiées',
+    compactHint: 'en novembre',
+    isHiddenOnPhone: true,
+  },
+  {
+    label: 'Comptes connectés',
+    value: '5',
+    hint: '1 à reconnecter bientôt',
+    compactLabel: 'Comptes',
+    compactHint: '1 à reconnecter',
+    isHiddenOnPhone: true,
+  },
 ];
 
 /** Time left to a read that the hook would start, before a test says that none went out. */
@@ -112,7 +132,7 @@ describe('useDashboardFigures', () => {
 
     const targets = String(published.targets.length);
     await waitFor(() => {
-      expect(result.current?.[2]).toEqual({
+      expect(result.current?.[2]).toMatchObject({
         label: 'Publiées en novembre',
         value: targets,
         hint: `sur ${targets} ${published.targets.length === 1 ? 'compte' : 'comptes'}`,

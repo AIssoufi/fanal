@@ -5,6 +5,7 @@ import { parseDateField } from '../../../utils/timeZones';
 import {
   DAY_NUMBER_FORMAT,
   FULL_DATE_FORMAT,
+  SHORT_DATE_FORMAT,
   MONTH_NAME_FORMAT,
   PREVIOUS_MONTH_SHIFT,
   SHORT_WEEKDAY_FORMAT,
@@ -21,6 +22,19 @@ export function formatFullDate(day: string): string {
   const parsed = parseDateField(day);
   return parsed
     ? capitalizeFirst(formatWithOrdinal({ format: FULL_DATE_FORMAT, date: parsed }))
+    : '';
+}
+
+/**
+ * Writes a day without its year, above the greeting of a phone (MobileHome mockup).
+ *
+ * @param day The day, `YYYY-MM-DD`.
+ * @returns « Jeudi 3 décembre », « Vendredi 1er janvier », or an empty text for a malformed day.
+ */
+export function formatShortDate(day: string): string {
+  const parsed = parseDateField(day);
+  return parsed
+    ? capitalizeFirst(formatWithOrdinal({ format: SHORT_DATE_FORMAT, date: parsed }))
     : '';
 }
 

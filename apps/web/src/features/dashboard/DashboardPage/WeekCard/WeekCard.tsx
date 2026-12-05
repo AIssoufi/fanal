@@ -1,6 +1,7 @@
 import { Card, StatusPill } from '@fanal/ui';
 import { Link } from '@tanstack/react-router';
 
+import { desktopOnly } from '../../../../styles/visibility.css';
 import { formatUpcomingMeta } from '../../../calendar/utils/entries';
 import { DASHBOARD_TEXTS } from '../../constants/texts';
 import type { DashboardPost } from '../../types';
@@ -11,19 +12,22 @@ import * as styles from './WeekCard.css';
 export interface WeekCardProps {
   /** Posts planned in the week ahead, whatever their state, in their order. */
   posts?: readonly DashboardPost[];
+  /** Class added to the card, to place it in the page. */
+  className?: string;
 }
 
 /**
  * « Cette semaine » of the Dashboard mockup: the posts planned in the seven days from today, each
  * with the box of its day, its title, its time and networks, and the pill of its state, and the
- * link to the whole calendar.
+ * link to the whole calendar, which a tablet leaves out (TabletHome mockup).
  */
-export function WeekCard({ posts = [] }: WeekCardProps) {
+export function WeekCard({ posts = [], className }: WeekCardProps) {
   return (
     <Card
       title={DASHBOARD_TEXTS.thisWeek}
+      className={className}
       meta={
-        <Link to="/calendrier" className={styles.calendarLink}>
+        <Link to="/calendrier" className={`${styles.calendarLink} ${desktopOnly}`}>
           {DASHBOARD_TEXTS.wholeCalendar}
         </Link>
       }

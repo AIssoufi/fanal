@@ -6,4 +6,10 @@ export interface FigureCard {
   value: string;
   /** How to read it, such as "3 avec une date prévue"; none to leave the line out. */
   hint?: string;
+  /** Shorter label of the phones and tablets, such as "Programmées"; the label when missing. */
+  compactLabel?: string;
+  /** Shorter line of the tablets, such as "en décembre"; the line when missing. */
+  compactHint?: string;
+  /** Whether the phone layout leaves the figure out, as the MobileHome mockup does. */
+  isHiddenOnPhone?: boolean;
 }

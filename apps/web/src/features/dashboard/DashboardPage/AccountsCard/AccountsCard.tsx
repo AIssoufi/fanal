@@ -25,6 +25,8 @@ export interface AccountsCardProps {
   timeZone?: string;
   /** Whether the user may reconnect an account, an admin, which shows « Reconnecter ». */
   canReconnect?: boolean;
+  /** Class added to the card, to place it in the page. */
+  className?: string;
 }
 
 /**
@@ -37,12 +39,13 @@ export function AccountsCard({
   now = new Date(),
   timeZone = DEFAULT_TIME_ZONE,
   canReconnect = false,
+  className,
 }: AccountsCardProps) {
   const { alerts, upToDate } = sortDashboardAccounts({ accounts, now, timeZone });
   const line = formatUpToDateLine({ upToDate, hasAlerts: alerts.length > 0 });
 
   return (
-    <Card title={DASHBOARD_TEXTS.accountsTitle}>
+    <Card title={DASHBOARD_TEXTS.accountsTitle} className={className}>
       {alerts.map((alert) => (
         <div key={alert.account.id} className={styles.alert}>
           <Icon name="alert" className={styles.icon} />

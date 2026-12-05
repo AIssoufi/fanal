@@ -5,6 +5,7 @@ import {
   formatMonthName,
   formatWeekDay,
   getComingDaysPeriod,
+  formatShortDate,
   getDashboardPeriods,
   getWeekPeriod,
 } from './dates';
@@ -129,5 +130,18 @@ describe('getComingDaysPeriod', () => {
     ['2026-12-03', 'Europe/Nowhere'],
   ])('gives none for %j in %j', (today, timeZone) => {
     expect(getComingDaysPeriod({ today, days: 21, timeZone })).toBeUndefined();
+  });
+});
+
+describe('formatShortDate', () => {
+  it.each([
+    ['2026-12-03', 'Jeudi 3 décembre'],
+    ['2027-01-01', 'Vendredi 1er janvier'],
+  ])('writes %s as %s', (day, text) => {
+    expect(formatShortDate(day)).toBe(text);
+  });
+
+  it.each([[''], ['2026-02-30'], ['jeudi']])('writes nothing for %j', (day) => {
+    expect(formatShortDate(day)).toBe('');
   });
 });

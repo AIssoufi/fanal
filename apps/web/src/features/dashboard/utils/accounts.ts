@@ -91,6 +91,20 @@ export function formatReconnectAlert({ account, state }: AccountWithState): stri
   return `${start} ${DASHBOARD_TEXTS.expired}.`;
 }
 
+/**
+ * Writes the alert of an account to reconnect as a phone shows it, by its network alone.
+ *
+ * @param params The account and how its connection stands.
+ * @returns « TikTok : la connexion expire dans 5 jours. », or « TikTok : la connexion a expiré. ».
+ */
+export function formatShortReconnectAlert({ account, state }: AccountWithState): string {
+  const start = `${NETWORKS[account.network].name}${DASHBOARD_TEXTS.networkSeparator}${DASHBOARD_TEXTS.connection}`;
+  if (state.kind === 'expiring') {
+    return `${start} ${DASHBOARD_TEXTS.expires} ${formatExpiryDelay(state.days)}.`;
+  }
+  return `${start} ${DASHBOARD_TEXTS.expired}.`;
+}
+
 /** Parameters of {@link formatUpToDateLine}. */
 export interface FormatUpToDateLineParams {
   /** Accounts connected and up to date. */
