@@ -102,6 +102,12 @@ export type HashtagResponse = components['schemas']['HashtagResponse'];
 /** Hashtags of the team, the most used first, then in alphabetical order. */
 export type HashtagListResponse = components['schemas']['HashtagListResponse'];
 
+/** Account of a network that a post may mention, as `GET /mentions` answers. */
+export type MentionResponse = components['schemas']['MentionResponse'];
+
+/** Accounts to mention that answer a search, in the order of the directory. */
+export type MentionListResponse = components['schemas']['MentionListResponse'];
+
 /** Kind of a media: `image` or `video`. */
 export type MediaKind = components['schemas']['MediaKind'];
 

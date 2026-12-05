@@ -92,8 +92,11 @@ export const TOOLBAR_TEXTS = {
     'Les réseaux ne publient que du texte brut : la mise en forme n’est pas disponible.',
   hashtag: 'Ajouter un hashtag',
   mention: 'Mentionner un compte',
-  /** Not in the mockups: why the search of accounts to mention is unavailable, until T17. */
-  mentionUnavailable: 'La recherche de comptes à mentionner arrive bientôt.',
+  mentionSearch: 'Rechercher un compte à mentionner',
+  mentionPlaceholder: 'Nom ou @pseudo',
+  mentionsEmpty: 'Aucun compte trouvé.',
+  /** Not in the mockups: the accounts to mention could not be read. */
+  mentionsLoadFailed: 'Impossible de charger les comptes à mentionner.',
   hashtagsLabel: 'Hashtags',
   hashtagsCaption: 'Hashtags déjà utilisés par l’équipe',
   hashtagUsesSeparator: ' · ',

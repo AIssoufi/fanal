@@ -7,8 +7,9 @@ from fastapi import Depends
 from fanal.adapters.database.repositories.accounts import SqlAccountRepository
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.posts import SqlPostRepository
+from fanal.adapters.publishers.simulator_mentions import SimulatorMentionDirectory
 from fanal.api.dependencies import DatabaseSession, Resources
-from fanal.application.posts.ports import PostServices
+from fanal.application.posts.ports import MentionDirectory, PostServices
 
 
 def get_post_services(session: DatabaseSession, resources: Resources) -> PostServices:
@@ -24,3 +25,13 @@ def get_post_services(session: DatabaseSession, resources: Resources) -> PostSer
 
 Services = Annotated[PostServices, Depends(get_post_services)]
 """Dependencies of the use cases of the posts."""
+
+
+def get_mention_directory() -> MentionDirectory:
+    """Return the directory of the accounts to mention: that of the Simulator, until the real
+    connectors give theirs."""
+    return SimulatorMentionDirectory()
+
+
+Directory = Annotated[MentionDirectory, Depends(get_mention_directory)]
+"""Directory of the accounts that the posts may mention."""

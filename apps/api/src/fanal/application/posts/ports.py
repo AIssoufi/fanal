@@ -11,6 +11,7 @@ from fanal.application.auth.ports import Clock, UnitOfWork
 from fanal.application.jobs.ports import JobQueue
 from fanal.application.media.ports import StoredMedia
 from fanal.application.members import MemberDirectory
+from fanal.domain.mentions import MentionableAccount
 from fanal.domain.posts import (
     PostEventKind,
     PostSort,
@@ -263,6 +264,15 @@ class PostRepository(Protocol):
     ) -> list[PostEvent]:
         """Return the submissions of a post of a workspace and the decisions of its reviews,
         oldest first."""
+        ...
+
+
+class MentionDirectory(Protocol):
+    """Accounts of the networks that the text of a post may mention."""
+
+    async def search(self, *, query: str, limit: int) -> list[MentionableAccount]:
+        """Return the first `limit` accounts whose name or handle holds the query, whatever
+        their case and accents; the first ones for a blank query."""
         ...
 
 

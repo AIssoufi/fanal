@@ -392,12 +392,12 @@ Maquette : Review (« Annuler ma décision »).
 - [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente : à ajouter ou à retirer, à décider par Adam.
 
 ### T17 Comptes réseaux
-Statut : en cours, découpé en dix sous-étapes
+Statut : fait, découpé en dix sous-étapes
 Maquettes : Accounts (partie comptes), ConnectAccount, Reconnect, AccountSettings.
 - [x] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur. (API au T17a, écran au T17b.)
 - [x] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion. (Chiffrement et route de reconnexion au T17a, expiration et écran Reconnect au T17c.)
 - [x] Paramètres d'un compte : nom affiché, réglages, déconnexion. (API au T17e, écran au T17f, déconnexion depuis l'écran au T17h ; effets des réglages : validation au T17g, signature au T17i, créneaux habituels au T17j.)
-- [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif de comptes fourni par le Simulateur, recherche par nom ou identifiant, mention insérée au curseur (sorti du T10f, décision d'Adam du 4 décembre 2026). (T17d.)
+- [x] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif de comptes fourni par le Simulateur, recherche par nom ou identifiant, mention insérée au curseur (sorti du T10f, décision d'Adam du 4 décembre 2026). (T17d.)
 
 #### T17a API de connexion des comptes
 Statut : fait
@@ -526,8 +526,17 @@ Maquettes : AccountSettings, MobileCompose (« Créneaux habituels : 09 h 30, 12
 - Avec plusieurs comptes choisis, leurs créneaux sont réunis, triés, chacun une fois.
 
 #### T17d Comptes à mentionner
-Statut : à faire
-- [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif du Simulateur, recherche par nom ou identifiant, mention insérée au curseur.
+Statut : fait
+Maquette : Main (panneau « Mentionner un compte »).
+- [x] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif du Simulateur, recherche par nom ou identifiant, mention insérée au curseur. (`GET /mentions` ; voir `docs/posts.md`, « Rules » et « Editor ».)
+
+À valider par Adam :
+- L'annuaire du Simulateur reprend les quatre comptes de la maquette Main (deux sur X, deux sur LinkedIn), quels que soient l'espace et les réseaux choisis pour la publication : rien n'empêche de mentionner un compte X dans une publication LinkedIn.
+- La maquette ajoute la mention à la fin du texte ; ici elle est insérée au curseur, comme le demande le ticket, séparée par une espace des mots qui la touchent.
+- La recherche ignore la casse et les accents, et le panneau montre six comptes au plus (comme les hashtags).
+- Texte absent des maquettes : « Impossible de charger les comptes à mentionner. », avec « Réessayer », quand la lecture échoue.
+- Le bouton « Mentionner un compte » n'est plus désactivé, et le texte « La recherche de comptes à mentionner arrive bientôt. » (T10f) disparaît.
+- La ligne d'un compte fait 44 px de haut au lieu des 48 px de la maquette (jeton `control-lg`).
 
 ### T18 LinkedIn réel (optionnel)
 Statut : à faire
