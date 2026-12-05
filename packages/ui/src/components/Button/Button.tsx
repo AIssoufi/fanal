@@ -1,8 +1,9 @@
-import type { ComponentPropsWithRef } from 'react';
+import type { ComponentPropsWithRef, MouseEvent } from 'react';
 
 import { joinClassNames } from '../../utils/classNames';
 import { Icon } from '../Icon/Icon';
 import type { IconName } from '../Icon/types';
+import { Spinner } from '../Spinner/Spinner';
 import * as styles from './Button.css';
 import type { ButtonVariant } from './types';
 
@@ -22,10 +23,20 @@ export interface ButtonProps extends ComponentPropsWithRef<'button'> {
    * @default 'button'
    */
   type?: 'button' | 'submit' | 'reset';
+  /**
+   * Whether the action of the button is running, such as "Ouverture de la démo…": the button
+   * turns grey, a turning mark replaces its icon, and it ignores clicks and form submission. It
+   * stays focusable (`aria-disabled`, not `disabled`), so the keyboard focus is not lost, and
+   * tells the wait with `aria-busy`. Give it the label of the running action.
+   *
+   * @default false
+   */
+  isLoading?: boolean;
 }
 
 /**
- * Text button of Fanal, `control-lg` high, with an optional leading icon.
+ * Text button of Fanal, `control-lg` high, with an optional leading icon, and a loading state
+ * while its action runs.
  *
  * The label is a verb in the infinitive, without a final period. To make a link look like a
  * button, give it the class of `buttonRecipe` instead.
@@ -34,17 +45,35 @@ export function Button({
   variant = 'secondary',
   icon,
   type = 'button',
+  isLoading = false,
   className,
   children,
+  onClick,
   ...buttonProps
 }: ButtonProps) {
+  /** Runs the action, unless it is already running: a click then neither acts nor submits. */
+  function handleClick(event: MouseEvent<HTMLButtonElement>) {
+    if (isLoading) {
+      event.preventDefault();
+      return;
+    }
+    onClick?.(event);
+  }
+
   return (
     <button
       {...buttonProps}
       type={type}
+      aria-disabled={isLoading || buttonProps['aria-disabled']}
+      aria-busy={isLoading || buttonProps['aria-busy']}
       className={joinClassNames([styles.buttonRecipe({ variant }), className])}
+      onClick={handleClick}
     >
-      <Icon name={icon} className={styles.icon} />
+      {isLoading ? (
+        <Spinner className={styles.icon} />
+      ) : (
+        <Icon name={icon} className={styles.icon} />
+      )}
       {children}
     </button>
   );

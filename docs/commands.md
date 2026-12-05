@@ -14,7 +14,7 @@ Run them from the repository root.
 | `pnpm typecheck`   | TypeScript strict check of the root configs and every workspace                             |
 | `pnpm test`        | Run the Vitest tests of every workspace once                                                |
 | `pnpm test:watch`  | Run Vitest in watch mode                                                                    |
-| `pnpm e2e`         | Start the API on an empty database, serve the web app build and run the Playwright journeys |
+| `pnpm e2e`         | Start the API on a database of the demo alone, serve the web app build and run the journeys |
 | `pnpm e2e:install` | Download the Chromium of Playwright, once and after each Playwright update                  |
 
 To target one workspace, filter it: `pnpm --filter @fanal/web <script>`. The web app also has `preview`, to serve its production build.

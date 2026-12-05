@@ -17,6 +17,7 @@ describe('ICON_NAMES', () => {
       'emoji',
       'home',
       'image',
+      'info',
       'link',
       'lock',
       'logOut',

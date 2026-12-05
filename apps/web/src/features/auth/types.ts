@@ -123,3 +123,9 @@ export type NewPasswordField = keyof NewPasswordFormValues;
  * colors it: nothing typed yet, every rule met, or a rule broken.
  */
 export type PasswordRuleState = 'empty' | 'met' | 'unmet';
+
+/**
+ * Why "Essayer la démo" failed: the demo has no data yet (503 `demo-unavailable`), too many demo
+ * sessions left the connection (429), or the API failed or could not be reached.
+ */
+export type DemoError = 'unavailable' | 'tooMany' | 'failed';

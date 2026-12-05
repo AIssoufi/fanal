@@ -131,13 +131,14 @@ export interface E2eAccount {
 }
 
 /**
- * Account that the navigation journeys sign in with, created by the setup project in the empty
- * database of the run: the user and the workspace of the Sidebar mockup. Its password only opens
- * that throwaway database.
+ * Account that the navigation journeys sign in with, created by the setup project in the database
+ * of the run, which holds the demo alone: the user and the workspace of the Sidebar mockup. Its
+ * address stays out of the domain of the demo, whose seed owns `camille@maisonlumen.fr`. Its
+ * password only opens that throwaway database.
  */
 export const NAVIGATION_ACCOUNT = {
   name: 'Camille Roux',
-  email: 'camille@maisonlumen.fr',
+  email: 'camille@atelier-roux.fr',
   password: 'Lanterne2026',
   workspaceName: 'Maison Lumen',
 } as const satisfies E2eAccount;

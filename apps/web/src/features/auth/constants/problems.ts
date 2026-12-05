@@ -19,6 +19,7 @@ export const AUTH_PROBLEM_CODES = {
   invitationNotFound: 'invitation-not-found',
   alreadyMember: 'already-member',
   memberElsewhere: 'member-elsewhere',
+  demoUnavailable: 'demo-unavailable',
 } as const;
 
 /** Status of the answer of the API to too many attempts. */

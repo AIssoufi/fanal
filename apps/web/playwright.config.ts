@@ -29,19 +29,20 @@ const REVIEW_JOURNEY = /review\.spec\.ts$/u;
 const isCi = Boolean(process.env.CI);
 
 /**
- * Empties the database of the journeys and migrates it, then starts the API on it: each run
- * starts from no account.
+ * Empties the database of the journeys, migrates it and writes the demo in it, then starts the
+ * API on it: each run starts from the demo alone, which "Essayer la démo" opens.
  */
 const API_COMMAND = [
   'uv run fanal recreate-database',
   'uv run alembic upgrade head',
+  'uv run fanal seed',
   `uv run uvicorn fanal.main:app --host ${E2E_HOST} --port ${String(API_PORT)}`,
 ].join(' && ');
 
 /**
  * Playwright configuration of the user journeys of `e2e/`. They run against the production build,
  * served by `vite preview`: what users get, without the reloads of the dev server. It calls the
- * real API, started on an empty database, which needs a Postgres server (`docker compose up -d
+ * real API, started on a database that holds the demo alone, which needs a Postgres server (`docker compose up -d
  * db`) and uv. A desktop Chrome window shows the sidebar; `e2e/responsive.spec.ts` resizes it to
  * the phone and tablet sizes of the mockups.
  */

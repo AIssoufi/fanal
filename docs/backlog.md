@@ -674,8 +674,8 @@ Maquette : DashboardLoading.
 - Valeurs sans jeton, prises au plus proche : gris des squelettes `#E6E8E4` → `border` (`#E3E5E1`) ; rayon de 6 px → `radius.xs` (5 px) ; barres de 10 px → 12 px ; chiffre de 28 px → taille de `display-lg` ; marges de la carte des publications de 22 px → 24 px, de la colonne de droite de 20 px → 24 px, écarts de 14 px → 16 px. La pulsation (1,6 s, opacité 0,55) et le tour de la marque (1 s) sont des constantes nommées, faute de jetons d'animation.
 
 ### T21 Compte de démonstration
-Statut : en cours, découpé en trois sous-étapes
-- [ ] Bouton « Essayer la démo » sur la connexion ; session sur l'espace Maison Lumen avec rôle editor. (Session côté API au T21b, faite ; bouton au T21c, qui attend les maquettes de l'agent design.)
+Statut : en cours, découpé en quatre sous-étapes ; reste le T21d
+- [x] Bouton « Essayer la démo » sur la connexion ; session sur l'espace Maison Lumen avec rôle editor. (Session côté API au T21b, bouton au T21c.)
 - [x] `POST /internal/demo-reset` relance le seed chaque nuit ; aucun envoi réel depuis cet espace. (T21a.)
 
 #### T21a Remise à zéro de la démo
@@ -701,9 +701,24 @@ Statut : fait
 - Correction de ma question du 5 décembre : un rédacteur ne voit ni la carte « À valider » ni `/validation` ; tu as gardé le rôle rédacteur en le sachant.
 
 #### T21c Bouton « Essayer la démo »
-Statut : à faire ; maquettes livrées le 5 décembre 2026, critères dans `docs/maquettes/complements-5-decembre.md`
+Statut : fait ; maquettes livrées le 5 décembre 2026, critères dans `docs/maquettes/complements-5-decembre.md`
 Maquettes : Login, MobileLogin, DemoAccess (connexion), MobileDemo.
-- [ ] Bouton « Essayer la démo » sur la connexion, qui ouvre la session du T21b et mène au tableau de bord.
+- [x] Bouton « Essayer la démo » sur la connexion, qui ouvre la session du T21b et mène au tableau de bord. (Voir `docs/demo.md`, « Web app ».)
+- [x] Encadré « Découvrir sans compte » entre « Se connecter » et « Pas encore de compte ? », hors du formulaire : titre, phrase, bouton secondaire pleine largeur, textes de la maquette (`features/auth/LoginPage/DemoBox/`).
+- [x] `POST /auth/demo`, session sans « Rester connecté », cache des lectures et brouillon d'un autre compte oubliés, puis tableau de bord, quel que soit `retour` (`useDemoSession`).
+- [x] Pendant l'appel : bouton gris, marque qui tourne, « Ouverture de la démo… », `aria-busy` et `aria-disabled` comme la maquette, clics ignorés ; le bouton garde le focus et le formulaire de connexion reste utilisable.
+- [x] Erreurs dans l'encadré, sous le bouton, qui redevient actif : 503 `demo-unavailable` en statut gris, 429 et toute autre panne en alerte rouge, textes de la maquette (`getDemoError`).
+- [x] Mocks : `POST /auth/demo` ouvre Visiteur Démo (`DEMO_VISITOR`), rédacteur de Maison Lumen sans mot de passe.
+- [x] Tests : utilitaire, hook, composant (repos, chargement, trois erreurs, axe), page, mocks ; parcours `e2e/demo.spec.ts` sur la vraie API, avec axe.
+
+À valider par Adam :
+- Ajouts au kit `@fanal/ui`, avec leurs stories : `Spinner` (marque de chargement de la maquette, 16 px au lieu de 18, qui s'arrête quand l'utilisateur demande moins d'animations), `isLoading` sur `Button` (gris `surface-sunken` et `ink-muted`, sans bordure, `aria-busy` et `aria-disabled` plutôt que `disabled`, comme la maquette, pour garder le focus), `Callout` (encadré `danger` en alerte ou `neutral` en statut) et l'icône `info`. Ils resserviront au T16e (« Annulation… ») et aux erreurs du T15e et du T15g.
+- Tailles du kit : le bouton garde 44 px (`control-lg`) et 14 px, comme « Se connecter » ; la maquette dessine 48 px et 15 px sur ordinateur, 52 px et 16 px sur téléphone.
+- Valeurs sans jeton, prises au plus proche : marges de l'encadré d'erreur de 14 px → 16 px ; décalage de 1 px de son icône omis ; trait des icônes de 1,8 (kit) au lieu de 2 ; haut de l'écran du téléphone de 48 px → 40 px (`space[10]`, le plus grand jeton) ; phrase de l'encadré en 13 px sur une ligne de 18 px (`label`) au lieu de 19,5.
+- Téléphone : marges et écarts de la MobileLogin modifiée (bas de 32 → 24 px, écarts de 24 → 20 px), pour que l'encadré tienne dans l'écran ; les tablettes et ordinateurs gardent 24 px.
+- Un 503 sans le code `demo-unavailable` (Cloud Run qui démarre, par exemple) affiche « La démo ne répond pas… », comme les autres pannes.
+- Visiteur Démo n'est pas dans l'équipe des mocks (`/team/members`), pour ne pas changer les tests de l'équipe.
+- Parcours : la base des parcours contient la démo (`uv run fanal seed` avant l'API), et le compte de navigation prend l'adresse `camille@atelier-roux.fr`, hors du domaine de la démo, que le seed possède ; il garde le nom Camille Roux et l'espace Maison Lumen.
 
 #### T21d Signalement de la démo
 Statut : à faire ; critères dans `docs/maquettes/complements-5-decembre.md`

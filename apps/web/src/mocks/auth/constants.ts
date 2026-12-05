@@ -18,6 +18,21 @@ export const DEMO_ACCOUNT = {
   },
 } as const;
 
+/**
+ * Shared demo account of the mocks, which "Essayer la démo" opens (`POST /auth/demo`): Visiteur
+ * Démo, editor of Maison Lumen whose posts need no review, as the demo of the API. It has no
+ * password, so it never signs in with the form.
+ */
+export const DEMO_VISITOR = {
+  id: '3c9e7a51-2b4d-4e8f-9a06-1d5f7b8c9e20',
+  email: 'demo@maisonlumen.fr',
+  name: 'Visiteur Démo',
+  password: '',
+  timeZone: 'Europe/Paris',
+  passwordChangedAt: '2026-09-03T07:30:00Z',
+  workspace: { ...DEMO_ACCOUNT.workspace, role: 'editor', requires_review: false },
+} as const;
+
 /** Lifetime of an access token of the mocks, in seconds: 15 minutes, as the API. */
 export const MOCK_ACCESS_TOKEN_LIFETIME_SECONDS = 900;
 
@@ -53,6 +68,7 @@ export const MOCK_PROBLEMS = {
     code: 'invalid-reset-link',
     title: 'Invalid password reset link',
   },
+  demoUnavailable: { status: 503, code: 'demo-unavailable', title: 'Demo unavailable' },
 } as const;
 
 /** Start of the tokens of the password reset links of the mocks, followed by a number. */

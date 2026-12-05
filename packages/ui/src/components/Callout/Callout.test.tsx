@@ -1,0 +1,65 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { Callout } from './Callout';
+import { calloutRecipe } from './Callout.css';
+import type { CalloutTone } from './types';
+
+/** Message of the failed demo of the DemoAccess mockup. */
+const FAILED_MESSAGE = 'La démo ne répond pas pour le moment. Réessayez dans un instant.';
+
+/** Message of the demo without data of the DemoAccess mockup. */
+const UNAVAILABLE_MESSAGE =
+  'La démo n’est pas prête pour le moment. Réessayez dans quelques minutes.';
+
+describe('Callout', () => {
+  it('renders nothing without props', () => {
+    const { container } = render(<Callout />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it.each(['', '   '])('renders nothing for the message %j', (message) => {
+    const { container } = render(<Callout message={message} />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('announces a failure at once, as an alert with an alert icon, by default', () => {
+    const { container } = render(<Callout message={FAILED_MESSAGE} />);
+
+    const callout = screen.getByRole('alert');
+    expect(callout).toHaveTextContent(FAILED_MESSAGE);
+    expect(callout).toHaveClass(calloutRecipe.classNames.variants.tone.danger);
+    expect(container.querySelector('path')).toHaveAttribute('d', 'M12 7.5v5.5M12 16.5h.01');
+  });
+
+  it('announces a state to wait out politely, as a status with an information icon', () => {
+    const { container } = render(<Callout tone="neutral" message={UNAVAILABLE_MESSAGE} />);
+
+    const callout = screen.getByRole('status');
+    expect(callout).toHaveTextContent(UNAVAILABLE_MESSAGE);
+    expect(callout).toHaveClass(calloutRecipe.classNames.variants.tone.neutral);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(container.querySelector('path')).toHaveAttribute('d', 'M12 11v5M12 7.5h.01');
+  });
+
+  it('draws its icon as decoration', () => {
+    const { container } = render(<Callout message={FAILED_MESSAGE} />);
+
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('alert')).toHaveAccessibleName('');
+  });
+
+  it('renders an unknown tone as a failure', () => {
+    render(<Callout tone={'warning' as CalloutTone} message={FAILED_MESSAGE} />);
+
+    expect(screen.getByRole('alert')).toHaveClass(calloutRecipe.classNames.variants.tone.danger);
+  });
+
+  it('adds the class it is given', () => {
+    render(<Callout message={FAILED_MESSAGE} className="custom" />);
+
+    expect(screen.getByRole('alert')).toHaveClass('custom', calloutRecipe.classNames.base);
+  });
+});

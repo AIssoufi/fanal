@@ -49,7 +49,7 @@ nvm use && corepack enable   # Node 22 (>= 22.22.2, exigé par jsdom) et pnpm 9.
 pnpm install
 pnpm dev              # scripts dev de tous les paquets en parallèle : web (5173), storybook (6006)
 pnpm test             # vitest sur tous les paquets (vitest.config.ts racine, projets)
-pnpm e2e              # vide la base fanal_e2e, API (8010), build web, vite preview (4180), parcours Playwright de apps/web/e2e ; Chromium : pnpm e2e:install ; base : docker compose up -d db
+pnpm e2e              # vide la base fanal_e2e, y écrit la démo, API (8010), build web, vite preview (4180), parcours Playwright de apps/web/e2e ; Chromium : pnpm e2e:install ; base : docker compose up -d db
 pnpm lint && pnpm typecheck   # eslint + prettier --check ; tsc strict racine et paquets
 pnpm format           # prettier --write
 pnpm --filter @fanal/tokens generate   # régénère packages/tokens/src/generated/tokens.ts (commité) depuis tokens.json
@@ -70,7 +70,7 @@ cd apps/api && uv run fanal collect-stats   # chiffres de la veille des publicat
 - Tests de la base (marqueur `database`) : `docker compose up -d db` et `DATABASE_URL` dans `apps/api/.env`, sinon sautés en local ; obligatoires en CI.
 - Après tout changement de route ou de schéma de l'API, lancer `pnpm api:types` et commiter les deux fichiers : pytest et la CI échouent sinon.
 - En développement, MSW répond aux appels de l'API (`apps/web/src/mocks/handlers.ts`) ; `VITE_API_MOCKS=off` dans `apps/web/.env.local` pour appeler la vraie API (son `CORS_ORIGINS` doit lister le front).
-- Connexion avec les mocks : `camille@maisonlumen.fr` et `Lanterne2026`. La session des mocks vit dans la page : un rechargement la perd (`docs/authentication.md`, « Web app »). Lien de mot de passe oublié des mocks : `/mot-de-passe-oublie?jeton=mock-reset-demo` ; lien d'invitation des mocks : `/invitation?jeton=mock-invitation-demo` (`lea@maisonlumen.fr`, sans compte, rédacteur avec validation requise, qui soumet ses publications) ; lien d'un lecteur, qui voit l'écran accès refusé sur `/publier` : `/invitation?jeton=mock-invitation-lecteur` (`ines@maisonlumen.fr`).
+- Connexion avec les mocks : `camille@maisonlumen.fr` et `Lanterne2026` ; « Essayer la démo » ouvre Visiteur Démo, rédacteur de Maison Lumen. La session des mocks vit dans la page : un rechargement la perd (`docs/authentication.md`, « Web app »). Lien de mot de passe oublié des mocks : `/mot-de-passe-oublie?jeton=mock-reset-demo` ; lien d'invitation des mocks : `/invitation?jeton=mock-invitation-demo` (`lea@maisonlumen.fr`, sans compte, rédacteur avec validation requise, qui soumet ses publications) ; lien d'un lecteur, qui voit l'écran accès refusé sur `/publier` : `/invitation?jeton=mock-invitation-lecteur` (`ines@maisonlumen.fr`).
 - Sentry (front et API) ne démarre qu'avec un DSN (`VITE_SENTRY_DSN`, `SENTRY_DSN`) : jamais en local, en test ni en CI. Réglages de l'API dans `apps/api/src/fanal/settings.py`.
 
 - TypeScript reste en 6.0 : typescript-eslint 8 n'accepte pas encore TypeScript 7.
