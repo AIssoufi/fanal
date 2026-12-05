@@ -5,6 +5,7 @@ import { ICON_NAMES, isIconName } from './utils';
 describe('ICON_NAMES', () => {
   it('lists the icons of the design system and of the mockups that draw their own', () => {
     expect(ICON_NAMES).toEqual([
+      'alert',
       'calendar',
       'chart',
       'check',

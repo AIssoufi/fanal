@@ -9,7 +9,9 @@ import { namePost } from '../../../../utils/posts';
 import { PENDING_TEXTS } from '../../constants/texts';
 import { useReviewDecision } from '../../hooks/useReviewDecision/useReviewDecision';
 import { formatPendingLine } from '../../utils/pending';
+import { SUBSECTION_LEVEL } from './constants';
 import * as styles from './PendingPostCard.css';
+import type { PendingHeadingLevel } from './types';
 
 /** Class of « Relire », a link drawn as the secondary button of the mockup. */
 const REVIEW_CLASS_NAME = `${buttonRecipe({ variant: 'secondary' })} ${styles.action}`;
@@ -34,6 +36,13 @@ export interface PendingPostCardProps {
   canApprove?: boolean;
   /** Called once the API approved the post, which then leaves the list. */
   onApproved?: () => void;
+  /**
+   * Level of the name of the post: `2` in the list of the posts to review, right under the page
+   * title, `3` in the « À valider » card of the dashboard, under the title of the card.
+   *
+   * @default 2
+   */
+  headingLevel?: PendingHeadingLevel;
 }
 
 /**
@@ -49,6 +58,7 @@ export function PendingPostCard({
   now,
   canApprove = false,
   onApproved,
+  headingLevel = 2,
 }: PendingPostCardProps) {
   const titleId = useId();
   const decision = useReviewDecision({ postId: post?.id ?? '', onDecided: onApproved });
@@ -57,15 +67,16 @@ export function PendingPostCard({
     return null;
   }
   const line = formatPendingLine({ post, timeZone, now: now ?? new Date().getTime() });
+  const Heading = headingLevel === SUBSECTION_LEVEL ? 'h3' : 'h2';
 
   return (
     <article className={styles.card} aria-labelledby={titleId}>
       <div className={styles.head}>
         <Avatar name={post.author?.name} size="sm" tone="tint" />
         <div className={styles.text}>
-          <h2 id={titleId} className={styles.title}>
+          <Heading id={titleId} className={styles.title}>
             {namePost(post)}
-          </h2>
+          </Heading>
           {line !== '' && <p className={styles.line}>{line}</p>}
         </div>
       </div>

@@ -602,7 +602,7 @@ Maquette : MobileStats.
 ### T20 Tableau de bord
 Statut : en cours, découpé en quatre sous-étapes
 Maquettes : Dashboard, DashboardLoading (TabletHome et MobileHome au T22).
-- [ ] Prochaines publications, brouillons récents, chiffres de la semaine, encart Conseil. (En-tête et chiffres au T20a, publications du jour et de la semaine au T20b, colonne « À valider », « Comptes » et « Conseil » au T20c.)
+- [x] Prochaines publications, brouillons récents, chiffres de la semaine, encart Conseil. (En-tête et chiffres au T20a, publications du jour et de la semaine au T20b, colonne « À valider », « Comptes » et « Conseil » au T20c.)
 - [ ] État de chargement en squelettes conforme à la maquette. (T20d.)
 
 L'écran se compose des routes existantes, comme le prévoit `docs/architecture.md` : `/calendar`, `/posts`, `/accounts` et `/stats`.
@@ -635,9 +635,18 @@ Maquette : Dashboard.
 - La colonne de droite (« À valider », « Comptes », « Conseil ») arrive au T20c : d'ici là, les deux cartes prennent toute la largeur.
 
 #### T20c À valider, Comptes et Conseil
-Statut : à faire
+Statut : fait
 Maquette : Dashboard.
-- [ ] « À valider » avec « Valider » et « Relire », pour qui relit ; « Comptes » avec le compte à reconnecter ; encart « Conseil ».
+- [x] « À valider » avec « Valider » et « Relire », pour qui relit ; « Comptes » avec le compte à reconnecter ; encart « Conseil ». (Voir `docs/dashboard.md`, « Posts to review, accounts and tip ».)
+
+À valider par Adam :
+- « Reconnecter » mène à l'écran Comptes, où l'admin relance la connexion, et non directement au dialogue Reconnect de la maquette ; il n'apparaît qu'à un admin, comme sur l'écran Comptes.
+- « À valider » n'apparaît qu'aux admins, qui seuls peuvent valider ; il liste toutes les publications en attente, sans limite de nombre. Après « Valider », le toast « Publication validée » et le focus rendu au titre « Bonjour Camille », comme sur `/validation`.
+- Règle du conseil : le premier week-end des deux semaines à venir (samedi après aujourd'hui) sans publication programmée ; une publication à valider ou un brouillon ne compte pas. Sans week-end libre, la carte disparaît.
+- Textes absents de la maquette : « … a expiré. » pour un compte expiré ; « 1 autre compte connecté et à jour. », « 5 comptes connectés et à jour. », « 1 compte connecté et à jour. » et « Aucun compte connecté. » ; « Une publication le samedi garderait le fil actif. » sans compte TikTok connecté.
+- Le titre « CONSEIL » est un titre de niveau 2, comme ceux des autres cartes, écrit en capitales par le style.
+- L'icône d'alerte de la maquette rejoint `@fanal/ui` (`alert`), comme les autres icônes reprises des maquettes.
+- Valeurs sans jeton, prises au plus proche : marges de l'alerte de 12 × 14 px → 12 × 16 px, écart de 10 px → 12 px, icône de 18 px → 16 px sans son décalage de 1 px ; texte du conseil `#E4E6E2` → `on-nav` (blanc) ; colonne de droite d'au moins 340 px.
 
 #### T20d Chargement en squelettes
 Statut : à faire

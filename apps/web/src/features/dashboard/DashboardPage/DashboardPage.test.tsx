@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from '../../../test/axe';
@@ -9,6 +10,10 @@ import { DashboardPage } from './DashboardPage';
 
 /** Thursday 3 December 2026, 09:00 in Paris, the day of the Dashboard mockup. */
 const NOW = new Date('2026-12-03T08:00:00Z');
+
+/** Tip of the Dashboard mockup, which the mocks give on its day. */
+const MOCKUP_TIP =
+  'Aucune publication n’est prévue le week-end du 12 décembre. Une vidéo courte sur TikTok le samedi garderait le fil actif.';
 
 /**
  * Reads the key figures as « label: figure (line) ».
@@ -79,7 +84,43 @@ describe('DashboardPage', () => {
     ]);
     const weekCard = getSectionByHeading({ name: 'Cette semaine' });
     expect(within(weekCard).getAllByRole('listitem')).toHaveLength(5);
+    await screen.findByRole('heading', { level: 2, name: 'À valider' });
+    const pendingCard = getSectionByHeading({ name: 'À valider' });
+    expect(within(pendingCard).getByText('2 publications')).toBeInTheDocument();
+    expect(within(pendingCard).getAllByRole('heading', { level: 3 })).toHaveLength(2);
+    const accountsCard = getSectionByHeading({ name: 'Comptes' });
+    expect(accountsCard).toHaveTextContent(
+      'La connexion au compte TikTok lumen.atelier expire dans 5 jours. Reconnecter',
+    );
+    expect(within(accountsCard).getByRole('link', { name: 'Reconnecter' })).toHaveAttribute(
+      'href',
+      '/comptes',
+    );
+    expect(within(accountsCard).getByText('4 autres comptes connectés et à jour.')).toBeVisible();
+    expect(await screen.findByText(MOCKUP_TIP)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Conseil' })).toBeInTheDocument();
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('sends the focus to the title once an admin approves a post from « À valider »', async () => {
+    openTestSession();
+    const user = userEvent.setup();
+    await renderWithRouter({ ui: <DashboardPage /> });
+
+    await screen.findByRole('heading', { level: 2, name: 'À valider' });
+    const pendingCard = getSectionByHeading({ name: 'À valider' });
+    const [approve] = within(pendingCard).getAllByRole('button', { name: 'Valider' });
+    if (!approve) {
+      throw new Error('« À valider » lacks « Valider ».');
+    }
+    await user.click(approve);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'Bonjour Camille' })).toHaveFocus();
+    });
+    await waitFor(() => {
+      expect(within(pendingCard).getByText('1 publication')).toBeInTheDocument();
+    });
   });
 
   it('gives a viewer no link to a new post', async () => {
@@ -96,6 +137,9 @@ describe('DashboardPage', () => {
       await screen.findByRole('heading', { level: 2, name: 'Aujourd’hui' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Comptes' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Reconnecter' })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 2, name: 'À valider' })).toBeNull();
   });
 
   it('greets without a name and shows no figures without a session', async () => {
