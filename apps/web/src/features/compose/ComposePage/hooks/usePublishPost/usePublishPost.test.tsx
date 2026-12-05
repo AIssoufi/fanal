@@ -188,6 +188,24 @@ describe('usePublishPost', () => {
     expect(result.current.sent).toBeNull();
   });
 
+  it('counts the signature of the accounts in the limit, without sending', async () => {
+    composeDraftStore.getState().startDraft({ ownerId: 'camille' });
+    composeDraftStore.getState().changeBody('a'.repeat(280 - 7));
+    composeDraftStore.getState().changeMode('now');
+    const saveNow = vi.fn(() => Promise.resolve(true));
+    const { result } = renderPublish({ saveNow });
+
+    await act(() =>
+      result.current.publish({ mode: 'now', networks: ['x'], signatures: { x: ['Lumen!'] } }),
+    );
+
+    expect(result.current.issues.body?.replace(/\s/gu, ' ')).toBe(
+      'Sur X, 281 / 280 : retirez 1 caractère ou découpez le texte en fil.',
+    );
+    expect(saveNow).not.toHaveBeenCalled();
+    expect(sendingRequests).toEqual([]);
+  });
+
   it('forgets what the post lacked once the draft or its mode changes', async () => {
     composeDraftStore.getState().startDraft({ ownerId: 'camille' });
     composeDraftStore.getState().changeMode('now');

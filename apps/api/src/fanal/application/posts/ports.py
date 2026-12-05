@@ -62,6 +62,8 @@ class StoredTarget:
     last_attempt_at: datetime | None = None
     requires_review: bool = False
     """Whether the settings of the account ask a review of the posts of the editors on it."""
+    signature: str = ""
+    """Signature of the account, added at the end of the text of the post on it."""
 
 
 @dataclass(frozen=True)

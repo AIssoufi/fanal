@@ -6,6 +6,7 @@ import type { AccountResponse, MediaResponse, Network } from '../../../../api/ty
 import { getInitials } from '../../../../components/Avatar/utils';
 import { COMPOSE_TEXTS, FULL_PREVIEW_TEXTS } from '../../constants/texts';
 import { countCharacters } from '../../utils/characterCount';
+import { getAccountSignature, signText } from '../../utils/signature';
 import { MediaThumbnail } from '../MediaThumbnail/MediaThumbnail';
 import { PREVIEW_MEDIA_HEIGHTS } from './constants';
 import { useIsTextCut } from './hooks/useIsTextCut/useIsTextCut';
@@ -19,7 +20,10 @@ const NO_MEDIA: readonly MediaResponse[] = [];
 export interface PreviewPostProps {
   /** Text of the post; empty by default. */
   body?: string;
-  /** Account that the post goes out from; without one, the post renders nothing. */
+  /**
+   * Account that the post goes out from, whose signature ends the text; without one, the post
+   * renders nothing.
+   */
   account?: AccountResponse;
   /** Network of the preview, which sets the limit of the text; without one, nothing renders. */
   network?: Network;
@@ -72,7 +76,8 @@ export function PreviewPost({
 }: PreviewPostProps) {
   const textRef = useRef<HTMLParagraphElement>(null);
   const hasLineLimit = maxLines !== undefined && maxLines > 0;
-  const isCut = useIsTextCut({ elementRef: textRef, watch: `${body}|${String(maxLines)}` });
+  const text = signText({ text: body, signature: getAccountSignature(account) });
+  const isCut = useIsTextCut({ elementRef: textRef, watch: `${text}|${String(maxLines)}` });
 
   if (!account || !network) {
     return null;
@@ -82,7 +87,7 @@ export function PreviewPost({
   const isKnownMediaSize = Object.hasOwn(PREVIEW_MEDIA_HEIGHTS, mediaSize);
   const usableMediaSize = isKnownMediaSize ? mediaSize : 'editor';
   const overLimitSentence = getOverLimitSentence({
-    count: countCharacters({ text: body, network }),
+    count: countCharacters({ text, network }),
     limit: NETWORKS[network].characterLimit,
     network,
   });
@@ -109,7 +114,7 @@ export function PreviewPost({
             : undefined
         }
       >
-        {body}
+        {text}
       </p>
       {hasLineLimit && isCut && (
         <span aria-hidden="true" className={styles.more}>

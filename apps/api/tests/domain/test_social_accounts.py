@@ -18,6 +18,7 @@ from fanal.domain.social_accounts import (
     normalize_slots,
     saved_settings,
     settings_of,
+    sign,
 )
 
 NOW = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)
@@ -146,3 +147,23 @@ def test_saves_settings_as_json_that_reads_back_the_same() -> None:
 
     assert saved == {"slots": ["09:30", "18:00"], "signature": "À bientôt", "requires_review": True}
     assert settings_of(saved) == settings
+
+
+@pytest.mark.parametrize(
+    ("text", "signed"),
+    [
+        ("Live jeudi.", "Live jeudi.\n\nMaison Lumen"),
+        ("Live jeudi. \t\r\n\n", "Live jeudi.\n\nMaison Lumen"),
+        ("  Live\n\njeudi.", "  Live\n\njeudi.\n\nMaison Lumen"),
+        ("", "\n\nMaison Lumen"),
+    ],
+)
+def test_signs_a_text_after_a_blank_line_without_its_trailing_blanks(
+    text: str, signed: str
+) -> None:
+    assert sign(text=text, signature="Maison Lumen") == signed
+
+
+@pytest.mark.parametrize("signature", ["", "   ", "\n\t"])
+def test_leaves_a_text_as_it_is_without_a_signature(signature: str) -> None:
+    assert sign(text="Live jeudi. \n", signature=signature) == "Live jeudi. \n"

@@ -47,6 +47,16 @@ describe('ThreadCard', () => {
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
+  it('counts the signature of the X accounts in the first message only', () => {
+    render(
+      <ThreadCard body={BODY} thread={THREAD} signatures={{ x: ['Lumen'], facebook: ['A'] }} />,
+    );
+
+    const items = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Message principal · 117 / 280');
+    expect(items[1]).toHaveTextContent('Réponse 1 · 129 / 280');
+  });
+
   it('shows the error of the thread, described on its button', () => {
     render(<ThreadCard body={BODY} thread={THREAD} id="fil" error="1 message trop long pour X" />);
 

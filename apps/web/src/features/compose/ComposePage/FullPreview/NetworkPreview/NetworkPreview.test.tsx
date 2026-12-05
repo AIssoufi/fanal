@@ -13,14 +13,17 @@ import { NetworkPreview } from './NetworkPreview';
 const LINKEDIN = MOCK_ACCOUNTS.find(({ network }) => network === 'linkedin');
 const X = MOCK_ACCOUNTS.find(({ network }) => network === 'x');
 
+/** Signature of the Facebook page of the mocks, which ends its posts. */
+const FACEBOOK_SIGNATURE = 'Maison Lumen, atelier de luminaires · #maisonlumen';
+
 /**
- * Gives the text of the post of the column.
+ * Gives the text of the post of the column, which the signature of the account may end.
  *
- * @param text Text of the post.
+ * @param text Start of the text of the post.
  * @returns Its paragraph.
  */
 function postText(text: string): HTMLElement {
-  return within(screen.getByRole('article')).getByText(text);
+  return within(screen.getByRole('article')).getByText((content) => content.startsWith(text));
 }
 
 describe('NetworkPreview', () => {
@@ -56,6 +59,15 @@ describe('NetworkPreview', () => {
     ).toBeInTheDocument();
     expect(postText('Nos suspensions arrivent jeudi.').style.maxHeight).toMatch(/^calc\(3 \*/u);
     expect(await findAxeViolations(column)).toEqual([]);
+  });
+
+  it('ends the post of the Facebook page with its signature, which the count includes', () => {
+    const facebook = MOCK_ACCOUNTS.find(({ network }) => network === 'facebook');
+    render(<NetworkPreview network="facebook" account={facebook} body="Texte" />);
+
+    expect(postText('Texte').textContent).toBe(`Texte\n\n${FACEBOOK_SIGNATURE}`);
+    const count = 'Texte'.length + 2 + Array.from(FACEBOOK_SIGNATURE).length;
+    expect(screen.getByText(`${String(count)} / 63 206`)).toBeInTheDocument();
   });
 
   it('cuts the text after the lines that the network shows on the device', () => {

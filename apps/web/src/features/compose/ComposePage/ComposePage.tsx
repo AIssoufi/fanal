@@ -19,6 +19,7 @@ import { COMPOSE_TEXTS, DRAFT_TOASTS, FULL_PREVIEW_TEXTS } from '../constants/te
 import { composeDraftStore } from '../store/composeDraftStore';
 import { DEFAULT_COMPOSE_MODE } from '../store/constants';
 import { getChosenAccounts, getNetworksOf } from '../utils/accounts';
+import { getNetworkSignatures } from '../utils/signature';
 import { getDraftMedia } from '../utils/media';
 import { formatRequestedChanges, getAllowedMode, getPrimaryLabel } from '../utils/review';
 import { getPreviewWhen } from '../utils/schedule';
@@ -135,6 +136,7 @@ export function ComposePage() {
   }
 
   const networks = getNetworksOf(chosenAccounts);
+  const signatures = getNetworkSignatures(chosenAccounts);
   const body = draft?.body ?? '';
   const thread = draft?.thread ?? NO_THREAD;
   const media = getDraftMedia({ library: library?.items ?? [], mediaIds });
@@ -165,7 +167,7 @@ export function ComposePage() {
       void saveAndLeave();
       return;
     }
-    void publish({ mode, networks, media });
+    void publish({ mode, networks, signatures, media });
   }
 
   /** Goes back to the editor, then does what the primary button of the mode says. */
@@ -214,6 +216,7 @@ export function ComposePage() {
             body={body}
             onBodyChange={store.changeBody}
             networks={networks}
+            signatures={signatures}
             readOnly={isLocked}
             error={issues.body}
             media={media}
@@ -227,6 +230,7 @@ export function ComposePage() {
             id={threadId}
             body={body}
             thread={thread}
+            signatures={signatures}
             readOnly={isLocked}
             error={issues.thread}
             onEdit={() => {
@@ -283,6 +287,7 @@ export function ComposePage() {
         open={isThreadOpen}
         body={body}
         thread={thread}
+        signatures={signatures}
         onInsert={(values) => {
           store.changeThread(values);
           setIsThreadOpen(false);

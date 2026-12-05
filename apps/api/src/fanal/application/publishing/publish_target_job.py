@@ -20,18 +20,20 @@ from fanal.domain.social_accounts import (
     AccountStatus,
     Network,
     current_status,
+    sign,
 )
 
 logger = logging.getLogger(__name__)
 
 
 def to_request(target: TargetToPublish) -> PublishRequest:
-    """Return what the connector of the network receives for a target."""
+    """Return what the connector of the network receives for a target: the text of the post
+    signed by the account."""
     return PublishRequest(
         idempotency_key=target.id,
         network=target.network,
         handle=target.handle,
-        body=target.body,
+        body=sign(text=target.body, signature=target.signature),
         thread=target.thread,
         media=target.media,
     )

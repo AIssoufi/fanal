@@ -21,7 +21,7 @@ from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target
 from fanal.domain.networks import TEXT_LIMITS
 from fanal.domain.posts import PostStatus, RepeatRule
 from fanal.domain.publishing import PublishingIssue, PublishingIssueCode
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import AccountSettings, Network
 from fanal.domain.workspaces import Role
 from tests.application.auth.fakes import START, FakeJob, FakeUser
 from tests.application.posts.fakes import FakePost, FakePostServices, caller_of, workspace_of
@@ -229,6 +229,38 @@ async def test_refuses_a_text_too_long_for_a_network(
     assert refused.value.issues == (
         PublishingIssue(
             code=PublishingIssueCode.TOO_LONG, message_index=0, network=Network.X, excess=5
+        ),
+    )
+    assert post.status is PostStatus.DRAFT
+
+
+@pytest.mark.parametrize("action", ACTIONS)
+async def test_counts_the_signature_of_an_account_in_the_limit_of_its_network(
+    fakes: FakePostServices, camille: FakeUser, action: Action
+) -> None:
+    workspace_id = workspace_of(camille)
+    signed = fakes.posts.add_account(
+        workspace_id=workspace_id,
+        network=Network.X,
+        settings=AccountSettings(signature="Maison Lumen"),
+    )
+    body = "a" * (TEXT_LIMITS[Network.X] - len("Maison Lumen") - 1)
+    post = fakes.posts.add_post(
+        workspace_id=workspace_id,
+        author=camille,
+        body=body,
+        status=PostStatus.DRAFT,
+        scheduled_at=TOMORROW,
+        accounts=[signed],
+        updated_at=START,
+    )
+
+    with pytest.raises(PostNotReadyError) as refused:
+        await run(action, caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert refused.value.issues == (
+        PublishingIssue(
+            code=PublishingIssueCode.TOO_LONG, message_index=0, network=Network.X, excess=1
         ),
     )
     assert post.status is PostStatus.DRAFT

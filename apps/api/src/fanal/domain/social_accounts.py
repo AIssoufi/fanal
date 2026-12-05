@@ -15,6 +15,13 @@ SLOTS_MAX_COUNT = 12
 SIGNATURE_MAX_LENGTH = 200
 """Longest signature of an account, short enough to leave room for a post on X (280)."""
 
+SIGNATURE_SEPARATOR = "\n\n"
+"""What sets the signature of an account apart from the text of a post: a blank line."""
+
+TRAILING_BLANKS = " \t\r\n"
+"""Spaces and line breaks that a text loses at its end before its signature, as the web app does
+(`signText`), so that both count the same characters."""
+
 SLOT_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 """A usual slot: a time of the day at the minute, `HH:MM` on 24 hours, such as `09:30`."""
 
@@ -88,6 +95,20 @@ def normalize_slots(slots: Iterable[str]) -> tuple[str, ...]:
 def normalize_signature(signature: str) -> str:
     """Return a signature without the spaces and line breaks around it: blank adds nothing."""
     return signature.strip()
+
+
+def sign(*, text: str, signature: str) -> str:
+    """Return the text of a post as it goes out on an account: without the spaces and line
+    breaks at its end, then a blank line and the signature of the account. A blank signature
+    leaves the text as it is.
+
+    Example:
+        `sign(text="Live jeudi.\\n", signature="Maison Lumen")` gives
+        `"Live jeudi.\\n\\nMaison Lumen"`.
+    """
+    if signature.strip() == "":
+        return text
+    return f"{text.rstrip(TRAILING_BLANKS)}{SIGNATURE_SEPARATOR}{signature}"
 
 
 def settings_of(saved: Mapping[str, object]) -> AccountSettings:

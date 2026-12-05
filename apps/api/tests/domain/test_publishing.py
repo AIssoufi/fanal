@@ -94,6 +94,74 @@ def test_checks_each_message_of_a_thread() -> None:
     ]
 
 
+SIGNATURE = "Maison Lumen"
+"""Signature of an account: 12 characters, 14 with the blank line before it."""
+
+SIGNED_LENGTH = len(SIGNATURE) + 2
+"""Characters that the signature adds to a text, the blank line included."""
+
+
+def test_counts_the_signature_of_an_account_in_the_limit_of_its_network() -> None:
+    text = "a" * (TEXT_LIMITS[Network.X] - SIGNED_LENGTH + 1)
+
+    issues = content_issues(
+        messages=[text],
+        networks=[Network.LINKEDIN, Network.X],
+        signatures={Network.LINKEDIN: [SIGNATURE], Network.X: [SIGNATURE]},
+    )
+
+    assert issues == [
+        PublishingIssue(
+            code=PublishingIssueCode.TOO_LONG, message_index=0, network=Network.X, excess=1
+        )
+    ]
+
+
+def test_a_signed_text_at_the_limit_of_its_network_may_go_out() -> None:
+    text = "a" * (TEXT_LIMITS[Network.X] - SIGNED_LENGTH)
+
+    assert (
+        content_issues(messages=[text], networks=[Network.X], signatures={Network.X: [SIGNATURE]})
+        == []
+    )
+
+
+def test_checks_the_text_with_the_longest_signature_of_a_network() -> None:
+    text = "a" * (TEXT_LIMITS[Network.X] - SIGNED_LENGTH)
+
+    issues = content_issues(
+        messages=[text],
+        networks=[Network.X, Network.X],
+        signatures={Network.X: ["", f"{SIGNATURE}!!!", SIGNATURE]},
+    )
+
+    assert issues == [
+        PublishingIssue(
+            code=PublishingIssueCode.TOO_LONG, message_index=0, network=Network.X, excess=3
+        )
+    ]
+
+
+def test_signs_neither_the_next_messages_of_a_thread_nor_another_network() -> None:
+    at_limit = "a" * TEXT_LIMITS[Network.X]
+
+    issues = content_issues(
+        messages=[TEXT, at_limit],
+        networks=[Network.X],
+        signatures={Network.FACEBOOK: [SIGNATURE * 10_000], Network.X: [SIGNATURE]},
+    )
+
+    assert issues == []
+
+
+def test_an_unsigned_text_at_the_limit_may_go_out_with_a_blank_signature() -> None:
+    text = "a" * TEXT_LIMITS[Network.X]
+
+    assert (
+        content_issues(messages=[text], networks=[Network.X], signatures={Network.X: ["  "]}) == []
+    )
+
+
 @pytest.mark.parametrize("network", list(Network))
 def test_a_text_at_the_limit_of_its_network_may_go_out(network: Network) -> None:
     text = "a" * TEXT_LIMITS[network]

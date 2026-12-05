@@ -77,6 +77,21 @@ describe('PreviewPost', () => {
     expect(await findAxeViolations(post)).toEqual([]);
   });
 
+  it('ends the text with the signature of the account, which the limit counts', () => {
+    const facebook = MOCK_ACCOUNTS.find(({ network }) => network === 'facebook');
+    const signature = 'Maison Lumen, atelier de luminaires · #maisonlumen';
+    const body = 'a'.repeat(280 - 2 - Array.from(signature).length + 3);
+
+    render(<PreviewPost body={body} account={facebook} network="x" />);
+
+    expect(screen.getByText((content) => content.startsWith('aaa')).textContent).toBe(
+      `${body}\n\n${signature}`,
+    );
+    expect(
+      screen.getByText('Ce texte dépasse de 3 caractères la limite de X.'),
+    ).toBeInTheDocument();
+  });
+
   it('tells a text too long for the network, unless asked not to', () => {
     const { rerender } = render(
       <PreviewPost body={'a'.repeat(292)} account={LINKEDIN} network="x" />,

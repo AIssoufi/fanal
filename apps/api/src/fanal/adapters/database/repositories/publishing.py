@@ -25,7 +25,7 @@ from fanal.application.publishing.ports import (
     TargetToPublish,
 )
 from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import Network, settings_of
 
 
 def _count_try(tried_at: datetime) -> dict[str, object]:
@@ -69,6 +69,7 @@ class SqlPublishing:
                     SocialAccount.handle,
                     SocialAccount.status.label("account_status"),
                     SocialAccount.expires_at,
+                    SocialAccount.settings,
                 )
                 .join(SocialAccount, SocialAccount.id == PostTarget.social_account_id)
                 .where(
@@ -93,6 +94,7 @@ class SqlPublishing:
             media=await self._read_media(post.id),
             account_status=target.account_status,
             account_expires_at=target.expires_at,
+            signature=settings_of(target.settings).signature,
         )
 
     async def save_published(

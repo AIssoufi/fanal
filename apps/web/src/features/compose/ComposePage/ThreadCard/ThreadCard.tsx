@@ -2,8 +2,9 @@ import { Button, Card, formatCount, NETWORKS } from '@fanal/ui';
 import { useId } from 'react';
 
 import { THREAD_TEXTS } from '../../constants/texts';
-import { THREAD_NETWORK } from '../../constants/thread';
-import { countCharacters } from '../../utils/characterCount';
+import { MAIN_MESSAGE_INDEX, THREAD_NETWORK } from '../../constants/thread';
+import type { NetworkSignatures } from '../../types';
+import { countSignedCharacters } from '../../utils/signature';
 import { formatThreadSummary, getMessageLabel, toThreadMessages } from '../../utils/thread';
 import { FieldError } from '../FieldError/FieldError';
 import { ThreadRail } from '../ThreadRail/ThreadRail';
@@ -15,6 +16,8 @@ export interface ThreadCardProps {
   body?: string;
   /** Next messages of the thread, in their order; none for a single post. */
   thread?: readonly string[];
+  /** Signatures of the chosen accounts, by network: the first message counts those of X. */
+  signatures?: NetworkSignatures;
   /**
    * Whether the post may no longer change: no button, and no card without a thread.
    *
@@ -37,6 +40,7 @@ export interface ThreadCardProps {
 export function ThreadCard({
   body = '',
   thread = [],
+  signatures,
   readOnly = false,
   id,
   error,
@@ -68,7 +72,11 @@ export function ThreadCard({
       {hasThread && (
         <ol className={styles.messages}>
           {messages.map((text, index) => {
-            const count = countCharacters({ text, network: THREAD_NETWORK });
+            const count = countSignedCharacters({
+              text,
+              network: THREAD_NETWORK,
+              signatures: index === MAIN_MESSAGE_INDEX ? signatures : undefined,
+            });
             const isLast = index === messages.length - 1;
             return (
               // The messages have no id: their rank is what the list shows.

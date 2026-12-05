@@ -81,6 +81,19 @@ describe('ContentCard', () => {
     expect(screen.getByText('X').parentElement).toHaveTextContent('X28 / 280');
   });
 
+  it('counts the signature of the accounts of each network', () => {
+    render(
+      <ContentCard
+        body="Live jeudi."
+        networks={['linkedin', 'x']}
+        signatures={{ x: ['Maison Lumen'] }}
+      />,
+    );
+
+    expect(screen.getByText('LinkedIn').parentElement).toHaveTextContent('LinkedIn11 / 3 000');
+    expect(screen.getByText('X').parentElement).toHaveTextContent('X25 / 280');
+  });
+
   it('tells a text too long for a network', () => {
     render(<ContentCard body={'a'.repeat(292)} networks={['x', 'tiktok']} />);
 

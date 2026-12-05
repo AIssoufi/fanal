@@ -1,7 +1,7 @@
 """What a post needs before it goes out: a text, accounts, a date ahead, texts that fit the
 limits of its networks, and a description for each of its images."""
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -9,7 +9,7 @@ from typing import Protocol
 
 from fanal.domain.media import MediaKind
 from fanal.domain.networks import excess_characters
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import Network, sign
 
 NETWORK_ORDER = {network: index for index, network in enumerate(Network)}
 """Rank of each network in the order of the design system, which the issues follow."""
@@ -64,13 +64,21 @@ class DescribedMedia(Protocol):
 
 
 def content_issues(
-    *, messages: Sequence[str], networks: Collection[Network]
+    *,
+    messages: Sequence[str],
+    networks: Collection[Network],
+    signatures: Mapping[Network, Collection[str]] | None = None,
 ) -> list[PublishingIssue]:
     """Return what the messages and the networks of a post lack before it goes out.
+
+    The text of the post goes out with the signature of each account, which counts in the limit
+    of its network: on a network of several accounts, the text fits with each signature. The
+    next messages of a thread go out unsigned.
 
     Args:
         messages: The text of the post, then the next messages of its thread.
         networks: Networks of the accounts of the post; one counts once.
+        signatures: Signatures of the accounts of each network; none by default.
 
     Returns:
         A missing text, missing accounts, then each message too long for a network, message by
@@ -85,7 +93,11 @@ def content_issues(
     ordered_networks = sorted(set(networks), key=NETWORK_ORDER.__getitem__)
     for index, text in enumerate(messages):
         for network in ordered_networks:
-            excess = excess_characters(text=text, network=network)
+            network_signatures = (signatures or {}).get(network, ()) if index == 0 else ()
+            excess = max(
+                excess_characters(text=sign(text=text, signature=signature), network=network)
+                for signature in (*network_signatures, "")
+            )
             if excess > 0:
                 issues.append(
                     PublishingIssue(

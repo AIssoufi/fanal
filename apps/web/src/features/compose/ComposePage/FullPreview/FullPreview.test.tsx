@@ -53,12 +53,13 @@ describe('FullPreview', () => {
   it('draws the posts for a phone', async () => {
     render(<FullPreview open body={BODY} accounts={CHOSEN} />);
     const facebook = screen.getByRole('region', { name: 'Facebook' });
-    expect(within(facebook).getByText(BODY).style.maxHeight).toMatch(/^calc\(20 \*/u);
+    const text = within(facebook).getByText((content) => content.startsWith(BODY));
+    expect(text.style.maxHeight).toMatch(/^calc\(20 \*/u);
 
     await userEvent.click(screen.getByRole('button', { name: 'Mobile' }));
 
     expect(screen.getByRole('button', { name: 'Mobile' })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(facebook).getByText(BODY).style.maxHeight).toMatch(/^calc\(6 \*/u);
+    expect(text.style.maxHeight).toMatch(/^calc\(6 \*/u);
   });
 
   it('asks for an account when the post has none', () => {

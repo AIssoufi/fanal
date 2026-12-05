@@ -91,9 +91,10 @@ SCHEDULABLE_DESCRIPTION = (
 READY_DESCRIPTION = (
     "The post needs a text, an account, and texts that fit the limit of each network of its "
     "accounts (Facebook 63 206 characters, LinkedIn 3 000, YouTube 5 000, TikTok 2 200, X 280, "
-    "where a link counts 23), and a description for each of its images: otherwise 422, with "
-    "one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, `too_long`, "
-    "`no_alt_text` on `media.<rank from 0>`)."
+    "where a link counts 23), its text counting with the signature of each account (a blank "
+    "line, then `settings.signature`), and a description for each of its images: otherwise "
+    "422, with one issue per missing value (`no_text`, `no_account`, `no_date`, `past_date`, "
+    "`too_long`, `no_alt_text` on `media.<rank from 0>`)."
 )
 """What a post needs to go out, for the descriptions of the routes that schedule one."""
 

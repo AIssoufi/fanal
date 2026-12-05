@@ -69,6 +69,27 @@ describe('getPublishIssues', () => {
     expect(getPublishIssues({ ...READY, body: 'a'.repeat(280) })).toEqual({});
   });
 
+  it('counts the signature of the accounts in the limit of their network', () => {
+    const signatures = { x: ['Maison Lumen'], linkedin: ['Maison Lumen'] };
+    const body = 'a'.repeat(280 - 14);
+
+    expect(getPublishIssues({ ...READY, body, signatures })).toEqual({});
+    expect(
+      getPublishIssues({ ...READY, body: `${body}a`, signatures }).body?.replace(/\s/gu, ' '),
+    ).toBe('Sur X, 281 / 280 : retirez 1 caractère ou découpez le texte en fil.');
+  });
+
+  it('signs neither the thread nor a network without a signature', () => {
+    const issues = getPublishIssues({
+      ...READY,
+      body: 'a'.repeat(280),
+      thread: ['b'.repeat(280)],
+      signatures: { facebook: ['Maison Lumen'] },
+    });
+
+    expect(issues).toEqual({});
+  });
+
   it('counts a link of X as 23 characters', () => {
     const body = `${'a'.repeat(256)} https://maisonlumen.fr/${'b'.repeat(80)}`;
     expect(getPublishIssues({ ...READY, body })).toEqual({});

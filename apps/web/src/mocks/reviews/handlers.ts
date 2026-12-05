@@ -12,6 +12,7 @@ import { findMockPost, stampMockChange, toMockPost } from '../posts/utils';
 import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
 import { mockAccountsState } from '../accounts/state';
+import { listMockPostAccounts } from '../accounts/utils';
 import { MOCK_REVIEW_PROBLEMS, SUBMITTABLE_STATUSES } from './constants';
 import { mockReviewsState } from './state';
 import { addMockEvent, listMockHistory, mockPostNeedsReview, readMockReviewComment } from './utils';
@@ -89,7 +90,12 @@ export const reviewHandlers = [
       return problemResponse({ problem: MOCK_REVIEW_PROBLEMS.reviewNotRequired });
     }
     const now = Date.now();
-    const issues = findMockSendingIssues({ post, needsDate: true, now });
+    const accounts = listMockPostAccounts({
+      state: mockAccountsState,
+      workspaceId: workspace.id,
+      networks: post.networks,
+    });
+    const issues = findMockSendingIssues({ post, needsDate: true, now, accounts });
     if (issues.length > 0) {
       return problemResponse({ problem: MOCK_POST_PROBLEMS.invalidRequest, errors: issues });
     }
@@ -126,7 +132,12 @@ export const reviewHandlers = [
       return problemResponse({ problem: MOCK_POST_PROBLEMS.invalidRequest, errors: issues });
     }
     const now = Date.now();
-    const sendingIssues = findMockSendingIssues({ post, needsDate: true, now });
+    const accounts = listMockPostAccounts({
+      state: mockAccountsState,
+      workspaceId: account.workspace.id,
+      networks: post.networks,
+    });
+    const sendingIssues = findMockSendingIssues({ post, needsDate: true, now, accounts });
     if (sendingIssues.length > 0) {
       return problemResponse({ problem: MOCK_POST_PROBLEMS.invalidRequest, errors: sendingIssues });
     }

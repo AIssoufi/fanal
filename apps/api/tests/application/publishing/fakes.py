@@ -36,6 +36,7 @@ class FakeTarget:
     status: TargetStatus = TargetStatus.PENDING
     account_status: AccountStatus = AccountStatus.CONNECTED
     account_expires_at: datetime | None = None
+    signature: str = ""
     external_id: str | None = None
     published_at: datetime | None = None
     last_error: str | None = None
@@ -139,6 +140,7 @@ class InMemoryPublishing:
             media=post.media,
             account_status=target.account_status,
             account_expires_at=target.account_expires_at,
+            signature=target.signature,
         )
 
     async def save_published(

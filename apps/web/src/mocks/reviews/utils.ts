@@ -1,9 +1,8 @@
 import type { PostEventResponse, PostHistoryResponse, SessionResponse } from '../../api/types';
 import { REVIEW_COMMENT_MAX_LENGTH } from '../../constants/reviews';
 import { isReviewRequired } from '../../hooks/useRequiresReview/utils';
-import { MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
 import type { MockAccountsState } from '../accounts/types';
-import { findLiveMockAccount } from '../accounts/utils';
+import { listMockPostAccounts } from '../accounts/utils';
 import type { MockPostSeed } from '../posts/types';
 import { getMockChangedAt } from '../posts/utils';
 import { isRecord } from '../utils';
@@ -154,13 +153,10 @@ export function mockPostNeedsReview({
   post,
   accounts,
 }: MockPostNeedsReviewParams): boolean {
-  const postAccounts = post.networks.flatMap((network) => {
-    const account = findLiveMockAccount({
-      state: accounts,
-      workspaceId: workspace.id,
-      accountId: MOCK_SOCIAL_ACCOUNTS[network],
-    });
-    return account ? [account] : [];
+  const postAccounts = listMockPostAccounts({
+    state: accounts,
+    workspaceId: workspace.id,
+    networks: post.networks,
   });
   return isReviewRequired({
     role: workspace.role,

@@ -22,6 +22,7 @@ A job that fails is tried again after 1, 5, then 15 minutes, and fails for good 
 The dispatcher locks the post, then the target, so that the jobs of the targets of one post run one after the other.
 
 - **Idempotency**: only a pending target of a post still scheduled is sent. A published target is never sent again, and a post deleted or sent back to the drafts is skipped. The id of the target is the idempotency key that the connector receives: a network that already took it answers the same post.
+- **Text**: the connector receives the text of the post signed by the account of the target, with its settings at that time ([Posts](posts.md#rules)), and the next messages of its thread unsigned.
 - **Success**: the target becomes `published`, with its id on the network (`external_id`) and `published_at`.
 - **Failure**: the target stays `pending` with the answer of the network in `last_error`, until the job fails for good; it then becomes `failed`. An error of Fanal itself keeps no answer.
 - **Tries**: the target counts each try in `attempts`, with the start of the first and of the last (`first_attempt_at`, `last_attempt_at`), which the failure screen shows: « 5 tentatives entre 10 h 00 et 10 h 36 ». A try starts when the dispatcher takes its job, before the call to the network.

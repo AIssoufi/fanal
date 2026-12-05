@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { THREAD_TEXTS } from '../../constants/texts';
 import { THREAD_NETWORK } from '../../constants/thread';
 import type { ChangeThreadParams } from '../../store/types';
+import type { NetworkSignatures } from '../../types';
 import {
   countTooLongMessages,
   formatMessageCount,
@@ -27,6 +28,8 @@ export interface ThreadDialogProps {
   body?: string;
   /** Next messages of the thread, in their order. */
   thread?: readonly string[];
+  /** Signatures of the chosen accounts, by network: the first message counts those of X. */
+  signatures?: NetworkSignatures;
   /**
    * Called by "Insérer le fil" with the text and the next messages, the blank ones left out. The
    * caller saves them and closes the dialog.
@@ -49,6 +52,7 @@ export function ThreadDialog({
   open = false,
   body = '',
   thread = NO_THREAD,
+  signatures,
   onInsert,
   onClose,
 }: ThreadDialogProps) {
@@ -92,6 +96,7 @@ export function ThreadDialog({
                 index={index}
                 total={messages.length}
                 text={message.text}
+                signatures={signatures}
                 textId={getControlId({ idPrefix, messageId: message.id, control: 'text' })}
                 moveUpId={getControlId({ idPrefix, messageId: message.id, control: 'up' })}
                 moveDownId={getControlId({ idPrefix, messageId: message.id, control: 'down' })}
