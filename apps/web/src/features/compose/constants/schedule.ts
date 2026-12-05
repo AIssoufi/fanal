@@ -18,3 +18,9 @@ export const HOUR_SEPARATOR = ' h ';
 
 /** Digits of the hours and the minutes of a written time: "09 h 05". */
 export const TIME_DIGITS = 2;
+
+/** What follows « Créneaux habituels », before the slots (MobileCompose mockup). */
+export const USUAL_SLOTS_SEPARATOR = ' : ';
+
+/** What sets two usual slots apart: « 09 h 30, 12 h 00 ». */
+export const USUAL_SLOT_LIST_SEPARATOR = ', ';

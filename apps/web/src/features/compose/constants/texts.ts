@@ -208,6 +208,8 @@ export const SCHEDULE_TEXTS = {
   time: 'Heure',
   timeZone: 'Fuseau horaire',
   repeat: 'Répéter cette publication chaque jour',
+  /** Start of the sentence of the usual slots of the chosen accounts (MobileCompose mockup). */
+  usualSlots: 'Créneaux habituels',
 } as const;
 
 /** Pieces of the sentence under "Programmation", by mode (Main mockup). */

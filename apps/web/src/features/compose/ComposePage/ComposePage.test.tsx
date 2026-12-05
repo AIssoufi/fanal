@@ -150,6 +150,19 @@ describe('ComposePage', () => {
     expect(contentBox()).toHaveValue('Live jeudi.');
   });
 
+  it('tells the usual slots of the Facebook page once it is chosen', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: '/publier' });
+    await findAccountChips();
+    await user.click(chipOf('LinkedIn'));
+    expect(screen.queryByText(/Créneaux habituels/u)).toBeNull();
+
+    await user.click(chipOf('Facebook'));
+
+    expect(screen.getByText('Créneaux habituels : 09 h 30, 12 h 00, 18 h 00')).toBeVisible();
+  });
+
   it('counts and previews the text, then saves the draft and takes its address', async () => {
     const user = userEvent.setup();
     openTestSession();

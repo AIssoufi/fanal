@@ -128,6 +128,30 @@ describe('ScheduleCard', () => {
     expect(screen.getByRole('checkbox')).toBeDisabled();
   });
 
+  it('tells the usual slots of the chosen accounts, which the time field offers', async () => {
+    const { container } = render(<ScheduleCard slots={['09:30', '12:00', '18:00']} />);
+
+    expect(screen.getByText('Créneaux habituels : 09 h 30, 12 h 00, 18 h 00')).toBeInTheDocument();
+    const time = screen.getByLabelText('Heure');
+    const list = document.getElementById(time.getAttribute('list') ?? '');
+    expect(list?.tagName).toBe('DATALIST');
+    expect([...(list?.querySelectorAll('option') ?? [])].map(({ value }) => value)).toEqual([
+      '09:30',
+      '12:00',
+      '18:00',
+    ]);
+    expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('tells no usual slot without one, nor out of "Programmer"', () => {
+    const { rerender } = render(<ScheduleCard slots={[]} />);
+    expect(screen.queryByText(/Créneaux habituels/u)).toBeNull();
+    expect(screen.getByLabelText('Heure')).not.toHaveAttribute('list');
+
+    rerender(<ScheduleCard mode="now" slots={['09:30']} />);
+    expect(screen.queryByText(/Créneaux habituels/u)).toBeNull();
+  });
+
   it('has no accessibility violation', async () => {
     const { container } = render(
       <ScheduleCard
