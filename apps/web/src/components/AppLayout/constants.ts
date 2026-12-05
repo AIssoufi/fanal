@@ -18,3 +18,6 @@ export const PROFILE_LABEL = 'Mon profil';
  * the sidebar one.
  */
 export const RAIL_WIDTH = '80px';
+
+/** Name of the product, written next to the logo of the sidebar and in the version line of the menu. */
+export const PRODUCT_NAME = 'Fanal';

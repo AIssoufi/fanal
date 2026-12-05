@@ -1,11 +1,15 @@
 import type { IconName } from '@fanal/ui';
 
+import type { Role } from '../../api/types';
+
 /** What the navigation shows of the signed-in user and of their workspace. */
 export interface SessionSummary {
   /** Full name of the signed-in user, such as "Camille Roux". */
   userName?: string;
   /** Name of the workspace, such as "Maison Lumen". */
   workspaceName?: string;
+  /** Role of the user in the workspace, which the profile card of the menu names. */
+  role?: Role;
   /** Number of social accounts connected to the workspace, shown next to "Comptes". */
   connectedAccountCount?: number;
   /** Number of drafts of the workspace, shown next to "Brouillons". */

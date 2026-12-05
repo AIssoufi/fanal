@@ -23,6 +23,7 @@ describe('ICON_NAMES', () => {
       'mail',
       'menu',
       'plus',
+      'settings',
       'trash',
       'upload',
       'users',

@@ -12,7 +12,7 @@ fanal/
 │   │   └── src/
 │   │       ├── api/         typed API clients, generated types (schema.d.ts), data layer settings, session and its renewal (session/)
 │   │       ├── App/         root component: data layer, router, error boundary and toasts
-│   │       ├── components/  layouts and navigation, error pages, toasts, placeholder page
+│   │       ├── components/  layouts and navigation, phone menu, error pages, toasts
 │   │       ├── constants/   settings shared by the app, such as the locale and time zone
 │   │       ├── features/    one folder per feature, with its screens, rules and hooks: auth (sign-in and sign-up)
 │   │       ├── hooks/       hooks shared by the pages: tab title, toasts, network state

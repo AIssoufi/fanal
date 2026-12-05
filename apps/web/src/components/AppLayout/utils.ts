@@ -66,12 +66,15 @@ export function getProfileCardLabel(userName: unknown): string {
 export type SessionOwners = Pick<ExpiredSession, 'user' | 'workspace'>;
 
 /**
- * Picks what the navigation shows of a session: the name of the user and of the workspace. The
+ * Picks what the navigation shows of a session: the name of the user and of the workspace, and the
+ * role of the user. The
  * session of the API holds no counts yet: drafts come with ticket T09, accounts with T17.
  *
  * @param session Session of the signed-in user, or the expired one, or nothing.
  * @returns The names to show, or `undefined` without a session.
- * @example toSessionSummary(session) // { userName: 'Camille Roux', workspaceName: 'Maison Lumen' }
+ * @example
+ * toSessionSummary(session);
+ * // { userName: 'Camille Roux', workspaceName: 'Maison Lumen', role: 'admin' }
  */
 export function toSessionSummary(
   session: SessionOwners | null | undefined,
@@ -79,5 +82,9 @@ export function toSessionSummary(
   if (!session) {
     return undefined;
   }
-  return { userName: session.user.name, workspaceName: session.workspace.name };
+  return {
+    userName: session.user.name,
+    workspaceName: session.workspace.name,
+    role: session.workspace.role,
+  };
 }

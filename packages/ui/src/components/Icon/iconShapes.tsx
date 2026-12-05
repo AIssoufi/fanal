@@ -7,8 +7,8 @@ import type { ReactElement } from 'react';
  * "Vérifiez votre boîte mail" step of the ForgotPassword mockup, and `logOut`, from the
  * "Se déconnecter" button of the Profile and MobileMenu mockups, `trash`, from the mark of the
  * DeleteDraft mockup, `upload`, from the drop zone of the MediaPicker mockup, and `lock`, from
- * the mark of the AccessDenied mockup, and `alert`, from the account to reconnect of the
- * Dashboard mockup.
+ * the mark of the AccessDenied mockup, `alert`, from the account to reconnect of the
+ * Dashboard mockup, and `settings`, from « Réglages et notifications » of the MobileMenu mockup.
  * The Icon component wraps them in an SVG with the stroke settings shared by every icon.
  */
 export const ICON_SHAPES = {
@@ -82,6 +82,12 @@ export const ICON_SHAPES = {
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+    </>
+  ),
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />,
   upload: (
     <>
