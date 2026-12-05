@@ -61,6 +61,7 @@ class FakeSocialAccount:
             display_name=self.display_name,
             handle=self.handle,
             status=self.status,
+            expires_at=self.expires_at,
         )
 
 
@@ -137,8 +138,9 @@ class InMemoryPosts:
         display_name: str = "Maison Lumen",
         handle: str = "@maisonlumen",
         status: AccountStatus = AccountStatus.CONNECTED,
+        expires_at: datetime | None = None,
     ) -> FakeSocialAccount:
-        """Connect a social account to a workspace."""
+        """Connect a social account to a workspace, with the end of its token if any."""
         account = FakeSocialAccount(
             id=uuid.uuid4(),
             workspace_id=workspace_id,
@@ -146,6 +148,7 @@ class InMemoryPosts:
             display_name=display_name,
             handle=handle,
             status=status,
+            expires_at=expires_at,
         )
         self.accounts.append(account)
         return account

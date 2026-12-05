@@ -1,6 +1,7 @@
 """Bodies of the routes of the social accounts."""
 
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, Field
 
@@ -22,8 +23,15 @@ class AccountResponse(BaseModel):
     )
     status: AccountStatus = Field(
         description="`connected` while Fanal can publish with it; `expired` once it needs to "
-        "be reconnected.",
+        "be reconnected, as soon as its token has ended.",
         examples=[AccountStatus.CONNECTED],
+    )
+    expires_at: datetime | None = Field(
+        description=(
+            "End of the token of the account, in UTC: from then on it is expired, and its posts "
+            "fail until it is reconnected. None when the token lasts."
+        ),
+        examples=["2026-12-08T08:00:00Z"],
     )
     published_this_month: int = Field(
         description=(

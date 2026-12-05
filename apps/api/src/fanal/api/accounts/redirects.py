@@ -13,6 +13,9 @@ ACCOUNTS_PAGE = "/comptes"
 CONNECTED_PARAMETER = "connecte"
 """Parameter of the accounts page that holds the id of the account just connected."""
 
+RECONNECTED_PARAMETER = "reconnecte"
+"""Parameter of the accounts page that holds the id of the account just reconnected."""
+
 FAILURE_PARAMETER = "echec"
 """Parameter of the accounts page that tells why a connection failed."""
 
@@ -26,9 +29,11 @@ FAILURE_VALUES = {
 
 def accounts_page_of(*, web_app_url: str, outcome: ConnectionOutcome) -> str:
     """Return the address of the accounts page of the web app that tells the outcome of a
-    connection, such as `/comptes?connecte=<id>` or `/comptes?echec=refus`."""
+    connection, such as `/comptes?connecte=<id>`, `/comptes?reconnecte=<id>` after a
+    reconnection, or `/comptes?echec=refus`."""
     if outcome.account_id is not None:
-        query = {CONNECTED_PARAMETER: str(outcome.account_id)}
+        parameter = RECONNECTED_PARAMETER if outcome.is_reconnection else CONNECTED_PARAMETER
+        query = {parameter: str(outcome.account_id)}
     else:
         failure = outcome.failure or ConnectionFailure.FAILED
         query = {FAILURE_PARAMETER: FAILURE_VALUES[failure]}

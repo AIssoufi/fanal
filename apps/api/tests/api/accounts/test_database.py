@@ -30,6 +30,9 @@ TABLES = "users, workspaces, auth_attempts, jobs"
 CONNECTED_PAGE = f"{LOCAL_WEB_APP_URL}/comptes?connecte="
 """Start of the address of the accounts page after a connection."""
 
+RECONNECTED_PAGE = f"{LOCAL_WEB_APP_URL}/comptes?reconnecte="
+"""Start of the address of the accounts page after a reconnection."""
+
 
 @pytest.fixture(scope="module")
 def accounts_engine(make_database: DatabaseFactory) -> Iterator[Engine]:
@@ -112,6 +115,8 @@ def test_connects_an_account_with_its_token_encrypted(
     account_id = connect(client, camille, "x")
 
     listed = client.get("/accounts", headers=camille).json()["items"]
+    row = row_of(accounts_engine, account_id)
+    assert row.expires_at is not None
     assert listed == [
         {
             "id": account_id,
@@ -119,16 +124,15 @@ def test_connects_an_account_with_its_token_encrypted(
             "display_name": "Maison Lumen",
             "handle": "@maisonlumen",
             "status": "connected",
+            "expires_at": row.expires_at.isoformat().replace("+00:00", "Z"),
             "published_this_month": 0,
             "scheduled": 0,
         }
     ]
-    row = row_of(accounts_engine, account_id)
     assert row.token_encrypted is not None
     assert b"simulator-" not in row.token_encrypted
     cipher = client.app.state.resources.token_cipher  # type: ignore[attr-defined]
     assert cipher.decrypt(row.token_encrypted).startswith("simulator-")
-    assert row.expires_at is not None
     with Session(accounts_engine) as session:
         assert session.scalar(select(func.count()).select_from(AccountConnection)) == 0
 
@@ -160,7 +164,7 @@ def test_reconnects_an_expired_account(accounts_engine: Engine, client: TestClie
     started = client.post(f"/accounts/{account_id}/reconnect", headers=camille)
     page = go_through_the_simulator(client, started.json()["authorize_url"])
 
-    assert page == f"{CONNECTED_PAGE}{account_id}"
+    assert page == f"{RECONNECTED_PAGE}{account_id}"
     row = row_of(accounts_engine, account_id)
     assert (row.status, row.display_name) == (AccountStatus.CONNECTED, "lumen.atelier")
 

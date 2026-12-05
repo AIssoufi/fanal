@@ -392,11 +392,11 @@ Maquette : Review (« Annuler ma décision »).
 - [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente : à ajouter ou à retirer, à décider par Adam.
 
 ### T17 Comptes réseaux
-Statut : en cours, découpé en quatre sous-étapes
+Statut : en cours, découpé en cinq sous-étapes
 Maquettes : Accounts (partie comptes), ConnectAccount, Reconnect, AccountSettings.
 - [x] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur. (API au T17a, écran au T17b.)
 - [ ] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion. (Chiffrement et route de reconnexion au T17a, expiration et écran Reconnect au T17c.)
-- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion. (T17c.)
+- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion. (T17e.)
 - [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif de comptes fourni par le Simulateur, recherche par nom ou identifiant, mention insérée au curseur (sorti du T10f, décision d'Adam du 4 décembre 2026). (T17d.)
 
 #### T17a API de connexion des comptes
@@ -434,11 +434,17 @@ Textes absents des maquettes, à valider par Adam :
 - « Compte ajouté », quand la liste ne connaît pas encore le compte ; le texte final au singulier : « Il apparaît maintenant dans la liste des comptes et dans le choix des comptes lors d’une nouvelle publication. ».
 - « Choisissez le réseau du compte à ajouter à l’espace de travail. », quand la session ne donne pas le nom de l'espace.
 
-#### T17c Reconnexion, expiration et paramètres d'un compte
+#### T17c Expiration et reconnexion d'un compte
 Statut : à faire
-Maquettes : Reconnect, AccountSettings.
-- [ ] Statut expiré d'après la date d'expiration du jeton ; écran Reconnect.
-- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion (`PATCH` et `DELETE /accounts/{id}`).
+Maquettes : Accounts (compte à reconnecter), Reconnect.
+- [ ] Statut expiré d'après la date d'expiration du jeton, donnée par `GET /accounts` ; une publication sur un compte expiré échoue comme un refus du réseau.
+- [ ] Carte d'un compte qui expire bientôt ou a expiré, avec « Reconnecter » ; écran Reconnect : publications concernées, départ vers le fournisseur, retour et confirmation.
+
+#### T17e Paramètres d'un compte
+Statut : à faire
+Maquette : AccountSettings.
+- [ ] Paramètres d'un compte : nom affiché, créneaux habituels, signature, validation des publications des rédacteurs sur ce compte (`PATCH /accounts/{id}`).
+- [ ] Déconnexion d'un compte : ses publications programmées repassent en brouillon (`DELETE /accounts/{id}`).
 
 #### T17d Comptes à mentionner
 Statut : à faire

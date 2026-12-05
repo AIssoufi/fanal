@@ -245,7 +245,7 @@ def test_reconnects_an_account_of_the_workspace(
     url = response.json()["authorize_url"]
     assert url.startswith(f"{BASE_URL}/simulator/tiktok/authorize?")
     page = location_of(client.get(location_of(authorize(client, url))))
-    assert page == f"{ACCOUNTS_PAGE}?connecte={tiktok.id}"
+    assert page == f"{ACCOUNTS_PAGE}?reconnecte={tiktok.id}"
     assert tiktok.status is AccountStatus.CONNECTED
     assert (tiktok.display_name, tiktok.handle) == ("lumen.atelier", "@lumen.atelier")
     assert connection_fakes.posts.posts.accounts == [tiktok]

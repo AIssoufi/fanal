@@ -1,6 +1,7 @@
 """Running a `publish_target` job of the queue: a post on one social account."""
 
 import logging
+from datetime import datetime
 
 from fanal.application.jobs.failures import describe_error, settle_failure
 from fanal.application.jobs.ports import JobOutcome, StoredJob
@@ -14,6 +15,12 @@ from fanal.application.publishing.ports import (
 )
 from fanal.application.publishing.repeat_post import schedule_next_post
 from fanal.domain.posts import PostStatus, TargetStatus, next_status, settled_action
+from fanal.domain.social_accounts import (
+    NETWORK_NAMES,
+    AccountStatus,
+    Network,
+    current_status,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +35,21 @@ def to_request(target: TargetToPublish) -> PublishRequest:
         thread=target.thread,
         media=target.media,
     )
+
+
+def expired_connection_answer(network: Network) -> str:
+    """Return the answer that a target gets when the connection of its account has ended, such
+    as « La connexion à TikTok a expiré : reconnectez le compte dans Fanal pour publier. »."""
+    name = NETWORK_NAMES[network]
+    return f"La connexion à {name} a expiré : reconnectez le compte dans Fanal pour publier."
+
+
+def is_account_expired(*, target: TargetToPublish, now: datetime) -> bool:
+    """Return whether the account of a target is expired now: saved so, or its token ended."""
+    status = current_status(
+        status=target.account_status, expires_at=target.account_expires_at, now=now
+    )
+    return status is AccountStatus.EXPIRED
 
 
 def is_publishable(target: TargetToPublish) -> bool:
@@ -56,13 +78,14 @@ async def settle_post(*, target: TargetToPublish, services: DispatchServices) ->
 async def publish_target_job(*, job: StoredJob, services: DispatchServices) -> JobOutcome:
     """Publish the post of a `publish_target` job on its social account.
 
-    A target already published, a post no longer scheduled or gone, are skipped. A try that
-    fails is tried again after 1, 5, then 15 minutes, 5 times in all; the target keeps the
-    answer of the network meanwhile, and fails with its post after the last try. The target
-    counts each try, with the time of the first and of the last. Once every
-    target is settled, the post is published, or failed when one target failed; a daily post
-    once published is scheduled again for the next day, and the author of a failed one gets an
-    e-mail.
+    A target already published, a post no longer scheduled or gone, are skipped. A try on an
+    expired account, saved so or whose token has ended, fails without reaching the network, as
+    the network would refuse it, until the account is reconnected. A try that fails is tried
+    again after 1, 5, then 15 minutes, 5 times in all; the target keeps the answer of the
+    network meanwhile, and fails with its post after the last try. The target counts each try,
+    with the time of the first and of the last. Once every target is settled, the post is
+    published, or failed when one target failed; a daily post once published is scheduled again
+    for the next day, and the author of a failed one gets an e-mail.
 
     Returns:
         `DONE` once published, `SKIPPED` when nothing was left to do, `RETRIED` or `FAILED`
@@ -80,6 +103,8 @@ async def publish_target_job(*, job: StoredJob, services: DispatchServices) -> J
         return JobOutcome.SKIPPED
     tried_at = services.clock.now()
     try:
+        if is_account_expired(target=target, now=tried_at):
+            raise PublishError(expired_connection_answer(target.network))
         published = await services.publisher.publish(to_request(target))
     except Exception as error:
         if isinstance(error, PublishError):

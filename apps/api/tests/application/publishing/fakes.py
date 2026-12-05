@@ -18,7 +18,7 @@ from fanal.application.publishing.ports import (
     TargetToPublish,
 )
 from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import AccountStatus, Network
 from tests.application.auth.fakes import START
 
 WORKSPACE_ID = uuid.UUID("0b6f3c1e-7d4a-4c2b-9e8f-1a2b3c4d5e6f")
@@ -34,6 +34,8 @@ class FakeTarget:
     network: Network = Network.X
     handle: str = "@maisonlumen"
     status: TargetStatus = TargetStatus.PENDING
+    account_status: AccountStatus = AccountStatus.CONNECTED
+    account_expires_at: datetime | None = None
     external_id: str | None = None
     published_at: datetime | None = None
     last_error: str | None = None
@@ -135,6 +137,8 @@ class InMemoryPublishing:
             body=post.body,
             thread=post.thread,
             media=post.media,
+            account_status=target.account_status,
+            account_expires_at=target.account_expires_at,
         )
 
     async def save_published(
@@ -217,6 +221,8 @@ class InMemoryPublishing:
                 ),
                 network=target.network,
                 handle=target.handle,
+                account_status=target.account_status,
+                account_expires_at=target.account_expires_at,
             )
             for target in self.targets_of(post)
         ]

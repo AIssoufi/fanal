@@ -63,7 +63,12 @@ class SqlPublishing:
         target = (
             await self._session.execute(
                 select(
-                    PostTarget.id, PostTarget.status, SocialAccount.network, SocialAccount.handle
+                    PostTarget.id,
+                    PostTarget.status,
+                    SocialAccount.network,
+                    SocialAccount.handle,
+                    SocialAccount.status.label("account_status"),
+                    SocialAccount.expires_at,
                 )
                 .join(SocialAccount, SocialAccount.id == PostTarget.social_account_id)
                 .where(
@@ -86,6 +91,8 @@ class SqlPublishing:
             body=post.body,
             thread=await self._read_thread(post.id),
             media=await self._read_media(post.id),
+            account_status=target.account_status,
+            account_expires_at=target.expires_at,
         )
 
     async def save_published(

@@ -46,6 +46,9 @@ class ConnectionOutcome:
 
     account_id: uuid.UUID | None = None
     failure: ConnectionFailure | None = None
+    is_reconnection: bool = False
+    """Whether it renewed the account that the admin chose to reconnect; false when that account
+    was gone and the grant connected another."""
 
 
 async def find_account_admin(
@@ -236,4 +239,6 @@ async def settle_connection(
         token_encrypted=services.cipher.encrypt(grant.access_token),
         now=now,
     )
-    return ConnectionOutcome(account_id=account_id)
+    return ConnectionOutcome(
+        account_id=account_id, is_reconnection=account_id == connection.account_id
+    )

@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Protocol
 
 from fanal.domain.posts import PostStatus, TargetStatus
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import AccountStatus, Network
 
 
 @dataclass(frozen=True)
@@ -87,6 +87,11 @@ class TargetToPublish:
     body: str
     thread: tuple[str, ...]
     media: tuple[PublishMedia, ...]
+    account_status: AccountStatus = AccountStatus.CONNECTED
+    """Status the account was saved with."""
+    account_expires_at: datetime | None = None
+    """End of the token of the account, after which the post cannot go out on it; none when
+    the token lasts."""
 
 
 @dataclass(frozen=True)

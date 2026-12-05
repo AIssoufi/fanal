@@ -24,6 +24,12 @@ Only the admins connect and reconnect accounts. The callback needs no access tok
 
 The month follows the time zone of the profile of the user, Paris when it has none known (`domain/users.py`, `start_of_month`): at 00:30 on 1 December in Paris, the month is December, while a user in New York still counts November. A target that failed never counts, whatever its date.
 
+## Expiry of an account
+
+A network gives each token an end, 60 days with the Simulator; `social_accounts.expires_at` keeps it, and `GET /accounts` gives it as `expires_at`, so that the web app warns before it comes. From that instant on, its end included, the account is `expired`, whatever the status it was saved with (`domain/social_accounts.py`, `current_status`). An account saved as `expired` stays so until it is reconnected, even with a token that has not ended.
+
+A target due on an expired account fails without reaching the network, as the network would refuse it, with the answer « La connexion à TikTok a expiré : reconnectez le compte dans Fanal pour publier. » (`application/publishing/publish_target_job.py`). It is tried again as any refused target, after 1, 5 and 15 minutes: an admin who reconnects the account meanwhile lets it go out; after the fifth try, the post fails and its author gets the e-mail.
+
 ## Connecting an account
 
 1. The web app calls `POST /accounts/connect/{network}` and sends the browser to the `authorize_url` it gets back.
@@ -36,6 +42,7 @@ The month follows the time zone of the profile of the user, Paris when it has no
 | Address                                 | When                                                                                      |
 | --------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `/comptes?connecte=<id of the account>` | The account is connected                                                                  |
+| `/comptes?reconnecte=<id>`              | The account that the admin chose to reconnect is renewed                                  |
 | `/comptes?echec=refus`                  | The admin refused on the network (`error=access_denied`)                                  |
 | `/comptes?echec=expire`                 | The state is missing, unknown, served already, of another network, or ten minutes old     |
 | `/comptes?echec=erreur`                 | The network sent another error or no code, refused the code, or the admin lost their role |

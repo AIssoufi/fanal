@@ -21,6 +21,9 @@ class StoredSocialAccount:
     handle: str
     """Handle of the account on the network, such as "@maisonlumen"."""
     status: AccountStatus
+    """Status the account was saved with; `current_status` tells it now, from its end."""
+    expires_at: datetime | None = None
+    """End of its token, after which the account needs to be reconnected; none when it lasts."""
 
 
 @dataclass(frozen=True)

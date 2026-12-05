@@ -21,6 +21,15 @@ def test_names_the_account_just_connected() -> None:
     assert page == f"https://fanal.issoufi.fr/comptes?connecte={account_id}"
 
 
+def test_names_the_account_just_reconnected() -> None:
+    account_id = uuid.uuid4()
+    outcome = ConnectionOutcome(account_id=account_id, is_reconnection=True)
+
+    page = accounts_page_of(web_app_url=WEB_APP_URL, outcome=outcome)
+
+    assert page == f"https://fanal.issoufi.fr/comptes?reconnecte={account_id}"
+
+
 @pytest.mark.parametrize(
     ("failure", "value"),
     [

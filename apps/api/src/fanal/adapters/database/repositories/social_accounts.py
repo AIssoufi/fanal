@@ -27,19 +27,25 @@ ACCOUNT_COLUMNS = (
     SocialAccount.display_name,
     SocialAccount.handle,
     SocialAccount.status,
+    SocialAccount.expires_at,
 )
 """Columns of an account, without its token."""
 
 
-AccountRow = Row[uuid.UUID, Network, str, str, AccountStatus]
+AccountRow = Row[uuid.UUID, Network, str, str, AccountStatus, datetime | None]
 """Row of `ACCOUNT_COLUMNS`."""
 
 
 def account_of(row: AccountRow) -> StoredSocialAccount:
     """Return the account of a row of `ACCOUNT_COLUMNS`."""
-    account_id, network, display_name, handle, status = row
+    account_id, network, display_name, handle, status, expires_at = row
     return StoredSocialAccount(
-        id=account_id, network=network, display_name=display_name, handle=handle, status=status
+        id=account_id,
+        network=network,
+        display_name=display_name,
+        handle=handle,
+        status=status,
+        expires_at=expires_at,
     )
 
 

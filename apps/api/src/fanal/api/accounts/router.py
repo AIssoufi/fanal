@@ -75,6 +75,7 @@ async def get_accounts(caller: Caller, services: Services) -> AccountListRespons
                 display_name=item.account.display_name,
                 handle=item.account.handle,
                 status=item.account.status,
+                expires_at=item.account.expires_at,
                 published_this_month=item.activity.published,
                 scheduled=item.activity.scheduled,
             )
