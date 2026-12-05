@@ -20,7 +20,7 @@ describe('InvitationPage', () => {
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Tableau de bord' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bonjour Léa' })).toBeVisible();
     expect(history.location.pathname).toBe('/');
   });
 

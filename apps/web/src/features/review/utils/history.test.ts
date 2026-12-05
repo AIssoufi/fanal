@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PostEventResponse, PostEventKind } from '../../../api/types';
-import {
-  findSubmission,
-  formatSubmissionLine,
-  getFirstName,
-  getSubmitterName,
-  toHistoryLine,
-} from './history';
+import { findSubmission, formatSubmissionLine, getSubmitterName, toHistoryLine } from './history';
 
 /** Time of the display: Thursday 3 December 2026, 9:00 in Paris, as in the mockups. */
 const NOW = Date.parse('2026-12-03T08:00:00Z');
@@ -70,21 +64,6 @@ describe('getSubmitterName', () => {
     ['nothing', undefined, undefined],
   ])('names none for %s', (_case, items, author) => {
     expect(getSubmitterName({ items, author })).toBeUndefined();
-  });
-});
-
-describe('getFirstName', () => {
-  it.each([
-    ['Hugo Martin', 'Hugo'],
-    ['  Léa   Moreau ', 'Léa'],
-    ['Inès', 'Inès'],
-    ['Jean-Paul Garnier', 'Jean-Paul'],
-  ])('takes %j as %j', (name, first) => {
-    expect(getFirstName(name)).toBe(first);
-  });
-
-  it.each([[undefined], [''], ['   ']])('gives none for %j', (name) => {
-    expect(getFirstName(name)).toBeUndefined();
   });
 });
 

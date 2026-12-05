@@ -1,0 +1,27 @@
+# Dashboard
+
+The dashboard is the home page, `/`: what the workspace has to publish today and this week, what waits for a review, and the accounts to reconnect. It has no route of its own: it reads the routes that the other screens read, `/calendar`, `/posts` and `/accounts` (`apps/web/src/features/dashboard/`).
+
+## Header
+
+- **Day**: the day it is on the clock of the user, in full, « Jeudi 3 décembre 2026 », or « Mardi 1er décembre 2026 ».
+- **Greeting**: « Bonjour » and the first name of the signed-in user, the first word of their name; « Bonjour » alone without a name.
+- **Links**: « Voir le calendrier » to `/calendrier`, and « Nouvelle publication » to `/publier`, which a viewer, who cannot write posts, does not see.
+
+The header shows at once: the figures show once every read answered.
+
+## Key figures
+
+Four cards, the grid of the Stats screen (`components/FigureCards/`), two by two on a phone. Each count comes from a list the app reads anyway, so a change of a post or an account updates it with no route of its own.
+
+| Figure                      | Count                                                                                                                | Line under it                                                          |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| « Programmées en décembre » | Posts of the current month, on the clock of the user, still to go out (`scheduled`), from `GET /calendar`            | « dont 2 aujourd’hui »: those planned today                            |
+| « Brouillons »              | Drafts, and posts sent back by a review, from `GET /posts`, the list that the sidebar counts                         | « 3 avec une date prévue »: those with a planned date                  |
+| « Publiées en novembre »    | Posts of the previous month published on their network, one per account as on the Stats screen, from `GET /calendar` | « sur 5 comptes »: the accounts that published them                    |
+| « Comptes connectés »       | Accounts whose connection still works, expired ones aside, from `GET /accounts`                                      | « 1 à reconnecter bientôt »: those whose connection ends within 7 days |
+
+- A line whose count is zero does not show: « dont 0 aujourd’hui » would say nothing.
+- The calendar lists a post by its planned date: a post planned on the last day of a month and published, after a retry, on the first day of the next one counts in the month it was planned for.
+
+With the mocks, the month before December 2026 has no post: « Publiées en novembre » reads 0.

@@ -52,6 +52,9 @@ vi.mock('../components/PlaceholderPage/PlaceholderPage', async (importOriginal) 
 /** Thursday 3 December 2026, the day of the Calendar mockup, the month that the calendar shows. */
 const NOW = new Date('2026-12-03T08:00:00Z');
 
+/** Dashboard, which greets the user of the tests. */
+const DASHBOARD_PAGE = { ...PAGES.dashboard, title: 'Bonjour Camille' };
+
 /** Month view of the calendar, titled with its month. */
 const CALENDAR_MONTH_PAGE = { ...PAGES.calendar, title: 'Décembre 2026' };
 
@@ -66,7 +69,7 @@ const CALENDAR_WEEK_PAGE = { ...PAGES.calendar, title: 'Semaine du 30 novembre' 
  * its own tests in `ProfilePage.test.tsx`.
  */
 const APP_PAGES = [
-  ['/', PAGES.dashboard],
+  ['/', DASHBOARD_PAGE],
   ['/publier', PAGES.compose],
   [`/publier/${MOCK_POST_SEEDS[0]?.id ?? ''}`, PAGES.compose],
   ['/calendrier', CALENDAR_MONTH_PAGE],
@@ -94,7 +97,7 @@ const SIDEBAR_PAGES = [
   ['Publications à valider', PAGES.review],
   ['Comptes', PAGES.accounts],
   ['Statistiques', PAGES.stats],
-  ['Tableau de bord', PAGES.dashboard],
+  ['Tableau de bord', DASHBOARD_PAGE],
 ] as const;
 
 describe('App', () => {
@@ -158,8 +161,8 @@ describe('App', () => {
     const user = userEvent.setup();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    brokenPages.add(PAGES.dashboard.title);
-    await renderApp({ path: '/' });
+    brokenPages.add(PAGES.menu.title);
+    await renderApp({ path: '/menu' });
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
@@ -173,7 +176,7 @@ describe('App', () => {
     brokenPages.clear();
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: PAGES.dashboard.title }),
+      await screen.findByRole('heading', { level: 1, name: PAGES.menu.title }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('navigation', { name: 'Navigation principale' })).toHaveLength(3);
   });
@@ -183,8 +186,8 @@ describe('App', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     server.use(http.get(apiUrl('/health'), () => new HttpResponse(null, { status: 500 })));
-    readingPages.add(PAGES.dashboard.title);
-    const { queryClient } = await renderApp({ path: '/' });
+    readingPages.add(PAGES.menu.title);
+    const { queryClient } = await renderApp({ path: '/menu' });
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
@@ -195,22 +198,18 @@ describe('App', () => {
     await waitFor(() => {
       expect(queryClient.getQueryState(HEALTH_QUERY_KEY)?.status).toBe('success');
     });
-    expect(
-      screen.getByRole('heading', { level: 1, name: PAGES.dashboard.title }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: PAGES.menu.title })).toBeInTheDocument();
   });
 
   it('leaves a client error of the API to the page that reads', async () => {
     server.use(http.get(apiUrl('/health'), () => new HttpResponse(null, { status: 404 })));
-    readingPages.add(PAGES.dashboard.title);
-    const { queryClient } = await renderApp({ path: '/' });
+    readingPages.add(PAGES.menu.title);
+    const { queryClient } = await renderApp({ path: '/menu' });
 
     await waitFor(() => {
       expect(queryClient.getQueryState(HEALTH_QUERY_KEY)?.status).toBe('error');
     });
-    expect(
-      screen.getByRole('heading', { level: 1, name: PAGES.dashboard.title }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: PAGES.menu.title })).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Fanal ne répond pas pour le moment' }),
     ).toBeNull();
@@ -291,7 +290,7 @@ describe('App without a session', () => {
     await user.click(screen.getByRole('button', { name: 'Se connecter' }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: PAGES.dashboard.title }),
+      await screen.findByRole('heading', { level: 1, name: DASHBOARD_PAGE.title }),
     ).toBeInTheDocument();
     expect(history.location.href).toBe('/');
   });

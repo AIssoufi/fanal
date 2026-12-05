@@ -600,10 +600,41 @@ Maquette : MobileStats.
 - Valeurs sans jeton, prises au plus proche : marges des chiffres clés de 14 px → 16 px, écart de 2 px → 4 px, chiffres de 22 px → `display-md` (24 px), pastilles des réseaux de 28 px → 32 px.
 
 ### T20 Tableau de bord
-Statut : à faire
+Statut : en cours, découpé en quatre sous-étapes
 Maquettes : Dashboard, DashboardLoading (TabletHome et MobileHome au T22).
-- [ ] Prochaines publications, brouillons récents, chiffres de la semaine, encart Conseil.
-- [ ] État de chargement en squelettes conforme à la maquette.
+- [ ] Prochaines publications, brouillons récents, chiffres de la semaine, encart Conseil. (En-tête et chiffres au T20a, publications du jour et de la semaine au T20b, colonne « À valider », « Comptes » et « Conseil » au T20c.)
+- [ ] État de chargement en squelettes conforme à la maquette. (T20d.)
+
+L'écran se compose des routes existantes, comme le prévoit `docs/architecture.md` : `/calendar`, `/posts`, `/accounts` et `/stats`.
+
+#### T20a En-tête et chiffres clés
+Statut : fait
+Maquette : Dashboard.
+- [x] Date du jour, « Bonjour Camille », liens « Voir le calendrier » et « Nouvelle publication » ; quatre chiffres : programmées ce mois-ci (dont aujourd'hui), brouillons (dont avec une date), publiées le mois dernier (sur combien de comptes), comptes connectés (dont à reconnecter bientôt). (Voir `docs/dashboard.md`.)
+
+À valider par Adam :
+- Le titre de la page est « Bonjour Camille », comme dans la maquette, et non « Tableau de bord », qui reste le nom du lien et de l'onglet (« Fanal, tableau de bord ») ; sans nom, « Bonjour » seul.
+- Une ligne sous un chiffre disparaît quand son compte vaut zéro (pas de « dont 0 aujourd'hui » ni de « 0 à reconnecter bientôt ») : la maquette ne montre pas ce cas.
+- « Programmées » ne compte que les publications encore à partir ce mois-ci ; celles déjà publiées, en attente de validation ou en échec n'y sont pas.
+- « Publiées en novembre » compte une publication par compte, comme l'écran Statistiques, et « sur 5 comptes » les comptes qui ont publié (sur l'écran Statistiques, ce sont les comptes de l'espace).
+- « Comptes connectés » laisse de côté un compte expiré, que la colonne « Comptes » du T20c signalera ; « à reconnecter bientôt » compte ceux qui expirent dans les 7 jours, comme l'écran Comptes.
+- Un lecteur ne voit pas « Nouvelle publication », comme sur l'écran Brouillons.
+- Avec les mocks, novembre 2026 n'a aucune publication : « Publiées en novembre » vaut 0, sans ligne dessous.
+
+#### T20b Publications du jour et de la semaine
+Statut : à faire
+Maquette : Dashboard.
+- [ ] « Aujourd'hui » avec l'heure, les réseaux et « Modifier » ; « Cette semaine » avec le jour, l'heure, les réseaux, l'état et « Tout le calendrier ».
+
+#### T20c À valider, Comptes et Conseil
+Statut : à faire
+Maquette : Dashboard.
+- [ ] « À valider » avec « Valider » et « Relire », pour qui relit ; « Comptes » avec le compte à reconnecter ; encart « Conseil ».
+
+#### T20d Chargement en squelettes
+Statut : à faire
+Maquette : DashboardLoading.
+- [ ] Squelettes et « Chargement des données… » tant que les données manquent ; au-delà de 10 secondes, un message propose de réessayer.
 
 ### T21 Compte de démonstration
 Statut : à faire

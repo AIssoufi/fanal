@@ -2,8 +2,11 @@
 export interface AppPage {
   /** Address of the page, with its search parameters, such as "/calendrier?vue=semaine". */
   path: string;
-  /** Title of the page, its level 1 heading. */
-  title: string;
+  /**
+   * Title of the page, its level 1 heading; a pattern for a title that names the user, such as
+   * « Bonjour Camille ».
+   */
+  title: string | RegExp;
   /** Title of the browser tab. */
   documentTitle: string;
 }
@@ -41,7 +44,8 @@ export const SIDEBAR_ENTRIES = [
   {
     linkName: 'Tableau de bord',
     path: '/',
-    title: 'Tableau de bord',
+    // The dashboard greets the user by their first name, which each journey chooses.
+    title: /^Bonjour\b/u,
     documentTitle: 'Fanal, tableau de bord',
   },
   {

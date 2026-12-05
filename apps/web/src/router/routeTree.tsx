@@ -19,6 +19,7 @@ import { SignupPage } from '../features/auth/SignupPage/SignupPage';
 import { CalendarRoute } from '../features/calendar/CalendarRoute/CalendarRoute';
 import { ComposePage } from '../features/compose/ComposePage/ComposePage';
 import { ComposeRoute } from '../features/compose/ComposeRoute/ComposeRoute';
+import { DashboardPage } from '../features/dashboard/DashboardPage/DashboardPage';
 import { DraftsPage } from '../features/drafts/DraftsPage/DraftsPage';
 import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
 import { ReviewRoute } from '../features/review/ReviewRoute/ReviewRoute';
@@ -63,11 +64,14 @@ const publicLayoutRoute = createRoute({
   component: PublicLayout,
 });
 
-/** Dashboard, the home page (ticket T20). */
+/**
+ * Dashboard, the home page (ticket T20). It reads its figures as it shows, so that its header
+ * never waits for them.
+ */
 const dashboardRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/',
-  component: () => <PlaceholderPage {...PAGES.dashboard} />,
+  component: DashboardPage,
 });
 
 /**

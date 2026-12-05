@@ -2,12 +2,12 @@ import { vars } from '@fanal/tokens';
 import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
-import { TABLET_MEDIA } from '../../../../styles/media';
+import { TABLET_MEDIA } from '../../styles/media';
 import { FIGURE_MIN_WIDTH } from './constants';
 
 /**
  * Two columns of figures, 10 px apart (`space[3]`), on a phone (MobileStats mockup); from a
- * tablet, as many as fit, 16 px apart (Stats mockup).
+ * tablet, as many as fit, 16 px apart (Stats and Dashboard mockups).
  */
 export const grid = style({
   display: 'grid',
