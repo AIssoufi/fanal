@@ -1,5 +1,6 @@
 import { Button } from '@fanal/ui';
 
+import { LegalLinks } from '../../../../components/LegalLinks/LegalLinks';
 import type { ProfileResponse } from '../../../../api/types';
 import { PROFILE_FORM_ID } from '../../constants/forms';
 import { PageHeader } from '../../../../components/PageHeader/PageHeader';
@@ -108,6 +109,7 @@ export function ProfileView({
           />
         </aside>
       </div>
+      <LegalLinks align="start" hasFullPrivacyName />
     </div>
   );
 }

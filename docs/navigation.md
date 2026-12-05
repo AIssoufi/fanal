@@ -28,3 +28,11 @@ The « Menu » tab leads to `/menu` (`AppLayout/MenuPage/`), from the MobileMenu
 Each number is part of the name of its link (« Brouillons 4 »), so that a screen reader reads it with the section. Without a session, the card is left out and the sections show without numbers.
 
 Visiteur Démo, the shared account of the demo, reads the menu of the MobileDemo mockup ([Demo](demo.md#web-app)): under the card, the box « Démo partagée » (`Callout` of `@fanal/ui`, `info` tone); then the same sections; then « Créer mon compte », which leaves the demo for the sign-up page, and « Quitter la démo » in place of « Se déconnecter ».
+
+## Legal pages
+
+`/mentions-legales` and `/confidentialite` (`apps/web/src/features/legal/`) follow the LegalNotice, Privacy and MobileLegal mockups. They open with or without a session, in a layout of their own (`LegalLayout/`): a white top bar with the logo, which leads to the sign-in, and « Se connecter », above the page. From a tablet, the contents « Sur cette page » stay in sight beside a white article of 720 px at most; a phone shows the article alone, on white. Each heading carries the anchor that the contents link to (`#editeur`, `#conditions`…), and the foot of the article links to the other page. Under 480 px, the rows of the tables stack their term above what it says.
+
+The texts are data (`constants/documents.ts`); every text that Adam has yet to write sits in `constants/placeholders.ts` and shows as it is, highlighted: « [À COMPLÉTER PAR ADAM] » or « [ADRESSE À COMPLÉTER PAR ADAM] ».
+
+The links to them (`components/LegalLinks/`, a navigation landmark « Informations légales ») close the sign-in, the sign-up and the page of an invitation (under the card), the profile (« Politique de confidentialité » in full) and the phone menu, above the version. The terms checkbox of the sign-up and of an invitation links « conditions d’utilisation » to `/mentions-legales#conditions` and « politique de confidentialité » to `/confidentialite`.

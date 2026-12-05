@@ -6,7 +6,6 @@ export const SIGNUP_TEXTS = {
   passwordLabel: 'Mot de passe',
   workspaceLabel: 'Nom de votre marque ou entreprise',
   workspaceHint: 'Il devient le nom de votre espace de travail. Vous pourrez le changer.',
-  terms: 'J’accepte les conditions d’utilisation et la politique de confidentialité.',
   submit: 'Créer mon compte',
   hasAccount: 'Déjà un compte ?',
   logIn: 'Se connecter',

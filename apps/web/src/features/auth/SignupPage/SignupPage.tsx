@@ -2,6 +2,7 @@ import { Button, TextField } from '@fanal/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useId } from 'react';
 
+import { LegalLinks } from '../../../components/LegalLinks/LegalLinks';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { PAGES } from '../../../router/constants';
 import { AuthCardPage } from '../AuthCardPage/AuthCardPage';
@@ -13,6 +14,7 @@ import type { SignupField } from '../types';
 import { SIGNUP_TEXTS } from './constants';
 import { useSignupForm } from './hooks/useSignupForm/useSignupForm';
 import { NewPasswordField } from '../NewPasswordField/NewPasswordField';
+import { TermsLabel } from '../TermsLabel/TermsLabel';
 import * as styles from './SignupPage.css';
 
 /**
@@ -46,7 +48,7 @@ export function SignupPage() {
   };
 
   return (
-    <AuthCardPage width="wide">
+    <AuthCardPage width="wide" footer={<LegalLinks />}>
       <div className={styles.heading}>
         <h1 className={styles.title}>{PAGES.signup.title}</h1>
         <p className={styles.subtitle}>{SIGNUP_TEXTS.subtitle}</p>
@@ -79,7 +81,7 @@ export function SignupPage() {
           error={serverError('workspaceName')}
         />
         <CheckboxField {...form.register('terms')} size="small">
-          {SIGNUP_TEXTS.terms}
+          <TermsLabel />
         </CheckboxField>
         <div className={styles.actions}>
           <Button

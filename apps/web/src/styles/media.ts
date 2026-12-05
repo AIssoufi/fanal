@@ -22,6 +22,12 @@ export const PHONE_MEDIA = `screen and (max-width: ${String(TABLET_MIN_WIDTH_PX 
 /** Media query of the screens narrower than a desktop: phones and tablets. */
 export const BELOW_DESKTOP_MEDIA = `screen and (max-width: ${String(DESKTOP_MIN_WIDTH_PX - MEDIA_EDGE_PX)}px)`;
 
+/** Width under which a phone is narrow, in pixels, from the MobileLegal mockup. */
+export const NARROW_PHONE_MAX_WIDTH_PX = 480;
+
+/** Media query of the narrow phones, under 480 px, where the tables of terms stack their cells. */
+export const NARROW_PHONE_MEDIA = `screen and (max-width: ${String(NARROW_PHONE_MAX_WIDTH_PX - MEDIA_EDGE_PX)}px)`;
+
 /** Media query of the tablets only, from the width of a tablet to that of a desktop. */
 export const TABLET_ONLY_MEDIA = `screen and (min-width: ${String(TABLET_MIN_WIDTH_PX)}px) and (max-width: ${String(DESKTOP_MIN_WIDTH_PX - MEDIA_EDGE_PX)}px)`;
 

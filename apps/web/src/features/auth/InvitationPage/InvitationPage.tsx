@@ -1,5 +1,6 @@
 import { useSearch } from '@tanstack/react-router';
 
+import { LegalLinks } from '../../../components/LegalLinks/LegalLinks';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { AuthCardPage } from '../AuthCardPage/AuthCardPage';
 import { INVITATION_DOCUMENT_TITLE } from './constants';
@@ -16,7 +17,7 @@ export function InvitationPage() {
   const { jeton } = useSearch({ from: '/public/invitation' });
 
   return (
-    <AuthCardPage width="wide">
+    <AuthCardPage width="wide" footer={<LegalLinks />}>
       <InvitationSteps key={jeton ?? ''} token={jeton} />
     </AuthCardPage>
   );

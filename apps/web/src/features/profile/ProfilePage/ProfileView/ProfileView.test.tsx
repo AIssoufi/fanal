@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ProfileResponse } from '../../../../api/types';
 import { mockAuthState } from '../../../../mocks/auth/state';
 import { findAxeViolations } from '../../../../test/axe';
-import { createQueryWrapper } from '../../../../test/query';
+import { renderWithRouter } from '../../../../test/router';
 import { signInWithMocks } from '../../../../test/session';
 import { ProfileView } from './ProfileView';
 
@@ -31,8 +31,8 @@ const PROFILE: ProfileResponse = {
  */
 async function renderView(onLogOut?: () => unknown) {
   await signInWithMocks();
-  return render(<ProfileView profile={PROFILE} now={NOW} onLogOut={onLogOut} />, {
-    wrapper: createQueryWrapper(),
+  return renderWithRouter({
+    ui: <ProfileView profile={PROFILE} now={NOW} onLogOut={onLogOut} />,
   });
 }
 
@@ -49,10 +49,9 @@ const DEMO_PROFILE: ProfileResponse = {
 describe('ProfileView', () => {
   it('shows the profile of Visiteur Démo as the DemoProfile mockup', async () => {
     await signInWithMocks();
-    const { container } = render(
-      <ProfileView profile={DEMO_PROFILE} now={NOW} role="editor" requiresReview={false} />,
-      { wrapper: createQueryWrapper() },
-    );
+    const { container } = await renderWithRouter({
+      ui: <ProfileView profile={DEMO_PROFILE} now={NOW} role="editor" requiresReview={false} />,
+    });
 
     expect(screen.getByRole('textbox', { name: 'Adresse e-mail' })).toHaveAttribute('readonly');
     expect(screen.getByRole('heading', { name: 'Notifications par e-mail' })).toBeInTheDocument();
@@ -80,8 +79,8 @@ describe('ProfileView', () => {
     expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument();
   });
 
-  it('renders the header and the cards without any prop', () => {
-    render(<ProfileView />, { wrapper: createQueryWrapper() });
+  it('renders the header and the cards without any prop', async () => {
+    await renderWithRouter({ ui: <ProfileView /> });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Mon profil' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Prénom et nom' })).toHaveValue('');
@@ -150,12 +149,24 @@ describe('ProfileView', () => {
     expect(onLogOut).toHaveBeenCalledTimes(1);
   });
 
-  it('disables "Se déconnecter" while a sign-out is on its way', () => {
-    render(<ProfileView profile={PROFILE} now={NOW} isLoggingOut />, {
-      wrapper: createQueryWrapper(),
-    });
+  it('disables "Se déconnecter" while a sign-out is on its way', async () => {
+    await renderWithRouter({ ui: <ProfileView profile={PROFILE} now={NOW} isLoggingOut /> });
 
     expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeDisabled();
+  });
+
+  it('ends with the legal links, as the Profile mockup', async () => {
+    await renderView();
+
+    const links = within(screen.getByRole('navigation', { name: 'Informations légales' }));
+    expect(links.getByRole('link', { name: 'Mentions légales' })).toHaveAttribute(
+      'href',
+      '/mentions-legales',
+    );
+    expect(links.getByRole('link', { name: 'Politique de confidentialité' })).toHaveAttribute(
+      'href',
+      '/confidentialite',
+    );
   });
 
   it('has no axe violation', async () => {

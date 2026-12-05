@@ -30,8 +30,6 @@ export const INVITATION_TEXTS = {
   nameLabel: 'Prénom et nom',
   /** Signup and Login mockups. */
   passwordLabel: 'Mot de passe',
-  /** Signup mockup. */
-  terms: 'J’accepte les conditions d’utilisation et la politique de confidentialité.',
   /** Signup mockup: the button of an address without an account. */
   createAccount: 'Créer mon compte',
   /** Invitation mockup: that button while the account is created. */

@@ -10,6 +10,7 @@ import { AuthLink } from '../../AuthLink/AuthLink';
 import { AFTER_LOGIN_PATH, SERVER_ERROR_TYPE } from '../../constants/forms';
 import { NewPasswordField } from '../../NewPasswordField/NewPasswordField';
 import { PasswordInput } from '../../PasswordInput/PasswordInput';
+import { TermsLabel } from '../../TermsLabel/TermsLabel';
 import type { InvitationField } from '../../types';
 import { INVITATION_TEXTS } from '../constants';
 import { InvitationSummary } from '../InvitationSummary/InvitationSummary';
@@ -153,7 +154,7 @@ export function InvitationForm({
               error={serverError('password')}
             />
             <CheckboxField {...form.register('terms')} size="small">
-              {INVITATION_TEXTS.terms}
+              <TermsLabel />
             </CheckboxField>
           </>
         )}

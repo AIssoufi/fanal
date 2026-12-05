@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
@@ -69,6 +69,20 @@ describe('LoginPage', () => {
     expect(screen.getByRole('link', { name: 'Créer un compte' })).toHaveAttribute(
       'href',
       '/inscription',
+    );
+  });
+
+  it('ends with the legal links, as the Login mockup', async () => {
+    await renderApp({ path: '/connexion' });
+
+    const legalLinks = within(screen.getByRole('navigation', { name: 'Informations légales' }));
+    expect(legalLinks.getByRole('link', { name: 'Mentions légales' })).toHaveAttribute(
+      'href',
+      '/mentions-legales',
+    );
+    expect(legalLinks.getByRole('link', { name: 'Confidentialité' })).toHaveAttribute(
+      'href',
+      '/confidentialite',
     );
   });
 
