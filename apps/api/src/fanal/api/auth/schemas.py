@@ -164,6 +164,14 @@ class SessionUser(BaseModel):
     id: uuid.UUID
     email: str = Field(examples=[EXAMPLE_EMAIL])
     name: str = Field(examples=[EXAMPLE_NAME])
+    is_demo: bool = Field(
+        description=(
+            "Whether the user is Visiteur Démo, the shared account of the demo "
+            "(`POST /auth/demo`): the web app then shows the banner of the demo and locks its "
+            "address and password."
+        ),
+        examples=[False],
+    )
 
 
 class SessionWorkspace(BaseModel):

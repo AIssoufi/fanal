@@ -56,6 +56,7 @@ def test_opens_a_session_of_the_shared_account(
         "id": str(visitor.id),
         "email": DEMO_VISITOR_EMAIL,
         "name": "Visiteur Démo",
+        "is_demo": True,
     }
     assert body["workspace"] == {
         "id": str(visitor.workspaces[0][0]),
@@ -102,6 +103,17 @@ def test_renews_a_demo_session(auth_client: TestClient, visitor: FakeUser) -> No
 
     assert response.status_code == HTTPStatus.OK
     assert response.json()["user"]["email"] == DEMO_VISITOR_EMAIL
+    assert response.json()["user"]["is_demo"] is True
+
+
+def test_tells_the_profile_of_the_shared_account(
+    auth_client: TestClient, headers: dict[str, str]
+) -> None:
+    response = auth_client.get("/me", headers=headers)
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()["is_demo"] is True
+    assert response.json()["session_started_at"] is not None
 
 
 @pytest.mark.parametrize("email", ["lea@maisonlumen.fr", "visiteur@example.com"])
@@ -123,6 +135,7 @@ def test_lets_the_shared_account_change_its_name(
 
     assert response.status_code == HTTPStatus.OK
     assert (response.json()["name"], response.json()["email"]) == ("Léa", DEMO_VISITOR_EMAIL)
+    assert response.json()["is_demo"] is True
 
 
 def test_keeps_the_password_of_the_shared_account(

@@ -1851,6 +1851,12 @@ export interface components {
              * @example 2026-12-01T08:15:00Z
              */
             session_started_at: string | null;
+            /**
+             * Is Demo
+             * @description Whether the user is Visiteur Démo, the shared account of the demo: its address and password never change, and no e-mail leaves the demo.
+             * @example false
+             */
+            is_demo: boolean;
         };
         /**
          * ProfileUpdateRequest
@@ -1935,6 +1941,12 @@ export interface components {
              * @example Camille Roux
              */
             name: string;
+            /**
+             * Is Demo
+             * @description Whether the user is Visiteur Démo, the shared account of the demo (`POST /auth/demo`): the web app then shows the banner of the demo and locks its address and password.
+             * @example false
+             */
+            is_demo: boolean;
         };
         /**
          * SessionWorkspace

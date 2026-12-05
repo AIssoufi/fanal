@@ -49,6 +49,7 @@ def test_reads_the_profile(
         "time_zone": "Europe/Paris",
         "password_changed_at": "2026-09-04T09:00:00Z",
         "session_started_at": START.isoformat().replace("+00:00", "Z"),
+        "is_demo": False,
     }
 
 

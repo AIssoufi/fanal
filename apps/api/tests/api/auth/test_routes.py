@@ -58,7 +58,12 @@ def test_signs_up_and_answers_the_session(auth_client: TestClient, fakes: FakeSe
     body = response.json()
     assert (body["token_type"], body["expires_in"]) == ("bearer", 900)
     assert body["access_token"].startswith(f"access:{user.id}:")
-    assert body["user"] == {"id": str(user.id), "email": EMAIL, "name": "Camille Roux"}
+    assert body["user"] == {
+        "id": str(user.id),
+        "email": EMAIL,
+        "name": "Camille Roux",
+        "is_demo": False,
+    }
     assert body["workspace"] == {
         "id": str(user.workspaces[0][0]),
         "name": "Maison Lumen",
