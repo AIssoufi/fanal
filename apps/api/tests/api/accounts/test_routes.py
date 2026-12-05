@@ -1,5 +1,5 @@
 """Tests of the route of the social accounts on in-memory doubles: the access token, the body
-and the isolation of the workspaces.
+with the activity of the month, and the isolation of the workspaces.
 
 The tests of `tests/api/posts/test_database.py` run it on Postgres.
 """
@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from fanal.api.accounts.dependencies import get_account_services
+from fanal.domain.posts import PostStatus
 from fanal.domain.social_accounts import AccountStatus, Network
 from fanal.domain.workspaces import Role
 from tests.api.posts.utils import headers_of, member_headers
@@ -51,6 +52,14 @@ def test_lists_the_accounts_without_their_tokens(
         handle="@maisonlumen.atelier",
         status=AccountStatus.EXPIRED,
     )
+    now = fakes.clock.now()
+    published = post_fakes.posts.add_post(
+        workspace_id=workspace_id, status=PostStatus.PUBLISHED, accounts=[tiktok], updated_at=now
+    )
+    post_fakes.posts.publish_target(published, tiktok, published_at=now)
+    post_fakes.posts.add_post(
+        workspace_id=workspace_id, status=PostStatus.SCHEDULED, accounts=[x], updated_at=now
+    )
 
     response = client.get("/accounts", headers=headers_of(fakes, camille))
 
@@ -63,6 +72,8 @@ def test_lists_the_accounts_without_their_tokens(
                 "display_name": "Maison Lumen",
                 "handle": "@maisonlumen.atelier",
                 "status": "expired",
+                "published_this_month": 1,
+                "scheduled": 0,
             },
             {
                 "id": str(x.id),
@@ -70,6 +81,8 @@ def test_lists_the_accounts_without_their_tokens(
                 "display_name": "Maison Lumen",
                 "handle": "@maisonlumen",
                 "status": "connected",
+                "published_this_month": 0,
+                "scheduled": 1,
             },
         ]
     }

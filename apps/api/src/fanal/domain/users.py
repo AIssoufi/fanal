@@ -6,6 +6,7 @@ only what a user could not see coming.
 """
 
 import re
+from datetime import datetime
 from functools import cache
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -63,6 +64,13 @@ def known_time_zones() -> frozenset[str]:
 def is_known_time_zone(name: str) -> bool:
     """Tell whether a name is an IANA time zone that the API can convert dates to."""
     return len(name) <= TIME_ZONE_MAX_LENGTH and name in known_time_zones()
+
+
+def start_of_month(*, now: datetime, zone: ZoneInfo) -> datetime:
+    """Return midnight of the first day of the month of a time, in a time zone, such as
+    1 December 2026 at 00:00 in Paris for any time of December there."""
+    local = now.astimezone(zone)
+    return local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
 def zone_of(name: str | None) -> ZoneInfo:

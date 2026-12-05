@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from fanal.application.auth.ports import Clock, UnitOfWork
+from fanal.application.auth.ports import Clock, StoredProfile, UnitOfWork
 from fanal.application.members import MemberDirectory
 from fanal.domain.social_accounts import AccountStatus, Network
 
@@ -37,12 +37,37 @@ class GrantedAccount:
     """End of the token, after which the account needs to be reconnected; none when it lasts."""
 
 
+@dataclass(frozen=True)
+class AccountActivity:
+    """What went out and what waits on a social account."""
+
+    published: int = 0
+    """Posts published on the account since a time, such as the start of the month."""
+    scheduled: int = 0
+    """Scheduled posts that wait to go out on the account."""
+
+
+@dataclass(frozen=True)
+class ListedAccount:
+    """Social account of the list of the accounts, with its activity of the month."""
+
+    account: StoredSocialAccount
+    activity: AccountActivity
+
+
 class SocialAccountRepository(Protocol):
     """Social accounts of the workspaces."""
 
     async def list_for_workspace(self, workspace_id: uuid.UUID) -> list[StoredSocialAccount]:
         """Return the accounts of a workspace, in the order of the networks of the design
         system, then by name."""
+        ...
+
+    async def count_activity(
+        self, *, workspace_id: uuid.UUID, published_since: datetime
+    ) -> dict[uuid.UUID, AccountActivity]:
+        """Return the activity of the accounts of a workspace that have any, by id: the posts
+        published on each since a time, and its scheduled posts that wait to go out."""
         ...
 
     async def find_account(
@@ -150,12 +175,21 @@ class TokenCipher(Protocol):
         ...
 
 
+class AccountMembers(MemberDirectory, Protocol):
+    """Users and their workspace, with the time zone of their profile."""
+
+    async def find_profile(self, user_id: uuid.UUID) -> StoredProfile | None:
+        """Return the profile of a user, or none."""
+        ...
+
+
 @dataclass(frozen=True)
 class AccountServices:
     """Everything that the use cases of the social accounts depend on."""
 
     accounts: SocialAccountRepository
-    members: MemberDirectory
+    members: AccountMembers
+    clock: Clock
 
 
 @dataclass(frozen=True)

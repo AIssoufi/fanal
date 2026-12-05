@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from fanal.application.accounts.ports import (
+    AccountActivity,
     AccountServices,
     GrantedAccount,
     StoredSocialAccount,
@@ -82,6 +83,8 @@ class FakePost:
     media_ids: list[uuid.UUID] = field(default_factory=list)
     target_statuses: dict[uuid.UUID, TargetStatus] = field(default_factory=dict)
     """Status of the target of each account, pending when missing."""
+    published_at: dict[uuid.UUID, datetime] = field(default_factory=dict)
+    """Time of the publishing of each target published."""
     events: list[PostEvent] = field(default_factory=list)
     """Submissions and decisions of the reviews, in the order they were saved."""
 
@@ -383,6 +386,36 @@ class InMemoryPosts:
             key=lambda account: (NETWORK_ORDER.index(account.network), account.display_name),
         )
 
+    async def count_activity(
+        self, *, workspace_id: uuid.UUID, published_since: datetime
+    ) -> dict[uuid.UUID, AccountActivity]:
+        published: dict[uuid.UUID, int] = {}
+        scheduled: dict[uuid.UUID, int] = {}
+        for post in self.posts:
+            if post.workspace_id != workspace_id:
+                continue
+            for account_id in post.account_ids:
+                status = post.target_statuses.get(account_id, TargetStatus.PENDING)
+                published_at = post.published_at.get(account_id)
+                if published_at is not None and published_at >= published_since:
+                    published[account_id] = published.get(account_id, 0) + 1
+                is_waiting = post.status is PostStatus.SCHEDULED and status is TargetStatus.PENDING
+                if is_waiting:
+                    scheduled[account_id] = scheduled.get(account_id, 0) + 1
+        return {
+            account_id: AccountActivity(
+                published=published.get(account_id, 0), scheduled=scheduled.get(account_id, 0)
+            )
+            for account_id in published.keys() | scheduled.keys()
+        }
+
+    def publish_target(
+        self, post: FakePost, account: FakeSocialAccount, *, published_at: datetime
+    ) -> None:
+        """Mark the target of a post on an account as published at a time."""
+        post.target_statuses[account.id] = TargetStatus.PUBLISHED
+        post.published_at[account.id] = published_at
+
     async def find_account(
         self, *, workspace_id: uuid.UUID, account_id: uuid.UUID
     ) -> StoredSocialAccount | None:
@@ -508,7 +541,9 @@ class FakePostServices:
     @property
     def account_services(self) -> AccountServices:
         """Services of the use cases of the social accounts, on these doubles."""
-        return AccountServices(accounts=self.posts, members=self.auth.accounts)
+        return AccountServices(
+            accounts=self.posts, members=self.auth.accounts, clock=self.auth.clock
+        )
 
     def add_member(
         self,

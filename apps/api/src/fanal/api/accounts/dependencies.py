@@ -12,11 +12,12 @@ from fanal.api.dependencies import DatabaseSession, Resources
 from fanal.application.accounts.ports import AccountServices, ConnectionServices
 
 
-def get_account_services(session: DatabaseSession) -> AccountServices:
+def get_account_services(session: DatabaseSession, resources: Resources) -> AccountServices:
     """Return the dependencies of the use cases, on the database session of the request."""
     return AccountServices(
         accounts=SqlSocialAccountRepository(session),
         members=SqlAccountRepository(session),
+        clock=resources.clock,
     )
 
 

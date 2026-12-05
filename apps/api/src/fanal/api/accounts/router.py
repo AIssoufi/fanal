@@ -51,7 +51,9 @@ def callback_of(request: Request) -> RedirectUri:
     summary="List the social accounts",
     description=(
         "Returns the social accounts connected to the workspace, whatever their status, such "
-        "as the accounts that a post may go out on. Every member reads them, viewers included. "
+        "as the accounts that a post may go out on, each with the posts published on it since "
+        "the start of the month, in the time zone of the profile, and its scheduled posts. Every "
+        "member reads them, viewers included. "
         "Needs the access token of a session in `Authorization: Bearer`: without a valid one, "
         "401."
     ),
@@ -64,17 +66,19 @@ def callback_of(request: Request) -> RedirectUri:
 )
 async def get_accounts(caller: Caller, services: Services) -> AccountListResponse:
     """Return the social accounts of the workspace of the caller."""
-    accounts = await list_accounts(caller=caller, services=services)
+    listed = await list_accounts(caller=caller, services=services)
     return AccountListResponse(
         items=[
             AccountResponse(
-                id=account.id,
-                network=account.network,
-                display_name=account.display_name,
-                handle=account.handle,
-                status=account.status,
+                id=item.account.id,
+                network=item.account.network,
+                display_name=item.account.display_name,
+                handle=item.account.handle,
+                status=item.account.status,
+                published_this_month=item.activity.published,
+                scheduled=item.activity.scheduled,
             )
-            for account in accounts
+            for item in listed
         ]
     )
 

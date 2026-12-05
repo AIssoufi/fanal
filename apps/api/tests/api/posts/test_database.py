@@ -207,9 +207,11 @@ def test_reads_schedules_and_publishes_drafts(client: TestClient, db: Session) -
     )
     rows = db.scalars(select(Post.status).order_by(Post.status)).all()
     assert rows == [PostStatus.SCHEDULED, PostStatus.SCHEDULED]
-    assert [(account["network"], account["status"]) for account in accounts.json()["items"]] == [
-        ("x", "connected")
+    listed = [
+        (account["network"], account["status"], account["scheduled"])
+        for account in accounts.json()["items"]
     ]
+    assert listed == [("x", "connected", 2)]
 
 
 def test_refuses_a_draft_too_long_for_its_network(client: TestClient, db: Session) -> None:
