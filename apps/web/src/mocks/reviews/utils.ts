@@ -1,7 +1,9 @@
 import type { PostEventResponse, PostHistoryResponse } from '../../api/types';
+import { REVIEW_COMMENT_MAX_LENGTH } from '../../constants/reviews';
 import type { MockPostSeed } from '../posts/types';
 import { getMockChangedAt } from '../posts/utils';
-import type { MockReviewsState } from './types';
+import { isRecord } from '../utils';
+import type { MockReviewComment, MockReviewsState } from './types';
 
 /** Parameters of {@link getMockSeedEvents}. */
 export interface GetMockSeedEventsParams {
@@ -75,4 +77,51 @@ export interface AddMockEventParams extends ListMockEventsParams {
  */
 export function addMockEvent({ state, seed, now, event }: AddMockEventParams): void {
   state.events.set(seed.id, [...listMockEvents({ state, seed, now }), event]);
+}
+
+/** Parameters of {@link readMockReviewComment}. */
+export interface ReadMockReviewCommentParams {
+  /** JSON body of the request, of any shape; none for an approval sent without a body. */
+  body: unknown;
+  /** Whether the decision needs a comment, as a request of changes does. */
+  isRequired: boolean;
+}
+
+/**
+ * Reads the comment of a decision as the API does: a text of 2,000 characters at most, kept
+ * trimmed. An approval takes none, a blank one counting as none; a request of changes refuses a
+ * missing or blank one (`blank_comment`).
+ *
+ * @param params The body of the request and whether the decision needs a comment.
+ * @returns The comment, `null` for none, or the issues of the body.
+ * @example readMockReviewComment({ body: { comment: ' Parfait. ' }, isRequired: false })
+ * // { comment: 'Parfait.' }
+ */
+export function readMockReviewComment({
+  body,
+  isRequired,
+}: ReadMockReviewCommentParams): MockReviewComment {
+  const isWithoutBody = body === undefined || body === null;
+  if (isWithoutBody && !isRequired) {
+    return { comment: null };
+  }
+  if (!isRecord(body)) {
+    return { issues: [{ field: 'body', code: 'model_attributes_type' }] };
+  }
+  const { comment } = body;
+  const isLeftOut = comment === undefined || (comment === null && !isRequired);
+  if (isLeftOut) {
+    return isRequired ? { issues: [{ field: 'comment', code: 'missing' }] } : { comment: null };
+  }
+  if (typeof comment !== 'string') {
+    return { issues: [{ field: 'comment', code: 'string_type' }] };
+  }
+  if (Array.from(comment).length > REVIEW_COMMENT_MAX_LENGTH) {
+    return { issues: [{ field: 'comment', code: 'string_too_long' }] };
+  }
+  const text = comment.trim();
+  if (text !== '') {
+    return { comment: text };
+  }
+  return isRequired ? { issues: [{ field: 'comment', code: 'blank_comment' }] } : { comment: null };
 }

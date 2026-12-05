@@ -57,6 +57,12 @@ export type PostEventResponse = components['schemas']['PostEventResponse'];
 /** History of a post, the latest event first, as `GET /posts/{post_id}/history` answers it. */
 export type PostHistoryResponse = components['schemas']['PostHistoryResponse'];
 
+/** Body of `POST /posts/{post_id}/approve`: the optional comment of the admin. */
+export type ApprovalRequest = components['schemas']['ApprovalRequest'];
+
+/** Body of `POST /posts/{post_id}/request-changes`: what the admin asks to change. */
+export type ChangesRequest = components['schemas']['ChangesRequest'];
+
 /** Social account that a post goes out on. */
 export type PostTargetResponse = components['schemas']['PostTargetResponse'];
 

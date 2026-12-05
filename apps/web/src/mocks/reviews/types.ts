@@ -1,4 +1,4 @@
-import type { PostEventResponse } from '../../api/types';
+import type { PostEventResponse, ProblemIssue } from '../../api/types';
 
 /** State of the mocks of the reviews: the history that requests wrote, by post. */
 export interface MockReviewsState {
@@ -8,3 +8,10 @@ export interface MockReviewsState {
    */
   events: Map<string, PostEventResponse[]>;
 }
+
+/**
+ * Comment of a decision, read from the body of its request as the API reads it: the comment,
+ * none for an approval without one, or what is wrong with it.
+ */
+export type MockReviewComment =
+  { comment: string | null; issues?: never } | { comment?: never; issues: ProblemIssue[] };

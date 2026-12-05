@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { apiClient } from './client';
 import { POST_HISTORY_QUERY_KEY, POSTS_QUERY_KEY } from './constants';
-import type { PostHistoryResponse, PostResponse } from './types';
+import type { ApprovalRequest, ChangesRequest, PostHistoryResponse, PostResponse } from './types';
 import { readApiData } from './utils';
 
 /**
@@ -21,6 +21,68 @@ import { readApiData } from './utils';
 export async function submitPost(postId: string): Promise<PostResponse> {
   return readApiData<PostResponse>(
     await apiClient.POST('/posts/{post_id}/submit', { params: { path: { post_id: postId } } }),
+  );
+}
+
+/** Parameters of {@link approvePost} and {@link requestPostChanges}. */
+export interface ReviewDecisionParams {
+  /** Id of the post that waits for a review. */
+  postId: string;
+  /**
+   * Comment of the admin for the member who submitted the post: optional to approve, a blank
+   * one counting as none, and required to ask for changes.
+   *
+   * @default ''
+   */
+  comment?: string;
+}
+
+/**
+ * Approves a post that waits for a review (`POST /posts/{post_id}/approve`): it is scheduled for
+ * its planned date, and the member who submitted it receives an e-mail, with the comment.
+ *
+ * @param params The post and the comment of the admin.
+ * @returns The post, scheduled.
+ * @throws {ApiError} 403 `role-not-allowed` for a member who is not an admin, 404
+ *   `post-not-found`, 409 `post-not-pending-review` for a post that waits for no review, 422
+ *   `invalid-request` for a comment too long or a post no longer ready, such as `past_date` when
+ *   its date passed meanwhile, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function approvePost({
+  postId,
+  comment = '',
+}: ReviewDecisionParams): Promise<PostResponse> {
+  const body: ApprovalRequest = { comment };
+  return readApiData<PostResponse>(
+    await apiClient.POST('/posts/{post_id}/approve', {
+      params: { path: { post_id: postId } },
+      body,
+    }),
+  );
+}
+
+/**
+ * Sends a post that waits for a review back to the drafts (`POST /posts/{post_id}/request-changes`),
+ * with what to change, which the member who submitted it receives by e-mail.
+ *
+ * @param params The post and the comment of the admin.
+ * @returns The post, `changes_requested`.
+ * @throws {ApiError} 403 `role-not-allowed` for a member who is not an admin, 404
+ *   `post-not-found`, 409 `post-not-pending-review`, 422 `invalid-request` with `blank_comment`
+ *   on `comment` for a blank comment, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function requestPostChanges({
+  postId,
+  comment = '',
+}: ReviewDecisionParams): Promise<PostResponse> {
+  const body: ChangesRequest = { comment };
+  return readApiData<PostResponse>(
+    await apiClient.POST('/posts/{post_id}/request-changes', {
+      params: { path: { post_id: postId } },
+      body,
+    }),
   );
 }
 

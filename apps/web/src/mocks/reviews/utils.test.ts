@@ -4,7 +4,14 @@ import type { PostEventResponse } from '../../api/types';
 import { HUGO, MOCK_POST_SEEDS } from '../posts/constants';
 import type { MockPostSeed } from '../posts/types';
 import type { MockReviewsState } from './types';
-import { addMockEvent, getMockSeedEvents, listMockEvents, listMockHistory } from './utils';
+import { REVIEW_COMMENT_MAX_LENGTH } from '../../constants/reviews';
+import {
+  addMockEvent,
+  getMockSeedEvents,
+  listMockEvents,
+  listMockHistory,
+  readMockReviewComment,
+} from './utils';
 
 /** Time of the requests of the tests: Friday 4 December 2026, 10:00 in Paris. */
 const NOW = Date.parse('2026-12-04T09:00:00Z');
@@ -120,5 +127,67 @@ describe('listMockHistory', () => {
       'submitted',
       'changes_requested',
     ]);
+  });
+});
+
+describe('readMockReviewComment', () => {
+  it.each([
+    [' Parfait, merci.\n', 'Parfait, merci.'],
+    ['x'.repeat(REVIEW_COMMENT_MAX_LENGTH), 'x'.repeat(REVIEW_COMMENT_MAX_LENGTH)],
+    ['é'.repeat(REVIEW_COMMENT_MAX_LENGTH), 'é'.repeat(REVIEW_COMMENT_MAX_LENGTH)],
+  ])('keeps the comment %j trimmed, for both decisions', (comment, kept) => {
+    expect(readMockReviewComment({ body: { comment }, isRequired: false })).toEqual({
+      comment: kept,
+    });
+    expect(readMockReviewComment({ body: { comment }, isRequired: true })).toEqual({
+      comment: kept,
+    });
+  });
+
+  it.each([
+    [undefined],
+    [null],
+    [{}],
+    [{ comment: null }],
+    [{ comment: '' }],
+    [{ comment: '  \n' }],
+  ])('approves without a comment for the body %j', (body) => {
+    expect(readMockReviewComment({ body, isRequired: false })).toEqual({ comment: null });
+  });
+
+  it.each([
+    [{ comment: '' }, 'blank_comment'],
+    [{ comment: ' \t ' }, 'blank_comment'],
+    [{}, 'missing'],
+    [{ comment: null }, 'string_type'],
+    [{ comment: 3 }, 'string_type'],
+    [{ comment: 'x'.repeat(REVIEW_COMMENT_MAX_LENGTH + 1) }, 'string_too_long'],
+  ])('refuses the request of changes %j with %s', (body, code) => {
+    expect(readMockReviewComment({ body, isRequired: true })).toEqual({
+      issues: [{ field: 'comment', code }],
+    });
+  });
+
+  it.each([[undefined], [null], [[]], ['Parfait'], [3]])(
+    'refuses the body %j of a request of changes, or anything but an object',
+    (body) => {
+      expect(readMockReviewComment({ body, isRequired: true })).toEqual({
+        issues: [{ field: 'body', code: 'model_attributes_type' }],
+      });
+    },
+  );
+
+  it('refuses a comment too long or of another type to an approval too', () => {
+    const tooLong = 'x'.repeat(REVIEW_COMMENT_MAX_LENGTH + 1);
+
+    expect(readMockReviewComment({ body: { comment: tooLong }, isRequired: false })).toEqual({
+      issues: [{ field: 'comment', code: 'string_too_long' }],
+    });
+    expect(readMockReviewComment({ body: { comment: ['Parfait'] }, isRequired: false })).toEqual({
+      issues: [{ field: 'comment', code: 'string_type' }],
+    });
+    expect(readMockReviewComment({ body: ['Parfait'], isRequired: false })).toEqual({
+      issues: [{ field: 'body', code: 'model_attributes_type' }],
+    });
   });
 });

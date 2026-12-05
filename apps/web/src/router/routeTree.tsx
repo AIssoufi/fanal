@@ -3,6 +3,7 @@ import { createRootRouteWithContext, createRoute, notFound, Outlet } from '@tans
 import { accountsQueryOptions } from '../api/accounts';
 import { draftsQueryOptions, isMissingPostError, postQueryOptions } from '../api/posts';
 import { profileQueryOptions } from '../api/profile';
+import { postHistoryQueryOptions } from '../api/reviews';
 import { invitationQueryOptions, membersQueryOptions } from '../api/team';
 import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
@@ -18,11 +19,13 @@ import { ComposePage } from '../features/compose/ComposePage/ComposePage';
 import { ComposeRoute } from '../features/compose/ComposeRoute/ComposeRoute';
 import { DraftsPage } from '../features/drafts/DraftsPage/DraftsPage';
 import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
+import { ReviewRoute } from '../features/review/ReviewRoute/ReviewRoute';
 import { PAGES } from './constants';
 import type { RouterContext } from './types';
 import { parseCalendarSearch } from './utils/calendar';
 import { parseLinkTokenSearch } from './utils/linkToken';
 import { parseLoginSearch } from './utils/returnPath';
+import { parseReviewSearch } from './utils/review';
 import { requireSession } from './utils/session';
 
 // Routes of the screen index of `docs/maquettes/README.md`. Each page is a placeholder until its
@@ -114,11 +117,32 @@ const draftsRoute = createRoute({
   component: DraftsPage,
 });
 
-/** Posts waiting for review (ticket T16). */
+/**
+ * Review of a post with `?publication=<id>` (ticket T16c), or the posts waiting for review
+ * (ticket T16d). The route loads the post and its history before the screen shows; an address that
+ * names no post of the workspace, gone or mistyped, shows the not found page.
+ */
 const reviewRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/validation',
-  component: () => <PlaceholderPage {...PAGES.review} />,
+  validateSearch: parseReviewSearch,
+  loaderDeps: ({ search }) => parseReviewSearch(search),
+  loader: async ({ context, deps }) => {
+    const { queryClient } = context;
+    const { publication } = deps;
+    if (publication === undefined) {
+      return;
+    }
+    await Promise.all([
+      queryClient.query(postHistoryQueryOptions(publication)).catch(() => undefined),
+      queryClient.query(postQueryOptions(publication)).catch((error: unknown) => {
+        if (isMissingPostError(error)) {
+          notFound({ throw: true });
+        }
+      }),
+    ]);
+  },
+  component: ReviewRoute,
 });
 
 /**

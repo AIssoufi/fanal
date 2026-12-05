@@ -15,6 +15,12 @@ export interface CalendarSearch {
   publication?: string;
 }
 
+/** Search parameters of the review page. */
+export interface ReviewSearch {
+  /** Id of the post to review; the list of the posts to review when missing. */
+  publication?: string;
+}
+
 /** Context that every route receives, for its loaders. */
 export interface RouterContext {
   /** Client of the data layer, to load the data of a page before it shows. */

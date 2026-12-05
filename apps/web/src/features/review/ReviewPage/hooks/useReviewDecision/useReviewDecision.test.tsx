@@ -1,0 +1,222 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw/http';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { postQueryOptions } from '../../../../../api/posts';
+import { getPostHistory } from '../../../../../api/reviews';
+import { ToastContext } from '../../../../../components/ToastProvider/context';
+import type { ToastApi, ToastRequest } from '../../../../../components/ToastProvider/types';
+import { problemResponse } from '../../../../../mocks/auth/responses';
+import { MOCK_POST_PROBLEMS, MOCK_POST_SEEDS } from '../../../../../mocks/posts/constants';
+import { MOCK_REVIEW_PROBLEMS } from '../../../../../mocks/reviews/constants';
+import { server } from '../../../../../mocks/server';
+import { apiUrl } from '../../../../../mocks/utils';
+import { createTestQueryClient } from '../../../../../test/query';
+import { openTestSession } from '../../../../../test/session';
+import { useReviewDecision } from './useReviewDecision';
+
+/** Time of the tests: Friday 4 December 2026, 10:00 in Paris, before the planned dates. */
+const NOW = new Date('2026-12-04T09:00:00Z');
+
+/** Id of "Nouvelles suspensions", which Hugo Martin submitted. */
+const PENDING_ID = MOCK_POST_SEEDS.find(({ status }) => status === 'pending_review')?.id ?? '';
+
+/**
+ * Renders the hook in a data layer of its own, with toasts that the test reads.
+ *
+ * @returns The hook, the toasts it showed and the query client.
+ */
+function renderDecision() {
+  openTestSession();
+  const queryClient = createTestQueryClient();
+  const toasts: ToastRequest[] = [];
+  const toastApi: ToastApi = {
+    showToast: (toast) => {
+      toasts.push(toast);
+      return String(toasts.length);
+    },
+    dismissToast: () => undefined,
+  };
+
+  /**
+   * Gives the data layer and the toasts to the hook.
+   *
+   * @returns The children inside both.
+   */
+  function Wrapper({ children }: { children?: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <ToastContext.Provider value={toastApi}>{children}</ToastContext.Provider>
+      </QueryClientProvider>
+    );
+  }
+
+  const view = renderHook(() => useReviewDecision({ postId: PENDING_ID }), { wrapper: Wrapper });
+  return { ...view, toasts, queryClient };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('useReviewDecision', () => {
+  it('starts without a decision', () => {
+    const { result } = renderDecision();
+
+    expect(result.current).toMatchObject({
+      verdict: undefined,
+      isDeciding: false,
+      isCommentRefused: false,
+    });
+  });
+
+  it('approves the post with the comment, keeps it in the cache and reads the lists again', async () => {
+    const { result, toasts, queryClient } = renderDecision();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await act(() => result.current.decide({ verdict: 'approved', comment: ' Parfait. ' }));
+
+    expect(result.current.verdict).toBe('approved');
+    expect(result.current.isDeciding).toBe(false);
+    expect(queryClient.getQueryData(postQueryOptions(PENDING_ID).queryKey)).toMatchObject({
+      status: 'scheduled',
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['posts'] });
+    const { items } = await getPostHistory(PENDING_ID);
+    expect(items[0]).toMatchObject({ kind: 'approved', comment: 'Parfait.' });
+    expect(toasts).toEqual([]);
+  });
+
+  it('asks for changes with the comment', async () => {
+    const { result, queryClient } = renderDecision();
+
+    await act(() =>
+      result.current.decide({ verdict: 'changes_requested', comment: 'Ajoutez le prix.' }),
+    );
+
+    expect(result.current.verdict).toBe('changes_requested');
+    expect(queryClient.getQueryData(postQueryOptions(PENDING_ID).queryKey)).toMatchObject({
+      status: 'changes_requested',
+    });
+  });
+
+  it('asks the comment again when the API refuses it, without a toast', async () => {
+    const { result, toasts } = renderDecision();
+
+    await act(() => result.current.decide({ verdict: 'changes_requested', comment: '  ' }));
+
+    expect(result.current).toMatchObject({ verdict: undefined, isCommentRefused: true });
+    expect(toasts).toEqual([]);
+
+    await act(() =>
+      result.current.decide({ verdict: 'changes_requested', comment: 'Ajoutez le prix.' }),
+    );
+    expect(result.current).toMatchObject({
+      verdict: 'changes_requested',
+      isCommentRefused: false,
+    });
+  });
+
+  it.each([
+    [
+      'decided by another admin',
+      () => problemResponse({ problem: MOCK_REVIEW_PROBLEMS.postNotPendingReview }),
+      'Cette publication a déjà reçu une décision.',
+    ],
+    [
+      'gone',
+      () => problemResponse({ problem: MOCK_POST_PROBLEMS.postNotFound }),
+      'Cette publication a déjà reçu une décision.',
+    ],
+    [
+      'past its date',
+      () =>
+        problemResponse({
+          problem: MOCK_POST_PROBLEMS.invalidRequest,
+          errors: [{ field: 'scheduled_at', code: 'past_date' }],
+        }),
+      'Sa date prévue est passée : demandez des modifications pour la replanifier.',
+    ],
+    [
+      'not ready to go out',
+      () =>
+        problemResponse({
+          problem: MOCK_POST_PROBLEMS.invalidRequest,
+          errors: [{ field: 'body', code: 'no_text' }],
+        }),
+      'Cette publication ne peut pas partir telle quelle : demandez des modifications.',
+    ],
+  ])('tells a post %s and reads the posts again', async (_case, answer, message) => {
+    server.use(http.post(apiUrl('/posts/{post_id}/approve'), answer));
+    const { result, toasts, queryClient } = renderDecision();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await act(() => result.current.decide({ verdict: 'approved', comment: '' }));
+
+    expect(result.current.verdict).toBeUndefined();
+    expect(toasts).toEqual([{ message }]);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['posts'] });
+  });
+
+  it('offers to try again when the API cannot be reached, then decides', async () => {
+    server.use(
+      http.post(apiUrl('/posts/{post_id}/approve'), () => HttpResponse.error(), { once: true }),
+    );
+    const { result, toasts } = renderDecision();
+
+    await act(() => result.current.decide({ verdict: 'approved', comment: 'Parfait.' }));
+
+    expect(result.current.verdict).toBeUndefined();
+    expect(toasts).toEqual([
+      expect.objectContaining({
+        tone: 'error',
+        message: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
+        actionLabel: 'Réessayer',
+      }),
+    ]);
+
+    const [toast] = toasts;
+    act(() => {
+      toast?.onAction?.();
+    });
+
+    await waitFor(() => {
+      expect(result.current.verdict).toBe('approved');
+    });
+    expect(toasts).toHaveLength(1);
+  });
+
+  it('tells that a decision is on its way', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post(apiUrl('/posts/{post_id}/approve'), async () => {
+        await gate;
+        return problemResponse({ problem: MOCK_REVIEW_PROBLEMS.postNotPendingReview });
+      }),
+    );
+    const { result } = renderDecision();
+
+    let deciding: Promise<void> = Promise.resolve();
+    act(() => {
+      deciding = result.current.decide({ verdict: 'approved', comment: '' });
+    });
+    await waitFor(() => {
+      expect(result.current.isDeciding).toBe(true);
+    });
+
+    await act(async () => {
+      release();
+      await deciding;
+    });
+    expect(result.current).toMatchObject({ isDeciding: false, verdict: undefined });
+  });
+});
