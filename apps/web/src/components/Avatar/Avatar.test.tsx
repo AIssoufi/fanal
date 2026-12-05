@@ -53,14 +53,30 @@ describe('Avatar', () => {
     expect(container.firstElementChild).toHaveTextContent('HM');
   });
 
-  it('falls back to the medium size and the signal for unknown values', () => {
+  it('draws a workspace in a rounded square', () => {
+    const { container } = render(<Avatar name="Maison Lumen" size="lg" shape="square" />);
+
+    expect(container.firstElementChild).toHaveClass(
+      avatarRecipe.classNames.variants.shape.square,
+      avatarRecipe.classNames.variants.size.lg,
+    );
+    expect(container.firstElementChild).toHaveTextContent('ML');
+  });
+
+  it('falls back to the medium size, the signal and the circle for unknown values', () => {
     const { container } = render(
-      <Avatar name="Hugo Martin" size={'xl' as 'md'} tone={'rouge' as 'tint'} />,
+      <Avatar
+        name="Hugo Martin"
+        size={'xl' as 'md'}
+        tone={'rouge' as 'tint'}
+        shape={'ovale' as 'circle'}
+      />,
     );
 
     expect(container.firstElementChild).toHaveClass(
       avatarRecipe.classNames.variants.size.md,
       avatarRecipe.classNames.variants.tone.signal,
+      avatarRecipe.classNames.variants.shape.circle,
     );
   });
 });

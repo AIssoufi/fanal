@@ -1,18 +1,26 @@
-import { Button, TextField } from '@fanal/ui';
+import { Button, Callout, TextField } from '@fanal/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
-import type { InvitationPreviewResponse } from '../../../../api/types';
+import type { InvitationPreviewResponse, SessionResponse } from '../../../../api/types';
 import { CheckboxField } from '../../../../components/CheckboxField/CheckboxField';
+import { useFocusOnMount } from '../../../../hooks/useFocusOnMount/useFocusOnMount';
+import { useToast } from '../../../../hooks/useToast/useToast';
 import { AuthLink } from '../../AuthLink/AuthLink';
 import { AFTER_LOGIN_PATH, SERVER_ERROR_TYPE } from '../../constants/forms';
-import { FormAlert } from '../../FormAlert/FormAlert';
 import { NewPasswordField } from '../../NewPasswordField/NewPasswordField';
 import { PasswordInput } from '../../PasswordInput/PasswordInput';
 import type { InvitationField } from '../../types';
 import { INVITATION_TEXTS } from '../constants';
-import { formatInvitationSubtitle, formatInvitationTitle } from '../utils';
+import { InvitationSummary } from '../InvitationSummary/InvitationSummary';
+import {
+  formatInvitationSubtitle,
+  formatInvitationTitle,
+  formatValidityLine,
+  formatWelcomeToast,
+} from '../utils';
 import { useInvitationForm } from './hooks/useInvitationForm/useInvitationForm';
+import { InvitationRefusalBox } from './InvitationRefusalBox/InvitationRefusalBox';
 import * as styles from './InvitationForm.css';
 
 /** Props of {@link InvitationForm}. */
@@ -21,26 +29,53 @@ export interface InvitationFormProps {
   token?: string;
   /** Invitation of the link, as the API told it. The form renders nothing without one. */
   invitation?: InvitationPreviewResponse;
+  /**
+   * Whether the title takes the focus when it appears, as when the form replaces a step whose
+   * button the user pressed.
+   *
+   * @default false
+   */
+  autoFocus?: boolean;
   /** Called when the API refuses the link on sending, to tell that it no longer works. */
   onInvalidLink?: () => unknown;
 }
 
 /**
- * Form of the page of an invitation, with the structure of the Signup mockup: "Rejoindre" and the
- * workspace, who invites and with which role, then the address of the invitation, read only. A
- * new address gives a name, a new password with its rules and accepts the terms, then "Créer mon
- * compte"; the address of an account gives its password, with "Mot de passe oublié ?", then "Se
- * connecter". The button waits until every rule is met and tells what is missing. Once accepted,
- * the dashboard opens, in the workspace.
+ * Form of the page of an invitation, from the Invitation mockup: "Rejoindre" and the workspace,
+ * who invites and with which role, the summary of the invitation, then the address of the
+ * invitation, read only. A new address gives a name, a new password with its rules and accepts
+ * the terms, then « Créer mon compte »; the address of an account, told so first, gives its
+ * password, with « Mot de passe oublié ? », then « Se connecter et rejoindre ». The button waits
+ * until every rule is met and tells what is missing, then reads « Création du compte… » while it
+ * sends. The errors of a sending show under it; the last line tells until when the link works.
+ * Once accepted, the dashboard opens, in the workspace, with « Bienvenue, Léa ».
  */
-export function InvitationForm({ token = '', invitation, onInvalidLink }: InvitationFormProps) {
+export function InvitationForm({
+  token = '',
+  invitation,
+  autoFocus = false,
+  onInvalidLink,
+}: InvitationFormProps) {
   const navigate = useNavigate();
+  const titleRef = useFocusOnMount<HTMLHeadingElement>(autoFocus);
+  const [shownAt] = useState(() => Date.now());
+  const { showToast } = useToast();
   const blockerId = useId();
   const hasAccount = invitation?.has_account === true;
-  const { form, blocker, passwordChecks, formError, submit } = useInvitationForm({
+
+  /**
+   * Opens the dashboard of the new member, then welcomes them there.
+   *
+   * @param session Session that the acceptance opened.
+   */
+  const welcome = async (session: SessionResponse) => {
+    await navigate({ to: AFTER_LOGIN_PATH });
+    showToast(formatWelcomeToast(session));
+  };
+  const { form, blocker, passwordChecks, formError, refusal, submit } = useInvitationForm({
     token,
     hasAccount,
-    onAccepted: () => navigate({ to: AFTER_LOGIN_PATH }),
+    onAccepted: welcome,
     onInvalidLink,
   });
   const { errors, isSubmitting } = form.formState;
@@ -64,16 +99,28 @@ export function InvitationForm({ token = '', invitation, onInvalidLink }: Invita
     invitedBy: invitation.invited_by,
     role: invitation.role,
   });
+  const sendingLabel = hasAccount ? INVITATION_TEXTS.loggingIn : INVITATION_TEXTS.creatingAccount;
+  const sendLabel = hasAccount ? INVITATION_TEXTS.logIn : INVITATION_TEXTS.createAccount;
 
   return (
     <>
       <div className={styles.heading}>
-        <h1 className={styles.title}>{formatInvitationTitle(invitation.workspace_name)}</h1>
+        <h1 ref={titleRef} tabIndex={-1} className={styles.title}>
+          {formatInvitationTitle(invitation.workspace_name)}
+        </h1>
         {subtitle !== undefined && <p className={styles.subtitle}>{subtitle}</p>}
       </div>
+      <InvitationSummary
+        workspaceName={invitation.workspace_name}
+        invitedBy={invitation.invited_by}
+        role={invitation.role}
+        requiresReview={invitation.requires_review}
+      />
       <form noValidate className={styles.form} onSubmit={(event) => void submit(event)}>
+        {hasAccount && <Callout tone="neutral" message={INVITATION_TEXTS.accountNotice} />}
         <TextField
           label={INVITATION_TEXTS.emailLabel}
+          hint={INVITATION_TEXTS.emailHint}
           type="email"
           autoComplete="username"
           value={invitation.email}
@@ -114,11 +161,12 @@ export function InvitationForm({ token = '', invitation, onInvalidLink }: Invita
           <Button
             type="submit"
             variant="primary"
-            disabled={blocker !== undefined || isSubmitting}
+            disabled={blocker !== undefined}
+            isLoading={isSubmitting}
             aria-describedby={blocker === undefined ? undefined : blockerId}
             className={styles.submit}
           >
-            {hasAccount ? INVITATION_TEXTS.logIn : INVITATION_TEXTS.createAccount}
+            {isSubmitting ? sendingLabel : sendLabel}
           </Button>
           {blocker !== undefined && (
             <p id={blockerId} className={styles.blocker}>
@@ -126,8 +174,12 @@ export function InvitationForm({ token = '', invitation, onInvalidLink }: Invita
             </p>
           )}
         </div>
-        <FormAlert>{formError}</FormAlert>
+        <Callout tone="danger" message={formError} />
+        <InvitationRefusalBox refusal={refusal} invitedBy={invitation.invited_by} />
       </form>
+      <p className={styles.validity}>
+        {formatValidityLine({ expiresAt: invitation.expires_at, now: shownAt })}
+      </p>
     </>
   );
 }

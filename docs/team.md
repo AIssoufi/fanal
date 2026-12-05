@@ -66,7 +66,7 @@ Fanal
 1. An admin sends `POST /invitations` with `{"email": "lea@maisonlumen.fr", "role": "editor", "requires_review": true}`, the fields of the InviteMember mockup. The address is stored in lowercase, without its surrounding blanks.
 2. The API saves the invitation with the hash of a token that nobody guesses, and queues the e-mail ([Queue of jobs](queue.md)). It answers the address, the role, the review and `expires_at`, 7 days later.
 3. The e-mail holds the link `<web app>/invitation?jeton=<token>`. A new invitation of the same address replaces the pending one, whose link then serves no more; the accepted ones stay, as a trace.
-4. The page of the link reads `GET /invitations/{token}`: the address, `workspace_name`, `invited_by` (null once the admin's account is gone), the role, and `has_account`.
+4. The page of the link reads `GET /invitations/{token}`: the address, `workspace_name`, `invited_by` (null once the admin's account is gone), the role, `requires_review`, `expires_at` (the end of the link, in UTC) and `has_account`.
 5. The person accepts with `POST /invitations/{token}/accept`:
    - an address without an account sends `{"name": "Léa Moreau", "password": "…"}`, which follow the rules of the sign-up ([Rules of the forms](authentication.md#rules-of-the-forms)); a 422 lists `blank_name`, `string_too_long` on `name` and `password_rules` on `password`, and each new account counts in the sign-up limit by IP address;
    - an address with an account sends its `password` alone, checked as a sign-in: a wrong one answers 401 `invalid-credentials` and counts in the sign-in limits ([Limits on the attempts](authentication.md#limits-on-the-attempts)).
@@ -151,22 +151,31 @@ Besides those of [Authentication](authentication.md#errors):
   form shows (`hooks/useFocusWhen/`), rather than the close button that the native dialog would
   pick; the sentence of the sent step takes it when that step shows. Each opening starts a new
   dialog. The team does not change: the new member joins once they accept the link.
-- **Page of the link**: `/invitation?jeton=` (`apps/web/src/features/auth/InvitationPage/`) has
-  the structure of the Signup mockup, in the wide card under the brand. The loader of the route
-  reads `GET /invitations/{token}` and never fails: the page reads the cache, and a failed read
-  shows the server error page. The title « Rejoindre Maison Lumen » names the workspace, the line
-  under it tells who invites and with which role, then the address of the invitation shows, read
-  only. A new address gives « Prénom et nom », a new password with the rules of the sign-up, and
-  accepts the terms, then « Créer mon compte »; the address of an account gives its password
-  alone, with « Mot de passe oublié ? », then « Se connecter ». The button waits until every rule
-  is met and tells what is missing under it. `POST /invitations/{token}/accept` then opens the
-  session in the workspace, as a sign-in without « Rester connecté »; the app forgets the data
-  and the draft that another account left in the tab, and opens the dashboard. A wrong password
-  shows under its field; a member, an account of another workspace or a taken address, under the
-  button. A link without a token, or that the API refuses (404 `invitation-not-found`, or a 422
-  on the token), shows « Ce lien d’invitation ne fonctionne plus » with « Retour à la
-  connexion », on opening or on sending; its title takes the focus when it replaces the form.
-  Another link opened in the same tab starts the page again.
+- **Page of the link**: `/invitation?jeton=` (`apps/web/src/features/auth/InvitationPage/`)
+  follows the Invitation and MobileInvitation mockups, in the wide card under the brand. The
+  loader of the route starts to read `GET /invitations/{token}` without waiting: the page shows
+  a skeleton meanwhile, which screen readers hear as « Lecture de l’invitation… ». A lost network
+  or a server error shows « Impossible d’ouvrir l’invitation » with « Réessayer » rather than the
+  server error page, the visitor having no account yet; the button stays busy while it reads
+  again, and the title of the next step takes the focus. The title « Rejoindre Maison Lumen »
+  names the workspace, the line under it tells who invites and with which role, then a summary
+  shows the square of the workspace, « Invitation de Camille Roux », the role and what it allows
+  (`InvitationSummary/`), and the address of the invitation, read only, with « L’invitation est
+  liée à cette adresse. ». A new address gives « Prénom et nom », a new password with the rules
+  of the sign-up, and accepts the terms, then « Créer mon compte »; the address of an account,
+  told so in a box first, gives its password alone, with « Mot de passe oublié ? », then « Se
+  connecter et rejoindre ». The button waits until every rule is met and tells what is missing
+  under it, then reads « Création du compte… » (« Connexion… » for an account) while it sends.
+  The last line tells until when the link works, on the clock of the browser.
+  `POST /invitations/{token}/accept` then opens the session in the workspace, as a sign-in
+  without « Rester connecté »; the app forgets the data and the draft that another account left
+  in the tab, opens the dashboard, and welcomes the member with the toast « Bienvenue, Léa ». A wrong
+  password shows under its field; a member already reads « Aller à la connexion », an account of
+  another workspace learns to ask the admin for another address, and a taken address or a lost
+  network shows under the button. A link without a token, or that the API refuses (404
+  `invitation-not-found`, or a 422 on the token), shows « Ce lien d’invitation ne fonctionne
+  plus » with « Retour à la connexion », on opening or on sending; its title takes the focus when
+  it replaces the form. Another link opened in the same tab starts the page again.
 - **Access denied**: a viewer who opens `/publier` meets the screen of the AccessDenied mockup
   in place of the editor, in the layout of the app (`components/AccessDeniedPage/`, chosen by
   `features/compose/ComposeRoute/` with `hooks/useCanWritePosts/`): a lock, « Vous avez un accès en

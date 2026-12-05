@@ -76,6 +76,14 @@ test('invites an editor whose posts go through a review, who submits a post that
       }),
     ).toBeVisible();
     await expect(editorPage).toHaveTitle('Fanal, invitation');
+    await expect(editorPage.getByText(`Invitation de ${ADMIN_ACCOUNT.name}`)).toBeVisible();
+    await expect(
+      editorPage.getByText(
+        'Vous écrivez et programmez des publications. Un administrateur les relit avant leur envoi.',
+      ),
+    ).toBeVisible();
+    await expect(editorPage.getByLabel('Adresse e-mail')).toHaveValue(EDITOR.email);
+    await expect(editorPage.getByText(/^Ce lien reste valable jusqu’au /u)).toBeVisible();
     expect(await findAxeViolations(editorPage)).toEqual([]);
     await editorPage.getByLabel('Prénom et nom').fill(EDITOR.name);
     await editorPage.getByLabel('Mot de passe', { exact: true }).fill(EDITOR.password);
@@ -84,6 +92,12 @@ test('invites an editor whose posts go through a review, who submits a post that
 
     await expect(editorPage).toHaveURL('/');
     await expect(editorPage).toHaveTitle('Fanal, tableau de bord');
+    await expect(editorPage.getByText(`Bienvenue, ${EDITOR.firstName}`)).toBeVisible();
+    await expect(
+      editorPage.getByText(
+        `Vous avez rejoint ${ADMIN_ACCOUNT.workspaceName} avec le rôle rédacteur.`,
+      ),
+    ).toBeVisible();
   });
 
   await test.step('lets the editor submit a post for tomorrow', async () => {

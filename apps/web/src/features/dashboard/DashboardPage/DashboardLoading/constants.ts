@@ -33,9 +33,3 @@ export const ASIDE_BLOCK_IDS = ['first', 'second'] as const;
 
 /** Height of a block of the column on the right. */
 export const ASIDE_BLOCK_HEIGHT = '96px';
-
-/** Length of a beat of the skeletons, as in the mockup. */
-export const PULSE_DURATION = '1.6s';
-
-/** Opacity of the skeletons at the middle of a beat. */
-export const PULSE_LOW_OPACITY = 0.55;

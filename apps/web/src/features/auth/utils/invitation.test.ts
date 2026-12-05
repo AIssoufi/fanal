@@ -128,7 +128,12 @@ describe('getInvitationErrors', () => {
   it.each([
     [
       refusal({ status: 401, code: 'invalid-credentials' }),
-      [{ field: 'password', message: 'Mot de passe incorrect.' }],
+      [
+        {
+          field: 'password',
+          message: 'Mot de passe incorrect. Vérifiez-le ou choisissez « Mot de passe oublié ? ».',
+        },
+      ],
     ],
     [
       refusal({ status: 409, code: 'already-member' }),

@@ -12,6 +12,9 @@ export const heading = style({
 export const title = style({
   ...vars.text.displayLg,
   margin: 0,
+  selectors: {
+    '&:focus': { outline: 'none' },
+  },
 });
 
 /** Who invites, and with which role. */
@@ -58,6 +61,14 @@ export const submit = style({
 
 /** What keeps the form from being sent, centered under the button. */
 export const blocker = style({
+  ...vars.text.caption,
+  margin: 0,
+  color: vars.color.inkMuted,
+  textAlign: 'center',
+});
+
+/** Until when the link works, 12 px in the muted ink, centered under the form. */
+export const validity = style({
   ...vars.text.caption,
   margin: 0,
   color: vars.color.inkMuted,

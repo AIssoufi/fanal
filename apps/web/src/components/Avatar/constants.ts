@@ -9,3 +9,9 @@ export const AVATAR_TONES = ['signal', 'tint'] as const;
 
 /** Color of an avatar. */
 export type AvatarTone = (typeof AVATAR_TONES)[number];
+
+/** Shapes of an avatar: the circle of a person, or the rounded square of a workspace. */
+export const AVATAR_SHAPES = ['circle', 'square'] as const;
+
+/** Shape of an avatar. */
+export type AvatarShape = (typeof AVATAR_SHAPES)[number];

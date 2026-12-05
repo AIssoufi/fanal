@@ -319,7 +319,7 @@ Maquette : CalendarWeek.
 ## Phase 3 : équipe et réseaux
 
 ### T15 Équipe, invitations et droits
-Statut : en cours, découpé en sept sous-étapes ; T15a à T15f faits, T15g à faire
+Statut : fait, découpé en sept sous-étapes
 Maquettes : Accounts (partie équipe), InviteMember, AccessDenied, Signup (page de l'invitation). Doc : `docs/team.md`.
 - [x] Invitation par e-mail avec lien valable 7 jours, acceptation avec création de compte ou connexion. (API au T15a, dialogue au T15b, page du lien au T15c.)
 - [x] Changement de rôle et de « validation requise » par un admin. (API au T15a, « validation requise » au T15b, rôle au T15e.)
@@ -375,9 +375,16 @@ Maquettes : TeamRoles, MobileTeamRoles.
 - Les mocks gardent l'équipe de la maquette Accounts (Camille Roux, Hugo Martin) ; Paul Garnier, lecteur de TeamRoles, n'y est pas ajouté : l'invitation `mock-invitation-lecteur` donne un lecteur.
 
 #### T15g Page d'invitation alignée sur sa maquette
-Statut : à faire ; critères dans `docs/maquettes/complements-5-decembre.md`
+Statut : fait ; critères dans `docs/maquettes/complements-5-decembre.md`
 Maquettes : Invitation, MobileInvitation.
-- [ ] Résumé de l'invitation, textes, états d'erreur et de chargement, toast de bienvenue de la maquette ; `requires_review` et `expires_at` dans `GET /invitations/{token}`.
+- [x] Résumé de l'invitation, textes, états d'erreur et de chargement, toast de bienvenue de la maquette ; `requires_review` et `expires_at` dans `GET /invitations/{token}`. (Voir `docs/team.md`, « Page of the link ». Le kit gagne un titre de `Toast` et un contenu sous le message de `Callout` ; `Avatar` de l'app gagne la forme carrée ; la pulsation des squelettes passe du tableau de bord à `src/styles/skeleton.css.ts`. Le chargeur de la route n'attend plus la lecture, pour montrer le squelette. Le parcours e2e de la validation vérifie le résumé, la date de validité et le toast.)
+- À valider par Adam :
+  - les liens « conditions d'utilisation » et « politique de confidentialité » de la case restent du texte jusqu'au T23d, qui crée leurs pages ;
+  - sur un téléphone, les champs et le bouton de 48 px et le texte de 16 px de MobileInvitation prennent les jetons les plus proches, `control-lg` (44 px) et les tailles du bureau ; le carré de l'espace de 44 px et de rayon 11 prend `radius.md` (10) ; la marque ronde de 48 px de l'erreur de chargement prend `control-lg` ;
+  - la phrase du rôle sort de la liste de définitions (`<p>` après le `<dl>`), la maquette la mettant en `<dd>` sans `<dt>`, ce qu'axe refuse ;
+  - la date de validité suit l'horloge du navigateur, le visiteur n'ayant pas encore de fuseau ;
+  - « Réessayer » garde la carte d'erreur, bouton occupé, pendant la nouvelle lecture, au lieu de revenir au squelette.
+- Textes absents des maquettes, à valider par Adam : les phrases du rôle d'un admin (« Vous gérez les comptes et l’équipe, et publiez sans validation. »), d'un rédacteur sans validation (« Vous écrivez et programmez des publications sur tous les comptes. ») et d'un lecteur (« Vous consultez le calendrier et les statistiques, sans rien modifier. ») ; « Connexion… » pendant l'envoi d'un compte existant ; « Fanal ne permet qu’un espace par compte. Demandez une invitation pour une autre adresse. » quand l'admin a supprimé son compte ; « Bienvenue » et « Vous avez rejoint l’équipe » sans prénom ni nom d'espace.
 
 ### T16 Validation des publications
 Statut : fait, découpé en cinq sous-étapes

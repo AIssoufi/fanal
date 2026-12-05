@@ -43,11 +43,11 @@ export const AUTH_MESSAGES = {
   nameMissing: 'Renseignez votre nom.',
   /** Not in the mockups: a name over `NAME_MAX_LENGTH` characters, on the page of an invitation. */
   nameTooLong: 'Raccourcissez votre nom : 120 caractères au plus.',
-  /** Not in the mockups: a wrong password of the account invited (401). */
-  wrongPassword: 'Mot de passe incorrect.',
-  /** Not in the mockups: the account invited is a member of the workspace already (409). */
+  /** Invitation mockup: a wrong password of the account invited (401). */
+  wrongPassword: 'Mot de passe incorrect. Vérifiez-le ou choisissez « Mot de passe oublié ? ».',
+  /** Invitation mockup: the account invited is a member of the workspace already (409). */
   alreadyMember: 'Vous faites déjà partie de cet espace de travail. Connectez-vous pour y accéder.',
-  /** Not in the mockups: the account invited works in another workspace (409). */
+  /** Invitation mockup: the account invited works in another workspace (409). */
   memberElsewhere: 'Votre compte travaille déjà dans un autre espace de travail.',
   /**
    * Not in the mockups: an invitation unknown, replaced, accepted or expired (404

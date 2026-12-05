@@ -60,6 +60,7 @@ export function ToastItem({ toast, onDismiss }: ToastItemProps) {
     >
       <Toast
         message={toast.message}
+        title={toast.title}
         tone={toast.tone}
         actionLabel={toast.actionLabel}
         onAction={handleAction}

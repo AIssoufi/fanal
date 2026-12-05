@@ -12,7 +12,9 @@ describe('InvitationPage', () => {
     const user = userEvent.setup();
     const { history } = await renderApp({ path: `/invitation?jeton=${DEMO_INVITATION.token}` });
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Rejoindre Maison Lumen' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Rejoindre Maison Lumen' }),
+    ).toBeVisible();
     expect(document.title).toBe('Fanal, invitation');
     expect(screen.queryByRole('navigation', { name: 'Navigation principale' })).toBeNull();
     await user.type(screen.getByRole('textbox', { name: 'Prénom et nom' }), 'Léa Moreau');
@@ -22,6 +24,10 @@ describe('InvitationPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Bonjour Léa' })).toBeVisible();
     expect(history.location.pathname).toBe('/');
+    expect(await screen.findByText('Bienvenue, Léa')).toBeVisible();
+    expect(
+      screen.getByText('Vous avez rejoint Maison Lumen avec le rôle rédacteur.'),
+    ).toBeVisible();
   });
 
   it('starts again for another link opened in the same tab', async () => {
@@ -33,7 +39,7 @@ describe('InvitationPage', () => {
       token,
     });
     const { history } = await renderApp({ path: `/invitation?jeton=${DEMO_INVITATION.token}` });
-    await user.type(screen.getByRole('textbox', { name: 'Prénom et nom' }), 'Léa Moreau');
+    await user.type(await screen.findByRole('textbox', { name: 'Prénom et nom' }), 'Léa Moreau');
 
     act(() => {
       history.push(`/invitation?jeton=${token}`);
@@ -51,7 +57,10 @@ describe('InvitationPage', () => {
     await renderApp({ path });
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Ce lien d’invitation ne fonctionne plus' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Ce lien d’invitation ne fonctionne plus',
+      }),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: 'Retour à la connexion' })).toBeVisible();
   });
