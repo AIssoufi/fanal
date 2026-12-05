@@ -575,9 +575,17 @@ Statut : fait
 - Les publications les plus engageantes sont classées par cible (une publication sur deux comptes peut y figurer deux fois), par interactions, puis impressions à égalité.
 
 #### T19c Écran Statistiques
-Statut : à faire
+Statut : fait
 Maquette : Stats.
-- [ ] Écran de la maquette Stats : périodes, chiffres clés, graphique des interactions, publications les plus engageantes, tableau par réseau, avec les mocks.
+- [x] Écran de la maquette Stats : périodes, chiffres clés, graphique des interactions, publications les plus engageantes, tableau par réseau, avec les mocks. (Voir `docs/stats.md`, « Screen ».)
+
+À valider par Adam :
+- Textes absents de la maquette : « Période » (nom du groupe des périodes, lu par les lecteurs d'écran), « Aucune publication sur la période. » et « Aucun réseau sur la période. » (cartes vides) ; « Sans titre » vient de la maquette Drafts, pour une publication sans titre ni texte.
+- Une publication sans titre prend son texte, coupé sur une ligne, à la place du titre.
+- Sur 3 mois, les mocks gardent les 12 semaines de la maquette (S38 à S49) et mettent 0 aux semaines S36 et S37 que la période de 90 jours ajoute, pour garder son total de 6 120 interactions.
+- Sur 7 jours, le graphique va de « jeu. » à « mer. » (la veille), au lieu de « ven. » à « jeu. » dans la maquette (voir T19b).
+- La période choisie reste dans la page, pas dans l'adresse : l'écran revient à 30 jours à la visite suivante.
+- Les barres avant la dernière prennent l'accent à 30 % d'opacité, sans jeton pour le vert clair de la maquette (#B9D9D2) ; la pastille du rang fait 32 px (jeton `badge-md`) au lieu de 28 px.
 
 #### T19d Statistiques sur mobile
 Statut : à faire

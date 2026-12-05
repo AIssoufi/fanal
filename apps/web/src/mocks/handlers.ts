@@ -9,6 +9,7 @@ import { mediaHandlers } from './media/handlers';
 import { postHandlers } from './posts/handlers';
 import { profileHandlers } from './profile/handlers';
 import { reviewHandlers } from './reviews/handlers';
+import { statsHandlers } from './stats/handlers';
 import { teamHandlers } from './team/handlers';
 import { apiUrl } from './utils';
 
@@ -29,6 +30,7 @@ export const handlers = [
   ...accountHandlers,
   ...hashtagHandlers,
   ...mentionHandlers,
+  ...statsHandlers,
   ...mediaHandlers,
   ...teamHandlers,
 ];
