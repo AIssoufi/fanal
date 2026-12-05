@@ -87,6 +87,9 @@ export const ACCOUNTS_QUERY_KEY = ['accounts'] as const;
 /** Start of the keys of the hashtags of the team in the query cache, before their limit. */
 export const HASHTAGS_QUERY_KEY = 'hashtags';
 
+/** Start of the keys of the accounts to mention in the query cache, before their search. */
+export const MENTIONS_QUERY_KEY = 'mentions';
+
 /** Key of the library of media of the workspace in the query cache. */
 export const MEDIA_QUERY_KEY = ['media'] as const;
 

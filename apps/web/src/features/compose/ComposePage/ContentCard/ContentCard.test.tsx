@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { MediaResponse } from '../../../../api/types';
 import { findAxeViolations } from '../../../../test/axe';
+import { createQueryWrapper } from '../../../../test/query';
+import { openTestSession } from '../../../../test/session';
 import { ContentCard, type ContentCardProps } from './ContentCard';
 
 /**
@@ -53,7 +55,7 @@ function renderTyped(props: Omit<ContentCardProps, 'body' | 'onBodyChange'> = {}
     );
   }
 
-  render(<Typed />);
+  render(<Typed />, { wrapper: createQueryWrapper() });
   return onBodyChange;
 }
 
@@ -139,6 +141,23 @@ describe('ContentCard', () => {
     expect(screen.getByText('X', { selector: 'strong' }).parentElement).toHaveTextContent(
       '36 / 280',
     );
+  });
+
+  it('mentions an account found by its name at the cursor of the text', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    const onBodyChange = renderTyped({ networks: ['x'] });
+    const textArea = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Contenu' });
+    await user.type(textArea, 'Merci pour l’accueil');
+    textArea.setSelectionRange(5, 5);
+
+    await user.click(screen.getByRole('button', { name: 'Mentionner un compte' }));
+    await user.keyboard('ville de');
+    await user.click(await screen.findByRole('button', { name: 'Ville de Lyon @villedelyon · X' }));
+
+    expect(textArea).toHaveValue('Merci @villedelyon pour l’accueil');
+    expect(textArea).toHaveFocus();
+    expect(onBodyChange).toHaveBeenLastCalledWith('Merci @villedelyon pour l’accueil');
   });
 
   it('tells what the text lacks under the editor, and marks it invalid', () => {

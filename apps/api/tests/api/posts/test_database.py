@@ -1090,3 +1090,14 @@ def test_counts_the_hashtags_of_the_texts_and_threads(client: TestClient, db: Se
     assert response.json() == {
         "items": [{"tag": "#artisanat", "uses": 3}, {"tag": "#faitmain", "uses": 1}]
     }
+
+
+def test_searches_the_accounts_to_mention(client: TestClient, db: Session) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+
+    response = client.get("/mentions", params={"q": "verriers"}, headers=camille.headers)
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() == {
+        "items": [{"name": "Atelier des Verriers", "handle": "@atelierverriers", "network": "x"}]
+    }

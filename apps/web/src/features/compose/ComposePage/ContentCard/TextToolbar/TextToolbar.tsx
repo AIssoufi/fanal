@@ -6,12 +6,16 @@ import { FORMAT_BUTTONS, HASHTAG_GLYPH, MENTION_GLYPH } from './constants';
 import { EmojiPanel } from './EmojiPanel/EmojiPanel';
 import { HashtagPanel } from './HashtagPanel/HashtagPanel';
 import { LinkPanel } from './LinkPanel/LinkPanel';
+import { MentionPanel } from './MentionPanel/MentionPanel';
 import * as styles from './TextToolbar.css';
 import type { ToolbarPanel } from './types';
 
 /** Props of {@link TextToolbar}. */
 export interface TextToolbarProps {
-  /** Called with what to insert in the text, an emoji or the address of a link. */
+  /**
+   * Called with what to insert in the text: an emoji, the address of a link, a hashtag or the
+   * handle of an account to mention.
+   */
   onInsert?: (token: string) => void;
   /** Called by "Ajouter une image ou une vidéo"; without it, the button does not show. */
   onAddMedia?: () => void;
@@ -24,13 +28,12 @@ export interface TextToolbarProps {
 /**
  * Toolbar of the text of the editor, from the Main mockup: bold, italic and underline, then the
  * frequent emojis, the media, a link, the hashtags of the team and the mentions. The emojis, the
- * link and the hashtags open a panel under the buttons: choosing one inserts it at the cursor and
- * closes the panel; Escape and "Annuler" close it and give the focus back to its button. "Ajouter
- * une image ou une vidéo" opens the dialog of the library.
+ * link, the hashtags and the mentions open a panel under the buttons: choosing one inserts it at
+ * the cursor and closes the panel; Escape and "Annuler" close it and give the focus back to its
+ * button. "Ajouter une image ou une vidéo" opens the dialog of the library.
  *
- * Bold, italic and underline stay unavailable, since the networks publish plain text, and so does
- * "Mentionner un compte" until T17 gives the accounts to mention: they keep their place in the tab
- * order and tell why on hover and to screen readers.
+ * Bold, italic and underline stay unavailable, since the networks publish plain text: they keep
+ * their place in the tab order and tell why on hover and to screen readers.
  */
 export function TextToolbar({
   onInsert,
@@ -42,7 +45,13 @@ export function TextToolbar({
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
   const linkButtonRef = useRef<HTMLButtonElement>(null);
   const hashtagButtonRef = useRef<HTMLButtonElement>(null);
-  const panelButtonRefs = { emoji: emojiButtonRef, link: linkButtonRef, hashtag: hashtagButtonRef };
+  const mentionButtonRef = useRef<HTMLButtonElement>(null);
+  const panelButtonRefs = {
+    emoji: emojiButtonRef,
+    link: linkButtonRef,
+    hashtag: hashtagButtonRef,
+    mention: mentionButtonRef,
+  };
 
   /** Opens a panel, or closes it when it is already open. */
   function togglePanel(panel: ToolbarPanel) {
@@ -125,9 +134,13 @@ export function TextToolbar({
           </span>
         </IconButton>
         <IconButton
+          ref={mentionButtonRef}
           label={TOOLBAR_TEXTS.mention}
-          aria-disabled
-          title={TOOLBAR_TEXTS.mentionUnavailable}
+          aria-expanded={openPanel === 'mention'}
+          className={styles.toggle}
+          onClick={() => {
+            togglePanel('mention');
+          }}
         >
           <span aria-hidden="true" className={styles.mark}>
             {MENTION_GLYPH}
@@ -137,6 +150,7 @@ export function TextToolbar({
       {openPanel === 'emoji' && <EmojiPanel onInsert={insert} onClose={closePanel} />}
       {openPanel === 'link' && <LinkPanel onInsert={insert} onClose={closePanel} />}
       {openPanel === 'hashtag' && <HashtagPanel onInsert={insert} onClose={closePanel} />}
+      {openPanel === 'mention' && <MentionPanel onInsert={insert} onClose={closePanel} />}
     </>
   );
 }

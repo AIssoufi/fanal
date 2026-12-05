@@ -27,10 +27,9 @@ describe('TextToolbar', () => {
       'aria-expanded',
       'false',
     );
-    const mention = screen.getByRole('button', { name: 'Mentionner un compte' });
-    expect(mention).toHaveAttribute('aria-disabled', 'true');
-    expect(mention).toHaveAccessibleDescription(
-      'La recherche de comptes à mentionner arrive bientôt.',
+    expect(screen.getByRole('button', { name: 'Mentionner un compte' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
     );
     expect(await findAxeViolations(container)).toEqual([]);
   });
@@ -151,13 +150,27 @@ describe('TextToolbar', () => {
     expect(hashtagButton).toHaveFocus();
   });
 
-  it('opens nothing from "Mentionner un compte"', async () => {
+  it('inserts the handle of an account found, then gives the focus back on Escape', async () => {
     const onInsert = vi.fn();
-    render(<TextToolbar onInsert={onInsert} />);
+    openTestSession();
+    render(<TextToolbar onInsert={onInsert} />, { wrapper: createQueryWrapper() });
+    const mentionButton = screen.getByRole('button', { name: 'Mentionner un compte' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Mentionner un compte' }));
+    await userEvent.click(mentionButton);
+    expect(mentionButton).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      screen.getByRole('searchbox', { name: 'Rechercher un compte à mentionner' }),
+    ).toHaveFocus();
+    await userEvent.keyboard('lyon');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Ville de Lyon @villedelyon · X' }),
+    );
+    expect(onInsert).toHaveBeenCalledWith('@villedelyon');
+    expect(screen.queryByRole('group', { name: 'Mentionner un compte' })).toBeNull();
 
-    expect(screen.queryByRole('group')).toBeNull();
-    expect(onInsert).not.toHaveBeenCalled();
+    await userEvent.click(mentionButton);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('group', { name: 'Mentionner un compte' })).toBeNull();
+    expect(mentionButton).toHaveFocus();
   });
 });

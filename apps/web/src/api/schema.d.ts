@@ -440,6 +440,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mentions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the accounts to mention
+         * @description Returns the accounts of the networks that the text of a post may mention, whose name or handle holds `q`, whatever their case and accents, in the order of the directory: all of them, up to `limit`, for a blank `q`. The directory is that of the Simulator, fictitious accounts of the demo, until the real connectors give theirs. Every member searches them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         */
+        get: operations["get_mentions_mentions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendar": {
         parameters: {
             query?: never;
@@ -1218,6 +1238,37 @@ export interface components {
              * @description Whether the posts of the member go through a review before they go out. Only an editor's do: for an admin or a viewer, the API keeps `false`.
              */
             requires_review?: boolean | null;
+        };
+        /**
+         * MentionListResponse
+         * @description Accounts that answer the search, in the order of the directory.
+         */
+        MentionListResponse: {
+            /** Items */
+            items: components["schemas"]["MentionResponse"][];
+        };
+        /**
+         * MentionResponse
+         * @description An account of a network that the text of a post may mention.
+         */
+        MentionResponse: {
+            /**
+             * Name
+             * @description Name that the network shows.
+             * @example Ville de Lyon
+             */
+            name: string;
+            /**
+             * Handle
+             * @description Handle with its `@`, which the text of the post holds.
+             * @example @villedelyon
+             */
+            handle: string;
+            /**
+             * @description Network of the account.
+             * @example x
+             */
+            network: components["schemas"]["Network"];
         };
         /**
          * Network
@@ -3458,6 +3509,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HashtagListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_mentions_mentions_get: {
+        parameters: {
+            query?: {
+                /** @description Part of the name or of the handle, `@` included or not; up to 100. */
+                q?: string;
+                /** @description Most accounts to return, from 1 to 100. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The accounts, at most `limit`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentionListResponse"];
                 };
             };
             /** @description Unauthorized */
