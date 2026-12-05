@@ -4,6 +4,7 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { useId, useMemo, useState } from 'react';
 
 import { accountsQueryOptions } from '../../../api/accounts';
+import type { AccountResponse } from '../../../api/types';
 import { mediaQueryOptions } from '../../../api/media';
 import { postQueryOptions } from '../../../api/posts';
 import { NotFoundPage } from '../../../components/NotFoundPage/NotFoundPage';
@@ -45,6 +46,9 @@ const NO_THREAD: readonly string[] = [];
 /** Media of a post that has none, or before the draft arrives. */
 const NO_MEDIA_IDS: readonly string[] = [];
 
+/** Accounts of the workspace before their first read. */
+const NO_ACCOUNTS: readonly AccountResponse[] = [];
+
 /**
  * Editor of a post, from the Main mockup: the accounts it goes out on, one text with a counter
  * per network, its thread, "Programmation", and a preview per network. The post comes from the address:
@@ -60,8 +64,9 @@ const NO_MEDIA_IDS: readonly string[] = [];
  * media of the post follow its text; the "Ajouter un média" dialog chooses them in the library and
  * describes its images. Viewers, and a post that left the drafts, read it without changing it.
  *
- * An editor whose posts go through a review has no "Publier maintenant": "Soumettre pour
- * validation" submits the post to the admins, then opens "Publication soumise". A post that an
+ * An editor whose posts go through a review, who picks an account that asks one of the editors,
+ * or whose post a review sent back, has no "Publier maintenant": "Soumettre pour validation" submits the post to the
+ * admins, then opens "Publication soumise". A post that an
  * admin sent back shows their comment in a banner above the cards.
  *
  * The hashtags and mentions come with T10f, the import of media with T12d.
@@ -72,7 +77,6 @@ export function ComposePage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const hasSession = useHasSession();
-  const requiresReview = useRequiresReview();
   const timeZone = useUserTimeZone();
   const accountsId = useId();
   const contentId = useId();
@@ -102,6 +106,10 @@ export function ComposePage() {
   const failureScreen = useFailureScreen(savedPost);
   const requestedChanges = useRequestedChanges(savedPost);
   const { data } = useQuery({ ...accountsQueryOptions(), enabled: hasSession });
+  const accounts = data?.items ?? NO_ACCOUNTS;
+  const chosenAccounts = getChosenAccounts({ accounts, accountIds: draft?.accountIds ?? [] });
+  const isSentBack = savedPost?.status === 'changes_requested';
+  const requiresReview = useRequiresReview({ accounts: chosenAccounts, isSentBack });
   const mediaIds = draft?.mediaIds ?? NO_MEDIA_IDS;
   const { data: library } = useQuery({
     ...mediaQueryOptions(),
@@ -126,8 +134,6 @@ export function ComposePage() {
     return <NotFoundPage />;
   }
 
-  const accounts = data?.items ?? [];
-  const chosenAccounts = getChosenAccounts({ accounts, accountIds: draft?.accountIds ?? [] });
   const networks = getNetworksOf(chosenAccounts);
   const body = draft?.body ?? '';
   const thread = draft?.thread ?? NO_THREAD;

@@ -70,13 +70,15 @@ On X, the messages of a thread go out one after the other; on Facebook and Linke
 
 An admin ticks « validation requise » for an editor ([Team](team.md)): the posts of that editor then go out only once an admin approves them (Review mockup). The session tells it in `workspace.requires_review` ([Authentication](authentication.md#routes)), so that the editor offers « Soumettre » instead of « Programmer ».
 
+An account may ask it too (`settings.requires_review`, [Accounts](accounts.md#settings-of-an-account), T17g): a post of an editor that goes out on such an account, among others or alone, goes through a review, even when the posts of that editor do not. A post sent back by a review goes through one again, whatever its accounts are now. The posts of an admin never do (`domain/workspaces.py`, `post_review_required`). The targets of a stored post tell whether their account asks it (`StoredTarget.requires_review`, read from the settings of the account).
+
 | Status              | Comes from                                     | Goes to                                                            |
 | ------------------- | ---------------------------------------------- | ------------------------------------------------------------------ |
 | `draft`             | A new post, or a post taken back to the drafts | `pending_review` by `submit`                                       |
 | `pending_review`    | `submit`                                       | `scheduled` by `approve`, `changes_requested` by `request-changes` |
 | `changes_requested` | `request-changes`                              | `pending_review` by `submit`, once changed or not                  |
 
-- **Submitting**: only an editor whose posts go through a review submits; an admin, or an editor without a review, answers 409 `review-not-required`, since they schedule themselves, and a viewer 403 `role-not-allowed`. Any such editor submits any draft of the workspace, or a post sent back by a review; any other post answers 409 `post-not-submittable`. The post is checked as `schedule` checks it, a planned date ahead of now included, and answers the same 422 `invalid-request` otherwise. It keeps its date, and no job is queued: the post goes out only once approved.
+- **Submitting**: only an editor whose post goes through a review submits it; an admin, or an editor on a draft that needs none, answers 409 `review-not-required`, since they schedule themselves, and a viewer 403 `role-not-allowed`. Any such editor submits any draft of the workspace, or a post sent back by a review; any other post answers 409 `post-not-submittable`. `schedule` and `publish-now` answer 403 `review-required` to an editor whose post goes through a review. The post is checked as `schedule` checks it, a planned date ahead of now included, and answers the same 422 `invalid-request` otherwise. It keeps its date, and no job is queued: the post goes out only once approved.
 - **Deciding**: only an admin approves or asks for changes; any other member answers 403 `role-not-allowed`. A post that waits for no review answers 409 `post-not-pending-review`. `approve` checks the post again, as `schedule` does: when its date has passed meanwhile, it answers 422 `past_date` on `scheduled_at` and nothing changes, so the admin asks for changes. Approved, the post is `scheduled` and gets its `publish_target` jobs, due at its date. `approve` takes an optional body, `{"comment": "…"}`, 2,000 characters at most, kept trimmed, a blank one counting as none, for the Review mockup that offers a comment « Facultatif pour valider ». `request-changes` takes a `comment`, 2,000 characters at most, kept trimmed; a blank one answers 422 `blank_comment` on `comment`. The post becomes `changes_requested`, which the author changes, then submits again.
 - **E-mails**: the member who submitted the post last, or its author when no submission was kept, receives the decision by e-mail, the comment included, unless they are the admin who decides, they left the workspace or deleted their account. Texts in [E-mails](#e-mails-of-the-reviews).
 - **History**: `GET /posts/{post_id}/history` gives, for every member, viewers included, `{"items": [...]}`, the latest event first: each `submitted`, `approved` and `changes_requested`, with its comment, then `created`, the writing of the draft. Each event names its `member`, none for a member who deleted their account, and its time (`at`). The submissions live in the `submissions` table, the decisions in `reviews`; both go with their post when it is deleted.
@@ -198,9 +200,12 @@ the network shown and when the post goes out.
   profile with its offset on the chosen date, and « Répéter cette publication chaque jour ». A
   sentence sums up when and on how many accounts the post goes out. The primary button of the page
   follows the mode.
-- **Review** ([Reviews](#reviews)): `useRequiresReview` reads `workspace.requires_review` of the
-  session. For such an editor, « Programmation » leaves out « Publier maintenant » (a mode chosen
-  before becomes « Programmer »), and the primary button, in the page and the full preview, reads
+- **Review** ([Reviews](#reviews)): `useRequiresReview` applies the rule of the API
+  (`hooks/useRequiresReview/utils.ts`, `isReviewRequired`) to `workspace.requires_review` and the
+  role of the session, the accounts chosen and whether a review sent the post back: an editor who
+  picks the Facebook page of the demo, which asks a review, sees the button change at once. For
+  such a post, « Programmation » leaves out « Publier maintenant » (a mode chosen before becomes
+  « Programmer »), and the primary button, in the page and the full preview, reads
   « Soumettre pour validation »: it checks the post as « Programmer » does, then sends
   `POST /posts/{post_id}/submit` and opens « Publication soumise », the card of the post « À
   valider », « Voir dans le calendrier » and « Nouvelle publication ». A post sent back by a review

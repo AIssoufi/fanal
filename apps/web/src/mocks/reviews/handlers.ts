@@ -11,9 +11,10 @@ import type { MockPostSeed } from '../posts/types';
 import { findMockPost, stampMockChange, toMockPost } from '../posts/utils';
 import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
+import { mockAccountsState } from '../accounts/state';
 import { MOCK_REVIEW_PROBLEMS, SUBMITTABLE_STATUSES } from './constants';
 import { mockReviewsState } from './state';
-import { addMockEvent, listMockHistory, readMockReviewComment } from './utils';
+import { addMockEvent, listMockHistory, mockPostNeedsReview, readMockReviewComment } from './utils';
 
 /** Parameters of {@link findMockPendingPost}. */
 interface FindMockPendingPostParams {
@@ -57,8 +58,9 @@ function findMockPendingPost({ request, postId }: FindMockPendingPostParams): Mo
 
 /**
  * Mocks of the routes of the reviews, which behave as the API for the workspace of the access
- * token: an editor whose posts go through a review submits a post, an admin approves it or asks
- * for changes, and every member reads the history of a post. A missing or unknown token answers
+ * token: an editor whose posts go through a review, or who posts on an account that asks one,
+ * submits a post, an admin approves it or asks for changes, and every member reads the history of
+ * a post. A missing or unknown token answers
  * 401.
  */
 export const reviewHandlers = [
@@ -72,9 +74,6 @@ export const reviewHandlers = [
     if (workspace.role === 'viewer') {
       return problemResponse({ problem: MOCK_POST_PROBLEMS.roleNotAllowed });
     }
-    if (!workspace.requires_review) {
-      return problemResponse({ problem: MOCK_REVIEW_PROBLEMS.reviewNotRequired });
-    }
     const post = findMockPost({
       state: mockPostsState,
       workspaceId: workspace.id,
@@ -85,6 +84,9 @@ export const reviewHandlers = [
     }
     if (!SUBMITTABLE_STATUSES.includes(post.status)) {
       return problemResponse({ problem: MOCK_REVIEW_PROBLEMS.postNotSubmittable });
+    }
+    if (!mockPostNeedsReview({ workspace, post, accounts: mockAccountsState })) {
+      return problemResponse({ problem: MOCK_REVIEW_PROBLEMS.reviewNotRequired });
     }
     const now = Date.now();
     const issues = findMockSendingIssues({ post, needsDate: true, now });

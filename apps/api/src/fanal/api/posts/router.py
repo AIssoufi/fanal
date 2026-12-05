@@ -62,8 +62,9 @@ WRITERS_DESCRIPTION = "Admins and editors only: a viewer gets 403."
 """Who may change the posts, for the descriptions of the routes that do."""
 
 PUBLISHERS_DESCRIPTION = (
-    "An editor whose posts go through a review (`requires_review` of the session) gets 403 "
-    "`review-required`: they submit the post instead."
+    "An editor whose posts go through a review (`requires_review` of the session), or whose "
+    "post goes out on an account that asks a review of the editors (`settings.requires_review` "
+    "of the account), gets 403 `review-required`: they submit the post instead."
 )
 """Who may schedule or publish a post without a review, for the descriptions of those routes."""
 
@@ -448,9 +449,11 @@ def event_response(event: PostEvent) -> PostEventResponse:
     description=(
         "Sends a draft, or a post sent back by a review, to the admins of the workspace: it "
         "waits for a review (`pending_review`), and nobody changes it meanwhile. Only an editor "
-        "whose posts go through a review (`requires_review` of the session) submits: anyone "
-        "else gets 409 `review-not-required`, and schedules or publishes the post instead. Any "
-        "other post answers 409 `post-not-submittable`. "
+        "whose posts go through a review (`requires_review` of the session), whose post goes "
+        "out on an account that asks a review of the editors (`settings.requires_review` of the "
+        "account), or whose post a review sent back, submits: anyone else gets 409 "
+        "`review-not-required`, and schedules or publishes the post instead. Any other post "
+        "answers 409 `post-not-submittable`. "
         f"{READY_DESCRIPTION} A date that is not ahead also answers 422. "
         f"{WRITERS_DESCRIPTION} {SIGNED_IN_DESCRIPTION}"
     ),

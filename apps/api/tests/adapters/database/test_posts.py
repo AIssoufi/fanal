@@ -203,6 +203,28 @@ async def test_saves_a_draft_with_its_targets(session: AsyncSession, lumen: Bran
     assert (post.thread, post.repeat_rule) == ((), None)
 
 
+async def test_tells_the_targets_whose_account_asks_a_review(
+    session: AsyncSession, lumen: Brand
+) -> None:
+    facebook = await session.get(SocialAccount, lumen.accounts[Network.FACEBOOK])
+    assert facebook is not None
+    facebook.settings = {"slots": [], "signature": "", "requires_review": True}
+    linkedin = await session.get(SocialAccount, lumen.accounts[Network.LINKEDIN])
+    assert linkedin is not None
+    linkedin.settings = {"requires_review": "oui"}
+    await session.flush()
+    posts = SqlPostRepository(session)
+
+    post_id = await write(posts, lumen, networks=(Network.FACEBOOK, Network.LINKEDIN, Network.X))
+
+    post = await read(posts, lumen, post_id)
+    assert [(target.network, target.requires_review) for target in post.targets] == [
+        (Network.FACEBOOK, True),
+        (Network.LINKEDIN, False),
+        (Network.X, False),
+    ]
+
+
 async def test_reads_the_thread_in_its_order(session: AsyncSession, lumen: Brand) -> None:
     posts = SqlPostRepository(session)
     post_id = await write(posts, lumen, title="Fil : 5 étapes du verre soufflé")

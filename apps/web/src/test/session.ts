@@ -100,6 +100,24 @@ export async function openReviewedEditorTestSession(): Promise<void> {
   sessionStore.getState().openSession({ response, remember: false });
 }
 
+/**
+ * Signs the app in as an editor of Maison Lumen whose posts go out without a review, but on an
+ * account that asks one, such as the Facebook page of the mocks: Léa Moreau accepts the editor
+ * invitation of the mocks, then an admin unticks « validation requise » for her.
+ */
+export async function openEditorTestSession(): Promise<void> {
+  const response = await acceptInvitation({
+    token: DEMO_INVITATION.token,
+    body: { name: TEST_REVIEWED_EDITOR_NAME, password: DEMO_ACCOUNT.password },
+  });
+  const workspace = { ...response.workspace, requires_review: false };
+  const account = mockAuthState.accounts.find(({ email }) => email === DEMO_INVITATION.email);
+  if (account) {
+    account.workspace = workspace;
+  }
+  sessionStore.getState().openSession({ response: { ...response, workspace }, remember: false });
+}
+
 /** Number of requests that reached a route, read once the test has run. */
 export interface RequestCounter {
   /** Requests so far. */

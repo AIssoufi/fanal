@@ -1,22 +1,43 @@
 import { useStore } from 'zustand';
 
 import { sessionStore } from '../../api/session/store';
+import type { AccountResponse } from '../../api/types';
+import { isReviewRequired } from './utils';
+
+/** Parameters of {@link useRequiresReview}. */
+export interface UseRequiresReviewParams {
+  /** Accounts of the post; none by default, which tells about the member alone. */
+  accounts?: readonly AccountResponse[];
+  /**
+   * Whether a review sent the post back with changes to make: it goes back to one.
+   *
+   * @default false
+   */
+  isSentBack?: boolean;
+}
 
 /**
- * Tells whether the posts of the signed-in user go through a review: an editor whom an admin
- * ticked « validation requise » submits a post to the admins instead of scheduling it, as the
- * API asks (`workspace.requires_review` of the session).
+ * Tells whether a post of the signed-in user goes through a review, as the API decides it: an
+ * editor whom an admin ticked « validation requise » (`workspace.requires_review` of the
+ * session), an editor who posts on an account whose settings ask a review of the editors, and an
+ * editor whose post a review sent back submit the post to the admins instead of scheduling it.
  *
- * The flag of an expired session still counts, so that the editor under the session expired
+ * The workspace of an expired session still counts, so that the editor under the session expired
  * dialog keeps its button.
  *
- * @returns Whether the user submits their posts; `false` without a session, or for any value
- *   other than `true`.
+ * @param params The accounts of the post and whether a review sent it back; none by default.
+ * @returns Whether the user submits the post; `false` without a session, or for a flag that is
+ *   not `true`.
  */
-export function useRequiresReview(): boolean {
-  const requiresReview = useStore(
+export function useRequiresReview({ accounts, isSentBack }: UseRequiresReviewParams = {}): boolean {
+  const workspace = useStore(
     sessionStore,
-    (state) => (state.session ?? state.expiredSession)?.workspace.requires_review,
+    (state) => (state.session ?? state.expiredSession)?.workspace,
   );
-  return requiresReview === true;
+  return isReviewRequired({
+    role: workspace?.role,
+    requiresReview: workspace?.requires_review,
+    accounts,
+    isSentBack,
+  });
 }

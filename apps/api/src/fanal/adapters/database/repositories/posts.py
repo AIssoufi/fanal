@@ -34,7 +34,7 @@ from fanal.application.posts.ports import (
 )
 from fanal.domain.hashtags import HASHTAG_MARK
 from fanal.domain.posts import PostEventKind, PostSort, PostStatus, ReviewDecision, TargetStatus
-from fanal.domain.social_accounts import AccountStatus, Network
+from fanal.domain.social_accounts import AccountStatus, Network, settings_of
 
 REVIEW_EVENT_KINDS = {
     ReviewDecision.APPROVED: PostEventKind.APPROVED,
@@ -482,19 +482,22 @@ class SqlPostRepository:
         return media
 
     async def _read_targets(self, post_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[StoredTarget]]:
-        """Return the targets of the posts, with the name of their accounts and their tries."""
+        """Return the targets of the posts, with the name of their accounts, their tries and
+        whether the accounts ask a review."""
         statement = (
             select(
                 PostTarget,
                 SocialAccount.network,
                 SocialAccount.display_name,
                 SocialAccount.handle,
+                SocialAccount.settings,
             )
             .join(SocialAccount, SocialAccount.id == PostTarget.social_account_id)
             .where(PostTarget.post_id.in_(post_ids))
         )
         targets: dict[uuid.UUID, list[StoredTarget]] = defaultdict(list)
-        for target, network, display_name, handle in await self._session.execute(statement):
+        rows = await self._session.execute(statement)
+        for target, network, display_name, handle, settings in rows:
             targets[target.post_id].append(
                 StoredTarget(
                     account_id=target.social_account_id,
@@ -507,6 +510,7 @@ class SqlPostRepository:
                     attempts=target.attempts,
                     first_attempt_at=target.first_attempt_at,
                     last_attempt_at=target.last_attempt_at,
+                    requires_review=settings_of(settings).requires_review,
                 )
             )
         return targets

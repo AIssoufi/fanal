@@ -1,5 +1,9 @@
-import type { PostEventResponse, PostHistoryResponse } from '../../api/types';
+import type { PostEventResponse, PostHistoryResponse, SessionResponse } from '../../api/types';
 import { REVIEW_COMMENT_MAX_LENGTH } from '../../constants/reviews';
+import { isReviewRequired } from '../../hooks/useRequiresReview/utils';
+import { MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
+import type { MockAccountsState } from '../accounts/types';
+import { findLiveMockAccount } from '../accounts/utils';
 import type { MockPostSeed } from '../posts/types';
 import { getMockChangedAt } from '../posts/utils';
 import { isRecord } from '../utils';
@@ -124,4 +128,44 @@ export function readMockReviewComment({
     return { comment: text };
   }
   return isRequired ? { issues: [{ field: 'comment', code: 'blank_comment' }] } : { comment: null };
+}
+
+/** Parameters of {@link mockPostNeedsReview}. */
+export interface MockPostNeedsReviewParams {
+  /** Workspace of the member who sends the post out, as their session gives it. */
+  workspace: SessionResponse['workspace'];
+  /** Post of the mocks. */
+  post: MockPostSeed;
+  /** State of the mocks of the accounts, whose settings may ask a review. */
+  accounts: MockAccountsState;
+}
+
+/**
+ * Tells whether a post of the mocks goes through a review, as the API decides it: when all the
+ * posts of the member do, or when the member is an editor and one of the accounts of the post
+ * asks a review of the editors, or a review sent the post back. A post names its accounts by
+ * network, one per network in a workspace of the mocks.
+ *
+ * @param params The workspace of the member, the post and the accounts.
+ * @returns Whether the member submits the post rather than sending it out.
+ */
+export function mockPostNeedsReview({
+  workspace,
+  post,
+  accounts,
+}: MockPostNeedsReviewParams): boolean {
+  const postAccounts = post.networks.flatMap((network) => {
+    const account = findLiveMockAccount({
+      state: accounts,
+      workspaceId: workspace.id,
+      accountId: MOCK_SOCIAL_ACCOUNTS[network],
+    });
+    return account ? [account] : [];
+  });
+  return isReviewRequired({
+    role: workspace.role,
+    requiresReview: workspace.requires_review,
+    accounts: postAccounts,
+    isSentBack: post.status === 'changes_requested',
+  });
 }

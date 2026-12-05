@@ -17,6 +17,7 @@ import { findAxeViolations } from '../../../test/axe';
 import { renderApp } from '../../../test/router';
 import {
   buildSessionResponse,
+  openEditorTestSession,
   openReviewedEditorTestSession,
   openTestSession,
 } from '../../../test/session';
@@ -472,6 +473,46 @@ describe('ComposePage', () => {
     });
   });
 
+  it('asks an editor to submit a post on the Facebook page, which asks a review', async () => {
+    const user = userEvent.setup();
+    await openEditorTestSession();
+    await renderApp({ path: '/publier' });
+    await findAccountChips();
+    await user.click(chipOf('LinkedIn'));
+    await user.click(modeButton('Publier maintenant'));
+    expect(primaryButton('Publier maintenant')).toBeEnabled();
+
+    await user.click(chipOf('Facebook'));
+
+    const modes = within(screen.getByRole('group', { name: 'Programmation' }));
+    expect(modes.queryByRole('button', { name: 'Publier maintenant' })).toBeNull();
+    expect(modeButton('Programmer')).toHaveAttribute('aria-pressed', 'true');
+    await user.type(contentBox(), 'Nos suspensions arrivent jeudi.');
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2030-12-10' } });
+    fireEvent.change(screen.getByLabelText('Heure'), { target: { value: '09:30' } });
+    await user.click(primaryButton('Soumettre pour validation'));
+
+    expect(await screen.findByRole('dialog', { name: 'Publication soumise' })).toBeVisible();
+    expect([...mockPostsState.savedPosts.values()]).toMatchObject([
+      { networks: ['facebook', 'linkedin'], status: 'pending_review' },
+    ]);
+  });
+
+  it('gives an editor "Publier maintenant" back once the Facebook page is left', async () => {
+    const user = userEvent.setup();
+    await openEditorTestSession();
+    await renderApp({ path: '/publier' });
+    await findAccountChips();
+    await user.click(chipOf('Facebook'));
+    expect(primaryButton('Soumettre pour validation')).toBeEnabled();
+
+    await user.click(chipOf('Facebook'));
+    await user.click(chipOf('X'));
+
+    expect(modeButton('Publier maintenant')).toBeEnabled();
+    expect(primaryButton('Programmer')).toBeEnabled();
+  });
+
   it('shows the comment of the admin on a post sent back, which stays editable', async () => {
     openTestSession();
     const seed = NEW_YEAR;
@@ -505,6 +546,21 @@ describe('ComposePage', () => {
       expect(contentBox()).toHaveValue(seed.body);
     });
     expect(contentBox()).not.toHaveAttribute('readonly');
+  });
+
+  it('asks an editor to submit again a post sent back, on accounts that ask none', async () => {
+    await openEditorTestSession();
+    const seed = MOCK_POST_SEEDS.find(({ networks }) => networks.join() === 'linkedin');
+    if (!seed) {
+      throw new Error('The mocks lack the draft of the test.');
+    }
+    mockPostsState.savedPosts.set(seed.id, { ...seed, status: 'changes_requested' });
+
+    await renderApp({ path: `/publier/${seed.id}` });
+
+    expect(await screen.findByRole('button', { name: 'Soumettre pour validation' })).toBeEnabled();
+    const modes = within(screen.getByRole('group', { name: 'Programmation' }));
+    expect(modes.queryByRole('button', { name: 'Publier maintenant' })).toBeNull();
   });
 
   it('shows no comment on a draft', async () => {

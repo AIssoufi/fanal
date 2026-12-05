@@ -1,4 +1,5 @@
-"""Submitting a post to the admins, for an editor whose posts go through a review."""
+"""Submitting a post to the admins, for an editor whose posts go through a review, or who posts on
+an account that asks one."""
 
 import uuid
 
@@ -10,7 +11,7 @@ from fanal.application.posts.errors import (
     ReviewNotRequiredError,
 )
 from fanal.application.posts.list_posts import read_saved_post
-from fanal.application.posts.members import find_writer
+from fanal.application.posts.members import find_writer, needs_review
 from fanal.application.posts.ports import PostServices, StoredPost
 from fanal.application.posts.scheduling import post_content_issues
 from fanal.domain.posts import PostAction, allowed_actions, next_status
@@ -31,15 +32,15 @@ async def submit_post(
         InvalidAccessTokenError: When the account of the token no longer exists.
         NoWorkspaceError: When the caller belongs to no workspace.
         RoleNotAllowedError: When the caller is a viewer.
-        ReviewNotRequiredError: When the posts of the caller go out without a review.
+        ReviewNotRequiredError: When the caller is an admin, or an editor whose posts go out
+            without a review, on a draft none of whose accounts asks one. A post sent back by a
+            review always goes back to it.
         PostNotFoundError: When the workspace has no post of this id.
         PostNotSubmittableError: When the post is neither a draft nor sent back by a review.
         PostNotReadyError: When the post has no text, no account, no date ahead, a text too
             long for one of its networks, or an image without description.
     """
     member = await find_writer(caller=caller, services=services)
-    if not member.requires_review:
-        raise ReviewNotRequiredError
     workspace_id = member.workspace_id
     status = await services.posts.find_status_for_update(workspace_id=workspace_id, post_id=post_id)
     if status is None:
@@ -47,6 +48,8 @@ async def submit_post(
     if PostAction.SUBMIT not in allowed_actions(status):
         raise PostNotSubmittableError(status)
     post = await read_saved_post(workspace_id=workspace_id, post_id=post_id, services=services)
+    if not needs_review(member=member, post=post):
+        raise ReviewNotRequiredError
     now = services.clock.now()
     issues = post_content_issues(post)
     missing_date = date_issue(scheduled_at=post.scheduled_at, now=now)

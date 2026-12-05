@@ -60,6 +60,8 @@ class StoredTarget:
     """Tries since the post last went out, or was sent again."""
     first_attempt_at: datetime | None = None
     last_attempt_at: datetime | None = None
+    requires_review: bool = False
+    """Whether the settings of the account ask a review of the posts of the editors on it."""
 
 
 @dataclass(frozen=True)

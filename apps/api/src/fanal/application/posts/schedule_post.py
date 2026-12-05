@@ -4,7 +4,7 @@ import uuid
 
 from fanal.application.auth.ports import AccessClaims
 from fanal.application.posts.errors import PostNotReadyError
-from fanal.application.posts.members import find_publisher
+from fanal.application.posts.members import ensure_no_review, find_publisher
 from fanal.application.posts.ports import PostServices, StoredPost
 from fanal.application.posts.scheduling import (
     find_schedulable_post,
@@ -26,7 +26,8 @@ async def schedule_post(
         InvalidAccessTokenError: When the account of the token no longer exists.
         NoWorkspaceError: When the caller belongs to no workspace.
         RoleNotAllowedError: When the caller is a viewer.
-        ReviewRequiredError: When the posts of the caller go through a review: they submit it.
+        ReviewRequiredError: When the posts of the caller go through a review, or one of the
+            accounts of the post asks one of the editors: they submit it.
         PostNotFoundError: When the workspace has no post of this id.
         PostNotSchedulableError: When the post is not a draft.
         PostNotReadyError: When the post has no text, no account, no date ahead, a text too
@@ -36,6 +37,7 @@ async def schedule_post(
     post = await find_schedulable_post(
         workspace_id=member.workspace_id, post_id=post_id, services=services
     )
+    ensure_no_review(member=member, post=post)
     issues = post_content_issues(post)
     scheduled_at = post.scheduled_at
     missing_date = date_issue(scheduled_at=scheduled_at, now=services.clock.now())
