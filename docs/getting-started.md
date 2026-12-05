@@ -45,7 +45,7 @@ The `.env` files are ignored by Git. Never commit a real secret. Leave the Sentr
 
 `pnpm dev` starts the `dev` script of every workspace in parallel: the web app and the Storybook of the UI kit.
 
-In development, the web app answers its API requests with the mocks of `apps/web/src/mocks` (MSW), so it runs without the API. Set `VITE_API_MOCKS=off` in `apps/web/.env.local` to call the API of `pnpm api:dev` instead: the `CORS_ORIGINS` of `apps/api/.env` lets the browser read its answers.
+In development, the web app answers its API requests with the mocks of `apps/web/src/mocks` (MSW), so it runs without the API: sign in with the demo account, `camille@maisonlumen.fr` and `Lanterne2026` ([Authentication](authentication.md#web-app)). Set `VITE_API_MOCKS=off` in `apps/web/.env.local` to call the API of `pnpm api:dev` instead: the `CORS_ORIGINS` of `apps/api/.env` lets the browser read its answers.
 
 As it starts, the web app writes the health of the API in the browser console, such as `Fanal API http://localhost:8000: ok`, or a warning when the API does not answer.
 

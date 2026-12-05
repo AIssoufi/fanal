@@ -16,7 +16,7 @@ Fanal is a social media post scheduler, built by Adam Issoufi as a technical sho
 - **a structured back end**: a typed FastAPI API, business rules isolated from the framework, a reliable job queue;
 - **a clean path to production**: automatic deployment, a preview for each pull request, error tracking.
 
-> **Status:** early development, phase 1 (foundations). The [backlog](docs/backlog.md) lists every ticket and its status.
+> **Status:** every screen of the four phases runs locally, with the API, the database and the queue. The deployment waits for the online accounts (tickets T05c and T06c). The [backlog](docs/backlog.md) lists every ticket and its status.
 
 ## Features
 
@@ -26,9 +26,41 @@ Fanal is a social media post scheduler, built by Adam Issoufi as a technical sho
 - Month and week calendar.
 - Team roles (admin, editor, viewer), invitations, review before publishing.
 - Statistics per post and per network.
+- Layouts for desktop, tablet and phone.
 - A demo workspace, Maison Lumen, reset every night.
 
-LinkedIn publishing is real (optional). The other networks go through a simulator connector that imitates publishing and statistics.
+Every network goes through a simulator connector that imitates publishing and statistics. Real LinkedIn publishing is planned as an option (ticket T18), behind the same interface.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="Dashboard: posts of the day and of the week, posts to review, an account to reconnect" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/compose.png" alt="Editor: a post for Facebook and LinkedIn, with its Facebook preview and a character counter per network" width="49%" />
+  <img src="docs/screenshots/calendar.png" alt="Month calendar of December, with scheduled, published, failed and draft posts" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/dashboard-phone.png" alt="Dashboard on a phone, with the tab bar" width="260" />
+</p>
+
+The demo workspace, Maison Lumen, as the API mocks serve it on 3 December 2026, the date of the mockups.
+
+## Architecture
+
+The architecture once deployed:
+
+```mermaid
+flowchart LR
+  WEB["React app<br/>Cloudflare Pages"] -- REST --> API["FastAPI API<br/>Google Cloud Run"]
+  API -- SQL --> DB[("Postgres, Neon<br/>data and job queue")]
+  WEB -- "direct upload, signed URL" --> R2["Cloudflare R2<br/>images and videos"]
+  SCHED["Cloud Scheduler<br/>every minute"] -- "POST /internal/dispatch" --> API
+  API -- publishes --> NETWORKS["Networks<br/>Simulator, then LinkedIn"]
+  API -- e-mails --> MAIL["Resend"]
+```
+
+The browser talks to the API only, the one part that reaches the database. Media go straight to R2 through a URL that the API signs. Every minute, Cloud Scheduler calls the dispatcher of the API, which publishes the due posts and sends the e-mails. The [architecture](docs/architecture.md) (French) gives the details, and the [decisions](docs/adr/README.md) their reasons.
 
 ## Tech stack
 
@@ -41,7 +73,7 @@ LinkedIn publishing is real (optional). The other networks go through a simulato
 | Quality | ESLint, Prettier, Ruff, mypy, Vitest, Testing Library, pytest, Playwright, axe                               |
 | Hosting | Cloudflare Pages and R2, Google Cloud Run and Scheduler, Neon, Resend, Sentry                                |
 
-This is the target stack: the [backlog](docs/backlog.md) says in which ticket each piece arrives.
+The hosting row is the target: the [backlog](docs/backlog.md) tracks the deployment.
 
 ## Quick start
 
@@ -52,7 +84,9 @@ pnpm dev                     # web app on http://localhost:5173, Storybook on :6
 pnpm api:dev                 # API on http://localhost:8000, Swagger on /docs (needs uv)
 ```
 
-See [Getting started](docs/getting-started.md) for the prerequisites and the configuration.
+In development, the web app answers its API requests with mocks: sign in with `camille@maisonlumen.fr` and `Lanterne2026`, the demo account. See [Getting started](docs/getting-started.md) for the prerequisites, the configuration and the real API.
+
+The links to the online app, its Storybook and its API documentation will come with the deployment.
 
 ## Documentation
 

@@ -48,7 +48,7 @@ fanal/
 │           ├── stories/     backdrops shared by the stories, such as the dark sidebar
 │           ├── styles/      reset, global styles, border widths, font weights, hidden text
 │           └── utils/       helpers shared by several components
-├── docs/                    documentation, mockups, design system, ADRs, backlog
+├── docs/                    documentation, mockups, design system, ADRs, backlog, screenshots of the README
 ├── infra/                   Google Cloud scripts: setup, API deployment, image check
 ├── docker-compose.yml       local Postgres 16
 ├── eslint.config.js         ESLint for every workspace

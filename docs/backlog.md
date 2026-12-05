@@ -792,7 +792,7 @@ Statut : fait
 - Les parcours aux deux tailles tournent dans le Chromium du bureau avec une fenêtre de la taille du téléphone ou de la tablette, sans émuler le tactile.
 
 ### T23 Finitions
-Statut : en cours, découpé en six sous-étapes ; T23a et T23f faits, T23b à décider par Adam
+Statut : en cours, découpé en six sous-étapes ; T23a et T23f faits, T23c en partie, T23b à décider par Adam
 - [ ] Parcours Playwright complets avec axe ; aucune violation sérieuse. (T23a et T23b.)
 - [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. (T23c.)
 - [ ] Mentions légales et politique de confidentialité courtes. (T23d.)
@@ -816,8 +816,12 @@ Blocage : accepter une invitation compte comme une inscription, et l'API n'en ac
 - faire tourner les parcours des brouillons, de la publication et de la validation l'un après l'autre dans le même espace de travail, ce qui libère une inscription mais les rend dépendants les uns des autres.
 
 #### T23c README complet
-Statut : à faire
-- [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. Les liens en ligne attendent le déploiement (comptes de `docs/setup-comptes.md`).
+Statut : en partie fait ; les liens en ligne attendent le déploiement (T05c)
+- [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. Les liens en ligne attendent le déploiement (comptes de `docs/setup-comptes.md`). (Fait : état du projet, mise en page tablette et mobile dans les fonctionnalités, quatre captures dans `docs/screenshots/`, schéma de l'architecture en Mermaid, compte de démo des mocks au démarrage local. Reste : les liens de l'app, du Storybook et de la doc de l'API en ligne.)
+
+À valider par Adam :
+- Captures prises sur les mocks, à la date des maquettes (3 décembre 2026) : tableau de bord, éditeur, calendrier du mois, tableau de bord sur téléphone. Le texte de l'éditeur reprend une publication des mocks. Elles sont réduites à 256 couleurs (environ 60 ko chacune, sans perte visible) ; à reprendre sur l'app en ligne si tu préfères.
+- Le README donne le compte de démo des mocks (`camille@maisonlumen.fr`, `Lanterne2026`), déjà écrit dans `docs/authentication.md` : il n'ouvre que les mocks, pas l'API.
 
 #### T23d Mentions légales et confidentialité
 Statut : à faire
