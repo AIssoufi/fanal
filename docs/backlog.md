@@ -792,11 +792,43 @@ Statut : fait
 - Les parcours aux deux tailles tournent dans le Chromium du bureau avec une fenêtre de la taille du téléphone ou de la tablette, sans émuler le tactile.
 
 ### T23 Finitions
+Statut : en cours, découpé en six sous-étapes ; T23a fait, T23b à décider par Adam
+- [ ] Parcours Playwright complets avec axe ; aucune violation sérieuse. (T23a et T23b.)
+- [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. (T23c.)
+- [ ] Mentions légales et politique de confidentialité courtes. (T23d.)
+- [ ] ADR à jour ; doc statique de l'API publiée si retenue. (T23e.)
+- [ ] Revue des performances (Lighthouse sur la page de connexion et le tableau de bord). (T23f.)
+
+#### T23a Parcours de publication
+Statut : fait
+- [x] Parcours Playwright de la publication, avec axe à chaque écran : connexion d'une page LinkedIn, publication programmée pour le lendemain, retrouvée dans la semaine du calendrier, publication immédiate envoyée par la file (`uv run fanal dispatch`) puis « Publiée » dans le calendrier, tableau de bord et statistiques. (`apps/web/e2e/publishing.spec.ts`, voir `docs/testing.md`.)
+
+À valider par Adam :
+- L'API n'accepte que 5 inscriptions par heure depuis une adresse, et les parcours en faisaient déjà 5 : la déconnexion depuis la barre latérale passe sur le compte de navigation, qui n'a pas besoin d'être neuf, pour laisser une inscription au compte du parcours de publication.
+- Le parcours lance la file avec la commande de l'API plutôt qu'avec `POST /internal/dispatch`, qui demanderait un `INTERNAL_SECRET` au serveur des parcours.
+
+#### T23b Parcours de validation
+Statut : à décider par Adam
+- [ ] Parcours Playwright de la validation, avec axe : invitation d'un rédacteur dont les publications passent par une validation, acceptation, soumission d'une publication, validation par l'admin. L'e-mail d'invitation part par la file : le parcours peut lire son lien dans la sortie de `uv run fanal dispatch`, qu'il lance lui-même, comme le T23a.
+
+Blocage : accepter une invitation compte comme une inscription, et l'API n'en accepte que 5 par heure depuis une adresse ; les parcours en font déjà 5 (installation, inscription, brouillons, profil, publication). Deux voies :
+- rendre la limite réglable par une variable de l'API (5 par défaut, plus haute pour le serveur des parcours) ;
+- faire tourner les parcours des brouillons, de la publication et de la validation l'un après l'autre dans le même espace de travail, ce qui libère une inscription mais les rend dépendants les uns des autres.
+
+#### T23c README complet
 Statut : à faire
-- [ ] Parcours Playwright complets avec axe ; aucune violation sérieuse.
-- [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local.
-- [ ] Mentions légales et politique de confidentialité courtes.
+- [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. Les liens en ligne attendent le déploiement (comptes de `docs/setup-comptes.md`).
+
+#### T23d Mentions légales et confidentialité
+Statut : à faire
+- [ ] Mentions légales et politique de confidentialité courtes. Leur texte n'est dans aucune maquette : éditeur, contact et hébergeurs à faire valider par Adam.
+
+#### T23e ADR et doc de l'API
+Statut : à faire
 - [ ] ADR à jour ; doc statique de l'API publiée si retenue.
+
+#### T23f Performances
+Statut : à faire
 - [ ] Revue des performances (Lighthouse sur la page de connexion et le tableau de bord).
 
 ## Optionnels

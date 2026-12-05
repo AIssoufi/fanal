@@ -30,8 +30,8 @@ const API_COMMAND = [
  * Playwright configuration of the user journeys of `e2e/`. They run against the production build,
  * served by `vite preview`: what users get, without the reloads of the dev server. It calls the
  * real API, started on an empty database, which needs a Postgres server (`docker compose up -d
- * db`) and uv. A desktop Chrome window shows the sidebar; the tablet and phone sizes come with
- * ticket T22.
+ * db`) and uv. A desktop Chrome window shows the sidebar; `e2e/responsive.spec.ts` resizes it to
+ * the phone and tablet sizes of the mockups.
  */
 export default defineConfig({
   testDir: './e2e',

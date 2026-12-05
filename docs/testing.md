@@ -2,14 +2,14 @@
 
 ## Where they live
 
-| Scope                   | Tools                                               | Location and naming                                                                            | Command         |
-| ----------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------- |
-| Web components and code | Vitest, Testing Library, jsdom, MSW                 | Next to the code: `App/App.test.tsx`                                                           | `pnpm test`     |
-| Web pages accessibility | Vitest, axe-core, jsdom                             | In the page test: `findAxeViolations(container)`                                               | `pnpm test`     |
-| UI kit stories          | Vitest, axe-core, jsdom                             | `packages/ui/src/test/stories.a11y.test.tsx`                                                   | `pnpm test`     |
-| API                     | pytest, FastAPI `TestClient`                        | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py`                                         | `pnpm api:test` |
-| API with the database   | pytest, Postgres of `DATABASE_URL`                  | `apps/api/tests/`, marked `database`                                                           | `pnpm api:test` |
-| User journeys           | Playwright, axe-core, Chromium, the API on Postgres | `apps/web/e2e/`: `navigation.spec.ts`, `auth.spec.ts`, `responsive.spec.ts` (phone and tablet) | `pnpm e2e`      |
+| Scope                   | Tools                                               | Location and naming                                                                                                   | Command         |
+| ----------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Web components and code | Vitest, Testing Library, jsdom, MSW                 | Next to the code: `App/App.test.tsx`                                                                                  | `pnpm test`     |
+| Web pages accessibility | Vitest, axe-core, jsdom                             | In the page test: `findAxeViolations(container)`                                                                      | `pnpm test`     |
+| UI kit stories          | Vitest, axe-core, jsdom                             | `packages/ui/src/test/stories.a11y.test.tsx`                                                                          | `pnpm test`     |
+| API                     | pytest, FastAPI `TestClient`                        | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py`                                                                | `pnpm api:test` |
+| API with the database   | pytest, Postgres of `DATABASE_URL`                  | `apps/api/tests/`, marked `database`                                                                                  | `pnpm api:test` |
+| User journeys           | Playwright, axe-core, Chromium, the API on Postgres | `apps/web/e2e/`: `navigation.spec.ts`, `auth.spec.ts`, `publishing.spec.ts`, `responsive.spec.ts` (phone and tablet)… | `pnpm e2e`      |
 
 The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config.
 
@@ -51,8 +51,9 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 - The journeys call the real API, which needs a Postgres server and uv: `docker compose up -d db` on a developer's machine, a Postgres service in the CI.
 - `pnpm e2e` (`apps/web/playwright.config.ts`) empties the database `fanal_e2e`, next to the one of `docker compose` (`uv run fanal recreate-database`), migrates it, and starts the API on it on port 8010. It then builds the web app for that API, serves the build with `vite preview` on port 4180, and runs `apps/web/e2e/*.spec.ts` in a desktop Chrome window, where the sidebar shows. It fails when a port is taken rather than test another app. Vitest leaves the `e2e` folder out.
 - `E2E_DATABASE_URL` points the journeys to another Postgres server: the name of its database must end with `_e2e`, since the run empties it (`apps/web/e2e/servers.ts`).
-- Each run starts from an empty database: the setup project (`e2e/account.setup.ts`) signs up the account of the navigation journeys, `NAVIGATION_ACCOUNT` (`e2e/constants.ts`), through the API, then the other projects run.
+- Each run starts from an empty database: the setup project (`e2e/account.setup.ts`) signs up the account of the navigation journeys, `NAVIGATION_ACCOUNT` (`e2e/constants.ts`), through the API, then the other projects run. The API accepts 5 sign-ups an hour from one address: a journey signs up an account of its own only when it needs a workspace that no other journey reads or changes (drafts, profile, publishing), and the run holds no more than 5.
 - A journey of a signed-in page opens its own session first with `signInThroughApi({ page, account })` (`e2e/utils.ts`): the context of the page receives the cookie of the refresh token, and the app restores the session at its first page. Never share a session between journeys, such as with a `storageState`: a refresh token that comes back once replaced closes every session of the account.
+- `publishing.spec.ts` runs the jobs of the queue that are due, as Cloud Scheduler does online, with `uv run fanal dispatch` on the database of the journeys: the Simulator publishes the post sent at once, which the calendar then shows as « Publiée ».
 - The production build holds no API mocks.
 - Journeys assert the French copy of the mockups word for word, gathered in `e2e/constants.ts`.
 - The helpers of `e2e/utils.ts` find the visible navigation (`getNavigation(page)`) and its current entries (`getCurrentEntries(page)`), and wait for a page to show (`expectPageShown({ page, destination })`).
