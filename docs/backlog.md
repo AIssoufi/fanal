@@ -792,12 +792,12 @@ Statut : fait
 - Les parcours aux deux tailles tournent dans le Chromium du bureau avec une fenêtre de la taille du téléphone ou de la tablette, sans émuler le tactile.
 
 ### T23 Finitions
-Statut : en cours, découpé en six sous-étapes ; T23a fait, T23b à décider par Adam
+Statut : en cours, découpé en six sous-étapes ; T23a et T23f faits, T23b à décider par Adam
 - [ ] Parcours Playwright complets avec axe ; aucune violation sérieuse. (T23a et T23b.)
 - [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. (T23c.)
 - [ ] Mentions légales et politique de confidentialité courtes. (T23d.)
 - [ ] ADR à jour ; doc statique de l'API publiée si retenue. (T23e.)
-- [ ] Revue des performances (Lighthouse sur la page de connexion et le tableau de bord). (T23f.)
+- [x] Revue des performances (Lighthouse sur la page de connexion et le tableau de bord). (T23f.)
 
 #### T23a Parcours de publication
 Statut : fait
@@ -828,8 +828,14 @@ Statut : à faire
 - [ ] ADR à jour ; doc statique de l'API publiée si retenue.
 
 #### T23f Performances
-Statut : à faire
-- [ ] Revue des performances (Lighthouse sur la page de connexion et le tableau de bord).
+Statut : fait
+- [x] Revue des performances (Lighthouse sur la page de connexion et le tableau de bord). (Voir `docs/performance.md` : sur mobile, la connexion passe de 89 à 92 et le tableau de bord de 91 à 100, le SEO de 82 à 100 ; 100 partout sur bureau.)
+
+À valider par Adam :
+- Texte absent des maquettes : la description de la page, « Fanal programme vos publications sur les réseaux sociaux. Démo technique. », que lisent les moteurs de recherche et les aperçus de lien.
+- `robots.txt` laisse les moteurs de recherche parcourir l'app ; à fermer (`Disallow: /`) si la démo ne doit pas être indexée.
+- Lighthouse a tourné une fois avec `pnpm dlx`, sans entrer dans les dépendances du projet ; les mesures viennent d'une machine de développement, pas de l'app en ligne, qui n'est pas encore déployée.
+- Le chargement des pages à la demande a été essayé puis écarté : il faisait baisser la page de connexion de 89 à 83 sur mobile (détail dans la doc).
 
 ## Optionnels
 

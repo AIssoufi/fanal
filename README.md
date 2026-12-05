@@ -75,6 +75,7 @@ See [Getting started](docs/getting-started.md) for the prerequisites and the con
 | [Statistics](docs/stats.md)                               | English  |
 | [Dashboard](docs/dashboard.md)                            | English  |
 | [Navigation](docs/navigation.md)                          | English  |
+| [Performance](docs/performance.md)                        | English  |
 | [Demo](docs/demo.md)                                      | English  |
 | [Architecture](docs/architecture.md)                      | French   |
 | [Architecture decisions](docs/adr/README.md)              | French   |
