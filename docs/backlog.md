@@ -563,8 +563,16 @@ Statut : fait
 - La planification Cloud Scheduler (chaque matin) sera créée au déploiement : aucun script `gcloud` n'est lancé ici.
 
 #### T19b API des statistiques
-Statut : à faire
-- [ ] `GET /stats?period=7d|30d|90d` : publications, impressions, interactions et taux ; interactions par jour (7 jours) ou par semaine (30 et 90 jours) ; publications les plus engageantes ; tableau par réseau.
+Statut : fait
+- [x] `GET /stats?period=7d|30d|90d` : publications, impressions, interactions et taux ; interactions par jour (7 jours) ou par semaine (30 et 90 jours) ; publications les plus engageantes ; tableau par réseau. (Voir `docs/stats.md`, « Reading ».)
+
+À valider par Adam :
+- La période finit sur le dernier jour collecté, la veille : sur 7 jours, le graphique va du jeudi au mercredi, alors que la maquette finit sur « jeu. », le jour même, dont les chiffres n'existent pas encore.
+- Les semaines vont du lundi au dimanche, la première et la dernière coupées à la période : 5 barres sur 30 jours comme la maquette (Sem. 45 à 49), mais 14 sur 90 jours (S36 à S49), contre 12 dans la maquette (S38 à S49) ; une semaine coupée paraît plus basse.
+- « Publications » compte une publication par compte : une publication envoyée sur trois comptes compte trois fois, comme les lignes du tableau par réseau.
+- Les impressions et interactions de la période comptent les chiffres de ses jours, même pour une publication plus ancienne.
+- L'API ne renvoie pas le taux : l'écran le calcule, interactions ÷ impressions, comme l'indique la maquette.
+- Les publications les plus engageantes sont classées par cible (une publication sur deux comptes peut y figurer deux fois), par interactions, puis impressions à égalité.
 
 #### T19c Écran Statistiques
 Statut : à faire

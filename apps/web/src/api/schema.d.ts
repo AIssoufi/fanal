@@ -460,6 +460,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the statistics of the workspace
+         * @description Returns what the readers did with the posts of the workspace over `period`, 7, 30 or 90 days, which ends on the last day collected, the day before in UTC: the posts published, one per account, the impressions and the interactions of these days, whenever their post was published, the interactions bar by bar, by day over 7 days and by week from Monday otherwise, the three posts with the most interactions, and one row per network. The daily collection fills the figures (`docs/stats.md`). Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         */
+        get: operations["get_stats_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendar": {
         parameters: {
             query?: never;
@@ -938,6 +958,38 @@ export interface components {
             comment: string;
         };
         /**
+         * ChartBarResponse
+         * @description One bar of the chart of the interactions: a day, or a week cut to the period.
+         */
+        ChartBarResponse: {
+            /**
+             * Start
+             * Format: date
+             * @description First day of the bar.
+             * @example 2026-11-30
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description Last day of the bar, included.
+             * @example 2026-12-02
+             */
+            end: string;
+            /**
+             * Interactions
+             * @description Interactions of these days.
+             * @example 470
+             */
+            interactions: number;
+        };
+        /**
+         * Granularity
+         * @description Step of the chart of the interactions.
+         * @enum {string}
+         */
+        Granularity: "day" | "week";
+        /**
          * HashtagListResponse
          * @description Hashtags of the team, the most used first, then in alphabetical order.
          */
@@ -1276,6 +1328,29 @@ export interface components {
          * @enum {string}
          */
         Network: "facebook" | "linkedin" | "youtube" | "tiktok" | "x";
+        /**
+         * NetworkStatsResponse
+         * @description What the posts of one network did over the period.
+         */
+        NetworkStatsResponse: {
+            /** @example facebook */
+            network: components["schemas"]["Network"];
+            /**
+             * Posts
+             * @description Posts published on the network during the period.
+             */
+            posts: number;
+            /**
+             * Impressions
+             * @description Times its posts were shown.
+             */
+            impressions: number;
+            /**
+             * Interactions
+             * @description Reactions, comments and shares of its posts.
+             */
+            interactions: number;
+        };
         /**
          * PasswordChangeRequest
          * @description Form "Modifier le mot de passe" of the profile.
@@ -1881,11 +1956,115 @@ export interface components {
             workspace_name: string;
         };
         /**
+         * StatsPeriod
+         * @description Period of the Stats screen, which ends on the last day collected.
+         * @enum {string}
+         */
+        StatsPeriod: "7d" | "30d" | "90d";
+        /**
+         * StatsResponse
+         * @description Statistics of the workspace over a period, as the Stats screen shows them.
+         */
+        StatsResponse: {
+            period: components["schemas"]["StatsPeriod"];
+            /**
+             * Start
+             * Format: date
+             * @description First day of the period.
+             * @example 2026-11-03
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description Last day of the period, the last day collected: the day before, in UTC.
+             * @example 2026-12-02
+             */
+            end: string;
+            /** @description Step of `chart`: one bar per day over 7 days, per week otherwise. */
+            granularity: components["schemas"]["Granularity"];
+            /**
+             * Posts
+             * @description Posts published during the period, one per account.
+             */
+            posts: number;
+            /**
+             * Accounts
+             * @description Social accounts of the workspace, disconnected ones aside.
+             */
+            accounts: number;
+            /**
+             * Impressions
+             * @description Times the posts were shown during the period.
+             */
+            impressions: number;
+            /**
+             * Interactions
+             * @description Reactions, comments and shares of the posts during the period.
+             */
+            interactions: number;
+            /**
+             * Chart
+             * @description Interactions bar by bar, oldest first.
+             */
+            chart: components["schemas"]["ChartBarResponse"][];
+            /**
+             * Top Posts
+             * @description The three posts with the most interactions over the period, one per account.
+             */
+            top_posts: components["schemas"]["TopPostResponse"][];
+            /**
+             * Networks
+             * @description One row per network of the accounts, or that published or has figures, in the order of the networks.
+             */
+            networks: components["schemas"]["NetworkStatsResponse"][];
+        };
+        /**
          * TargetStatus
          * @description Status of a post on one social account.
          * @enum {string}
          */
         TargetStatus: "pending" | "published" | "failed";
+        /**
+         * TopPostResponse
+         * @description A post published on one account, among those with the most interactions.
+         */
+        TopPostResponse: {
+            /**
+             * Post Id
+             * Format: uuid
+             */
+            post_id: string;
+            /**
+             * Title
+             * @description Title of the post, which only the team sees; none without one.
+             * @example Coulisses de l’atelier
+             */
+            title: string | null;
+            /**
+             * Body
+             * @description Text of the post.
+             * @example Une journée à l’atelier.
+             */
+            body: string;
+            /**
+             * @description Network of the account.
+             * @example linkedin
+             */
+            network: components["schemas"]["Network"];
+            /**
+             * Published At
+             * Format: date-time
+             * @description When the account published it.
+             */
+            published_at: string;
+            /**
+             * Interactions
+             * @description Interactions of the post on the account over the period.
+             * @example 412
+             */
+            interactions: number;
+        };
         /**
          * UploadTargetResponse
          * @description Where and how the browser sends the file, straight to the storage.
@@ -3570,6 +3749,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MentionListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_stats_stats_get: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["StatsPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The statistics of the period. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsResponse"];
                 };
             };
             /** @description Unauthorized */

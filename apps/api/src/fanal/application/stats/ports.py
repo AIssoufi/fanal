@@ -7,8 +7,9 @@ from datetime import date, datetime
 from typing import Protocol
 
 from fanal.application.auth.ports import Clock, UnitOfWork
+from fanal.application.members import MemberDirectory
 from fanal.domain.social_accounts import Network
-from fanal.domain.stats import DailyFigures
+from fanal.domain.stats import DailyFigures, TargetDay
 
 
 @dataclass(frozen=True)
@@ -83,3 +84,52 @@ class StatsServices:
     source: StatsSource
     clock: Clock
     unit_of_work: UnitOfWork
+
+
+@dataclass(frozen=True)
+class Publication:
+    """A post published on one account of a workspace, as the Stats screen names it."""
+
+    target_id: uuid.UUID
+    post_id: uuid.UUID
+    network: Network
+    published_at: datetime
+    title: str | None
+    body: str
+
+
+class StatsReader(Protocol):
+    """Figures and published posts of one workspace."""
+
+    async def list_account_networks(self, workspace_id: uuid.UUID) -> list[Network]:
+        """Return the network of each account of the workspace, the disconnected ones left out."""
+        ...
+
+    async def list_target_days(
+        self, *, workspace_id: uuid.UUID, start: date, end: date
+    ) -> list[TargetDay]:
+        """Return the figures of the targets of the workspace on each day from `start` to `end`,
+        both included."""
+        ...
+
+    async def list_publications(
+        self, *, workspace_id: uuid.UUID, since: datetime, until: datetime
+    ) -> list[Publication]:
+        """Return the targets of the workspace published from `since` included to `until`
+        excluded."""
+        ...
+
+    async def find_publications(
+        self, *, workspace_id: uuid.UUID, target_ids: Sequence[uuid.UUID]
+    ) -> list[Publication]:
+        """Return the published targets of the workspace among these ids, in any order."""
+        ...
+
+
+@dataclass(frozen=True)
+class StatsReadServices:
+    """Everything that reading the statistics depends on."""
+
+    stats: StatsReader
+    members: MemberDirectory
+    clock: Clock

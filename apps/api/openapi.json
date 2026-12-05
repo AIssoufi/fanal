@@ -2102,6 +2102,84 @@
         }
       }
     },
+    "/stats": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Read the statistics of the workspace",
+        "description": "Returns what the readers did with the posts of the workspace over `period`, 7, 30 or 90 days, which ends on the last day collected, the day before in UTC: the posts published, one per account, the impressions and the interactions of these days, whenever their post was published, the interactions bar by bar, by day over 7 days and by week from Monday otherwise, the three posts with the most interactions, and one row per network. The daily collection fills the figures (`docs/stats.md`). Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.",
+        "operationId": "get_stats_stats_get",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/StatsPeriod",
+              "default": "30d"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The statistics of the period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/calendar": {
       "get": {
         "tags": [
@@ -3798,6 +3876,53 @@
         "title": "ChangesRequest",
         "description": "What an admin asks the author of a submitted post to change."
       },
+      "ChartBarResponse": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "First day of the bar.",
+            "examples": [
+              "2026-11-30"
+            ]
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Last day of the bar, included.",
+            "examples": [
+              "2026-12-02"
+            ]
+          },
+          "interactions": {
+            "type": "integer",
+            "title": "Interactions",
+            "description": "Interactions of these days.",
+            "examples": [
+              470
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "interactions"
+        ],
+        "title": "ChartBarResponse",
+        "description": "One bar of the chart of the interactions: a day, or a week cut to the period."
+      },
+      "Granularity": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week"
+        ],
+        "title": "Granularity",
+        "description": "Step of the chart of the interactions."
+      },
       "HashtagListResponse": {
         "properties": {
           "items": {
@@ -4370,6 +4495,40 @@
         ],
         "title": "Network",
         "description": "Social network, in the order of the design system (`packages/ui` constants)."
+      },
+      "NetworkStatsResponse": {
+        "properties": {
+          "network": {
+            "$ref": "#/components/schemas/Network",
+            "examples": [
+              "facebook"
+            ]
+          },
+          "posts": {
+            "type": "integer",
+            "title": "Posts",
+            "description": "Posts published on the network during the period."
+          },
+          "impressions": {
+            "type": "integer",
+            "title": "Impressions",
+            "description": "Times its posts were shown."
+          },
+          "interactions": {
+            "type": "integer",
+            "title": "Interactions",
+            "description": "Reactions, comments and shares of its posts."
+          }
+        },
+        "type": "object",
+        "required": [
+          "network",
+          "posts",
+          "impressions",
+          "interactions"
+        ],
+        "title": "NetworkStatsResponse",
+        "description": "What the posts of one network did over the period."
       },
       "PasswordChangeRequest": {
         "properties": {
@@ -5556,6 +5715,105 @@
           }
         ]
       },
+      "StatsPeriod": {
+        "type": "string",
+        "enum": [
+          "7d",
+          "30d",
+          "90d"
+        ],
+        "title": "StatsPeriod",
+        "description": "Period of the Stats screen, which ends on the last day collected."
+      },
+      "StatsResponse": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/StatsPeriod"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "First day of the period.",
+            "examples": [
+              "2026-11-03"
+            ]
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Last day of the period, the last day collected: the day before, in UTC.",
+            "examples": [
+              "2026-12-02"
+            ]
+          },
+          "granularity": {
+            "$ref": "#/components/schemas/Granularity",
+            "description": "Step of `chart`: one bar per day over 7 days, per week otherwise."
+          },
+          "posts": {
+            "type": "integer",
+            "title": "Posts",
+            "description": "Posts published during the period, one per account."
+          },
+          "accounts": {
+            "type": "integer",
+            "title": "Accounts",
+            "description": "Social accounts of the workspace, disconnected ones aside."
+          },
+          "impressions": {
+            "type": "integer",
+            "title": "Impressions",
+            "description": "Times the posts were shown during the period."
+          },
+          "interactions": {
+            "type": "integer",
+            "title": "Interactions",
+            "description": "Reactions, comments and shares of the posts during the period."
+          },
+          "chart": {
+            "items": {
+              "$ref": "#/components/schemas/ChartBarResponse"
+            },
+            "type": "array",
+            "title": "Chart",
+            "description": "Interactions bar by bar, oldest first."
+          },
+          "top_posts": {
+            "items": {
+              "$ref": "#/components/schemas/TopPostResponse"
+            },
+            "type": "array",
+            "title": "Top Posts",
+            "description": "The three posts with the most interactions over the period, one per account."
+          },
+          "networks": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkStatsResponse"
+            },
+            "type": "array",
+            "title": "Networks",
+            "description": "One row per network of the accounts, or that published or has figures, in the order of the networks."
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "start",
+          "end",
+          "granularity",
+          "posts",
+          "accounts",
+          "impressions",
+          "interactions",
+          "chart",
+          "top_posts",
+          "networks"
+        ],
+        "title": "StatsResponse",
+        "description": "Statistics of the workspace over a period, as the Stats screen shows them."
+      },
       "TargetStatus": {
         "type": "string",
         "enum": [
@@ -5565,6 +5823,70 @@
         ],
         "title": "TargetStatus",
         "description": "Status of a post on one social account."
+      },
+      "TopPostResponse": {
+        "properties": {
+          "post_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Post Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Title of the post, which only the team sees; none without one.",
+            "examples": [
+              "Coulisses de l’atelier"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "title": "Body",
+            "description": "Text of the post.",
+            "examples": [
+              "Une journée à l’atelier."
+            ]
+          },
+          "network": {
+            "$ref": "#/components/schemas/Network",
+            "description": "Network of the account.",
+            "examples": [
+              "linkedin"
+            ]
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At",
+            "description": "When the account published it."
+          },
+          "interactions": {
+            "type": "integer",
+            "title": "Interactions",
+            "description": "Interactions of the post on the account over the period.",
+            "examples": [
+              412
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "post_id",
+          "title",
+          "body",
+          "network",
+          "published_at",
+          "interactions"
+        ],
+        "title": "TopPostResponse",
+        "description": "A post published on one account, among those with the most interactions."
       },
       "UploadTargetResponse": {
         "properties": {

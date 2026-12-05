@@ -1,6 +1,6 @@
 # Statistics
 
-The Stats screen shows what the readers did with the published posts: impressions, interactions and their rate, over 7, 30 or 90 days. A daily task asks the network of each published post for its figures of the day before, and keeps them in the `stats_daily` table; `GET /stats` will read them (T19b).
+The Stats screen shows what the readers did with the published posts: impressions, interactions and their rate, over 7, 30 or 90 days. A daily task asks the network of each published post for its figures of the day before, and keeps them in the `stats_daily` table; `GET /stats` adds them up for the screen.
 
 ## Daily collection
 
@@ -13,6 +13,18 @@ Cloud Scheduler calls `POST /internal/collect-stats` each morning, once the day 
 - **Answer**: `{"day": "2026-12-04", "collected": 37, "failed": 0}`. Like every `/internal` route, it stays out of the OpenAPI document and lets in Cloud Scheduler and the holder of `INTERNAL_SECRET` only ([Queue of jobs](queue.md#route)).
 
 The code lives in `apps/api/src/fanal/application/stats/` (`collect_stats.py`, the ports in `ports.py`) and `adapters/database/repositories/stats.py`.
+
+## Reading
+
+`GET /stats?period=30d` returns the statistics of the workspace of the signed-in user, which every member reads, viewers included (`application/stats/read_stats.py`, the sums in `domain/stats.py`).
+
+- **Period**: `7d`, `30d` (by default) or `90d`, which ends on the last day collected, the day before in UTC: on Thursday, December 3, 2026, `30d` runs from November 3 to December 2 (`start` and `end` of the answer). The figures of the day come the next morning.
+- **Key figures**: `posts` counts the posts published during the period, one per account (a post sent to three accounts counts three times), and `accounts` the social accounts of the workspace, disconnected ones aside (« sur 5 comptes »). `impressions` and `interactions` add up the figures of the days of the period, whenever their post was published. The screen computes the rate, interactions ÷ impressions, as the mockup writes it.
+- **Chart**: `chart` holds the interactions bar by bar, oldest first, one per day over 7 days (`granularity: "day"`), one per week from Monday to Sunday otherwise (`"week"`), the first and the last cut to the period: 7 bars, 5 over 30 days, 14 over 90 days.
+- **Most engaging posts**: `top_posts` lists the three targets with the most interactions over the period, then the most impressions, with the title, the text, the network and the publication time of their post.
+- **By network**: `networks` gives one row per network of the accounts, or that published or has figures in the period, in the order Facebook, LinkedIn, YouTube, TikTok, X, that of the mockup: posts, impressions and interactions.
+
+Each read runs four queries on the workspace alone (`SqlStatsReader`): its accounts, its figures between the two days, its posts published in the period, then the posts of the top three.
 
 ## Simulator
 
