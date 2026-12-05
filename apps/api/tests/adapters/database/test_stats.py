@@ -17,11 +17,11 @@ from fanal.adapters.database.models import (
     StatsDaily,
     Workspace,
 )
-from fanal.adapters.database.repositories.stats import SqlStats
-from fanal.application.stats.ports import DailyStats, PublishedTarget
+from fanal.adapters.database.repositories.stats import SqlStats, SqlStatsReader
+from fanal.application.stats.ports import DailyStats, Publication, PublishedTarget
 from fanal.domain.posts import PostStatus, TargetStatus
-from fanal.domain.social_accounts import Network
-from fanal.domain.stats import DailyFigures
+from fanal.domain.social_accounts import AccountStatus, Network
+from fanal.domain.stats import DailyFigures, TargetDay
 
 pytestmark = [pytest.mark.database, pytest.mark.anyio]
 
@@ -84,6 +84,7 @@ async def add_target(
     published_at: datetime | None,
     status: TargetStatus = TargetStatus.PUBLISHED,
     external_id: str | None = "sim-1",
+    title: str | None = None,
 ) -> uuid.UUID:
     """Add a post with one target on the account of a network, and return the id of the
     target."""
@@ -94,7 +95,9 @@ async def add_target(
             )
         )
         assert account_id is not None
-        post = Post(workspace_id=workspace_id, body="Arrivage", status=PostStatus.PUBLISHED)
+        post = Post(
+            workspace_id=workspace_id, title=title, body="Arrivage", status=PostStatus.PUBLISHED
+        )
         session.add(post)
         await session.flush()
         target = PostTarget(
@@ -221,3 +224,136 @@ async def test_keeps_the_figures_then_replaces_them(
         DAY - timedelta(days=1): (300, 30),
         DAY: (150, 15),
     }
+
+
+def figures_of(target_id: uuid.UUID, workspace_id: uuid.UUID, day: date, value: int) -> DailyStats:
+    """Return figures of a target on a day: `value` impressions, a tenth of them interactions."""
+    return DailyStats(
+        target_id=target_id,
+        workspace_id=workspace_id,
+        day=day,
+        figures=DailyFigures(impressions=value, interactions=value // 10),
+    )
+
+
+async def test_reads_the_networks_of_the_accounts_still_connected(
+    engine: AsyncEngine, workspaces: Workspaces
+) -> None:
+    async with AsyncSession(engine) as session:
+        account = await session.scalar(
+            select(SocialAccount).where(
+                SocialAccount.workspace_id == workspaces.lumen,
+                SocialAccount.network == Network.TIKTOK,
+            )
+        )
+        assert account is not None
+        account.status = AccountStatus.DISCONNECTED
+        expired = await session.scalar(
+            select(SocialAccount).where(
+                SocialAccount.workspace_id == workspaces.lumen,
+                SocialAccount.network == Network.X,
+            )
+        )
+        assert expired is not None
+        expired.status = AccountStatus.EXPIRED
+        await session.commit()
+
+    async with AsyncSession(engine) as session:
+        networks = await SqlStatsReader(session).list_account_networks(workspaces.lumen)
+
+    assert sorted(networks) == sorted(set(Network) - {Network.TIKTOK})
+
+
+async def test_reads_the_figures_of_a_workspace_between_two_days(
+    engine: AsyncEngine, workspaces: Workspaces
+) -> None:
+    published = datetime(2026, 11, 1, tzinfo=UTC)
+    ours = await add_target(
+        engine, workspace_id=workspaces.lumen, network=Network.LINKEDIN, published_at=published
+    )
+    theirs = await add_target(engine, workspace_id=workspaces.morel, published_at=published)
+    await save(
+        engine,
+        *(figures_of(ours, workspaces.lumen, date(2026, 11, day), day) for day in (1, 2, 3, 4)),
+        figures_of(theirs, workspaces.morel, date(2026, 11, 2), 500),
+    )
+
+    async with AsyncSession(engine) as session:
+        target_days = await SqlStatsReader(session).list_target_days(
+            workspace_id=workspaces.lumen, start=date(2026, 11, 2), end=date(2026, 11, 3)
+        )
+
+    assert sorted(target_days, key=lambda target_day: target_day.day) == [
+        TargetDay(
+            target_id=ours,
+            network=Network.LINKEDIN,
+            day=date(2026, 11, day),
+            figures=DailyFigures(day, 0),
+        )
+        for day in (2, 3)
+    ]
+
+
+async def test_reads_the_posts_published_in_a_workspace_between_two_times(
+    engine: AsyncEngine, workspaces: Workspaces
+) -> None:
+    start, end = datetime(2026, 11, 3, tzinfo=UTC), datetime(2026, 12, 3, tzinfo=UTC)
+    first = await add_target(
+        engine, workspace_id=workspaces.lumen, published_at=start, title="Coulisses"
+    )
+    await add_target(engine, workspace_id=workspaces.lumen, published_at=end)
+    await add_target(
+        engine, workspace_id=workspaces.lumen, published_at=start - timedelta(microseconds=1)
+    )
+    await add_target(
+        engine,
+        workspace_id=workspaces.lumen,
+        published_at=start,
+        status=TargetStatus.FAILED,
+        external_id=None,
+    )
+    await add_target(engine, workspace_id=workspaces.morel, published_at=start)
+
+    async with AsyncSession(engine) as session:
+        reader = SqlStatsReader(session)
+        published = await reader.list_publications(
+            workspace_id=workspaces.lumen, since=start, until=end
+        )
+        found = await reader.find_publications(workspace_id=workspaces.lumen, target_ids=[first])
+
+    assert [publication.target_id for publication in published] == [first]
+    publication = published[0]
+    assert publication == Publication(
+        target_id=first,
+        post_id=publication.post_id,
+        network=Network.FACEBOOK,
+        published_at=start,
+        title="Coulisses",
+        body="Arrivage",
+    )
+    assert found == [publication]
+
+
+async def test_finds_only_the_published_posts_of_the_workspace(
+    engine: AsyncEngine, workspaces: Workspaces
+) -> None:
+    theirs = await add_target(
+        engine, workspace_id=workspaces.morel, published_at=datetime(2026, 11, 3, tzinfo=UTC)
+    )
+    pending = await add_target(
+        engine,
+        workspace_id=workspaces.lumen,
+        published_at=None,
+        status=TargetStatus.PENDING,
+        external_id=None,
+    )
+    undated = await add_target(engine, workspace_id=workspaces.lumen, published_at=None)
+
+    async with AsyncSession(engine) as session:
+        reader = SqlStatsReader(session)
+        found = await reader.find_publications(
+            workspace_id=workspaces.lumen, target_ids=[theirs, pending, undated]
+        )
+        nothing = await reader.find_publications(workspace_id=workspaces.lumen, target_ids=[])
+
+    assert (found, nothing) == ([], [])

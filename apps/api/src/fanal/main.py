@@ -36,6 +36,7 @@ from fanal.api.posts.router import router as posts_router
 from fanal.api.problems import install_problem_handlers, use_problem_media_type
 from fanal.api.profile.router import router as profile_router
 from fanal.api.simulator.router import router as simulator_router
+from fanal.api.stats.router import router as stats_router
 from fanal.api.team.errors import install_team_error_handler
 from fanal.api.team.router import access_requests_router, invitations_router, members_router
 from fanal.composition import internal_callers_of, simulator_of
@@ -145,6 +146,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(posts_router)
     app.include_router(hashtags_router)
     app.include_router(mentions_router)
+    app.include_router(stats_router)
     app.include_router(calendar_router)
     app.include_router(accounts_router)
     app.include_router(simulator_router)
