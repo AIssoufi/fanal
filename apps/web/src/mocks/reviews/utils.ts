@@ -3,9 +3,11 @@ import { REVIEW_COMMENT_MAX_LENGTH } from '../../constants/reviews';
 import { isReviewRequired } from '../../hooks/useRequiresReview/utils';
 import type { MockAccountsState } from '../accounts/types';
 import { listMockPostAccounts } from '../accounts/utils';
+import type { MockAccount } from '../auth/types';
 import type { MockPostSeed } from '../posts/types';
-import { getMockChangedAt } from '../posts/utils';
+import { getMockChangedAt, stampMockChange } from '../posts/utils';
 import { isRecord } from '../utils';
+import { MOCK_DECISION_STATUSES } from './constants';
 import type { MockReviewComment, MockReviewsState } from './types';
 
 /** Parameters of {@link getMockSeedEvents}. */
@@ -48,14 +50,75 @@ export function listMockEvents({ state, seed, now }: ListMockEventsParams): Post
   return state.events.get(seed.id) ?? getMockSeedEvents({ seed, now });
 }
 
+/** Parameters of {@link canMockCancelDecision} and {@link listMockHistory}. */
+export interface MockCallerEventsParams extends ListMockEventsParams {
+  /** Member who calls the route, with their role; none counts as a member who decided nothing. */
+  caller?: MockAccount;
+}
+
 /**
- * Builds the history of a post of the mocks as `GET /posts/{post_id}/history` answers it: its
- * events, the latest first, then the writing of its draft by its author.
+ * Tells whether a member may cancel the last decision on a post of the mocks, as
+ * `can_cancel_decision` of the API: an admin took it, and the post stays as the decision left it,
+ * in the status that it gave and changed at its time, an approved post before its date.
+ *
+ * @param params The state, the post, the time of the request and the member who calls it.
+ * @returns Whether « Annuler ma décision » may cancel it.
+ * @example canMockCancelDecision({ state, seed: approved, now: Date.now(), caller: account })
+ */
+export function canMockCancelDecision({
+  state,
+  seed,
+  now,
+  caller,
+}: MockCallerEventsParams): boolean {
+  if (caller?.workspace.role !== 'admin') {
+    return false;
+  }
+  const last = listMockEvents({ state, seed, now }).at(-1);
+  const decidedStatus = last && MOCK_DECISION_STATUSES[last.kind];
+  if (!last || decidedStatus === undefined) {
+    return false;
+  }
+  const isTheirDecision = last.member?.id === caller.id;
+  const isChangedSince = Date.parse(last.at) !== getMockChangedAt({ seed, now });
+  const isAsDecided = seed.status === decidedStatus && !isChangedSince;
+  if (!isTheirDecision || !isAsDecided) {
+    return false;
+  }
+  if (last.kind !== 'approved') {
+    return true;
+  }
+  const isDateAhead = seed.scheduledAt !== null && Date.parse(seed.scheduledAt) > now;
+  return isDateAhead;
+}
+
+/**
+ * Cancels the last decision on a post of the mocks, as `POST /posts/{post_id}/cancel-decision`
+ * does once {@link canMockCancelDecision} allows it: the decision leaves the history, and the post
+ * waits for a review again, changed at the time of the request.
  *
  * @param params The state, the post and the time of the request.
+ * @returns The post, `pending_review`.
+ */
+export function cancelMockDecision({ state, seed, now }: ListMockEventsParams): MockPostSeed {
+  state.events.set(seed.id, listMockEvents({ state, seed, now }).slice(0, -1));
+  return { ...stampMockChange({ seed, now }), status: 'pending_review' };
+}
+
+/**
+ * Builds the history of a post of the mocks as `GET /posts/{post_id}/history` answers it: its
+ * events, the latest first, then the writing of its draft by its author, and whether the member
+ * who reads it may cancel its last decision.
+ *
+ * @param params The state, the post, the time of the request and the member who reads it.
  * @returns The history of the post.
  */
-export function listMockHistory({ state, seed, now }: ListMockEventsParams): PostHistoryResponse {
+export function listMockHistory({
+  state,
+  seed,
+  now,
+  caller,
+}: MockCallerEventsParams): PostHistoryResponse {
   const changedAt = getMockChangedAt({ seed, now });
   const created: PostEventResponse = {
     kind: 'created',
@@ -64,7 +127,10 @@ export function listMockHistory({ state, seed, now }: ListMockEventsParams): Pos
     comment: null,
   };
   const events = [...listMockEvents({ state, seed, now })];
-  return { items: [...events.reverse(), created] };
+  return {
+    items: [...events.reverse(), created],
+    can_cancel_decision: canMockCancelDecision({ state, seed, now, caller }),
+  };
 }
 
 /** Parameters of {@link addMockEvent}. */

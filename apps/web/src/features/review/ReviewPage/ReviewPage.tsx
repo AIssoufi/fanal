@@ -13,6 +13,7 @@ import { getFirstName } from '../../../utils/names';
 import { namePost } from '../../../utils/posts';
 import { toZonedDateTime } from '../../../utils/timeZones';
 import { REVIEW_TEXTS } from '../constants/texts';
+import { getCancelRefusal } from '../utils/cancel';
 import { formatPlannedOn } from '../utils/dates';
 import {
   findSubmission,
@@ -22,6 +23,7 @@ import {
 } from '../utils/history';
 import { DecisionCard } from './DecisionCard/DecisionCard';
 import { HistoryCard } from './HistoryCard/HistoryCard';
+import { useCancelDecision } from '../hooks/useCancelDecision/useCancelDecision';
 import { useReviewDecision } from '../hooks/useReviewDecision/useReviewDecision';
 import { ReviewHeader } from './ReviewHeader/ReviewHeader';
 import * as styles from './ReviewPage.css';
@@ -37,8 +39,10 @@ export interface ReviewPageProps {
  * Review screen of a post, from the Review mockup (`/validation?publication=<id>`): the post with
  * who submitted it and when it goes out, its history, and for an admin the decision on a post
  * that waits: « Valider et programmer » or « Demander des modifications » with a comment for its
- * author. Once decided, the card tells what happens next. « Voir l’aperçu par réseau » opens the
- * full preview, « Retour à la validation » closes it.
+ * author. Once decided, the card tells what happens next, and the admin who decided may
+ * « Annuler ma décision » (ReviewUndo mockup) while the history allows it: the post waits again,
+ * under an empty form. « Voir l’aperçu par réseau » opens the full preview, « Retour à la
+ * validation » closes it.
  *
  * Every member reads the screen, the decision aside: a post that waits for no review, or a
  * member who is not an admin, sees the post and its history alone. The route reads the post and
@@ -57,14 +61,21 @@ export function ReviewPage({ postId = '' }: ReviewPageProps) {
     throwOnError: false,
   });
   const decision = useReviewDecision({ postId });
+  const cancellation = useCancelDecision({ postId, onCancelled: decision.forget });
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const now = new Date().getTime();
 
   const items = history?.items;
-  const firstName = getFirstName(getSubmitterName({ items, author: post?.author }));
+  const submitterName = getSubmitterName({ items, author: post?.author });
+  const firstName = getFirstName(submitterName);
   const isPending = post?.status === 'pending_review';
-  const showsDecision = canReview && (isPending || decision.verdict !== undefined);
+  const { verdict } = decision;
+  const showsDecision = canReview && (isPending || verdict !== undefined);
   const planned = toZonedDateTime({ value: post?.scheduled_at, timeZone });
+  const isTooLate = cancellation.isRefused && verdict !== undefined;
+  const refusal = isTooLate
+    ? getCancelRefusal({ verdict, scheduledAt: post?.scheduled_at, submitterName, timeZone, now })
+    : undefined;
 
   return (
     <div className={styles.page}>
@@ -90,9 +101,10 @@ export function ReviewPage({ postId = '' }: ReviewPageProps) {
         <div className={styles.aside}>
           {showsDecision && (
             <DecisionCard
+              key={cancellation.cancelCount}
               firstName={firstName}
               plannedOn={formatPlannedOn({ value: post?.scheduled_at, timeZone, now })}
-              verdict={decision.verdict}
+              verdict={verdict}
               isDeciding={decision.isDeciding}
               isCommentRefused={decision.isCommentRefused}
               onApprove={(comment) => {
@@ -100,6 +112,14 @@ export function ReviewPage({ postId = '' }: ReviewPageProps) {
               }}
               onRequestChanges={(comment) => {
                 void decision.decide({ verdict: 'changes_requested', comment });
+              }}
+              canCancel={history?.can_cancel_decision === true}
+              isCancelling={cancellation.isCancelling}
+              refusal={refusal}
+              postId={postId}
+              isReopened={cancellation.cancelCount > 0}
+              onCancel={() => {
+                void cancellation.cancel();
               }}
             />
           )}

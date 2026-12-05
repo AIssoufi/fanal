@@ -349,8 +349,27 @@ def test_tells_the_history_of_a_post_to_a_viewer(
                 "at": utc_text(START),
                 "comment": None,
             },
-        ]
+        ],
+        "can_cancel_decision": False,
     }
+
+
+def test_offers_the_admin_who_decided_to_cancel_their_decision(
+    client: TestClient,
+    hugo_headers: dict[str, str],
+    headers: dict[str, str],
+    draft: FakePost,
+) -> None:
+    client.post(f"/posts/{draft.id}/submit", headers=hugo_headers)
+    client.post(f"/posts/{draft.id}/request-changes", headers=headers, json={"comment": COMMENT})
+
+    decided = client.get(f"/posts/{draft.id}/history", headers=headers).json()
+    client.post(f"/posts/{draft.id}/cancel-decision", headers=headers)
+    cancelled = client.get(f"/posts/{draft.id}/history", headers=headers).json()
+
+    assert decided["can_cancel_decision"] is True
+    assert cancelled["can_cancel_decision"] is False
+    assert [item["kind"] for item in cancelled["items"]] == ["submitted", "created"]
 
 
 def test_reading_a_history_refuses_an_unknown_id(

@@ -1,16 +1,14 @@
-import { Button, buttonRecipe, Card, TextArea } from '@fanal/ui';
+import { Button, Callout, Card, TextArea } from '@fanal/ui';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 
 import { REVIEW_COMMENT_MAX_LENGTH } from '../../../../constants/reviews';
 import { useFocusWhen } from '../../../../hooks/useFocusWhen/useFocusWhen';
-import { REVIEW_TEXTS } from '../../constants/texts';
-import type { ReviewVerdict } from '../../types';
+import { CANCEL_TEXTS, REVIEW_TEXTS } from '../../constants/texts';
+import type { CancelRefusal, ReviewVerdict } from '../../types';
 import { getCommentLabel, getDecisionTexts, getMissingCommentText } from '../../utils/decision';
+import { DASHBOARD_LINK_CLASS_NAME, SECONDARY_LINK_CLASS_NAME } from './constants';
 import * as styles from './DecisionCard.css';
-
-/** Look of « Retour au tableau de bord », a link with the look of the primary button. */
-const DASHBOARD_LINK_CLASS_NAME = buttonRecipe({ variant: 'primary' });
 
 /** Props of {@link DecisionCard}. */
 export interface DecisionCardProps {
@@ -36,6 +34,72 @@ export interface DecisionCardProps {
   onApprove?: (comment: string) => void;
   /** Called by « Demander des modifications » with a comment, never a blank one. */
   onRequestChanges?: (comment: string) => void;
+  /**
+   * Whether the admin may still cancel the decision told, as `can_cancel_decision` of the
+   * history says: « Annuler ma décision » then follows the link to the dashboard.
+   *
+   * @default false
+   */
+  canCancel?: boolean;
+  /**
+   * Whether the cancellation is on its way: the button reads « Annulation… » and waits.
+   *
+   * @default false
+   */
+  isCancelling?: boolean;
+  /**
+   * Why the cancellation came too late, which the box « Trop tard pour annuler » tells in place
+   * of what happens next; none until the API refuses it.
+   */
+  refusal?: CancelRefusal;
+  /** Id of the post, which « Voir la publication » opens once it went out. */
+  postId?: string;
+  /**
+   * Whether the form comes back after a cancelled decision: the focus then moves to its title.
+   *
+   * @default false
+   */
+  isReopened?: boolean;
+  /** Called by « Annuler ma décision ». */
+  onCancel?: () => void;
+}
+
+/** Props of {@link CancelRefusalBox}. */
+interface CancelRefusalBoxProps {
+  /** Why the cancellation came too late. */
+  refusal: CancelRefusal;
+  /** Id of the post, which « Voir la publication » opens once it went out. */
+  postId: string;
+}
+
+/**
+ * « Trop tard pour annuler » of the ReviewUndo mockup, with the way out: « Voir la publication »
+ * once the post went out, « Retour au tableau de bord » otherwise or without the id of the post.
+ * The way out takes the focus, which « Annuler ma décision » held before it left. The refusal is
+ * required: the card renders this box only once the API refused.
+ */
+function CancelRefusalBox({ refusal, postId }: CancelRefusalBoxProps) {
+  const wayOutRef = useFocusWhen<HTMLAnchorElement>(true);
+  const showsPost = refusal.isSent && postId !== '';
+  return (
+    <>
+      <Callout tone="danger" title={CANCEL_TEXTS.tooLate} message={refusal.text} />
+      {showsPost ? (
+        <Link
+          ref={wayOutRef}
+          to="/publier/$postId"
+          params={{ postId }}
+          className={SECONDARY_LINK_CLASS_NAME}
+        >
+          {CANCEL_TEXTS.viewPost}
+        </Link>
+      ) : (
+        <Link ref={wayOutRef} to="/" className={SECONDARY_LINK_CLASS_NAME}>
+          {REVIEW_TEXTS.backToDashboard}
+        </Link>
+      )}
+    </>
+  );
 }
 
 /**
@@ -44,6 +108,10 @@ export interface DecisionCardProps {
  * « Demander des modifications », which asks a comment first and puts the focus on it. Once the
  * API took the decision, the card tells it, then leads back to the dashboard; the focus moves to
  * its title.
+ *
+ * From the ReviewUndo mockup, the admin who decided may then « Annuler ma décision », which reads
+ * « Annulation… » while it waits; once cancelled, the parent gives a new card, empty, whose title
+ * takes the focus. When it is too late, « Trop tard pour annuler » tells why.
  */
 export function DecisionCard({
   firstName,
@@ -53,23 +121,42 @@ export function DecisionCard({
   isCommentRefused = false,
   onApprove,
   onRequestChanges,
+  canCancel = false,
+  isCancelling = false,
+  refusal,
+  postId = '',
+  isReopened = false,
+  onCancel,
 }: DecisionCardProps) {
   const [comment, setComment] = useState('');
   const [isCommentAsked, setIsCommentAsked] = useState(false);
   const commentRef = useRef<HTMLTextAreaElement>(null);
-  const titleRef = useFocusWhen<HTMLHeadingElement>(verdict !== undefined);
+  const isDecided = verdict !== undefined;
+  const titleRef = useFocusWhen<HTMLHeadingElement>(isDecided);
+  const formTitleRef = useFocusWhen<HTMLHeadingElement>(isReopened && !isDecided);
 
-  if (verdict !== undefined) {
+  if (isDecided) {
     const { title, text } = getDecisionTexts({ verdict, firstName, plannedOn });
     return (
       <Card className={styles.card}>
         <h2 ref={titleRef} tabIndex={-1} className={styles.title}>
           {title}
         </h2>
-        <p className={styles.text}>{text}</p>
-        <Link to="/" className={DASHBOARD_LINK_CLASS_NAME}>
-          {REVIEW_TEXTS.backToDashboard}
-        </Link>
+        {refusal ? (
+          <CancelRefusalBox refusal={refusal} postId={postId} />
+        ) : (
+          <>
+            <p className={styles.text}>{text}</p>
+            <Link to="/" className={DASHBOARD_LINK_CLASS_NAME}>
+              {REVIEW_TEXTS.backToDashboard}
+            </Link>
+            {canCancel && (
+              <Button variant="ghost" icon="undo" isLoading={isCancelling} onClick={onCancel}>
+                {isCancelling ? CANCEL_TEXTS.cancelling : CANCEL_TEXTS.cancel}
+              </Button>
+            )}
+          </>
+        )}
       </Card>
     );
   }
@@ -88,7 +175,10 @@ export function DecisionCard({
   }
 
   return (
-    <Card title={REVIEW_TEXTS.decision} className={styles.card}>
+    <Card className={styles.card}>
+      <h2 ref={formTitleRef} tabIndex={-1} className={styles.title}>
+        {REVIEW_TEXTS.decision}
+      </h2>
       <TextArea
         ref={commentRef}
         label={getCommentLabel(firstName)}

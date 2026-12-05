@@ -4,12 +4,13 @@ import uuid
 
 from fanal.application.auth.ports import AccessClaims
 from fanal.application.emails.messages import SEND_EMAIL_JOB, decision_email_matching
+from fanal.application.posts.decisions import is_decision_cancellable
 from fanal.application.posts.errors import DecisionNotCancellableError, PostNotFoundError
 from fanal.application.posts.list_posts import read_saved_post
 from fanal.application.posts.members import find_reviewer
 from fanal.application.posts.ports import PostServices, StoredPost
 from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, post_jobs_matching
-from fanal.domain.posts import PostStatus, ReviewDecision, can_cancel_decision
+from fanal.domain.posts import PostStatus, ReviewDecision
 
 
 async def cancel_decision(
@@ -37,19 +38,10 @@ async def cancel_decision(
     if status is None:
         raise PostNotFoundError
     review = await services.posts.find_last_review(workspace_id=workspace_id, post_id=post_id)
-    if review is None or review.reviewer_id != reviewer.user_id:
-        raise DecisionNotCancellableError
     post = await read_saved_post(workspace_id=workspace_id, post_id=post_id, services=services)
     now = services.clock.now()
-    is_cancellable = can_cancel_decision(
-        decision=review.decision,
-        decided_at=review.decided_at,
-        status=post.status,
-        changed_at=post.updated_at,
-        scheduled_at=post.scheduled_at,
-        now=now,
-    )
-    if not is_cancellable:
+    is_cancellable = is_decision_cancellable(member=reviewer, review=review, post=post, now=now)
+    if review is None or not is_cancellable:
         raise DecisionNotCancellableError
 
     await services.posts.delete_review(workspace_id=workspace_id, review_id=review.id)

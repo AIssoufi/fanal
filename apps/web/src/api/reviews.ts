@@ -88,8 +88,29 @@ export async function requestPostChanges({
 }
 
 /**
+ * Cancels the last decision of the admin on a post (`POST /posts/{post_id}/cancel-decision`),
+ * « Annuler ma décision » of the Review screen: the post waits for a review again, the decision
+ * leaves its history, and an approved post leaves the queue of the publications.
+ *
+ * @param postId Id of the post.
+ * @returns The post, `pending_review`.
+ * @throws {ApiError} 403 `role-not-allowed` for a member who is not an admin, 404
+ *   `post-not-found`, 409 `decision-not-cancellable` when another admin took the last decision
+ *   or the post moved since, such as an approved post that reached its date, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function cancelPostDecision(postId: string): Promise<PostResponse> {
+  return readApiData<PostResponse>(
+    await apiClient.POST('/posts/{post_id}/cancel-decision', {
+      params: { path: { post_id: postId } },
+    }),
+  );
+}
+
+/**
  * Reads what happened to a post (`GET /posts/{post_id}/history`): its submissions and the
- * decisions of its reviews, the latest first, then the writing of its draft.
+ * decisions of its reviews, the latest first, then the writing of its draft, and whether the
+ * caller may still cancel its last decision (`can_cancel_decision`).
  *
  * @param postId Id of the post.
  * @returns The history of the post.

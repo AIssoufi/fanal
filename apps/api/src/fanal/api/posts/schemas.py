@@ -287,6 +287,15 @@ class PostHistoryResponse(BaseModel):
     """History of a post, the latest event first, down to the writing of its draft."""
 
     items: list[PostEventResponse]
+    can_cancel_decision: bool = Field(
+        description=(
+            "Whether the caller may cancel the last decision on the post, « Annuler ma décision » "
+            "of the Review screen (`POST /posts/{post_id}/cancel-decision`): they took it, as an "
+            "admin, and the post stays as the decision left it, an approved post before its date, "
+            "a post sent back before its author changes or submits it."
+        ),
+        examples=[False],
+    )
 
 
 class PostCreateRequest(BaseModel):

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { http } from 'msw/http';
+import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { problemResponse } from '../../../mocks/auth/responses';
@@ -112,6 +112,78 @@ describe('ReviewPage', () => {
     await waitFor(() => {
       expect(historyLines()[0]).toBe('Camille Roux a demandé des modifications · à l’instant');
     });
+  });
+
+  it('cancels the decision of the admin, which puts the post back among those to review', async () => {
+    openTestSession();
+    await renderApp({ path: PENDING_PATH });
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Commentaire pour Hugo' }),
+      'Parfait.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Valider et programmer' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Annuler ma décision' }));
+
+    expect(
+      await screen.findByText('Décision annulée : la publication est de nouveau à valider.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Votre décision' })).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Commentaire pour Hugo' })).toHaveValue('');
+    expect(within(screen.getByRole('main')).getByText('À valider')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(historyLines()).toEqual([
+        'Hugo Martin a soumis la publication · hier 09 h 00',
+        'Hugo Martin a créé le brouillon · hier 09 h 00',
+      ]);
+    });
+    expect(await findAxeViolations(screen.getByRole('main'))).toEqual([]);
+  });
+
+  it('tells that it is too late once the author took the post back', async () => {
+    server.use(
+      http.post(apiUrl('/posts/{post_id}/cancel-decision'), () =>
+        problemResponse({ problem: MOCK_REVIEW_PROBLEMS.decisionNotCancellable }),
+      ),
+    );
+    openTestSession();
+    await renderApp({ path: PENDING_PATH });
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Commentaire pour Hugo' }),
+      'Ajoutez le prix.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Demander des modifications' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Annuler ma décision' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Trop tard pour annulerHugo Martin a déjà repris la publication. Votre décision ne peut plus être annulée.',
+    );
+    expect(screen.getByRole('link', { name: 'Retour au tableau de bord' })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Annuler ma décision' })).toBeNull();
+  });
+
+  it('offers to try again when the cancellation cannot reach the API', async () => {
+    server.use(
+      http.post(apiUrl('/posts/{post_id}/cancel-decision'), () => HttpResponse.error(), {
+        once: true,
+      }),
+    );
+    openTestSession();
+    await renderApp({ path: PENDING_PATH });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Valider et programmer' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Annuler ma décision' }));
+
+    expect(
+      await screen.findByText('Impossible d’annuler la décision. Réessayez dans un instant.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Publication validée' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Votre décision' })).toHaveFocus();
   });
 
   it('tells a post that another admin decided first', async () => {

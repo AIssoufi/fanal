@@ -41,13 +41,15 @@ export interface ReviewDecision {
   isCommentRefused: boolean;
   /** Sends a decision. */
   decide: (request: DecisionRequest) => Promise<void>;
+  /** Forgets the decision taken, once « Annuler ma décision » cancelled it: the form comes back. */
+  forget: () => void;
 }
 
 /**
  * Approves a post that waits for a review or asks for changes, from the Review screen or the list
  * of the posts to review. Once the API takes the decision, the post of the cache is the one it
  * answers, `onDecided` hears of it, the lists, the calendar and the history read the API again,
- * and the screen shows the decision. A post decided meanwhile
+ * and the screen shows the decision, until it forgets it once cancelled. A post decided meanwhile
  * by another admin, or that cannot go out as it is, reads the API again under a short message that
  * tells why; a refused comment is asked again; when the API cannot be reached, an error toast
  * offers to try again.
@@ -104,5 +106,9 @@ export function useReviewDecision({ postId, onDecided }: UseReviewDecisionParams
     [postId, onDecided, queryClient, showToast],
   );
 
-  return { verdict, isDeciding, isCommentRefused, decide };
+  const forget = useCallback(() => {
+    setVerdict(undefined);
+  }, []);
+
+  return { verdict, isDeciding, isCommentRefused, decide, forget };
 }

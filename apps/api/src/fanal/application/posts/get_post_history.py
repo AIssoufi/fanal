@@ -4,17 +4,19 @@ reviews."""
 import uuid
 
 from fanal.application.auth.ports import AccessClaims
+from fanal.application.posts.decisions import is_decision_cancellable
 from fanal.application.posts.errors import PostNotFoundError
 from fanal.application.posts.members import find_member
-from fanal.application.posts.ports import PostEvent, PostServices
+from fanal.application.posts.ports import PostEvent, PostHistory, PostServices
 from fanal.domain.posts import PostEventKind
 
 
 async def get_post_history(
     *, caller: AccessClaims, post_id: uuid.UUID, services: PostServices
-) -> list[PostEvent]:
+) -> PostHistory:
     """Return the history of a post of the workspace of the caller, the latest event first: the
-    decisions of its reviews and its submissions, then the writing of its draft.
+    decisions of its reviews and its submissions, then the writing of its draft; and whether the
+    caller may still cancel its last decision, so that the Review screen offers it.
 
     Every member reads it, viewers included.
 
@@ -30,4 +32,8 @@ async def get_post_history(
         raise PostNotFoundError
     events = await services.posts.list_review_events(workspace_id=workspace_id, post_id=post_id)
     created = PostEvent(kind=PostEventKind.CREATED, member=post.author, at=post.created_at)
-    return [*reversed(events), created]
+    review = await services.posts.find_last_review(workspace_id=workspace_id, post_id=post_id)
+    can_cancel = is_decision_cancellable(
+        member=member, review=review, post=post, now=services.clock.now()
+    )
+    return PostHistory(events=[*reversed(events), created], can_cancel_decision=can_cancel)

@@ -39,6 +39,24 @@ export const REVIEW_TEXTS = {
 } as const;
 
 /**
+ * Texts of « Annuler ma décision », from the ReviewUndo mockup. Absent from it, to be validated by
+ * Adam: `changed`, from the criteria of the ticket, for a post that changed without the name of
+ * the member who took it back.
+ */
+export const CANCEL_TEXTS = {
+  cancel: 'Annuler ma décision',
+  cancelling: 'Annulation…',
+  cancelled: 'Décision annulée : la publication est de nouveau à valider.',
+  failed: 'Impossible d’annuler la décision. Réessayez dans un instant.',
+  tooLate: 'Trop tard pour annuler',
+  sent: 'La publication est partie',
+  takenBack: 'a déjà repris la publication.',
+  changed: 'La publication a changé depuis votre décision.',
+  final: 'Votre décision ne peut plus être annulée.',
+  viewPost: 'Voir la publication',
+} as const;
+
+/**
  * Texts of the posts to review, from the « À valider » card of the Dashboard mockup, and its
  * « Publications à valider » from the MobileMenu mockup. Absent from them, to be validated by
  * Adam: « Publication validée », from the Review mockup, in the toast that follows « Valider ».

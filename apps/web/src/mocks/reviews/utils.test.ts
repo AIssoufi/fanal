@@ -8,8 +8,11 @@ import { HUGO, MOCK_POST_SEEDS, MOCK_WORKSPACE_ID } from '../posts/constants';
 import type { MockPostSeed } from '../posts/types';
 import type { MockReviewsState } from './types';
 import { REVIEW_COMMENT_MAX_LENGTH } from '../../constants/reviews';
+import type { MockAccount } from '../auth/types';
 import {
   addMockEvent,
+  canMockCancelDecision,
+  cancelMockDecision,
   getMockSeedEvents,
   listMockEvents,
   listMockHistory,
@@ -59,6 +62,40 @@ function emptyState(): MockReviewsState {
   return { events: new Map() };
 }
 
+/** Camille Roux, admin of Maison Lumen, who decides in the tests. */
+const CAMILLE: MockAccount = { ...DEMO_ACCOUNT, workspace: { ...DEMO_ACCOUNT.workspace } };
+
+/** Approval of Camille Roux, at the time of the requests. */
+const APPROVAL: PostEventResponse = {
+  kind: 'approved',
+  member: { id: CAMILLE.id, name: CAMILLE.name },
+  at: new Date(NOW).toISOString(),
+  comment: null,
+};
+
+/** Parameters of {@link decidedPost}. */
+interface DecidedPostParams {
+  /** State of the reviews that receives the decision. */
+  state: MockReviewsState;
+  /** Decision taken at the time of the requests. */
+  event: PostEventResponse;
+  /** Status that the decision gave the post. */
+  status: MockPostSeed['status'];
+}
+
+/**
+ * Gives "Nouvelles suspensions" once decided at the time of the requests, its decision added
+ * after its submission.
+ *
+ * @param params The state, the decision and the status that it gave.
+ * @returns The post, changed at the time of the decision.
+ */
+function decidedPost({ state, event, status }: DecidedPostParams): MockPostSeed {
+  const seed = required(PENDING);
+  addMockEvent({ state, seed, now: NOW, event });
+  return { ...seed, status, changedAt: NOW };
+}
+
 describe('getMockSeedEvents', () => {
   it('has a post that waits submitted by its author at its last change', () => {
     expect(getMockSeedEvents({ seed: required(PENDING), now: NOW })).toEqual([
@@ -102,6 +139,17 @@ describe('listMockHistory', () => {
     });
   });
 
+  it('tells the admin who decided that they may cancel their decision, and no one else', () => {
+    const state = emptyState();
+    const seed = decidedPost({ state, event: APPROVAL, status: 'scheduled' });
+
+    const own = listMockHistory({ state, seed, now: NOW, caller: CAMILLE });
+    const other = listMockHistory({ state, seed, now: NOW, caller: { ...CAMILLE, id: 'paul' } });
+
+    expect(own.can_cancel_decision).toBe(true);
+    expect(other.can_cancel_decision).toBe(false);
+  });
+
   it('dates the writing of a post at its creation when it has one', () => {
     const seed = { ...required(DRAFT), createdAt: NOW - 3 * DAY_MS };
 
@@ -131,6 +179,93 @@ describe('listMockHistory', () => {
       'submitted',
       'changes_requested',
     ]);
+  });
+});
+
+describe('canMockCancelDecision', () => {
+  it('lets the admin who decided cancel an approval before its date', () => {
+    const state = emptyState();
+    const seed = decidedPost({ state, event: APPROVAL, status: 'scheduled' });
+
+    expect(canMockCancelDecision({ state, seed, now: NOW, caller: CAMILLE })).toBe(true);
+  });
+
+  it('lets them cancel a request of changes until the post moves', () => {
+    const state = emptyState();
+    const seed = decidedPost({
+      state,
+      event: { ...REQUEST, member: APPROVAL.member },
+      status: 'changes_requested',
+    });
+
+    expect(canMockCancelDecision({ state, seed, now: NOW, caller: CAMILLE })).toBe(true);
+    const changed = { ...seed, changedAt: NOW + 1000 };
+    expect(canMockCancelDecision({ state, seed: changed, now: NOW, caller: CAMILLE })).toBe(false);
+  });
+
+  it('refuses another admin, a member who is not an admin, and no caller', () => {
+    const state = emptyState();
+    const seed = decidedPost({ state, event: APPROVAL, status: 'scheduled' });
+    const paul = { ...CAMILLE, id: 'paul' };
+    const editor = { ...CAMILLE, workspace: { ...CAMILLE.workspace, role: 'editor' as const } };
+
+    expect(canMockCancelDecision({ state, seed, now: NOW, caller: paul })).toBe(false);
+    expect(canMockCancelDecision({ state, seed, now: NOW, caller: editor })).toBe(false);
+    expect(canMockCancelDecision({ state, seed, now: NOW })).toBe(false);
+  });
+
+  it('refuses an approval whose date passed, or a post without a date', () => {
+    const state = emptyState();
+    const seed = decidedPost({ state, event: APPROVAL, status: 'scheduled' });
+    const passed = Date.parse(seed.scheduledAt ?? '');
+    const undated = { ...seed, scheduledAt: null };
+
+    expect(canMockCancelDecision({ state, seed, now: passed, caller: CAMILLE })).toBe(false);
+    expect(canMockCancelDecision({ state, seed: undated, now: NOW, caller: CAMILLE })).toBe(false);
+  });
+
+  it('refuses a post in another status than the one the decision gave', () => {
+    const state = emptyState();
+    const seed = decidedPost({ state, event: APPROVAL, status: 'published' });
+
+    expect(canMockCancelDecision({ state, seed, now: NOW, caller: CAMILLE })).toBe(false);
+  });
+
+  it('refuses a post never decided, or whose decider left', () => {
+    const state = emptyState();
+    const pending = required(PENDING);
+    const orphan = decidedPost({
+      state,
+      event: { ...APPROVAL, member: null },
+      status: 'scheduled',
+    });
+
+    expect(canMockCancelDecision({ state, seed: pending, now: NOW, caller: CAMILLE })).toBe(false);
+    expect(canMockCancelDecision({ state, seed: orphan, now: NOW, caller: CAMILLE })).toBe(false);
+  });
+});
+
+describe('cancelMockDecision', () => {
+  it('drops the decision from the history and puts the post back among those to review', () => {
+    const state = emptyState();
+    const seed = decidedPost({ state, event: APPROVAL, status: 'scheduled' });
+    const later = NOW + 60_000;
+
+    const pending = cancelMockDecision({ state, seed, now: later });
+
+    expect(pending).toMatchObject({
+      status: 'pending_review',
+      scheduledAt: seed.scheduledAt,
+      changedAt: later,
+    });
+    const { items, can_cancel_decision } = listMockHistory({
+      state,
+      seed: pending,
+      now: later,
+      caller: CAMILLE,
+    });
+    expect(items.map(({ kind }) => kind)).toEqual(['submitted', 'created']);
+    expect(can_cancel_decision).toBe(false);
   });
 });
 

@@ -15,6 +15,7 @@ import { getPost, publishPostNow, schedulePost, updatePost } from './posts';
 import { getProblemCode } from './problems';
 import {
   approvePost,
+  cancelPostDecision,
   getPostHistory,
   pendingPostsQueryOptions,
   postHistoryQueryOptions,
@@ -240,6 +241,51 @@ describe('requestPostChanges', () => {
     expect(await problemOf(requestPostChanges({ postId: PENDING_ID, comment }))).toBe(
       'post-not-pending-review',
     );
+  });
+});
+
+describe('cancelPostDecision', () => {
+  it('puts an approved post back among those to review, its decision out of the history', async () => {
+    openTestSession();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    await approvePost({ postId: PENDING_ID });
+    await expect(getPostHistory(PENDING_ID)).resolves.toMatchObject({ can_cancel_decision: true });
+
+    const post = await cancelPostDecision(PENDING_ID);
+
+    expect(post).toMatchObject({ status: 'pending_review', scheduled_at: '2026-12-10T08:30:00Z' });
+    const history = await getPostHistory(PENDING_ID);
+    expect(history.items.map(({ kind }) => kind)).toEqual(['submitted', 'created']);
+    expect(history.can_cancel_decision).toBe(false);
+  });
+
+  it('cancels a request of changes', async () => {
+    openTestSession();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    await requestPostChanges({ postId: PENDING_ID, comment: 'Ajoutez le prix.' });
+
+    await expect(cancelPostDecision(PENDING_ID)).resolves.toMatchObject({
+      status: 'pending_review',
+    });
+  });
+
+  it('refuses a post never decided, an approval past its date, an unknown post', async () => {
+    openTestSession();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    expect(await problemOf(cancelPostDecision(PENDING_ID))).toBe('decision-not-cancellable');
+    await approvePost({ postId: PENDING_ID });
+    vi.setSystemTime(new Date('2026-12-11T09:00:00Z'));
+    openTestSession();
+
+    expect(await problemOf(cancelPostDecision(PENDING_ID))).toBe('decision-not-cancellable');
+    expect(await problemOf(cancelPostDecision('inconnu'))).toBe('post-not-found');
+    await expect(getPost(PENDING_ID)).resolves.toMatchObject({ status: 'scheduled' });
+  });
+
+  it('refuses a member who is not an admin', async () => {
+    await openViewerTestSession();
+
+    expect(await problemOf(cancelPostDecision(PENDING_ID))).toBe('role-not-allowed');
   });
 });
 

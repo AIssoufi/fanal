@@ -44,6 +44,17 @@ class PostEvent:
 
 
 @dataclass(frozen=True)
+class PostHistory:
+    """What happened to a post, and whether the caller may still cancel its last decision."""
+
+    events: list[PostEvent]
+    """Events of the post, the latest first, down to the writing of its draft."""
+    can_cancel_decision: bool
+    """Whether the caller took the last decision, as an admin, and the post has not moved since:
+    « Annuler ma décision » of the Review screen."""
+
+
+@dataclass(frozen=True)
 class StoredReview:
     """Decision of an admin on a post, as kept."""
 
