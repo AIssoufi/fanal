@@ -1,4 +1,5 @@
 import { vars } from '@fanal/tokens';
+import { FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
 import { FIELD_MIN_WIDTH } from './constants';
@@ -64,4 +65,12 @@ export const summaryIcon = style({
   flex: 'none',
   width: vars.size.badgeXs,
   height: vars.size.badgeXs,
+});
+
+/** « Créneaux habituels : … » under the date and the time (MobileCompose mockup). */
+export const slots = style({
+  ...vars.text.label,
+  fontWeight: FONT_WEIGHT.regular,
+  margin: 0,
+  color: vars.color.inkMuted,
 });

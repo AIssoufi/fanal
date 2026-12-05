@@ -20,6 +20,7 @@ import { composeDraftStore } from '../store/composeDraftStore';
 import { DEFAULT_COMPOSE_MODE } from '../store/constants';
 import { getChosenAccounts, getNetworksOf } from '../utils/accounts';
 import { getNetworkSignatures } from '../utils/signature';
+import { getUsualSlots } from '../utils/slots';
 import { getDraftMedia } from '../utils/media';
 import { formatRequestedChanges, getAllowedMode, getPrimaryLabel } from '../utils/review';
 import { getPreviewWhen } from '../utils/schedule';
@@ -137,6 +138,7 @@ export function ComposePage() {
 
   const networks = getNetworksOf(chosenAccounts);
   const signatures = getNetworkSignatures(chosenAccounts);
+  const usualSlots = getUsualSlots(chosenAccounts);
   const body = draft?.body ?? '';
   const thread = draft?.thread ?? NO_THREAD;
   const media = getDraftMedia({ library: library?.items ?? [], mediaIds });
@@ -252,6 +254,7 @@ export function ComposePage() {
             dateError={issues.scheduled_at}
             disabled={isLocked}
             requiresReview={requiresReview}
+            slots={usualSlots}
           />
         </div>
         <aside className={styles.aside}>

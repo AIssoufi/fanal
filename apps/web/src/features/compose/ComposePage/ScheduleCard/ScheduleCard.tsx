@@ -1,4 +1,5 @@
 import { Card, Icon, SegmentedControl, TextField } from '@fanal/ui';
+import { useId } from 'react';
 
 import { DEFAULT_TIME_ZONE } from '../../../../constants/locale';
 import { formatTimeZoneLabel, fromZonedDateTime } from '../../../../utils/timeZones';
@@ -6,6 +7,7 @@ import { REVIEWED_MODE_OPTIONS } from '../../constants/review';
 import { MODE_OPTIONS, SCHEDULE_TEXTS } from '../../constants/texts';
 import type { ComposeMode } from '../../store/types';
 import { getScheduleSummary } from '../../utils/schedule';
+import { formatUsualSlots } from '../../utils/slots';
 import * as styles from './ScheduleCard.css';
 
 /** Props of {@link ScheduleCard}. */
@@ -63,12 +65,22 @@ export interface ScheduleCardProps {
    * @default false
    */
   requiresReview?: boolean;
+  /**
+   * Usual slots of the chosen accounts, `HH:MM`, sorted: a sentence tells them under the date and
+   * the time, and the time field offers them first. None by default.
+   */
+  slots?: readonly string[];
 }
+
+/** Usual slots of a post without accounts that have some. */
+const NO_SLOTS: readonly string[] = [];
 
 /**
  * "Programmation" section of the editor, from the Main mockup: the three modes, which set the
- * primary button, without "Publier maintenant" for an editor whose posts go through a review; in "Programmer", the date, the time, the time zone of the user and the daily
- * repetition; then the sentence of what the primary button will do.
+ * primary button, without "Publier maintenant" for an editor whose posts go through a review; in
+ * "Programmer", the date, the time, the time zone of the user, the usual slots of the chosen
+ * accounts (MobileCompose mockup), which the time field offers first, and the daily repetition;
+ * then the sentence of what the primary button will do.
  */
 export function ScheduleCard({
   mode = 'schedule',
@@ -85,8 +97,11 @@ export function ScheduleCard({
   dateError,
   disabled = false,
   requiresReview = false,
+  slots = NO_SLOTS,
 }: ScheduleCardProps) {
+  const slotsId = useId();
   const isScheduled = mode === 'schedule';
+  const hasSlots = slots.length > 0;
   // The offset follows the planned date, summer time included; today's without one.
   const offsetDate = fromZonedDateTime({ date, time, timeZone }) ?? new Date();
 
@@ -117,6 +132,7 @@ export function ScheduleCard({
                 label={SCHEDULE_TEXTS.time}
                 value={time}
                 disabled={disabled}
+                list={hasSlots ? slotsId : undefined}
                 onChange={(event) => onTimeChange?.(event.target.value)}
               />
               <TextField
@@ -125,6 +141,16 @@ export function ScheduleCard({
                 readOnly
               />
             </div>
+            {hasSlots && (
+              <>
+                <p className={styles.slots}>{formatUsualSlots(slots)}</p>
+                <datalist id={slotsId}>
+                  {slots.map((slot) => (
+                    <option key={slot} value={slot} />
+                  ))}
+                </datalist>
+              </>
+            )}
             <label className={styles.repeat}>
               <input
                 type="checkbox"

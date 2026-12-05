@@ -183,6 +183,10 @@ the network shown and when the post goes out.
 
 - **Counting**: `countCharacters` counts code points, and on X each `http(s)` link as 23, as the
   API does (`domain/networks.py`); the limits come from `NETWORKS` of `@fanal/ui`.
+- **Usual slots**: in « Programmer », the slots of the chosen accounts (`utils/slots.ts`,
+  `getUsualSlots`, sorted, each once) show under the date and the time as the MobileCompose mockup
+  writes them, « Créneaux habituels : 09 h 30, 12 h 00, 18 h 00 », and the « Heure » field offers
+  them first through a `datalist`, which the browsers that support it show as suggestions.
 - **Signature** ([Rules](#rules)): `utils/signature.ts` signs the text as the API does
   (`signText`). The counter of each network, the checks before sending and the first message of
   the thread on X count the signatures of the chosen accounts (`countSignedCharacters`, the
