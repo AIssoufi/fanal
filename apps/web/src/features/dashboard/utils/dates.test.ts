@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatFullDate, formatMonthName, getDashboardPeriods } from './dates';
+import {
+  formatFullDate,
+  formatMonthName,
+  formatWeekDay,
+  getDashboardPeriods,
+  getWeekPeriod,
+} from './dates';
 
 describe('formatFullDate', () => {
   it.each([
@@ -62,5 +68,47 @@ describe('getDashboardPeriods', () => {
     ['2026-12-03', 'Europe/Nowhere'],
   ])('gives none for %j in %j', (today, timeZone) => {
     expect(getDashboardPeriods({ today, timeZone })).toBeUndefined();
+  });
+});
+
+describe('getWeekPeriod', () => {
+  it('gives the seven days from today on the clock of Paris', () => {
+    expect(getWeekPeriod({ today: '2026-12-03', timeZone: 'Europe/Paris' })).toEqual({
+      from: '2026-12-02T23:00:00.000Z',
+      to: '2026-12-09T23:00:00.000Z',
+    });
+  });
+
+  it('crosses the end of the year and the change of time', () => {
+    expect(getWeekPeriod({ today: '2026-12-29', timeZone: 'UTC' })).toEqual({
+      from: '2026-12-29T00:00:00.000Z',
+      to: '2027-01-05T00:00:00.000Z',
+    });
+    expect(getWeekPeriod({ today: '2027-03-25', timeZone: 'Europe/Paris' })).toEqual({
+      from: '2027-03-24T23:00:00.000Z',
+      to: '2027-03-31T22:00:00.000Z',
+    });
+  });
+
+  it.each([
+    ['', 'Europe/Paris'],
+    ['2026-02-30', 'Europe/Paris'],
+    ['2026-12-03', 'Europe/Nowhere'],
+  ])('gives none for %j in %j', (today, timeZone) => {
+    expect(getWeekPeriod({ today, timeZone })).toBeUndefined();
+  });
+});
+
+describe('formatWeekDay', () => {
+  it.each([
+    ['2026-12-03', { weekday: 'jeu.', day: '3' }],
+    ['2026-12-08', { weekday: 'mar.', day: '8' }],
+    ['2027-01-01', { weekday: 'ven.', day: '1' }],
+  ])('writes %s as %j', (day, label) => {
+    expect(formatWeekDay(day)).toEqual(label);
+  });
+
+  it.each([[''], ['2026-02-30'], ['jeudi']])('writes nothing for %j', (day) => {
+    expect(formatWeekDay(day)).toEqual({ weekday: '', day: '' });
   });
 });

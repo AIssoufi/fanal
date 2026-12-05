@@ -15,5 +15,23 @@ export const MONTH_NAME_FORMAT = new Intl.DateTimeFormat(APP_LOCALE, {
   timeZone: 'UTC',
 });
 
+/** Short weekday, « jeu. », on the UTC clock of a date field. */
+export const SHORT_WEEKDAY_FORMAT = new Intl.DateTimeFormat(APP_LOCALE, {
+  weekday: 'short',
+  timeZone: 'UTC',
+});
+
+/** Day of the month, « 3 », on the UTC clock of a date field. */
+export const DAY_NUMBER_FORMAT = new Intl.DateTimeFormat(APP_LOCALE, {
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** Days of « Cette semaine », from today: the week ahead, as the mockup goes from Thursday to Tuesday. */
+export const WEEK_DAYS = 7;
+
+/** Period of a query that cannot run, for a day or a time zone that gives no period. */
+export const NO_PERIOD = { from: '', to: '' } as const;
+
 /** Months from the current one back to the one whose publications the dashboard counts. */
 export const PREVIOUS_MONTH_SHIFT = -1;

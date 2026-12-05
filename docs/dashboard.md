@@ -25,3 +25,10 @@ Four cards, the grid of the Stats screen (`components/FigureCards/`), two by two
 - The calendar lists a post by its planned date: a post planned on the last day of a month and published, after a retry, on the first day of the next one counts in the month it was planned for.
 
 With the mocks, the month before December 2026 has no post: « Publiées en novembre » reads 0.
+
+## Today and this week
+
+Both read one more period of `GET /calendar`: the seven days from midnight today, on the clock of the user, whatever the state of the posts. They show once it answered.
+
+- **« Aujourd’hui »**: the posts planned today still to go out, the same ones as « dont 2 aujourd’hui », with their number on the right (« 2 publications programmées », « 1 publication programmée », « Aucune publication programmée »). Each one shows its time (« 12:00 »), its title, its networks and its state (« LinkedIn · Programmée »), and « Modifier », which opens it in the editor, for a user who may write posts.
+- **« Cette semaine »**: every post of the seven days, drafts with a date included, the earliest first: the box of its day (« jeu. 3 »), its title on one line, its time and networks (« 12 h 00 · LinkedIn »), and the pill of its state (« Programmée », « Brouillon », « À valider »…). « Tout le calendrier » leads to `/calendrier`; a week without a post says « Aucune publication cette semaine. », as the week of the calendar does.

@@ -11,14 +11,19 @@ import { DASHBOARD_TEXTS } from '../constants/texts';
 import { useUserFirstName } from '../hooks/useUserFirstName/useUserFirstName';
 import { formatFullDate } from '../utils/dates';
 import { formatGreeting } from '../utils/greeting';
+import { getTodayPosts } from '../utils/posts';
 import { CALENDAR_LINK_CLASS_NAME, NEW_POST_LINK_CLASS_NAME } from './constants';
 import * as styles from './DashboardPage.css';
 import { useDashboardFigures } from './hooks/useDashboardFigures/useDashboardFigures';
+import { useWeekPosts } from './hooks/useWeekPosts/useWeekPosts';
+import { TodayCard } from './TodayCard/TodayCard';
+import { WeekCard } from './WeekCard/WeekCard';
 
 /**
  * Dashboard, the home page, from the Dashboard mockup: the day it is for the user above « Bonjour
  * Camille », the links to the calendar and to a new post, then the four key figures of the
- * workspace once the API answered. A viewer, who cannot write posts, has no link to a new post.
+ * workspace, the posts still to go out today and those of the week ahead, each part once the API
+ * answered. A viewer, who cannot write posts, has no link to a new post nor "Modifier".
  */
 export function DashboardPage() {
   useDocumentTitle(PAGES.dashboard.documentTitle);
@@ -28,6 +33,7 @@ export function DashboardPage() {
   const firstName = useUserFirstName();
   const canWritePosts = useCanWritePosts();
   const figures = useDashboardFigures({ today, timeZone, now });
+  const weekPosts = useWeekPosts({ today, timeZone });
 
   return (
     <div className={styles.page}>
@@ -48,6 +54,14 @@ export function DashboardPage() {
         }
       />
       <FigureCards figures={figures} />
+      {weekPosts && (
+        <div className={styles.columns}>
+          <div className={styles.posts}>
+            <TodayCard posts={getTodayPosts({ posts: weekPosts, today })} canEdit={canWritePosts} />
+            <WeekCard posts={weekPosts} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

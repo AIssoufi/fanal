@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from '../../../test/axe';
 import { renderWithRouter } from '../../../test/router';
+import { getSectionByHeading } from '../../../test/sections';
 import { openTestSession, openViewerTestSession } from '../../../test/session';
 import { DashboardPage } from './DashboardPage';
 
@@ -65,6 +66,19 @@ describe('DashboardPage', () => {
       ]);
     });
     expect(within(container).getAllByRole('term')).toHaveLength(4);
+    await screen.findByRole('heading', { level: 2, name: 'Aujourd’hui' });
+    const todayCard = getSectionByHeading({ name: 'Aujourd’hui' });
+    expect(within(todayCard).getByText('2 publications programmées')).toBeInTheDocument();
+    expect(
+      within(todayCard)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      '12:00Portrait de verrierLinkedIn · ProgramméeModifier',
+      '18:00Soufflage en directTikTok · ProgramméeModifier',
+    ]);
+    const weekCard = getSectionByHeading({ name: 'Cette semaine' });
+    expect(within(weekCard).getAllByRole('listitem')).toHaveLength(5);
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
@@ -78,6 +92,10 @@ describe('DashboardPage', () => {
     await waitFor(() => {
       expect(screen.getAllByRole('term')).toHaveLength(4);
     });
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Aujourd’hui' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
   });
 
   it('greets without a name and shows no figures without a session', async () => {
@@ -87,5 +105,6 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Jeudi 3 décembre 2026')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Nouvelle publication' })).toBeNull();
     expect(screen.queryByRole('term')).toBeNull();
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
   });
 });

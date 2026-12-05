@@ -1,8 +1,15 @@
 import type { CalendarPeriod } from '../../calendar/types';
-import { capitalizeFirst, formatWithOrdinal } from '../../calendar/utils/days';
+import { addDays, capitalizeFirst, formatWithOrdinal, getPeriod } from '../../calendar/utils/days';
 import { getMonthPeriod, shiftMonth } from '../../calendar/utils/month';
 import { parseDateField } from '../../../utils/timeZones';
-import { FULL_DATE_FORMAT, MONTH_NAME_FORMAT, PREVIOUS_MONTH_SHIFT } from '../constants/dates';
+import {
+  DAY_NUMBER_FORMAT,
+  FULL_DATE_FORMAT,
+  MONTH_NAME_FORMAT,
+  PREVIOUS_MONTH_SHIFT,
+  SHORT_WEEKDAY_FORMAT,
+  WEEK_DAYS,
+} from '../constants/dates';
 
 /**
  * Writes the day above the greeting, « Jeudi 3 décembre 2026 », or « Mardi 1er décembre 2026 ».
@@ -72,4 +79,51 @@ export function getDashboardPeriods({
     return undefined;
   }
   return { month, previousMonthDay, previousMonth };
+}
+
+/** Parameters of {@link getWeekPeriod}. */
+export interface GetWeekPeriodParams {
+  /** The day it is for the user, `YYYY-MM-DD`. */
+  today: string;
+  /** IANA time zone of the user. */
+  timeZone: string;
+}
+
+/**
+ * Gives the week ahead on the clock of the user, from midnight today to midnight seven days
+ * later, the period of « Cette semaine ».
+ *
+ * @param params The day and the time zone.
+ * @returns The period, or `undefined` for a malformed day or an unknown time zone.
+ * @example getWeekPeriod({ today: '2026-12-03', timeZone: 'Europe/Paris' })
+ * // { from: '2026-12-02T23:00:00.000Z', to: '2026-12-09T23:00:00.000Z' }
+ */
+export function getWeekPeriod({
+  today,
+  timeZone,
+}: GetWeekPeriodParams): CalendarPeriod | undefined {
+  const end = addDays({ day: today, days: WEEK_DAYS });
+  return end === undefined ? undefined : getPeriod({ start: today, end, timeZone });
+}
+
+/** A day as the box of « Cette semaine » shows it. */
+export interface WeekDayLabel {
+  /** Short weekday, « jeu. ». */
+  weekday: string;
+  /** Day of the month, « 3 ». */
+  day: string;
+}
+
+/**
+ * Writes a day as the box on the left of a post of « Cette semaine ».
+ *
+ * @param day The day, `YYYY-MM-DD`.
+ * @returns `{ weekday: 'jeu.', day: '3' }`, or empty texts for a malformed day.
+ */
+export function formatWeekDay(day: string): WeekDayLabel {
+  const parsed = parseDateField(day);
+  if (!parsed) {
+    return { weekday: '', day: '' };
+  }
+  return { weekday: SHORT_WEEKDAY_FORMAT.format(parsed), day: DAY_NUMBER_FORMAT.format(parsed) };
 }

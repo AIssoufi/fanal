@@ -622,9 +622,17 @@ Maquette : Dashboard.
 - Avec les mocks, novembre 2026 n'a aucune publication : « Publiées en novembre » vaut 0, sans ligne dessous.
 
 #### T20b Publications du jour et de la semaine
-Statut : à faire
+Statut : fait
 Maquette : Dashboard.
-- [ ] « Aujourd'hui » avec l'heure, les réseaux et « Modifier » ; « Cette semaine » avec le jour, l'heure, les réseaux, l'état et « Tout le calendrier ».
+- [x] « Aujourd'hui » avec l'heure, les réseaux et « Modifier » ; « Cette semaine » avec le jour, l'heure, les réseaux, l'état et « Tout le calendrier ». (Voir `docs/dashboard.md`, « Today and this week ».)
+
+À valider par Adam :
+- « Aujourd'hui » ne liste que les publications programmées encore à partir, comme le chiffre « dont 2 aujourd'hui » ; une publication déjà partie ou en attente de validation n'y figure pas.
+- « Cette semaine » couvre les sept jours à partir d'aujourd'hui (du jeudi au mercredi suivant), comme la maquette qui va du jeudi 3 au mardi 8, et liste toutes les publications de la période, sans limite de nombre.
+- Textes absents de la maquette : « Aucune publication programmée » quand rien ne part aujourd'hui ; « Aucune publication cette semaine. », repris de la semaine du calendrier.
+- « Modifier » n'apparaît pas pour un lecteur, comme dans le calendrier.
+- Valeurs sans jeton, prises au plus proche : heure de 18 px → style `title` (16 px) dans la police des titres ; écarts de 14 px → 16 px ; 2 px → 4 px ; « Modifier » garde le bouton secondaire (bordure `border-strong`, 14 px) au lieu de la bordure vert pâle et du texte de 13 px de la maquette.
+- La colonne de droite (« À valider », « Comptes », « Conseil ») arrive au T20c : d'ici là, les deux cartes prennent toute la largeur.
 
 #### T20c À valider, Comptes et Conseil
 Statut : à faire

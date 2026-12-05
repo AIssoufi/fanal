@@ -6,6 +6,7 @@ import { calendarQueryOptions } from '../../../../../api/calendar';
 import { draftsQueryOptions } from '../../../../../api/posts';
 import type { FigureCard } from '../../../../../components/FigureCards/types';
 import { useHasSession } from '../../../../../hooks/useHasSession/useHasSession';
+import { NO_PERIOD } from '../../../constants/dates';
 import {
   countAccounts,
   countDrafts,
@@ -14,9 +15,6 @@ import {
 } from '../../../utils/counts';
 import { formatMonthName, getDashboardPeriods } from '../../../utils/dates';
 import { buildDashboardFigures } from '../../../utils/figures';
-
-/** Period of a query that cannot run, for a day or a time zone that gives no month. */
-const NO_PERIOD = { from: '', to: '' };
 
 /** Parameters of {@link useDashboardFigures}. */
 export interface UseDashboardFiguresParams {
