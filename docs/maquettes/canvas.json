@@ -1,1 +1,676 @@
-{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-03T11:55:00Z"},"title":"Fanal, maquettes d'un outil de programmation de posts","launch":{"view":"canvas"},"pages":[{"id":"desktop","name":"Ordinateur"},{"id":"tablet","name":"Tablette"},{"id":"mobile","name":"Mobile"},{"id":"states","name":"Erreurs et chargement"}],"boards":{"Main.dc.html":{"x":0,"y":0,"w":1440,"h":1600,"title":"Nouvelle publication","expand":"fill","is_interactive":true},"Calendar.dc.html":{"x":1520,"y":0,"w":1440,"h":1100,"title":"Calendrier","expand":"fill","is_interactive":true},"Thread.dc.html":{"x":3040,"y":0,"w":720,"h":1020,"title":"Créer un fil","is_interactive":true},"Sidebar.dc.html":{"x":3840,"y":0,"w":248,"h":900,"title":"Composant barre latérale"},"Dashboard.dc.html":{"x":0,"y":1720,"w":1440,"h":960,"title":"Tableau de bord","expand":"fill","is_interactive":true},"Drafts.dc.html":{"x":1520,"y":1720,"w":1440,"h":860,"title":"Brouillons","expand":"fill","is_interactive":true},"Accounts.dc.html":{"x":3040,"y":1720,"w":1440,"h":1000,"title":"Comptes et équipe","expand":"fill","is_interactive":true},"Stats.dc.html":{"x":4560,"y":1720,"w":1440,"h":1120,"title":"Statistiques","expand":"fill","is_interactive":true},"ConnectAccount.dc.html":{"x":0,"y":3200,"w":720,"h":880,"title":"Connecter un compte","is_interactive":true},"Reconnect.dc.html":{"x":800,"y":3200,"w":720,"h":760,"title":"Reconnecter un compte","is_interactive":true},"AccountSettings.dc.html":{"x":1600,"y":3200,"w":720,"h":1040,"title":"Paramètres d'un compte","is_interactive":true},"InviteMember.dc.html":{"x":2400,"y":3200,"w":720,"h":960,"title":"Inviter un membre","is_interactive":true},"Scheduled.dc.html":{"x":3200,"y":3200,"w":720,"h":820,"title":"Publication programmée","is_interactive":true},"DeleteDraft.dc.html":{"x":4000,"y":3200,"w":720,"h":600,"title":"Supprimer un brouillon","is_interactive":true},"MediaPicker.dc.html":{"x":4800,"y":3200,"w":960,"h":1080,"title":"Ajouter un média","is_interactive":true},"FullPreview.dc.html":{"x":0,"y":4680,"w":1440,"h":1000,"title":"Aperçu plein écran","expand":"fill","is_interactive":true},"CalendarWeek.dc.html":{"x":1520,"y":4680,"w":1440,"h":1000,"title":"Calendrier, vue semaine","expand":"fill","is_interactive":true},"Published.dc.html":{"x":5840,"y":3200,"w":720,"h":760,"title":"Publication envoyée","is_interactive":true},"Review.dc.html":{"x":3040,"y":4680,"w":1440,"h":1000,"title":"Relire une publication","expand":"fill","is_interactive":true},"Profile.dc.html":{"x":4560,"y":4680,"w":1440,"h":960,"title":"Mon profil","expand":"fill","is_interactive":true},"Login.dc.html":{"x":0,"y":6080,"w":1440,"h":900,"title":"Connexion","expand":"fill","is_interactive":true},"Signup.dc.html":{"x":1520,"y":6080,"w":1440,"h":960,"title":"Créer un compte","expand":"fill","is_interactive":true},"ForgotPassword.dc.html":{"x":3040,"y":6080,"w":1440,"h":760,"title":"Mot de passe oublié","expand":"fill","is_interactive":true},"NotFound.dc.html":{"x":0,"y":0,"w":1440,"h":900,"title":"Page introuvable (404)","page":"states","expand":"fill","is_interactive":true},"ServerError.dc.html":{"x":1520,"y":0,"w":1440,"h":900,"title":"Erreur serveur","page":"states","expand":"fill","is_interactive":true},"AccessDenied.dc.html":{"x":3040,"y":0,"w":1440,"h":900,"title":"Accès refusé","page":"states","expand":"fill","is_interactive":true},"DashboardLoading.dc.html":{"x":4560,"y":0,"w":1440,"h":960,"title":"Chargement du tableau de bord","page":"states","expand":"fill","is_interactive":true},"SessionExpired.dc.html":{"x":0,"y":1080,"w":720,"h":680,"title":"Session expirée","page":"states","is_interactive":true},"PublishFailed.dc.html":{"x":800,"y":1080,"w":720,"h":940,"title":"Publication échouée","page":"states","is_interactive":true},"SystemFeedback.dc.html":{"x":1600,"y":1080,"w":1200,"h":1120,"title":"Messages système","page":"states","is_interactive":true},"MobileLogin.dc.html":{"x":0,"y":0,"w":390,"h":844,"title":"Mobile, connexion","page":"mobile","is_interactive":true},"MobileHome.dc.html":{"x":470,"y":0,"w":390,"h":844,"title":"Mobile, accueil","page":"mobile","is_interactive":true},"MobileCompose.dc.html":{"x":940,"y":0,"w":390,"h":844,"title":"Mobile, nouvelle publication","page":"mobile","is_interactive":true},"MobileCalendar.dc.html":{"x":1410,"y":0,"w":390,"h":844,"title":"Mobile, calendrier","page":"mobile","is_interactive":true},"MobileStats.dc.html":{"x":1880,"y":0,"w":390,"h":844,"title":"Mobile, statistiques","page":"mobile","is_interactive":true},"MobileMenu.dc.html":{"x":2350,"y":0,"w":390,"h":844,"title":"Mobile, menu","page":"mobile","is_interactive":true},"MobileTabBar.dc.html":{"x":2820,"y":0,"w":390,"h":84,"title":"Composant barre d'onglets mobile","page":"mobile"},"TabletHome.dc.html":{"x":0,"y":0,"w":834,"h":1194,"title":"Tablette, accueil","page":"tablet","is_interactive":true},"TabletCompose.dc.html":{"x":914,"y":0,"w":834,"h":1194,"title":"Tablette, nouvelle publication","page":"tablet","is_interactive":true},"TabletCalendar.dc.html":{"x":1828,"y":0,"w":834,"h":1194,"title":"Tablette, calendrier","page":"tablet","is_interactive":true},"TabletRail.dc.html":{"x":2742,"y":0,"w":80,"h":1194,"title":"Composant rail de navigation","page":"tablet"}},"order":["Main.dc.html","Calendar.dc.html","Thread.dc.html","Sidebar.dc.html","Dashboard.dc.html","Drafts.dc.html","Accounts.dc.html","Stats.dc.html","ConnectAccount.dc.html","Reconnect.dc.html","AccountSettings.dc.html","InviteMember.dc.html","Scheduled.dc.html","DeleteDraft.dc.html","MediaPicker.dc.html","FullPreview.dc.html","CalendarWeek.dc.html","Published.dc.html","Review.dc.html","Profile.dc.html","Login.dc.html","Signup.dc.html","ForgotPassword.dc.html","NotFound.dc.html","ServerError.dc.html","AccessDenied.dc.html","DashboardLoading.dc.html","SessionExpired.dc.html","PublishFailed.dc.html","SystemFeedback.dc.html","MobileLogin.dc.html","MobileHome.dc.html","MobileCompose.dc.html","MobileCalendar.dc.html","MobileStats.dc.html","MobileMenu.dc.html","MobileTabBar.dc.html","TabletHome.dc.html","TabletCompose.dc.html","TabletCalendar.dc.html","TabletRail.dc.html"],"notes":{"dialogs":{"x":0,"y":2940,"text":"Fenêtres et confirmations","kind":"title1","maxW":6560},"views":{"x":0,"y":4420,"text":"Vues complémentaires","kind":"title1","maxW":6000},"access":{"x":0,"y":5820,"text":"Accès à l’application","kind":"title1","maxW":4480}},"designSystems":[{"title":"Fanal","namespace":"fanal","artifact":"https://claude.ai/artifact/AJjBkMZwA5TQbbJYnVNSgT","version":"1796299495-c742","copiedAt":"2026-12-03T12:08:30Z"}]}
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T11:55:00Z"
+ },
+ "title": "Fanal, maquettes d'un outil de programmation de posts",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [
+  {
+   "id": "desktop",
+   "name": "Ordinateur"
+  },
+  {
+   "id": "tablet",
+   "name": "Tablette"
+  },
+  {
+   "id": "mobile",
+   "name": "Mobile"
+  },
+  {
+   "id": "states",
+   "name": "Erreurs et chargement"
+  },
+  {
+   "id": "complements",
+   "name": "Compléments du 5 décembre"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1600,
+   "title": "Nouvelle publication",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Calendar.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Calendrier",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Thread.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 720,
+   "h": 1020,
+   "title": "Créer un fil",
+   "is_interactive": true
+  },
+  "Sidebar.dc.html": {
+   "x": 3840,
+   "y": 0,
+   "w": 248,
+   "h": 900,
+   "title": "Composant barre latérale"
+  },
+  "Dashboard.dc.html": {
+   "x": 0,
+   "y": 1720,
+   "w": 1440,
+   "h": 960,
+   "title": "Tableau de bord",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Drafts.dc.html": {
+   "x": 1520,
+   "y": 1720,
+   "w": 1440,
+   "h": 860,
+   "title": "Brouillons",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Accounts.dc.html": {
+   "x": 3040,
+   "y": 1720,
+   "w": 1440,
+   "h": 1000,
+   "title": "Comptes et équipe",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Stats.dc.html": {
+   "x": 4560,
+   "y": 1720,
+   "w": 1440,
+   "h": 1120,
+   "title": "Statistiques",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ConnectAccount.dc.html": {
+   "x": 0,
+   "y": 3200,
+   "w": 720,
+   "h": 880,
+   "title": "Connecter un compte",
+   "is_interactive": true
+  },
+  "Reconnect.dc.html": {
+   "x": 800,
+   "y": 3200,
+   "w": 720,
+   "h": 760,
+   "title": "Reconnecter un compte",
+   "is_interactive": true
+  },
+  "AccountSettings.dc.html": {
+   "x": 1600,
+   "y": 3200,
+   "w": 720,
+   "h": 1040,
+   "title": "Paramètres d'un compte",
+   "is_interactive": true
+  },
+  "InviteMember.dc.html": {
+   "x": 2400,
+   "y": 3200,
+   "w": 720,
+   "h": 960,
+   "title": "Inviter un membre",
+   "is_interactive": true
+  },
+  "Scheduled.dc.html": {
+   "x": 3200,
+   "y": 3200,
+   "w": 720,
+   "h": 820,
+   "title": "Publication programmée",
+   "is_interactive": true
+  },
+  "DeleteDraft.dc.html": {
+   "x": 4000,
+   "y": 3200,
+   "w": 720,
+   "h": 600,
+   "title": "Supprimer un brouillon",
+   "is_interactive": true
+  },
+  "MediaPicker.dc.html": {
+   "x": 4800,
+   "y": 3200,
+   "w": 960,
+   "h": 1080,
+   "title": "Ajouter un média",
+   "is_interactive": true
+  },
+  "FullPreview.dc.html": {
+   "x": 0,
+   "y": 4680,
+   "w": 1440,
+   "h": 1000,
+   "title": "Aperçu plein écran",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "CalendarWeek.dc.html": {
+   "x": 1520,
+   "y": 4680,
+   "w": 1440,
+   "h": 1000,
+   "title": "Calendrier, vue semaine",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Published.dc.html": {
+   "x": 5840,
+   "y": 3200,
+   "w": 720,
+   "h": 760,
+   "title": "Publication envoyée",
+   "is_interactive": true
+  },
+  "Review.dc.html": {
+   "x": 3040,
+   "y": 4680,
+   "w": 1440,
+   "h": 1000,
+   "title": "Relire une publication",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Profile.dc.html": {
+   "x": 4560,
+   "y": 4680,
+   "w": 1440,
+   "h": 960,
+   "title": "Mon profil",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Login.dc.html": {
+   "x": 0,
+   "y": 6080,
+   "w": 1440,
+   "h": 900,
+   "title": "Connexion",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Signup.dc.html": {
+   "x": 1520,
+   "y": 6080,
+   "w": 1440,
+   "h": 976,
+   "title": "Créer un compte",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ForgotPassword.dc.html": {
+   "x": 3040,
+   "y": 6080,
+   "w": 1440,
+   "h": 760,
+   "title": "Mot de passe oublié",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "NotFound.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Page introuvable (404)",
+   "page": "states",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ServerError.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Erreur serveur",
+   "page": "states",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AccessDenied.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Accès refusé",
+   "page": "states",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "DashboardLoading.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Chargement du tableau de bord",
+   "page": "states",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SessionExpired.dc.html": {
+   "x": 0,
+   "y": 1080,
+   "w": 720,
+   "h": 680,
+   "title": "Session expirée",
+   "page": "states",
+   "is_interactive": true
+  },
+  "PublishFailed.dc.html": {
+   "x": 800,
+   "y": 1080,
+   "w": 720,
+   "h": 940,
+   "title": "Publication échouée",
+   "page": "states",
+   "is_interactive": true
+  },
+  "SystemFeedback.dc.html": {
+   "x": 1600,
+   "y": 1080,
+   "w": 1200,
+   "h": 1120,
+   "title": "Messages système",
+   "page": "states",
+   "is_interactive": true
+  },
+  "MobileLogin.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile, connexion",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "MobileHome.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile, accueil",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "MobileCompose.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile, nouvelle publication",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "MobileCalendar.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile, calendrier",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "MobileStats.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile, statistiques",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "MobileMenu.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile, menu",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "MobileTabBar.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 84,
+   "title": "Composant barre d'onglets mobile",
+   "page": "mobile"
+  },
+  "TabletHome.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 834,
+   "h": 1194,
+   "title": "Tablette, accueil",
+   "page": "tablet",
+   "is_interactive": true
+  },
+  "TabletCompose.dc.html": {
+   "x": 914,
+   "y": 0,
+   "w": 834,
+   "h": 1194,
+   "title": "Tablette, nouvelle publication",
+   "page": "tablet",
+   "is_interactive": true
+  },
+  "TabletCalendar.dc.html": {
+   "x": 1828,
+   "y": 0,
+   "w": 834,
+   "h": 1194,
+   "title": "Tablette, calendrier",
+   "page": "tablet",
+   "is_interactive": true
+  },
+  "TabletRail.dc.html": {
+   "x": 2742,
+   "y": 0,
+   "w": 80,
+   "h": 1194,
+   "title": "Composant rail de navigation",
+   "page": "tablet"
+  },
+  "Invitation.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 1600,
+   "h": 4190,
+   "title": "Accepter une invitation",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "MobileInvitation.dc.html": {
+   "x": 1680,
+   "y": 240,
+   "w": 2620,
+   "h": 1252,
+   "title": "Mobile, accepter une invitation",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "DemoAccess.dc.html": {
+   "x": 0,
+   "y": 4790,
+   "w": 1400,
+   "h": 1691,
+   "title": "Démo : accès et signalement",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "DemoProfile.dc.html": {
+   "x": 1480,
+   "y": 4790,
+   "w": 1520,
+   "h": 1726,
+   "title": "Profil de Visiteur Démo",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "MobileDemo.dc.html": {
+   "x": 3080,
+   "y": 4790,
+   "w": 2620,
+   "h": 1072,
+   "title": "Mobile, démo",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "TeamRoles.dc.html": {
+   "x": 0,
+   "y": 6876,
+   "w": 1720,
+   "h": 3677,
+   "title": "Changer le rôle d’un membre",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "MobileTeamRoles.dc.html": {
+   "x": 1800,
+   "y": 6876,
+   "w": 3520,
+   "h": 1072,
+   "title": "Mobile, changer le rôle",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "ReviewUndo.dc.html": {
+   "x": 0,
+   "y": 10913,
+   "w": 1520,
+   "h": 2473,
+   "title": "Après « Annuler ma décision »",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "MobileReviewUndo.dc.html": {
+   "x": 1600,
+   "y": 10913,
+   "w": 2230,
+   "h": 1051,
+   "title": "Mobile, annuler une décision",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "LegalNotice.dc.html": {
+   "x": 0,
+   "y": 13728,
+   "w": 1520,
+   "h": 1753,
+   "title": "Mentions légales",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "Privacy.dc.html": {
+   "x": 1600,
+   "y": 13728,
+   "w": 1520,
+   "h": 2045,
+   "title": "Politique de confidentialité",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "MobileLegal.dc.html": {
+   "x": 3200,
+   "y": 13728,
+   "w": 1370,
+   "h": 1072,
+   "title": "Mobile, pages légales",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "EmailTemplate.dc.html": {
+   "x": 0,
+   "y": 16133,
+   "w": 1800,
+   "h": 1887,
+   "title": "Modèle d’e-mail",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "Emails.dc.html": {
+   "x": 1880,
+   "y": 16133,
+   "w": 1240,
+   "h": 5690,
+   "title": "Les sept e-mails",
+   "page": "complements",
+   "is_interactive": true
+  },
+  "ScreenTexts.dc.html": {
+   "x": 0,
+   "y": 22183,
+   "w": 1360,
+   "h": 4587,
+   "title": "Textes des écrans",
+   "page": "complements",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Calendar.dc.html",
+  "Thread.dc.html",
+  "Sidebar.dc.html",
+  "Dashboard.dc.html",
+  "Drafts.dc.html",
+  "Accounts.dc.html",
+  "Stats.dc.html",
+  "ConnectAccount.dc.html",
+  "Reconnect.dc.html",
+  "AccountSettings.dc.html",
+  "InviteMember.dc.html",
+  "Scheduled.dc.html",
+  "DeleteDraft.dc.html",
+  "MediaPicker.dc.html",
+  "FullPreview.dc.html",
+  "CalendarWeek.dc.html",
+  "Published.dc.html",
+  "Review.dc.html",
+  "Profile.dc.html",
+  "Login.dc.html",
+  "Signup.dc.html",
+  "ForgotPassword.dc.html",
+  "NotFound.dc.html",
+  "ServerError.dc.html",
+  "AccessDenied.dc.html",
+  "DashboardLoading.dc.html",
+  "SessionExpired.dc.html",
+  "PublishFailed.dc.html",
+  "SystemFeedback.dc.html",
+  "MobileLogin.dc.html",
+  "MobileHome.dc.html",
+  "MobileCompose.dc.html",
+  "MobileCalendar.dc.html",
+  "MobileStats.dc.html",
+  "MobileMenu.dc.html",
+  "MobileTabBar.dc.html",
+  "TabletHome.dc.html",
+  "TabletCompose.dc.html",
+  "TabletCalendar.dc.html",
+  "TabletRail.dc.html",
+  "Invitation.dc.html",
+  "MobileInvitation.dc.html",
+  "DemoAccess.dc.html",
+  "DemoProfile.dc.html",
+  "MobileDemo.dc.html",
+  "TeamRoles.dc.html",
+  "MobileTeamRoles.dc.html",
+  "ReviewUndo.dc.html",
+  "MobileReviewUndo.dc.html",
+  "LegalNotice.dc.html",
+  "Privacy.dc.html",
+  "MobileLegal.dc.html",
+  "EmailTemplate.dc.html",
+  "Emails.dc.html",
+  "ScreenTexts.dc.html"
+ ],
+ "notes": {
+  "dialogs": {
+   "x": 0,
+   "y": 2940,
+   "text": "Fenêtres et confirmations",
+   "kind": "title1",
+   "maxW": 6560
+  },
+  "views": {
+   "x": 0,
+   "y": 4420,
+   "text": "Vues complémentaires",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "access": {
+   "x": 0,
+   "y": 5820,
+   "text": "Accès à l’application",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "cpl-inv": {
+   "x": 0,
+   "y": 0,
+   "text": "Accepter une invitation",
+   "kind": "title1",
+   "maxW": 4300,
+   "page": "complements"
+  },
+  "cpl-demo": {
+   "x": 0,
+   "y": 4550,
+   "text": "Démo",
+   "kind": "title1",
+   "maxW": 5700,
+   "page": "complements"
+  },
+  "cpl-roles": {
+   "x": 0,
+   "y": 6636,
+   "text": "Rôles de l’équipe",
+   "kind": "title1",
+   "maxW": 5320,
+   "page": "complements"
+  },
+  "cpl-undo": {
+   "x": 0,
+   "y": 10673,
+   "text": "Annuler une décision",
+   "kind": "title1",
+   "maxW": 3830,
+   "page": "complements"
+  },
+  "cpl-legal": {
+   "x": 0,
+   "y": 13488,
+   "text": "Pages légales",
+   "kind": "title1",
+   "maxW": 4570,
+   "page": "complements"
+  },
+  "cpl-mail": {
+   "x": 0,
+   "y": 15893,
+   "text": "E-mails",
+   "kind": "title1",
+   "maxW": 3120,
+   "page": "complements"
+  },
+  "cpl-texts": {
+   "x": 0,
+   "y": 21943,
+   "text": "Textes à valider",
+   "kind": "title1",
+   "maxW": 1360,
+   "page": "complements"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Fanal",
+   "namespace": "fanal",
+   "artifact": "https://claude.ai/artifact/AJjBkMZwA5TQbbJYnVNSgT",
+   "version": "1796299495-c742",
+   "copiedAt": "2026-12-03T12:08:30Z"
+  }
+ ]
+}
