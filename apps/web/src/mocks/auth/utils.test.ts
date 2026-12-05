@@ -8,6 +8,7 @@ import {
   findLoginIssues,
   findMockAccount,
   findSignupIssues,
+  isMockDemoVisitor,
   normalizeEmail,
   openMockSession,
   readBodyMembers,
@@ -168,6 +169,22 @@ describe('normalizeEmail', () => {
   });
 });
 
+describe('isMockDemoVisitor', () => {
+  it.each(['demo@maisonlumen.fr', ' Demo@MaisonLumen.FR\n'])(
+    'tells the demo account, %j',
+    (email) => {
+      expect(isMockDemoVisitor(email)).toBe(true);
+    },
+  );
+
+  it.each(['', 'camille@maisonlumen.fr', 'demo@maisonlumen.com', 'demo'])(
+    'tells that %j is not the demo account',
+    (email) => {
+      expect(isMockDemoVisitor(email)).toBe(false);
+    },
+  );
+});
+
 describe('toMockAccount', () => {
   it('builds the account as the API stores it', () => {
     const account = toMockAccount({
@@ -236,7 +253,7 @@ describe('openMockSession', () => {
       access_token: 'mock-access-1',
       token_type: 'bearer',
       expires_in: 900,
-      user: { id: account.id, email: account.email, name: account.name },
+      user: { id: account.id, email: account.email, name: account.name, is_demo: false },
       workspace: account.workspace,
     });
     expect(state.cookie).toBe('mock-refresh-1');

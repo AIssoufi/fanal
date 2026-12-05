@@ -37,6 +37,12 @@ export const AFTER_SIGNUP_PATH = '/comptes';
 export const AFTER_LOGOUT_PATH = '/connexion';
 
 /**
+ * Sign-up page, where « Créer mon compte » of the demo leads once the visitor left the demo, as
+ * the DemoAccess and MobileDemo mockups link.
+ */
+export const SIGNUP_PATH = '/inscription';
+
+/**
  * Fields of the sign-in body that a 422 of the API may name, with the field of the form they
  * mark and the message of each rule; an unknown rule takes the fallback.
  */

@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
-import { openDemoSession } from '../../../../../../api/auth';
-import { sessionStore } from '../../../../../../api/session/store';
-import { composeDraftStore } from '../../../../../compose/store/composeDraftStore';
-import type { DemoError } from '../../../../types';
-import { getDemoError } from '../../../../utils/demo';
+import { openDemoSession } from '../../../../api/auth';
+import { sessionStore } from '../../../../api/session/store';
+import { composeDraftStore } from '../../../compose/store/composeDraftStore';
+import type { DemoError } from '../../types';
+import { getDemoError } from '../../utils/demo';
 
 /** Parameters of {@link useDemoSession}. */
 export interface UseDemoSessionParams {

@@ -32,6 +32,37 @@ describe('SessionCard', () => {
     expect(screen.queryByText(/Session ouverte/)).toBeNull();
   });
 
+  it('tells Visiteur Démo since when they are in the demo, and leaves it from its button', async () => {
+    const user = userEvent.setup();
+    const onLogOut = vi.fn();
+    render(
+      <SessionCard
+        isDemo
+        startedAt="2026-12-04T08:32:00Z"
+        timeZone="Europe/Paris"
+        now={NOW}
+        onLogOut={onLogOut}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        'Dans la démo depuis 09 h 32. La remise à zéro de cette nuit fermera la session.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Se déconnecter' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Quitter la démo' }));
+    expect(onLogOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the end of the line of the demo without a start', () => {
+    render(<SessionCard isDemo startedAt={null} now={NOW} />);
+
+    expect(
+      screen.getByText('La remise à zéro de cette nuit fermera la session.'),
+    ).toBeInTheDocument();
+  });
+
   it('signs out from its button', async () => {
     const user = userEvent.setup();
     const onLogOut = vi.fn();

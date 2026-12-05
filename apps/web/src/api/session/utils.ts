@@ -43,6 +43,24 @@ export function toSession({ response, now, remember = false }: ToSessionParams):
   return { accessToken, expiresAt: now + lifetimeMs, user, workspace, remember };
 }
 
+/** What {@link isDemoSession} reads of a session: its user, as the API answered it. */
+export interface DemoCheckableSession {
+  /** User of the session, possibly incomplete when it comes from outside TypeScript. */
+  user?: Partial<Pick<SessionResponse['user'], 'is_demo'>> | null;
+}
+
+/**
+ * Tells whether a session, open or expired, belongs to Visiteur Démo, the shared account of the
+ * demo, as the API says it (`user.is_demo`): the app never compares the address itself.
+ *
+ * @param session Session of the store, its expired one, or `null` without any.
+ * @returns Whether its user is the demo account; `false` when the API did not say so.
+ * @example isDemoSession(sessionStore.getState().session) // true after « Essayer la démo »
+ */
+export function isDemoSession(session: DemoCheckableSession | null | undefined): boolean {
+  return session?.user?.is_demo === true;
+}
+
 /** Parameters of {@link isRenewalDue}. */
 export interface IsRenewalDueParams {
   /** Session whose access token to check. */

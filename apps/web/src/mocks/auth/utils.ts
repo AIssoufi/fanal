@@ -126,6 +126,16 @@ export function normalizeEmail(email: string): string {
   return stripBlanks(email).toLowerCase();
 }
 
+/**
+ * Tells whether an address is the one of the shared demo account, Visiteur Démo, as the API does.
+ *
+ * @param email Address of an account, in any case.
+ * @returns Whether it is `demo@maisonlumen.fr`.
+ */
+export function isMockDemoVisitor(email: string): boolean {
+  return normalizeEmail(email) === DEMO_VISITOR.email;
+}
+
 /** Parameters of {@link openMockSession}. */
 export interface OpenMockSessionParams {
   /** State of the mocks, whose cookie changes. */
@@ -177,7 +187,12 @@ export function openMockSession({
     access_token: accessToken,
     token_type: 'bearer',
     expires_in: MOCK_ACCESS_TOKEN_LIFETIME_SECONDS,
-    user: { id: account.id, email: account.email, name: account.name },
+    user: {
+      id: account.id,
+      email: account.email,
+      name: account.name,
+      is_demo: isMockDemoVisitor(account.email),
+    },
     workspace: account.workspace,
   };
 }

@@ -674,7 +674,7 @@ Maquette : DashboardLoading.
 - Valeurs sans jeton, prises au plus proche : gris des squelettes `#E6E8E4` → `border` (`#E3E5E1`) ; rayon de 6 px → `radius.xs` (5 px) ; barres de 10 px → 12 px ; chiffre de 28 px → taille de `display-lg` ; marges de la carte des publications de 22 px → 24 px, de la colonne de droite de 20 px → 24 px, écarts de 14 px → 16 px. La pulsation (1,6 s, opacité 0,55) et le tour de la marque (1 s) sont des constantes nommées, faute de jetons d'animation.
 
 ### T21 Compte de démonstration
-Statut : en cours, découpé en quatre sous-étapes ; reste le T21d
+Statut : fait, découpé en quatre sous-étapes
 - [x] Bouton « Essayer la démo » sur la connexion ; session sur l'espace Maison Lumen avec rôle editor. (Session côté API au T21b, bouton au T21c.)
 - [x] `POST /internal/demo-reset` relance le seed chaque nuit ; aucun envoi réel depuis cet espace. (T21a.)
 
@@ -721,9 +721,25 @@ Maquettes : Login, MobileLogin, DemoAccess (connexion), MobileDemo.
 - Parcours : la base des parcours contient la démo (`uv run fanal seed` avant l'API), et le compte de navigation prend l'adresse `camille@atelier-roux.fr`, hors du domaine de la démo, que le seed possède ; il garde le nom Camille Roux et l'espace Maison Lumen.
 
 #### T21d Signalement de la démo
-Statut : à faire ; critères dans `docs/maquettes/complements-5-decembre.md`
+Statut : fait ; critères dans `docs/maquettes/complements-5-decembre.md`
 Maquettes : DemoAccess (bandeau, fin de session), DemoProfile, MobileDemo.
-- [ ] Bandeau permanent de la démo, profil verrouillé, menu mobile de la démo, fenêtre « La démo a été remise à zéro » ; la session dit qu'elle est de démo (`is_demo`).
+- [x] Bandeau permanent de la démo, profil verrouillé, menu mobile de la démo, fenêtre « La démo a été remise à zéro » ; la session dit qu'elle est de démo (`is_demo`). (Voir `docs/demo.md`, « During the demo ».)
+- [x] API : `user.is_demo` dans la réponse des routes qui ouvrent ou renouvellent une session, `is_demo` dans `GET /me` (`is_demo_visitor` du domaine) ; le front lit la session (`isDemoSession`, `useIsDemoSession`) et ne compare jamais l'adresse.
+- [x] Bandeau en haut du contenu de chaque page connectée, `role="note"` nommé « Démo », sans fermeture, avec « Créer mon compte » (déconnexion puis `/inscription`) ; une ligne courte sans lien sur téléphone (`AppLayout/DemoBanner/`).
+- [x] Menu du téléphone : encadré « Démo partagée », « Créer mon compte », « Quitter la démo ».
+- [x] Profil : pas de photo, nom et fuseau modifiables, adresse en lecture seule avec son aide, « Notifications par e-mail », « Votre accès à la démo », « Mot de passe » sans formulaire, « Session » avec l'heure d'entrée (`session_started_at`) et « Quitter la démo ».
+- [x] Fin de session : « La démo a été remise à zéro » à la place de « Session expirée », titre focalisé, « Rouvrir la démo » (`POST /auth/demo`, puis tableau de bord) et « Aller à la connexion » ; panneau depuis le bas sur téléphone (`features/auth/DemoResetDialog/`).
+- [x] Tests : bandeau présent en démo et absent sinon, profil verrouillé, menu, fenêtre de fin de session, axe ; parcours `e2e/demo.spec.ts` (bandeau, profil, « Créer mon compte », fin de session, téléphone).
+
+À valider par Adam :
+- Ajouts au kit `@fanal/ui`, avec leurs stories : ton `info` de `Callout` (teinte d'accent, texte `accent-strong`) et son `title` facultatif, pour « Démo partagée » ; `focusTitle` de `Dialog`, qui met le focus sur le titre à l'ouverture ; l'icône `refresh` de la fenêtre de remise à zéro. La pastille de rôle de l'équipe devient le composant `RolePill`, partagé avec « Votre accès à la démo ».
+- Texte absent des maquettes : « Dans la démo depuis le 4 décembre à 22 h 10. », quand la session s'est ouverte un autre jour (la remise à zéro de la nuit n'est pas encore planifiée, T05c) ; le même jour, l'heure seule, comme la maquette.
+- Menu du téléphone en démo : il garde les sections (Brouillons, Comptes et équipe, Réglages) entre l'encadré et « Créer mon compte », et la ligne de version ; la maquette n'en montre pas, mais le visiteur n'aurait plus accès aux brouillons sur téléphone.
+- Liens légaux du profil et du menu : ils viennent au T23d, avec leurs pages.
+- Fenêtre de remise à zéro : « Aller à la connexion » à gauche et « Rouvrir la démo » à droite, comme les actions de « Session expirée » (la maquette met « Rouvrir la démo » en premier) ; pendant l'appel, « Ouverture de la démo… » ; un échec affiche dans la fenêtre les messages de la page de connexion (absent de la maquette). Sa marque fait 44 px (48 px sur la maquette).
+- Profil sur téléphone : il garde les cartes du bureau en une colonne (photo, fuseau, accès, session) et le bouton « Enregistrer » de l'en-tête ; la maquette MobileDemo montre un profil plus court avec un lien « ‹ Menu », absent du profil des autres comptes. Seule la phrase de « Mot de passe » prend la version courte de la maquette.
+- Bandeau : il défile avec la page (la maquette ne dit pas s'il reste collé) ; sur téléphone, son icône fait 16 px (14 px) et sa marge haute de 38 px, place de la barre d'état, est laissée au navigateur.
+- Parcours : la fin de session est simulée en refusant les requêtes de l'API (`page.route`) ; une vraie remise à zéro remplacerait l'espace Maison Lumen pendant les autres parcours.
 
 ### T22 Tablette et mobile
 Statut : fait, découpé en huit sous-étapes

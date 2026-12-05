@@ -101,8 +101,21 @@ describe('toMockProfile', () => {
       time_zone: 'Europe/Paris',
       password_changed_at: '2026-09-03T07:30:00Z',
       session_started_at: startedAt,
+      is_demo: false,
     });
     expect(startedAt).toEqual(expect.any(String));
+  });
+
+  it('tells the profile of the shared demo account', () => {
+    const state = createMockAuthState();
+    const visitor = state.accounts.find(({ email }) => email === 'demo@maisonlumen.fr');
+    if (!visitor) {
+      throw new Error('The mocks lack the demo account.');
+    }
+
+    expect(toMockProfile({ state, account: visitor, sessionId: 'mock-session-9' }).is_demo).toBe(
+      true,
+    );
   });
 
   it('gives no start for a session that the mocks do not know', () => {

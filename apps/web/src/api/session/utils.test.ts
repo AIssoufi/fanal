@@ -6,6 +6,7 @@ import { PROBLEM_TYPE_BASE } from '../constants';
 import { RENEWAL_LOCK_NAME, RENEWAL_MARGIN_MS } from './constants';
 import type { Session } from './types';
 import {
+  isDemoSession,
   isRenewalDue,
   isRoleRefused,
   isSessionRefused,
@@ -72,6 +73,33 @@ describe('toSession', () => {
       expect(toSession({ response, now: NOW }).expiresAt).toBe(NOW);
     },
   );
+});
+
+describe('isDemoSession', () => {
+  it('tells a session of the shared demo account', () => {
+    const response = buildSessionResponse();
+    const session = toSession({
+      response: { ...response, user: { ...response.user, is_demo: true } },
+      now: NOW,
+    });
+
+    expect(isDemoSession(session)).toBe(true);
+  });
+
+  it('tells that another account is not the demo', () => {
+    expect(isDemoSession(toSession({ response: buildSessionResponse(), now: NOW }))).toBe(false);
+  });
+
+  it.each([null, undefined, {}, { user: null }, { user: {} }])(
+    'tells that %j is not the demo',
+    (session) => {
+      expect(isDemoSession(session)).toBe(false);
+    },
+  );
+
+  it.each(['true', 1, 'yes'])('takes only true as the demo, not %j', (value) => {
+    expect(isDemoSession({ user: { is_demo: value as unknown as boolean } })).toBe(false);
+  });
 });
 
 describe('isRenewalDue', () => {

@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { useStore } from 'zustand';
 
 import { sessionStore } from '../../../api/session/store';
+import { isDemoSession } from '../../../api/session/utils';
 import { FormAlert } from '../FormAlert/FormAlert';
 import { SESSION_EXPIRED_TEXTS } from './constants';
 import { useReconnectForm } from './hooks/useReconnectForm/useReconnectForm';
@@ -23,15 +24,17 @@ function forgetExpiredSession(): void {
  * reconnecter" signs the same account in again with its password, and the page stays as it was,
  * text being typed included. "Changer de compte" forgets that session and opens the sign-in page.
  *
- * It follows the session store, and renders closed while no session has expired. It sits in the
- * layout of the signed-in pages, inside the router and the data layer.
+ * It follows the session store, and renders closed while no session has expired, or when the
+ * expired one is a demo session, which `DemoResetDialog` takes. It sits in the layout of the
+ * signed-in pages, inside the router and the data layer.
  */
 export function SessionExpiredDialog() {
   const expiredSession = useStore(sessionStore, (state) => state.expiredSession);
   const formId = useId();
   const { form, formError, submit } = useReconnectForm({ expiredSession });
   const { errors, isSubmitting } = form.formState;
-  const hasExpired = expiredSession !== null;
+  // A demo session gets the dialog « La démo a été remise à zéro » instead: it has no password.
+  const hasExpired = expiredSession !== null && !isDemoSession(expiredSession);
 
   return (
     <Dialog

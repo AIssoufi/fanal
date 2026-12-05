@@ -1,13 +1,16 @@
 import { Outlet, useMatchRoute } from '@tanstack/react-router';
 import { useMemo } from 'react';
 
+import { DemoResetDialog } from '../../features/auth/DemoResetDialog/DemoResetDialog';
 import { useLogOut } from '../../features/auth/hooks/useLogOut/useLogOut';
 import { SessionExpiredDialog } from '../../features/auth/SessionExpiredDialog/SessionExpiredDialog';
 import * as styles from './AppLayout.css';
 import { EDITOR_PATH } from './constants';
 import { ConnectionBanner } from './ConnectionBanner/ConnectionBanner';
+import { DemoBanner } from './DemoBanner/DemoBanner';
 import { useCanReviewPosts } from '../../hooks/useCanReviewPosts/useCanReviewPosts';
 import { useCanWritePosts } from '../../hooks/useCanWritePosts/useCanWritePosts';
+import { useIsDemoSession } from '../../hooks/useIsDemoSession/useIsDemoSession';
 import { useDraftCount } from './hooks/useDraftCount/useDraftCount';
 import { usePendingReviewCount } from './hooks/usePendingReviewCount/usePendingReviewCount';
 import { useSessionSummary } from './hooks/useSessionSummary/useSessionSummary';
@@ -26,8 +29,9 @@ import { TabletRail } from './TabletRail/TabletRail';
  * bar, which would cover its own bar on a phone; a viewer keeps it, to leave the access denied
  * page of `/publier`.
  *
- * When the API refuses to renew the session, the session expired dialog opens over the page,
- * which stays as it was.
+ * Visiteur Démo sees the banner of the demo above every page. When the API refuses to renew the
+ * session, the session expired dialog opens over the page, which stays as it was; for the demo,
+ * whose sessions the reset of each night closes, « La démo a été remise à zéro » opens instead.
  */
 export function AppLayout() {
   const summary = useSessionSummary();
@@ -43,6 +47,7 @@ export function AppLayout() {
   const canWritePosts = useCanWritePosts();
   const isEditor = matchRoute({ to: EDITOR_PATH, fuzzy: true }) !== false;
   const hidesTabBar = isEditor && canWritePosts;
+  const isDemo = useIsDemoSession();
 
   return (
     <div className={styles.layout}>
@@ -53,6 +58,7 @@ export function AppLayout() {
         <TabletRail session={session} />
       </div>
       <main className={styles.main}>
+        {isDemo && <DemoBanner />}
         <ConnectionBanner />
         <Outlet />
       </main>
@@ -62,6 +68,7 @@ export function AppLayout() {
         </div>
       )}
       <SessionExpiredDialog />
+      <DemoResetDialog />
     </div>
   );
 }

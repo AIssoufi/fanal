@@ -7,6 +7,9 @@ import { PAGES } from '../../../../router/constants';
 import { PROFILE_TEXTS } from '../../constants/texts';
 import { getTimeZoneOptions } from '../../utils/dates';
 import { useProfileForm } from './hooks/useProfileForm/useProfileForm';
+import { DemoAccessCard } from './DemoAccessCard/DemoAccessCard';
+import { DemoNotificationsCard } from './DemoNotificationsCard/DemoNotificationsCard';
+import { DemoPasswordCard } from './DemoPasswordCard/DemoPasswordCard';
 import { InformationCard } from './InformationCard/InformationCard';
 import { PasswordCard } from './PasswordCard/PasswordCard';
 import * as styles from './ProfileView.css';
@@ -27,6 +30,10 @@ export interface ProfileViewProps {
   onLogOut?: () => unknown;
   /** Whether a sign-out is on its way, which disables its button. */
   isLoggingOut?: boolean;
+  /** Role of the user in the workspace of the session, which the profile of the demo shows. */
+  role?: unknown;
+  /** Whether the posts of the user go through a review, which the profile of the demo shows. */
+  requiresReview?: boolean;
 }
 
 /**
@@ -34,15 +41,22 @@ export interface ProfileViewProps {
  * button, then the "Informations" card on the left and, on the right, the "Mot de passe" and
  * "Session" cards. The columns stack on a narrow screen. "Notifications par e-mail" is left out
  * until the app sends those e-mails (agreed with Adam, T08c).
+ *
+ * The profile of Visiteur Démo follows the DemoProfile mockup: the address is locked, a card tells
+ * that no e-mail leaves the demo, « Votre accès à la démo » gives the role from the session, the
+ * password card has no form, and the session card leaves the demo.
  */
 export function ProfileView({
   profile,
   now = new Date(),
   onLogOut,
   isLoggingOut = false,
+  role,
+  requiresReview = false,
 }: ProfileViewProps) {
   const { form, isSaved, formError, submit } = useProfileForm({ profile });
   const timeZoneOptions = getTimeZoneOptions({ current: profile?.time_zone, date: now });
+  const isDemo = profile?.is_demo === true;
 
   return (
     <div className={styles.page}>
@@ -73,16 +87,24 @@ export function ProfileView({
             timeZoneOptions={timeZoneOptions}
             formError={formError}
             onSubmit={submit}
+            isDemo={isDemo}
           />
+          {isDemo && <DemoNotificationsCard />}
         </div>
         <aside className={styles.aside}>
-          <PasswordCard passwordChangedAt={profile?.password_changed_at} now={now} />
+          {isDemo && <DemoAccessCard role={role} requiresReview={requiresReview} />}
+          {isDemo ? (
+            <DemoPasswordCard />
+          ) : (
+            <PasswordCard passwordChangedAt={profile?.password_changed_at} now={now} />
+          )}
           <SessionCard
             startedAt={profile?.session_started_at}
             timeZone={profile?.time_zone}
             now={now}
             onLogOut={onLogOut}
             isLoggingOut={isLoggingOut}
+            isDemo={isDemo}
           />
         </aside>
       </div>

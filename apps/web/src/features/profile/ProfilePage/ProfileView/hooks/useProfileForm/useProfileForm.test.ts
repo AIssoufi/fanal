@@ -21,6 +21,7 @@ const PROFILE: ProfileResponse = {
   time_zone: 'Europe/Paris',
   password_changed_at: '2026-09-03T07:30:00Z',
   session_started_at: '2026-12-01T08:15:00Z',
+  is_demo: false,
 };
 
 /** Message of a request that the API failed or never received. */

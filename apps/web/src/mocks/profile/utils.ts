@@ -9,7 +9,13 @@ import {
   stripBlanks,
 } from '../../features/auth/utils/rules';
 import type { MockAccount, MockAuthState } from '../auth/types';
-import { findMockAccount, findTextIssues, normalizeEmail, readBodyMembers } from '../auth/utils';
+import {
+  findMockAccount,
+  findTextIssues,
+  isMockDemoVisitor,
+  normalizeEmail,
+  readBodyMembers,
+} from '../auth/utils';
 import { PROFILE_UPDATE_FIELDS, TIME_ZONE_MAX_LENGTH } from './constants';
 
 /** Account and session of the access token of a request. */
@@ -70,6 +76,7 @@ export function toMockProfile({ state, account, sessionId }: ToMockProfileParams
     time_zone: account.timeZone,
     password_changed_at: account.passwordChangedAt,
     session_started_at: state.sessions.get(sessionId)?.startedAt ?? null,
+    is_demo: isMockDemoVisitor(account.email),
   };
 }
 

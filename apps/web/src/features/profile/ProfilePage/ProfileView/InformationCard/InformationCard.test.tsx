@@ -126,6 +126,27 @@ describe('InformationCard', () => {
     );
   });
 
+  it('locks the address of Visiteur Démo, with its hint, and keeps the name editable', async () => {
+    const { container } = render(<CardWithForm avatarName="Visiteur Démo" isDemo />);
+
+    expect(screen.getByText('Le compte de démonstration n’a pas de photo.')).toBeInTheDocument();
+    const email = screen.getByRole('textbox', { name: 'Adresse e-mail' });
+    expect(email).toHaveAttribute('readonly');
+    expect(email).toHaveAccessibleDescription(
+      'Compte de démonstration partagé : l’adresse ne se change pas.',
+    );
+    expect(screen.getByRole('textbox', { name: 'Prénom et nom' })).not.toHaveAttribute('readonly');
+    expect(screen.getByRole('combobox', { name: 'Fuseau horaire' })).toBeEnabled();
+    expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('leaves the address editable, without the hint of the demo, by default', () => {
+    render(<CardWithForm avatarName="Camille Roux" />);
+
+    expect(screen.getByRole('textbox', { name: 'Adresse e-mail' })).not.toHaveAttribute('readonly');
+    expect(screen.queryByText('Le compte de démonstration n’a pas de photo.')).toBeNull();
+  });
+
   it('has no axe violation', async () => {
     const { container } = render(
       <CardWithForm avatarName="Camille Roux" timeZoneOptions={OPTIONS} />,

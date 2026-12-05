@@ -9,7 +9,7 @@ import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
 import { findAxeViolations } from '../../../test/axe';
 import { renderWithRouter } from '../../../test/router';
-import { buildSessionResponse, signInWithMocks } from '../../../test/session';
+import { buildSessionResponse, openDemoTestSession, signInWithMocks } from '../../../test/session';
 import { ToastProvider } from '../../ToastProvider/ToastProvider';
 import { APP_VERSION } from './constants';
 import { MenuPage } from './MenuPage';
@@ -133,6 +133,48 @@ describe('MenuPage', () => {
       expect(router.state.location.pathname).toBe('/connexion');
     });
     expect(sessionStore.getState().session).toBeNull();
+  });
+
+  it('shows Visiteur Démo the box of the demo, « Créer mon compte » and « Quitter la démo »', async () => {
+    await openDemoTestSession();
+    const { container } = await renderMenu();
+
+    expect(
+      screen.getByRole('link', { name: 'Visiteur Démo Maison Lumen · Rédacteur' }),
+    ).toHaveAttribute('href', '/profil');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Démo partagéeLes autres visiteurs voient vos changements, et tout revient à zéro chaque ' +
+        'nuit. Rien ne part vraiment sur les réseaux.',
+    );
+    expect(await within(getSections()).findByRole('link', { name: 'Brouillons 4' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Créer mon compte' })).toHaveAttribute(
+      'href',
+      '/inscription',
+    );
+    expect(screen.getByRole('button', { name: 'Quitter la démo' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Se déconnecter' })).toBeNull();
+    expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('leaves the demo for the sign-in page with « Quitter la démo »', async () => {
+    const user = userEvent.setup();
+    await openDemoTestSession();
+    const { router } = await renderMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Quitter la démo' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/connexion');
+    });
+    expect(sessionStore.getState().session).toBeNull();
+  });
+
+  it('shows no box of the demo to another account', async () => {
+    await signInWithMocks();
+    await renderMenu();
+
+    expect(screen.queryByText('Démo partagée')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Créer mon compte' })).toBeNull();
   });
 
   it('shows the sections without counts, and no card, without a session', async () => {

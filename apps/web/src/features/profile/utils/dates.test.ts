@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatPasswordAge, formatSessionStart, getTimeZoneOptions } from './dates';
+import {
+  formatDemoSessionStart,
+  formatPasswordAge,
+  formatSessionStart,
+  getTimeZoneOptions,
+} from './dates';
 
 /** A winter day of the mockups: Paris is at UTC+1, Montreal at UTC−5. */
 const WINTER_DAY = new Date('2026-12-04T10:00:00Z');
@@ -110,6 +115,81 @@ describe('formatSessionStart', () => {
 
   it.each([null, undefined, '', 'yesterday'])('writes nothing for the start %j', (startedAt) => {
     expect(formatSessionStart({ startedAt, now: WINTER_DAY })).toBeUndefined();
+  });
+});
+
+describe('formatDemoSessionStart', () => {
+  /** Tuesday 8 December 2026, 16:00 in Paris. */
+  const DEMO_NOW = new Date('2026-12-08T15:00:00Z');
+
+  it('writes the hour alone of a session opened today, in Paris by default', () => {
+    expect(formatDemoSessionStart({ startedAt: '2026-12-08T13:32:00Z', now: DEMO_NOW })).toBe(
+      '14 h 32',
+    );
+  });
+
+  it('pads the hours and the minutes', () => {
+    expect(formatDemoSessionStart({ startedAt: '2026-12-08T08:05:00Z', now: DEMO_NOW })).toBe(
+      '09 h 05',
+    );
+  });
+
+  it('opens the day at midnight in the time zone of the user', () => {
+    // 23:00 UTC on the 7th is midnight on the 8th in Paris, 02:00 on the 8th in Comoros.
+    expect(formatDemoSessionStart({ startedAt: '2026-12-07T23:00:00Z', now: DEMO_NOW })).toBe(
+      '00 h 00',
+    );
+    expect(
+      formatDemoSessionStart({
+        startedAt: '2026-12-07T22:59:00Z',
+        now: DEMO_NOW,
+      }),
+    ).toBe('le 7 décembre à 23 h 59');
+  });
+
+  it('follows the time zone of the user', () => {
+    expect(
+      formatDemoSessionStart({
+        startedAt: '2026-12-08T13:32:00Z',
+        timeZone: 'Indian/Comoro',
+        now: DEMO_NOW,
+      }),
+    ).toBe('16 h 32');
+  });
+
+  it('writes the day of a session opened another day, the first of the month as « 1er »', () => {
+    expect(formatDemoSessionStart({ startedAt: '2026-12-01T21:10:00Z', now: DEMO_NOW })).toBe(
+      'le 1er décembre à 22 h 10',
+    );
+  });
+
+  it('writes the year of a session opened another year', () => {
+    expect(formatDemoSessionStart({ startedAt: '2025-12-31T10:00:00Z', now: DEMO_NOW })).toBe(
+      'le 31 décembre 2025 à 11 h 00',
+    );
+  });
+
+  it('takes Paris for an unknown time zone', () => {
+    expect(
+      formatDemoSessionStart({
+        startedAt: '2026-12-08T13:32:00Z',
+        timeZone: 'Mars/Olympus',
+        now: DEMO_NOW,
+      }),
+    ).toBe('14 h 32');
+  });
+
+  it.each([null, undefined, '', 'hier', '2026-13-45T00:00:00Z'])(
+    'gives nothing for the start %j',
+    (startedAt) => {
+      expect(formatDemoSessionStart({ startedAt, now: DEMO_NOW })).toBeUndefined();
+    },
+  );
+
+  it('writes the day when the current date is invalid', () => {
+    expect(
+      formatDemoSessionStart({ startedAt: '2026-12-08T13:32:00Z', now: new Date(Number.NaN) }),
+    ).toBe('le 8 décembre 2026 à 14 h 32');
   });
 });
 

@@ -12,13 +12,13 @@ import { apiUrl } from '../../../../mocks/utils';
 import { createTestQueryClient } from '../../../../test/query';
 import { renderWithRouter } from '../../../../test/router';
 import { signInWithMocks } from '../../../../test/session';
-import { useLogOut } from './useLogOut';
+import { type LogOutParams, useLogOut } from './useLogOut';
 
 /** Button that signs out with the hook, and tells while it does. */
-function LogOutButton() {
+function LogOutButton({ to }: LogOutParams) {
   const { logOut, isLoggingOut } = useLogOut();
   return (
-    <button type="button" disabled={isLoggingOut} onClick={() => void logOut()}>
+    <button type="button" disabled={isLoggingOut} onClick={() => void logOut({ to })}>
       Se déconnecter
     </button>
   );
@@ -60,6 +60,22 @@ describe('useLogOut', () => {
     expect(queryClient.getQueryData(['profile'])).toBeUndefined();
     expect(mockAuthState.cookie).toBeUndefined();
     expect(mockAuthState.refreshTokens.get('mock-refresh-1')?.status).toBe('closed');
+  });
+
+  it('opens the page it is asked for, the sign-up page of « Créer mon compte »', async () => {
+    const user = userEvent.setup();
+    await signInWithMocks();
+    const view = await renderWithRouter({
+      ui: <LogOutButton to="/inscription" />,
+      path: '/profil',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+
+    await waitFor(() => {
+      expect(view.router.state.location.pathname).toBe('/inscription');
+    });
+    expect(sessionStore.getState().session).toBeNull();
   });
 
   it('forgets the draft of the editor, even unsaved', async () => {

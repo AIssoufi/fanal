@@ -1,7 +1,6 @@
 import { vars } from '@fanal/tokens';
 import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
-import { recipe } from '@vanilla-extract/recipes';
 
 import { MEMBER_IDENTITY_BASIS, REVIEW_CELL_MIN_WIDTH } from './constants';
 
@@ -38,31 +37,6 @@ export const email = style({
   ...vars.text.caption,
   color: vars.color.inkMuted,
   overflowWrap: 'anywhere',
-});
-
-/**
- * Role in a pill, by `admin`: the accent tint for an admin, `surfaceSunken` for the others. Its
- * 28 px of height take 24 px, as the status pills.
- */
-export const rolePill = recipe({
-  base: {
-    ...vars.text.caption,
-    fontWeight: FONT_WEIGHT.semibold,
-    display: 'inline-flex',
-    alignItems: 'center',
-    height: vars.space[6],
-    paddingInline: vars.space[3],
-    borderRadius: vars.radius.full,
-    background: vars.color.surfaceSunken,
-    color: vars.color.inkSoft,
-    whiteSpace: 'nowrap',
-  },
-  variants: {
-    admin: {
-      true: { background: vars.color.accentTint, color: vars.color.onAccentTint },
-      false: {},
-    },
-  },
 });
 
 /** Review of the member, 220 px wide at least so that the pills line up. */
