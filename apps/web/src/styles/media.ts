@@ -9,3 +9,6 @@ export const TABLET_MEDIA = `screen and (min-width: ${String(TABLET_MIN_WIDTH_PX
 
 /** Media query of desktop screens. */
 export const DESKTOP_MEDIA = `screen and (min-width: ${String(DESKTOP_MIN_WIDTH_PX)}px)`;
+
+/** Media query of a user who asks for less motion: animations stop. */
+export const REDUCED_MOTION_MEDIA = '(prefers-reduced-motion: reduce)';

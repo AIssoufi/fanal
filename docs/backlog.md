@@ -600,10 +600,10 @@ Maquette : MobileStats.
 - Valeurs sans jeton, prises au plus proche : marges des chiffres clés de 14 px → 16 px, écart de 2 px → 4 px, chiffres de 22 px → `display-md` (24 px), pastilles des réseaux de 28 px → 32 px.
 
 ### T20 Tableau de bord
-Statut : en cours, découpé en quatre sous-étapes
+Statut : fait, découpé en quatre sous-étapes
 Maquettes : Dashboard, DashboardLoading (TabletHome et MobileHome au T22).
 - [x] Prochaines publications, brouillons récents, chiffres de la semaine, encart Conseil. (En-tête et chiffres au T20a, publications du jour et de la semaine au T20b, colonne « À valider », « Comptes » et « Conseil » au T20c.)
-- [ ] État de chargement en squelettes conforme à la maquette. (T20d.)
+- [x] État de chargement en squelettes conforme à la maquette. (T20d.)
 
 L'écran se compose des routes existantes, comme le prévoit `docs/architecture.md` : `/calendar`, `/posts`, `/accounts` et `/stats`.
 
@@ -649,9 +649,17 @@ Maquette : Dashboard.
 - Valeurs sans jeton, prises au plus proche : marges de l'alerte de 12 × 14 px → 12 × 16 px, écart de 10 px → 12 px, icône de 18 px → 16 px sans son décalage de 1 px ; texte du conseil `#E4E6E2` → `on-nav` (blanc) ; colonne de droite d'au moins 340 px.
 
 #### T20d Chargement en squelettes
-Statut : à faire
+Statut : fait
 Maquette : DashboardLoading.
-- [ ] Squelettes et « Chargement des données… » tant que les données manquent ; au-delà de 10 secondes, un message propose de réessayer.
+- [x] Squelettes et « Chargement des données… » tant que les données manquent ; au-delà de 10 secondes, un message propose de réessayer. (Voir `docs/dashboard.md`, « Loading ».)
+
+À valider par Adam :
+- Texte absent de la maquette, qui dit seulement qu'un message propose de réessayer : « Le chargement prend plus de temps que prévu. », suivi du bouton « Réessayer » de la maquette ServerError.
+- « Réessayer » relance toutes les lectures de la page (compteurs de la barre latérale compris), rend le focus au titre « Bonjour Camille », puisque le bouton disparaît, et attend de nouveau 10 secondes.
+- Le chargement couvre les chiffres clés et les publications de la semaine ; une fois la page chargée, les cartes de la colonne de droite apparaissent à mesure que leurs lectures répondent.
+- Pendant le chargement, « Voir le calendrier » et « Nouvelle publication » laissent la place au statut, comme dans la maquette ; « Nouvelle publication » reste dans la barre latérale.
+- La marque de chargement tourne, alors que la maquette la montre fixe ; elle s'arrête, comme les pulsations des squelettes, quand l'utilisateur demande moins d'animations.
+- Valeurs sans jeton, prises au plus proche : gris des squelettes `#E6E8E4` → `border` (`#E3E5E1`) ; rayon de 6 px → `radius.xs` (5 px) ; barres de 10 px → 12 px ; chiffre de 28 px → taille de `display-lg` ; marges de la carte des publications de 22 px → 24 px, de la colonne de droite de 20 px → 24 px, écarts de 14 px → 16 px. La pulsation (1,6 s, opacité 0,55) et le tour de la marque (1 s) sont des constantes nommées, faute de jetons d'animation.
 
 ### T21 Compte de démonstration
 Statut : à faire

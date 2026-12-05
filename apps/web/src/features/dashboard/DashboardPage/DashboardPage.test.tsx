@@ -1,7 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { http } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { server } from '../../../mocks/server';
+import { apiUrl } from '../../../mocks/utils';
 import { findAxeViolations } from '../../../test/axe';
 import { renderWithRouter } from '../../../test/router';
 import { getSectionByHeading } from '../../../test/sections';
@@ -32,6 +35,57 @@ function readFigures(): string[] {
   });
 }
 
+/** End of the period of « Cette semaine » on the day of the mockup, seven days from today. */
+const WEEK_END = '2026-12-09T23:00:00.000Z';
+
+/** Time left to the reads that are not held, before a test says that the page still loads. */
+const SETTLE_DELAY_MS = 200;
+
+/**
+ * Lets the reads that are not held reach the mocks and the page.
+ *
+ * @returns Once the delay is over.
+ */
+async function settle(): Promise<void> {
+  await new Promise((resolve) => {
+    setTimeout(resolve, SETTLE_DELAY_MS);
+  });
+}
+
+/**
+ * Tells whether a read of `GET /calendar` asks for the posts of the week.
+ *
+ * @param request The read.
+ * @returns Whether its period ends with the week.
+ */
+function isWeekRead(request: Request): boolean {
+  return new URL(request.url).searchParams.get('to') === WEEK_END;
+}
+
+/**
+ * Holds the reads of `GET /calendar` until the test lets them go; the mocks then answer them.
+ *
+ * @param isHeld Which reads to hold: every one by default.
+ * @returns Lets the held reads go.
+ */
+function holdCalendarReads(isHeld: (request: Request) => boolean = () => true): () => void {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  server.use(
+    http.get(apiUrl('/calendar'), async ({ request }) => {
+      if (isHeld(request)) {
+        await held;
+      }
+      return undefined;
+    }),
+  );
+  return () => {
+    release();
+  };
+}
+
 describe('DashboardPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: NOW });
@@ -53,7 +107,7 @@ describe('DashboardPage', () => {
 
     expect(screen.getByText('Jeudi 3 décembre 2026')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Bonjour Camille' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voir le calendrier' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Voir le calendrier' })).toHaveAttribute(
       'href',
       '/calendrier',
     );
@@ -128,7 +182,7 @@ describe('DashboardPage', () => {
     await renderWithRouter({ ui: <DashboardPage /> });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Bonjour Inès' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voir le calendrier' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Voir le calendrier' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Nouvelle publication' })).toBeNull();
     await waitFor(() => {
       expect(screen.getAllByRole('term')).toHaveLength(4);
@@ -142,6 +196,74 @@ describe('DashboardPage', () => {
     expect(screen.queryByRole('heading', { level: 2, name: 'À valider' })).toBeNull();
   });
 
+  it('shows skeletons and « Chargement des données… » until the posts arrive', async () => {
+    openTestSession();
+    const release = holdCalendarReads();
+    const { container } = await renderWithRouter({
+      ui: (
+        <main>
+          <DashboardPage />
+        </main>
+      ),
+    });
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Chargement des données…');
+    expect(screen.getByRole('heading', { level: 1, name: 'Bonjour Camille' })).toBeInTheDocument();
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(container.querySelectorAll('[aria-hidden="true"] section')).toHaveLength(2);
+    expect(screen.queryByRole('link', { name: 'Voir le calendrier' })).toBeNull();
+    expect(screen.queryByRole('term')).toBeNull();
+    expect(await findAxeViolations(container)).toEqual([]);
+
+    release();
+
+    expect(await screen.findByRole('link', { name: 'Voir le calendrier' })).toBeInTheDocument();
+    expect(screen.queryByText('Chargement des données…')).toBeNull();
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Aujourd’hui' })).toBeVisible();
+  });
+
+  it.each([
+    ['the posts of the week', isWeekRead],
+    ['the figures', (request: Request) => !isWeekRead(request)],
+  ])('keeps loading while %s have not arrived', async (_part, isHeld) => {
+    openTestSession();
+    const release = holdCalendarReads(isHeld);
+    await renderWithRouter({ ui: <DashboardPage /> });
+
+    await settle();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement des données…');
+    expect(screen.queryByRole('term')).toBeNull();
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    release();
+    expect(await screen.findByRole('link', { name: 'Voir le calendrier' })).toBeInTheDocument();
+  });
+
+  it('offers to retry after 10 seconds, then reads again with the focus on the title', async () => {
+    vi.useFakeTimers({
+      toFake: ['Date', 'setTimeout', 'clearTimeout'],
+      now: NOW,
+      shouldAdvanceTime: true,
+    });
+    openTestSession();
+    const release = holdCalendarReads();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    await renderWithRouter({ ui: <DashboardPage /> });
+    await screen.findByText('Chargement des données…');
+
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    await user.click(await screen.findByRole('button', { name: 'Réessayer' }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Bonjour Camille' })).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement des données…');
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    release();
+    expect(await screen.findByRole('link', { name: 'Voir le calendrier' })).toBeInTheDocument();
+  });
+
   it('greets without a name and shows no figures without a session', async () => {
     await renderWithRouter({ ui: <DashboardPage /> });
 
@@ -150,5 +272,6 @@ describe('DashboardPage', () => {
     expect(screen.queryByRole('link', { name: 'Nouvelle publication' })).toBeNull();
     expect(screen.queryByRole('term')).toBeNull();
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });

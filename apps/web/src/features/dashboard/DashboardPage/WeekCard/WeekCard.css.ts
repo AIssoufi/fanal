@@ -2,7 +2,7 @@ import { vars } from '@fanal/tokens';
 import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
-import { DAY_WIDTH } from './constants';
+import { DAY_WIDTH } from '../constants';
 
 /** "Tout le calendrier", a link of the mockups at the size of a label. */
 export const calendarLink = style({

@@ -53,4 +53,9 @@ export const DASHBOARD_TEXTS = {
   tikTokTip: 'Une vidéo courte sur TikTok le samedi garderait le fil actif.',
   /** Not in the mockups: the tip of a workspace without a TikTok account. */
   saturdayTip: 'Une publication le samedi garderait le fil actif.',
+  /** Next to the skeletons, while the first reads have not answered. */
+  loading: 'Chargement des données…',
+  /** Not in the mockups, which only tell that a message offers to retry after 10 seconds. */
+  slowLoading: 'Le chargement prend plus de temps que prévu.',
+  retry: 'Réessayer',
 } as const;
