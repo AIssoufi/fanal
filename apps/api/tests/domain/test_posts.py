@@ -8,12 +8,15 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from fanal.domain.posts import (
+    DECISION_STATUSES,
     TRANSITIONS,
     PostAction,
     PostStatus,
     PostTransitionError,
+    ReviewDecision,
     TargetStatus,
     allowed_actions,
+    can_cancel_decision,
     is_editable,
     next_daily_date,
     next_status,
@@ -338,3 +341,112 @@ def test_reads_a_date_of_another_offset_in_its_time_zone() -> None:
 )
 def test_stores_a_review_comment_without_its_blanks(comment: str, stored: str | None) -> None:
     assert normalize_review_comment(comment) == stored
+
+
+DECIDED_AT = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
+"""Time of the decision of the tests."""
+
+PLANNED_AT = DECIDED_AT + timedelta(days=1)
+"""Planned date of the post of the tests, a day after the decision."""
+
+
+def test_gives_each_decision_its_status() -> None:
+    assert DECISION_STATUSES == {
+        ReviewDecision.APPROVED: PostStatus.SCHEDULED,
+        ReviewDecision.CHANGES_REQUESTED: PostStatus.CHANGES_REQUESTED,
+    }
+
+
+@pytest.mark.parametrize("decision", list(ReviewDecision))
+def test_cancels_a_decision_on_a_post_as_it_left_it(decision: ReviewDecision) -> None:
+    assert can_cancel_decision(
+        decision=decision,
+        decided_at=DECIDED_AT,
+        status=DECISION_STATUSES[decision],
+        changed_at=DECIDED_AT,
+        scheduled_at=PLANNED_AT,
+        now=DECIDED_AT + timedelta(minutes=5),
+    )
+
+
+@pytest.mark.parametrize(
+    ("decision", "status"),
+    [
+        (decision, status)
+        for decision, status in product(ReviewDecision, PostStatus)
+        if status is not DECISION_STATUSES[decision]
+    ],
+)
+def test_keeps_a_decision_once_the_post_left_its_status(
+    decision: ReviewDecision, status: PostStatus
+) -> None:
+    assert not can_cancel_decision(
+        decision=decision,
+        decided_at=DECIDED_AT,
+        status=status,
+        changed_at=DECIDED_AT,
+        scheduled_at=PLANNED_AT,
+        now=DECIDED_AT,
+    )
+
+
+@pytest.mark.parametrize("decision", list(ReviewDecision))
+@pytest.mark.parametrize(
+    "shift", [timedelta(microseconds=1), timedelta(days=1), -timedelta(seconds=1)]
+)
+def test_keeps_a_decision_once_the_post_changed_since(
+    decision: ReviewDecision, shift: timedelta
+) -> None:
+    assert not can_cancel_decision(
+        decision=decision,
+        decided_at=DECIDED_AT,
+        status=DECISION_STATUSES[decision],
+        changed_at=DECIDED_AT + shift,
+        scheduled_at=PLANNED_AT,
+        now=DECIDED_AT,
+    )
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        (PLANNED_AT - timedelta(microseconds=1), True),
+        (PLANNED_AT, False),
+        (PLANNED_AT + timedelta(hours=1), False),
+    ],
+)
+def test_cancels_an_approval_only_before_its_date(now: datetime, expected: bool) -> None:
+    assert (
+        can_cancel_decision(
+            decision=ReviewDecision.APPROVED,
+            decided_at=DECIDED_AT,
+            status=PostStatus.SCHEDULED,
+            changed_at=DECIDED_AT,
+            scheduled_at=PLANNED_AT,
+            now=now,
+        )
+        is expected
+    )
+
+
+def test_keeps_an_approval_without_a_date() -> None:
+    assert not can_cancel_decision(
+        decision=ReviewDecision.APPROVED,
+        decided_at=DECIDED_AT,
+        status=PostStatus.SCHEDULED,
+        changed_at=DECIDED_AT,
+        scheduled_at=None,
+        now=DECIDED_AT,
+    )
+
+
+@pytest.mark.parametrize("scheduled_at", [None, DECIDED_AT - timedelta(days=1)])
+def test_cancels_a_request_of_changes_whatever_the_date(scheduled_at: datetime | None) -> None:
+    assert can_cancel_decision(
+        decision=ReviewDecision.CHANGES_REQUESTED,
+        decided_at=DECIDED_AT,
+        status=PostStatus.CHANGES_REQUESTED,
+        changed_at=DECIDED_AT,
+        scheduled_at=scheduled_at,
+        now=DECIDED_AT + timedelta(days=3),
+    )

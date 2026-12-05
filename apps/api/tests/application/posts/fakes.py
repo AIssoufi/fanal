@@ -22,6 +22,7 @@ from fanal.application.posts.ports import (
     PostFilters,
     PostServices,
     StoredPost,
+    StoredReview,
     StoredTarget,
 )
 from fanal.domain.posts import (
@@ -96,6 +97,8 @@ class FakePost:
     """Time of the publishing of each target published."""
     events: list[PostEvent] = field(default_factory=list)
     """Submissions and decisions of the reviews, in the order they were saved."""
+    reviews: list[StoredReview] = field(default_factory=list)
+    """Decisions of the reviews, in the order they were saved, each with an event."""
 
 
 def holds(text: str | None, query: str) -> bool:
@@ -571,6 +574,11 @@ class InMemoryPosts:
                 comment=comment,
             )
         )
+        post.reviews.append(
+            StoredReview(
+                id=uuid.uuid4(), reviewer_id=reviewer_id, decision=decision, decided_at=now
+            )
+        )
 
     async def list_review_events(
         self, *, workspace_id: uuid.UUID, post_id: uuid.UUID
@@ -579,6 +587,26 @@ class InMemoryPosts:
         if post is None or post.workspace_id != workspace_id:
             return []
         return sorted(post.events, key=lambda event: event.at)
+
+    async def find_last_review(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID
+    ) -> StoredReview | None:
+        post = self.by_id(post_id)
+        if post is None or post.workspace_id != workspace_id or not post.reviews:
+            return None
+        return max(post.reviews, key=lambda review: review.decided_at)
+
+    async def delete_review(self, *, workspace_id: uuid.UUID, review_id: uuid.UUID) -> None:
+        for post in self.posts:
+            review = next((review for review in post.reviews if review.id == review_id), None)
+            if review is None or post.workspace_id != workspace_id:
+                continue
+            post.reviews.remove(review)
+            post.events = [
+                event
+                for event in post.events
+                if (event.kind.value, event.at) != (review.decision.value, review.decided_at)
+            ]
 
     def member(self, user_id: uuid.UUID) -> PostAuthor | None:
         """Return a user of the doubles as the member of an event, or none once deleted."""

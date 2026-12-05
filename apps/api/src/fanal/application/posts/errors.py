@@ -104,6 +104,17 @@ class PostNotPendingReviewError(PostError):
         self.status = status
 
 
+class DecisionNotCancellableError(PostError):
+    """The caller has no decision on the post to cancel: no admin decided, another admin took
+    the last decision, or the post changed since, such as an approved post that reached its date."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Only the last decision of an admin, on a post unchanged since and not yet out, can "
+            "be cancelled."
+        )
+
+
 class BlankReviewCommentError(PostError):
     """A request of changes tells the author nothing: its comment is blank."""
 

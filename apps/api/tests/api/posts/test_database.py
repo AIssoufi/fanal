@@ -18,7 +18,7 @@ from alembic import command
 from argon2.profiles import CHEAPEST
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import Engine, create_engine, delete, select, text
+from sqlalchemy import Engine, create_engine, delete, func, select, text
 from sqlalchemy.orm import Session
 
 from fanal.adapters.database.engine import create_database_engine, create_session_factory
@@ -29,6 +29,7 @@ from fanal.adapters.database.models import (
     Post,
     PostMedia,
     PostTarget,
+    Review,
     SocialAccount,
     Submission,
     ThreadItem,
@@ -328,23 +329,84 @@ def test_lets_a_viewer_read_but_not_write(client: TestClient, db: Session) -> No
     assert_problem(created, status=HTTPStatus.FORBIDDEN, code="role-not-allowed")
 
 
-def test_reviews_the_post_of_an_editor_before_it_goes_out(client: TestClient, db: Session) -> None:
-    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+def join_with_review(client: TestClient, db: Session, *, admin: Member) -> Member:
+    """Sign up Hugo Martin, then move him to the workspace of `admin` as an editor whose posts go
+    through a review."""
     hugo = sign_up(
         client, db, email="hugo@maisonlumen.fr", workspace="Brouillon de Hugo", name="Hugo Martin"
     )
-    nina = sign_up(client, db, email="nina@atelier-nord.fr", workspace="Atelier Nord")
     hugo_id = db.scalars(select(User.id).where(User.email == "hugo@maisonlumen.fr")).one()
     db.execute(delete(Membership).where(Membership.user_id == hugo_id))
     db.add(
         Membership(
-            workspace_id=camille.workspace_id,
+            workspace_id=admin.workspace_id,
             user_id=hugo_id,
             role=Role.EDITOR,
             requires_review=True,
         )
     )
     db.commit()
+    return hugo
+
+
+def test_cancels_a_decision_which_puts_the_post_back_to_review(
+    client: TestClient, db: Session
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    hugo = join_with_review(client, db, admin=camille)
+    nina = sign_up(client, db, email="nina@atelier-nord.fr", workspace="Atelier Nord")
+    clock = client.app.state.resources.clock  # type: ignore[attr-defined]
+    post_id = client.post(
+        "/posts",
+        json={
+            "body": "Nos suspensions arrivent jeudi.",
+            "scheduled_at": "2026-12-04T17:30:00+01:00",
+            "account_ids": [str(camille.account_id)],
+        },
+        headers=hugo.headers,
+    ).json()["id"]
+    client.post(f"/posts/{post_id}/submit", headers=hugo.headers)
+    clock.advance(timedelta(minutes=1))
+    client.post(f"/posts/{post_id}/approve", headers=camille.headers)
+    queued_before = sorted(db.scalars(select(Job.kind)).all())
+    clock.advance(timedelta(minutes=1))
+
+    hidden = client.post(f"/posts/{post_id}/cancel-decision", headers=nina.headers)
+    cancelled = client.post(f"/posts/{post_id}/cancel-decision", headers=camille.headers)
+    history = client.get(f"/posts/{post_id}/history", headers=hugo.headers).json()["items"]
+    queued_after = db.scalars(select(Job.kind)).all()
+    again = client.post(f"/posts/{post_id}/cancel-decision", headers=camille.headers)
+    clock.advance(timedelta(minutes=1))
+    sent_back = client.post(
+        f"/posts/{post_id}/request-changes",
+        json={"comment": "Ajoutez le prix."},
+        headers=camille.headers,
+    )
+    clock.advance(timedelta(minutes=1))
+    cancelled_request = client.post(f"/posts/{post_id}/cancel-decision", headers=camille.headers)
+
+    assert_problem(hidden, status=HTTPStatus.NOT_FOUND, code="post-not-found")
+    assert queued_before == ["publish_target", "send_email"]
+    assert cancelled.status_code == HTTPStatus.OK
+    assert (cancelled.json()["status"], cancelled.json()["scheduled_at"]) == (
+        "pending_review",
+        "2026-12-04T16:30:00Z",
+    )
+    assert [event["kind"] for event in history] == ["submitted", "created"]
+    assert queued_after == []
+    assert_problem(again, status=HTTPStatus.CONFLICT, code="decision-not-cancellable")
+    assert sent_back.json()["status"] == "changes_requested"
+    assert cancelled_request.json()["status"] == "pending_review"
+    assert db.scalars(select(Job.kind)).all() == []
+    reviews = db.scalar(select(func.count()).select_from(Review))
+    assert reviews == 0
+
+
+def test_reviews_the_post_of_an_editor_before_it_goes_out(client: TestClient, db: Session) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    hugo = join_with_review(client, db, admin=camille)
+    nina = sign_up(client, db, email="nina@atelier-nord.fr", workspace="Atelier Nord")
+    hugo_id = db.scalars(select(User.id).where(User.email == "hugo@maisonlumen.fr")).one()
     clock = client.app.state.resources.clock  # type: ignore[attr-defined]
     post_id = client.post(
         "/posts",

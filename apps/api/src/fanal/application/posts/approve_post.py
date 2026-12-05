@@ -75,5 +75,9 @@ async def approve_post(
             workspace_id=workspace_id,
         )
     return await save_schedule(
-        workspace_id=workspace_id, post=post, scheduled_at=scheduled_at, services=services
+        workspace_id=workspace_id,
+        post=post,
+        scheduled_at=scheduled_at,
+        services=services,
+        now=now,
     )

@@ -1,8 +1,10 @@
 """Tests of the reviews of the posts, on in-memory doubles: submitting a post, approving it or
-asking for changes, and reading its history."""
+asking for changes, cancelling that decision, and reading its history."""
 
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from datetime import datetime, timedelta
+from itertools import count
 
 import pytest
 
@@ -12,8 +14,10 @@ from fanal.application.emails.messages import (
     post_approved_payload,
 )
 from fanal.application.posts.approve_post import approve_post
+from fanal.application.posts.cancel_decision import cancel_decision
 from fanal.application.posts.errors import (
     BlankReviewCommentError,
+    DecisionNotCancellableError,
     PostNotFoundError,
     PostNotPendingReviewError,
     PostNotReadyError,
@@ -23,12 +27,15 @@ from fanal.application.posts.errors import (
     RoleNotAllowedError,
 )
 from fanal.application.posts.get_post_history import get_post_history
-from fanal.application.posts.ports import PostAuthor, PostEvent, StoredPost
+from fanal.application.posts.ports import PostAuthor, PostChanges, PostEvent, StoredPost
 from fanal.application.posts.publish_post_now import publish_post_now
 from fanal.application.posts.request_post_changes import request_post_changes
 from fanal.application.posts.schedule_post import schedule_post
 from fanal.application.posts.submit_post import submit_post
+from fanal.application.posts.unschedule_post import unschedule_post
+from fanal.application.posts.update_post import update_post
 from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB
+from fanal.domain.jobs import JobStatus
 from fanal.domain.posts import PostEventKind, PostStatus
 from fanal.domain.publishing import PublishingIssue, PublishingIssueCode
 from fanal.domain.social_accounts import AccountSettings, Network
@@ -642,6 +649,291 @@ async def test_lets_the_author_submit_again_once_changes_were_asked(
     submitted = await submit_post(caller=caller_of(hugo), post_id=post.id, services=fakes.services)
 
     assert submitted.status is PostStatus.PENDING_REVIEW
+
+
+# Cancelling a decision
+
+
+async def approved_post(fakes: FakePostServices, camille: FakeUser, hugo: FakeUser) -> FakePost:
+    """Save a post of Hugo Martin, submitted then approved by Camille Roux an hour later."""
+    post = await submitted_post(fakes, hugo)
+    await approve_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+    return post
+
+
+async def sent_back_post(fakes: FakePostServices, camille: FakeUser, hugo: FakeUser) -> FakePost:
+    """Save a post of Hugo Martin, submitted then sent back by Camille Roux an hour later."""
+    post = await submitted_post(fakes, hugo)
+    await request_post_changes(
+        caller=caller_of(camille), post_id=post.id, comment=COMMENT, services=fakes.services
+    )
+    return post
+
+
+async def test_cancels_an_approval_which_leaves_the_queue(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await approved_post(fakes, camille, hugo)
+    fakes.auth.clock.advance(timedelta(minutes=2))
+
+    cancelled = await cancel_decision(
+        caller=caller_of(camille), post_id=post.id, services=fakes.services
+    )
+
+    assert cancelled.status is PostStatus.PENDING_REVIEW
+    assert cancelled.scheduled_at == TOMORROW
+    assert cancelled.updated_at == START + timedelta(hours=1, minutes=2)
+    assert [event.kind for event in post.events] == [PostEventKind.SUBMITTED]
+    assert post.reviews == []
+    assert fakes.auth.jobs.jobs == []
+    assert fakes.auth.unit_of_work.commits == 3
+
+
+async def test_cancels_a_request_of_changes(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await sent_back_post(fakes, camille, hugo)
+
+    cancelled = await cancel_decision(
+        caller=caller_of(camille), post_id=post.id, services=fakes.services
+    )
+
+    assert cancelled.status is PostStatus.PENDING_REVIEW
+    assert [event.kind for event in post.events] == [PostEventKind.SUBMITTED]
+    assert fakes.auth.jobs.jobs == []
+
+
+async def test_lets_the_admin_decide_again_once_cancelled(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await approved_post(fakes, camille, hugo)
+    await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    sent_back = await request_post_changes(
+        caller=caller_of(camille), post_id=post.id, comment=COMMENT, services=fakes.services
+    )
+
+    assert sent_back.status is PostStatus.CHANGES_REQUESTED
+    assert [event.kind for event in post.events] == [
+        PostEventKind.SUBMITTED,
+        PostEventKind.CHANGES_REQUESTED,
+    ]
+    assert [job.kind for job in fakes.auth.jobs.jobs] == [SEND_EMAIL_JOB]
+
+
+async def test_cancels_an_approval_even_when_the_clock_moves_while_approving(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    post = await submitted_post(fakes, hugo)
+    clock = fakes.auth.clock
+    ticks = count()
+    monkeypatch.setattr(clock, "now", lambda: clock.current + timedelta(microseconds=next(ticks)))
+    await approve_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    cancelled = await cancel_decision(
+        caller=caller_of(camille), post_id=post.id, services=fakes.services
+    )
+
+    assert cancelled.status is PostStatus.PENDING_REVIEW
+
+
+async def test_keeps_an_e_mail_of_the_decision_already_sent(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await approved_post(fakes, camille, hugo)
+    [email] = [job for job in fakes.auth.jobs.jobs if job.kind == SEND_EMAIL_JOB]
+    email.status = JobStatus.DONE
+
+    await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert fakes.auth.jobs.jobs == [email]
+
+
+async def test_leaves_the_jobs_of_the_other_posts(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    other = await approved_post(fakes, camille, hugo)
+    kept = list(fakes.auth.jobs.jobs)
+    post = await approved_post(fakes, camille, hugo)
+
+    await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert fakes.auth.jobs.jobs == kept
+    assert other.status is PostStatus.SCHEDULED
+
+
+@pytest.mark.parametrize("role", [Role.EDITOR, Role.VIEWER])
+async def test_refuses_a_cancellation_of_a_member_who_is_not_an_admin(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser, role: Role
+) -> None:
+    post = await approved_post(fakes, camille, hugo)
+    member_of_the_team = fakes.add_member(
+        email="ines@maisonlumen.fr", workspace_id=workspace_of(camille), role=role
+    )
+
+    with pytest.raises(RoleNotAllowedError):
+        await cancel_decision(
+            caller=caller_of(member_of_the_team), post_id=post.id, services=fakes.services
+        )
+
+    assert post.status is PostStatus.SCHEDULED
+
+
+async def test_refuses_to_cancel_the_decision_of_another_admin(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await approved_post(fakes, camille, hugo)
+    paul = fakes.add_member(
+        email="paul@maisonlumen.fr", workspace_id=workspace_of(camille), role=Role.ADMIN
+    )
+
+    with pytest.raises(DecisionNotCancellableError):
+        await cancel_decision(caller=caller_of(paul), post_id=post.id, services=fakes.services)
+
+    assert post.status is PostStatus.SCHEDULED
+    assert len(post.reviews) == 1
+    assert len([job for job in fakes.auth.jobs.jobs if job.kind == PUBLISH_TARGET_JOB]) == 2
+
+
+@pytest.mark.parametrize("status", [PostStatus.DRAFT, PostStatus.SCHEDULED])
+async def test_refuses_to_cancel_on_a_post_never_decided(
+    fakes: FakePostServices, camille: FakeUser, status: PostStatus
+) -> None:
+    post = ready_post(fakes, camille, status=status)
+
+    with pytest.raises(DecisionNotCancellableError):
+        await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert post.status is status
+
+
+async def test_refuses_to_cancel_on_a_post_that_waits_for_a_review(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await submitted_post(fakes, hugo)
+
+    with pytest.raises(DecisionNotCancellableError):
+        await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+
+async def test_refuses_to_cancel_once_the_author_changed_the_post(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await sent_back_post(fakes, camille, hugo)
+    fakes.auth.clock.advance(timedelta(minutes=1))
+    await update_post(
+        caller=caller_of(hugo),
+        post_id=post.id,
+        changes=PostChanges(body="Nos suspensions arrivent jeudi, à 120 €."),
+        services=fakes.services,
+    )
+
+    with pytest.raises(DecisionNotCancellableError):
+        await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert post.status is PostStatus.CHANGES_REQUESTED
+
+
+async def test_refuses_to_cancel_once_the_author_submitted_again(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await sent_back_post(fakes, camille, hugo)
+    fakes.auth.clock.advance(timedelta(minutes=1))
+    await submit_post(caller=caller_of(hugo), post_id=post.id, services=fakes.services)
+
+    with pytest.raises(DecisionNotCancellableError):
+        await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert [event.kind for event in post.events] == [
+        PostEventKind.SUBMITTED,
+        PostEventKind.CHANGES_REQUESTED,
+        PostEventKind.SUBMITTED,
+    ]
+
+
+async def test_refuses_to_cancel_an_approval_once_unscheduled_and_scheduled_again(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await approved_post(fakes, camille, hugo)
+    fakes.auth.clock.advance(timedelta(minutes=1))
+    await unschedule_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+    fakes.auth.clock.advance(timedelta(minutes=1))
+    await schedule_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    with pytest.raises(DecisionNotCancellableError):
+        await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert post.status is PostStatus.SCHEDULED
+
+
+@pytest.mark.parametrize(
+    ("before_date", "is_cancelled"),
+    [(timedelta(seconds=1), True), (timedelta(0), False), (-timedelta(minutes=5), False)],
+)
+async def test_cancels_an_approval_only_before_its_date(
+    fakes: FakePostServices,
+    camille: FakeUser,
+    hugo: FakeUser,
+    before_date: timedelta,
+    is_cancelled: bool,
+) -> None:
+    post = await approved_post(fakes, camille, hugo)
+    fakes.auth.clock.current = TOMORROW - before_date
+
+    if is_cancelled:
+        await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+    else:
+        with pytest.raises(DecisionNotCancellableError):
+            await cancel_decision(
+                caller=caller_of(camille), post_id=post.id, services=fakes.services
+            )
+
+    expected = PostStatus.PENDING_REVIEW if is_cancelled else PostStatus.SCHEDULED
+    assert post.status is expected
+
+
+async def test_refuses_to_cancel_twice_even_with_an_earlier_decision(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await sent_back_post(fakes, camille, hugo)
+    fakes.auth.clock.advance(timedelta(minutes=1))
+    await submit_post(caller=caller_of(hugo), post_id=post.id, services=fakes.services)
+    fakes.auth.clock.advance(timedelta(minutes=1))
+    await approve_post(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+    await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    with pytest.raises(DecisionNotCancellableError):
+        await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+    assert post.status is PostStatus.PENDING_REVIEW
+    assert [event.kind for event in post.events] == [
+        PostEventKind.SUBMITTED,
+        PostEventKind.CHANGES_REQUESTED,
+        PostEventKind.SUBMITTED,
+    ]
+
+
+async def test_refuses_to_cancel_once_the_admin_deleted_their_account(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await approved_post(fakes, camille, hugo)
+    [review] = post.reviews
+    post.reviews = [replace(review, reviewer_id=None)]
+
+    with pytest.raises(DecisionNotCancellableError):
+        await cancel_decision(caller=caller_of(camille), post_id=post.id, services=fakes.services)
+
+
+async def test_finds_no_post_of_another_workspace_to_cancel(
+    fakes: FakePostServices, camille: FakeUser, hugo: FakeUser
+) -> None:
+    post = await approved_post(fakes, camille, hugo)
+    stranger = fakes.auth.accounts.add_user(email="nina@atelier-nord.fr")
+
+    with pytest.raises(PostNotFoundError):
+        await cancel_decision(caller=caller_of(stranger), post_id=post.id, services=fakes.services)
+
+    assert post.status is PostStatus.SCHEDULED
 
 
 # History

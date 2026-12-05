@@ -183,6 +183,47 @@ class ReviewDecision(StrEnum):
     CHANGES_REQUESTED = "changes_requested"
 
 
+DECISION_STATUSES: dict[ReviewDecision, PostStatus] = {
+    ReviewDecision.APPROVED: PostStatus.SCHEDULED,
+    ReviewDecision.CHANGES_REQUESTED: PostStatus.CHANGES_REQUESTED,
+}
+"""Status that each decision of a review gives the post."""
+
+
+def can_cancel_decision(
+    *,
+    decision: ReviewDecision,
+    decided_at: datetime,
+    status: PostStatus,
+    changed_at: datetime,
+    scheduled_at: datetime | None,
+    now: datetime,
+) -> bool:
+    """Return whether the last decision of a review may still be cancelled, which puts the post
+    back among those to review.
+
+    The post must be as the decision left it: in the status that it gave, changed at the time of
+    the decision and never since, neither unscheduled, nor scheduled again, nor changed by its
+    author, nor submitted again. An approved post must not have reached its date, so that it has
+    not started to go out.
+
+    Args:
+        decision: The last decision of the post.
+        decided_at: When the admin took it.
+        status: Status of the post now.
+        changed_at: Last change of the post, its status included.
+        scheduled_at: Planned date of the post, none without one.
+        now: Time of the cancellation.
+    """
+    is_as_decided = status == DECISION_STATUSES[decision] and changed_at == decided_at
+    if not is_as_decided:
+        return False
+    if decision is not ReviewDecision.APPROVED:
+        return True
+    is_date_ahead = scheduled_at is not None and scheduled_at > now
+    return is_date_ahead
+
+
 REVIEW_COMMENT_MAX_LENGTH = 2_000
 """Longest comment of an admin who asks for changes, a few paragraphs."""
 

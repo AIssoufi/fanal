@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 
 from fanal.application.jobs.ports import JobPayload
 from fanal.domain.jobs import MAX_ATTEMPTS
+from fanal.domain.posts import ReviewDecision
 from fanal.domain.social_accounts import NETWORK_NAMES, Network
 from fanal.domain.workspaces import Role
 
@@ -323,6 +324,19 @@ def post_approved_payload(
     if comment is not None:
         payload["comment"] = comment
     return payload
+
+
+DECISION_TEMPLATES: dict[ReviewDecision, EmailTemplate] = {
+    ReviewDecision.APPROVED: EmailTemplate.POST_APPROVED,
+    ReviewDecision.CHANGES_REQUESTED: EmailTemplate.CHANGES_REQUESTED,
+}
+"""Template of the e-mail that tells each decision of a review to the member who submitted."""
+
+
+def decision_email_matching(*, decision: ReviewDecision, post_id: uuid.UUID) -> JobPayload:
+    """Return the values that the payload of the e-mail of a decision on a post holds, to find
+    its job while it waits in the queue."""
+    return {TEMPLATE_KEY: DECISION_TEMPLATES[decision].value, "post_id": str(post_id)}
 
 
 def changes_requested_payload(

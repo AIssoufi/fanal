@@ -1897,6 +1897,105 @@
         }
       }
     },
+    "/posts/{post_id}/cancel-decision": {
+      "post": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "Cancel my decision on a post",
+        "description": "Cancels the last decision on a post, an approval or a request of changes, which puts it back among the posts to review (`pending_review`): « Annuler ma décision » of the Review screen. Only the admin who took that decision cancels it, while the post stays as it left it: an approved post before its date, a post sent back before its author changes or submits it; otherwise 409 `decision-not-cancellable`. The decision leaves the history of the post; the publications of an approved post leave the queue, and so does the e-mail of the decision, unless it was sent already. No body. Admins only: an editor or a viewer gets 403 `role-not-allowed`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "operationId": "cancel_decision_posts_item_posts__post_id__cancel_decision_post",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The post, waiting for a review again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/posts/{post_id}/history": {
       "get": {
         "tags": [

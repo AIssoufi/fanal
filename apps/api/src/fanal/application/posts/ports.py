@@ -44,6 +44,17 @@ class PostEvent:
 
 
 @dataclass(frozen=True)
+class StoredReview:
+    """Decision of an admin on a post, as kept."""
+
+    id: uuid.UUID
+    reviewer_id: uuid.UUID | None
+    """Admin who decided, or none once they deleted their account."""
+    decision: ReviewDecision
+    decided_at: datetime
+
+
+@dataclass(frozen=True)
 class StoredTarget:
     """Social account that a post goes out on, and how it went there."""
 
@@ -264,6 +275,16 @@ class PostRepository(Protocol):
     ) -> list[PostEvent]:
         """Return the submissions of a post of a workspace and the decisions of its reviews,
         oldest first."""
+        ...
+
+    async def find_last_review(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID
+    ) -> StoredReview | None:
+        """Return the latest decision on a post of a workspace; none when no admin decided."""
+        ...
+
+    async def delete_review(self, *, workspace_id: uuid.UUID, review_id: uuid.UUID) -> None:
+        """Forget a decision of a workspace, which leaves the history of its post."""
         ...
 
 
