@@ -21,6 +21,9 @@ import { ComposePage } from '../features/compose/ComposePage/ComposePage';
 import { ComposeRoute } from '../features/compose/ComposeRoute/ComposeRoute';
 import { DashboardPage } from '../features/dashboard/DashboardPage/DashboardPage';
 import { DraftsPage } from '../features/drafts/DraftsPage/DraftsPage';
+import { LegalLayout } from '../features/legal/LegalLayout/LegalLayout';
+import { LegalNoticePage } from '../features/legal/LegalNoticePage/LegalNoticePage';
+import { PrivacyPage } from '../features/legal/PrivacyPage/PrivacyPage';
 import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
 import { ReviewRoute } from '../features/review/ReviewRoute/ReviewRoute';
 import { DEFAULT_STATS_PERIOD } from '../features/stats/constants/periods';
@@ -61,6 +64,30 @@ const publicLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'public',
   component: PublicLayout,
+});
+
+/**
+ * Legal pages (ticket T23d), public, with or without a session: their own top bar leads to the
+ * sign-in.
+ */
+const legalLayoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'legal',
+  component: LegalLayout,
+});
+
+/** Mentions légales (ticket T23d). */
+const legalNoticeRoute = createRoute({
+  getParentRoute: () => legalLayoutRoute,
+  path: '/mentions-legales',
+  component: LegalNoticePage,
+});
+
+/** Politique de confidentialité (ticket T23d). */
+const privacyRoute = createRoute({
+  getParentRoute: () => legalLayoutRoute,
+  path: '/confidentialite',
+  component: PrivacyPage,
 });
 
 /**
@@ -284,4 +311,5 @@ export const routeTree = rootRoute.addChildren([
     menuRoute,
   ]),
   publicLayoutRoute.addChildren([loginRoute, signupRoute, forgotPasswordRoute, invitationRoute]),
+  legalLayoutRoute.addChildren([legalNoticeRoute, privacyRoute]),
 ]);

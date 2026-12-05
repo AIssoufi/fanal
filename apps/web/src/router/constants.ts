@@ -29,6 +29,8 @@ export const PAGES = {
   signup: { title: 'Créer un compte', documentTitle: 'Fanal, créer un compte' },
   forgotPassword: { title: 'Mot de passe oublié', documentTitle: 'Fanal, mot de passe oublié' },
   notFound: { title: 'Cette page n’existe pas', documentTitle: 'Fanal, page introuvable' },
+  legalNotice: { title: 'Mentions légales', documentTitle: 'Fanal, mentions légales' },
+  privacy: { title: 'Politique de confidentialité', documentTitle: 'Fanal, confidentialité' },
 } as const satisfies Record<string, PageTitles>;
 
 /** Views of the calendar, the value of its `vue` search parameter. */
