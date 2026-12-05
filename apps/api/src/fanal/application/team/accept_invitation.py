@@ -67,7 +67,7 @@ async def create_account(
         raise InvalidAcceptanceError(issues)
     now = auth.clock.now()
     keys = [AttemptKey(AttemptKind.SIGNUP_BY_IP, command.client_ip)] if command.client_ip else []
-    await ensure_attempts_allowed(log=auth.attempts, keys=keys, now=now)
+    await ensure_attempts_allowed(log=auth.attempts, keys=keys, now=now, limits=auth.attempt_limits)
     await record_attempts(log=auth.attempts, keys=keys, now=now)
     return await auth.accounts.create_user(
         name=normalize_name(command.name or ""),
@@ -97,7 +97,7 @@ async def sign_in_account(
     auth = services.auth
     now = auth.clock.now()
     keys = failure_keys(email=user.email, client_ip=command.client_ip)
-    await ensure_attempts_allowed(log=auth.attempts, keys=keys, now=now)
+    await ensure_attempts_allowed(log=auth.attempts, keys=keys, now=now, limits=auth.attempt_limits)
     is_match = await auth.passwords.verify(
         password_hash=user.password_hash, password=command.password
     )

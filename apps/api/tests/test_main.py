@@ -11,6 +11,8 @@ from pydantic import SecretStr
 
 from fanal import main
 from fanal.adapters.security.token_cipher import FernetTokenCipher, draw_token_key
+from fanal.api.auth.dependencies import get_auth_services
+from fanal.domain.attempts import ATTEMPT_LIMITS, AttemptKind
 from fanal.main import create_app
 from fanal.settings import Settings
 
@@ -123,3 +125,20 @@ def test_warns_of_no_key_of_the_tokens_when_one_is_set(
     create_app(keyed)
 
     assert not any("TOKEN_ENCRYPTION_KEY" in record.message for record in caplog.records)
+
+
+def test_limits_the_sign_ups_to_five_an_hour_by_default(settings: Settings) -> None:
+    resources = create_app(settings).state.resources
+
+    assert resources.attempt_limits == ATTEMPT_LIMITS
+    assert resources.attempt_limits[AttemptKind.SIGNUP_BY_IP].count == 5
+
+
+def test_hands_the_sign_ups_of_the_settings_to_the_use_cases(settings: Settings) -> None:
+    raised = settings.model_copy(update={"signups_per_hour": 200})
+    resources = create_app(raised).state.resources
+
+    services = get_auth_services(session=object(), resources=resources)  # type: ignore[arg-type]
+
+    assert services.attempt_limits[AttemptKind.SIGNUP_BY_IP].count == 200
+    assert services.attempt_limits[AttemptKind.LOGIN_FAILURE_BY_EMAIL].count == 5

@@ -353,12 +353,12 @@ Maquette : AccessDenied.
 - [x] Écran accès refusé sur un 403 `role-not-allowed`, avec « Demander l’accès rédacteur » (API au T15d). (Voir `docs/team.md`, « Web app ». `components/AccessDeniedPage/` remplace l'éditeur de `/publier` pour un lecteur, dans la mise en page de l'app ; « Demander l’accès rédacteur » envoie `POST /access-requests`, puis le message de la maquette remplace les boutons et prend le focus ; un échec s'affiche sous les boutons. Un 403 `role-not-allowed` renouvelle la session (`api/session/authorizedFetch.ts`), qui rapporte le rôle donné depuis par un admin ; un 409 `access-not-needed` aussi. Les mocks gagnent `POST /access-requests` et une invitation de lecteur, `/invitation?jeton=mock-invitation-lecteur` (`ines@maisonlumen.fr`). Pas de parcours e2e sur la vraie API : une session de lecteur demande le jeton de l'e-mail d'invitation, le parcours est couvert avec les mocks. Choix à valider par Adam : l'écran s'affiche d'après le rôle de la session, avant tout 403, sur `/publier` seulement ; `/publier/{id}` garde l'éditeur en lecture seule du T10, où le lecteur lit la publication, ce que la maquette lui permet (« permet de consulter ») ; un rédacteur devenu lecteur voit l'écran à son premier changement refusé, après le toast de l'échec ; un lecteur devenu rédacteur obtient l'éditeur en cliquant sur le bouton ; la barre latérale marque « Publications », comme sur l'éditeur ; « Voir le calendrier » mène à `/calendrier`. Écarts à valider par Adam : « Demande envoyée à Camille Roux, administrateur. Vous recevrez un e-mail dès sa réponse. » au lieu de « administratrice » et « dès qu’elle aura répondu », l'API ne connaissant pas le genre de l'admin ; le rond du cadenas fait 44 px au lieu de 56 ; le titre 24 px (`display-md`) au lieu de 26 ; la marge du bas 40 px (`space[10]`) au lieu de 48 ; icône `lock` ajoutée à `@fanal/ui`. Textes absents des maquettes, à valider par Adam : « Votre rôle de lecteur permet de consulter le calendrier et les statistiques, mais pas de créer de publication. » sans nom d'espace ; « Demande envoyée. Vous recevrez un e-mail dès sa réponse. » sans nom d'admin ; « Votre rôle vous permet déjà de créer des publications : rechargez la page. » ; « Votre espace de travail n’a plus d’administrateur pour recevoir la demande. » ; « Vous avez déjà envoyé plusieurs demandes aujourd’hui. Réessayez demain. » ; un serveur qui ne répond pas reprend le message des brouillons, « Le serveur ne répond pas. Vérifiez votre connexion puis réessayez. » ; le titre de l'onglet « Fanal, accès refusé » vient du `<title>` de la maquette.)
 
 #### T15e Changement de rôle
-Statut : en attente de la décision d'Adam (sorti du T15b)
+Statut : à faire, attend les maquettes demandées à l'agent design le 5 décembre 2026 (sorti du T15b)
 Maquette : aucune, la maquette Accounts ne montre que la pastille du rôle.
-- [ ] Changement de rôle d'un membre par un admin (`PATCH /members/{user_id}`, prêt au T15a) : liste déroulante à la place de la pastille, ou plus tard, à décider par Adam.
+- [ ] Changement de rôle d'un membre par un admin (`PATCH /members/{user_id}`, prêt au T15a) : liste déroulante Admin / Rédacteur / Lecteur à la place de la pastille, pour un admin (décision d'Adam du 5 décembre 2026).
 
 ### T16 Validation des publications
-Statut : en cours, découpé en cinq sous-étapes ; T16a à T16d faits, T16e à décider par Adam
+Statut : en cours, découpé en cinq sous-étapes ; T16a à T16d faits, T16e à faire
 Maquette : Review. Doc : `docs/posts.md`, « Reviews ».
 - [ ] Un editor avec validation requise soumet au lieu de programmer ; un admin approuve ou demande des modifications avec commentaire. (API au T16a, soumission dans l'éditeur au T16b, décision sur l'écran Review au T16c, « Annuler ma décision » au T16e.)
 - [x] Liste des publications à valider, badge dans la navigation, e-mail à l'auteur. (E-mails au T16a, liste et badge au T16d.)
@@ -388,9 +388,9 @@ Maquette : Dashboard (« À valider », « Valider », « Relire ») et MobileMe
 - [x] Badge du nombre de publications à valider dans la navigation, pour les admins. (Entrée « Publications à valider » de la maquette MobileMenu, avec son compteur, dans la barre latérale d'un admin, après « Brouillons » ; elle partage le cache de la liste, qu'une décision relit. Écart à valider par Adam : la maquette Sidebar n'a pas cette entrée. Le rail de la tablette et le menu du téléphone l'auront au T22.)
 
 #### T16e Annuler ma décision
-Statut : à décider par Adam
+Statut : à faire ; l'écran attend les maquettes demandées à l'agent design le 5 décembre 2026
 Maquette : Review (« Annuler ma décision »).
-- [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente : à ajouter ou à retirer, à décider par Adam.
+- [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente. Décision d'Adam du 5 décembre 2026 : ajouter la route.
 
 ### T17 Comptes réseaux
 Statut : fait, découpé en dix sous-étapes
@@ -801,11 +801,11 @@ Statut : fait
 - Les parcours aux deux tailles tournent dans le Chromium du bureau avec une fenêtre de la taille du téléphone ou de la tablette, sans émuler le tactile.
 
 ### T23 Finitions
-Statut : en cours, découpé en six sous-étapes ; T23a et T23f faits, T23c et T23e en partie, T23b à décider par Adam
-- [ ] Parcours Playwright complets avec axe ; aucune violation sérieuse. (T23a et T23b.)
+Statut : en cours, découpé en six sous-étapes ; T23a, T23b, T23e et T23f faits, T23c en partie, T23d attend les maquettes de l'agent design
+- [x] Parcours Playwright complets avec axe ; aucune violation sérieuse. (T23a et T23b.)
 - [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. (T23c.)
 - [ ] Mentions légales et politique de confidentialité courtes. (T23d.)
-- [ ] ADR à jour ; doc statique de l'API publiée si retenue. (T23e.)
+- [x] ADR à jour ; doc statique de l'API publiée si retenue. (T23e.)
 - [x] Revue des performances (Lighthouse sur la page de connexion et le tableau de bord). (T23f.)
 
 #### T23a Parcours de publication
@@ -817,12 +817,14 @@ Statut : fait
 - Le parcours lance la file avec la commande de l'API plutôt qu'avec `POST /internal/dispatch`, qui demanderait un `INTERNAL_SECRET` au serveur des parcours.
 
 #### T23b Parcours de validation
-Statut : à décider par Adam
-- [ ] Parcours Playwright de la validation, avec axe : invitation d'un rédacteur dont les publications passent par une validation, acceptation, soumission d'une publication, validation par l'admin. L'e-mail d'invitation part par la file : le parcours peut lire son lien dans la sortie de `uv run fanal dispatch`, qu'il lance lui-même, comme le T23a.
+Statut : fait
+- [x] Parcours Playwright de la validation, avec axe : invitation d'un rédacteur dont les publications passent par une validation, acceptation, soumission d'une publication, validation par l'admin. L'e-mail d'invitation part par la file : le parcours peut lire son lien dans la sortie de `uv run fanal dispatch`, qu'il lance lui-même, comme le T23a. (`apps/web/e2e/review.spec.ts` ; voir `docs/testing.md`, « Writing user journeys ». Le rédacteur crée son compte dans un contexte de navigateur à lui ; le parcours vérifie aussi que l'e-mail de la décision part.)
 
-Blocage : accepter une invitation compte comme une inscription, et l'API n'en accepte que 5 par heure depuis une adresse ; les parcours en font déjà 5 (installation, inscription, brouillons, profil, publication). Deux voies :
-- rendre la limite réglable par une variable de l'API (5 par défaut, plus haute pour le serveur des parcours) ;
-- faire tourner les parcours des brouillons, de la publication et de la validation l'un après l'autre dans le même espace de travail, ce qui libère une inscription mais les rend dépendants les uns des autres.
+Décision d'Adam du 5 décembre 2026 : la limite d'inscriptions devient réglable, `SIGNUPS_PER_HOUR` dans les réglages de l'API, 5 par défaut comme en production ; le serveur des parcours la monte à 50.
+
+À valider par Adam :
+- Le parcours de validation tourne seul dans un projet Playwright `review`, une fois les autres finis : l'envoi des tâches du parcours de publication enverrait sinon son e-mail d'invitation avant lui, et il ne trouverait plus le lien. Le passage complet prend quelques secondes de plus.
+- Le réglage accepte de 1 à 1000 inscriptions par heure ; une autre valeur empêche l'API de démarrer.
 
 #### T23c README complet
 Statut : en partie fait ; les liens en ligne attendent le déploiement (T05c)
@@ -833,15 +835,16 @@ Statut : en partie fait ; les liens en ligne attendent le déploiement (T05c)
 - Le README donne le compte de démo des mocks (`camille@maisonlumen.fr`, `Lanterne2026`), déjà écrit dans `docs/authentication.md` : il n'ouvre que les mocks, pas l'API.
 
 #### T23d Mentions légales et confidentialité
-Statut : à faire
+Statut : à faire, attend les maquettes et les textes demandés à l'agent design le 5 décembre 2026
 - [ ] Mentions légales et politique de confidentialité courtes. Leur texte n'est dans aucune maquette : éditeur, contact et hébergeurs à faire valider par Adam.
 
+Décisions d'Adam du 5 décembre 2026 : l'éditeur est « Adam Issoufi, projet personnel » ; le contact, une adresse dédiée, fanal@issoufi.fr, alias qu'Adam crée.
+
 #### T23e ADR et doc de l'API
-Statut : en partie fait ; la doc statique de l'API attend la décision d'Adam et le déploiement
-- [ ] ADR à jour ; doc statique de l'API publiée si retenue. (Fait : les ADR 0001 à 0007 décrivent toujours le code, la branche Neon par PR de l'ADR 0003 restant au T06c ; l'ADR 0008 garde l'app web en un seul paquet JavaScript, d'après les mesures du T23f. Reste : la doc statique de l'API, option de `docs/architecture.md` sur api-docs.fanal.issoufi.fr.)
+Statut : fait
+- [x] ADR à jour ; doc statique de l'API publiée si retenue. (Les ADR 0001 à 0007 décrivent toujours le code, la branche Neon par PR de l'ADR 0003 restant au T06c ; l'ADR 0008 garde l'app web en un seul paquet JavaScript, d'après les mesures du T23f. Doc statique de l'API non retenue, décision d'Adam du 5 décembre 2026 : Swagger sur `/docs` et `/redoc` suffit.)
 
 À valider par Adam :
-- Doc statique de l'API : la retenir ou non. Swagger sur `/docs` et `/redoc` restent publics en production ; la doc statique ajouterait un export de `openapi.json` par la CI (déjà commité dans `apps/api/openapi.json`), un outil de rendu (nouvelle dépendance) et un site Cloudflare Pages sur api-docs.fanal.issoufi.fr, après le déploiement.
 - Le choix d'un seul espace par compte (T15a) n'a pas d'ADR tant que tu ne l'as pas validé.
 
 #### T23f Performances

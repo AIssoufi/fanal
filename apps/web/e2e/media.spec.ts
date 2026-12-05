@@ -6,8 +6,7 @@ import { findAxeViolations, signInThroughApi } from './utils';
 
 /**
  * Account of the media journey: the one of the navigation journeys, which look at neither the
- * media nor the drafts. The other journeys already use the 5 sign-ups that the API allows an IP
- * address in an hour.
+ * media nor the drafts.
  */
 const MEDIA_ACCOUNT = NAVIGATION_ACCOUNT;
 

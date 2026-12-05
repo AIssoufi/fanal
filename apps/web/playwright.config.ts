@@ -13,12 +13,24 @@ const API_SERVER_TIMEOUT_MS = 120_000;
 /** Folder of the API, where its commands run. */
 const API_DIR = resolve(import.meta.dirname, '../api');
 
+/**
+ * Sign-ups that the API of the journeys accepts from an IP address in an hour, 5 in production:
+ * every journey signs up from the loopback, and an accepted invitation counts as a sign-up.
+ */
+const E2E_SIGNUPS_PER_HOUR = 50;
+
+/**
+ * Journey that reads the e-mails it sends in the output of `fanal dispatch`: it runs once the
+ * others are done, since the dispatch of the publishing journey would send them first.
+ */
+const REVIEW_JOURNEY = /review\.spec\.ts$/u;
+
 /** Whether the journeys run in the CI, which sets `CI` on every runner. */
 const isCi = Boolean(process.env.CI);
 
 /**
  * Empties the database of the journeys and migrates it, then starts the API on it: each run
- * starts from no account, so that the limit of 5 sign-ups an hour never stops it.
+ * starts from no account.
  */
 const API_COMMAND = [
   'uv run fanal recreate-database',
@@ -55,6 +67,13 @@ export default defineConfig({
       name: 'desktop-chrome',
       use: { ...devices['Desktop Chrome'] },
       dependencies: ['setup'],
+      testIgnore: REVIEW_JOURNEY,
+    },
+    {
+      name: 'review',
+      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['desktop-chrome'],
+      testMatch: REVIEW_JOURNEY,
     },
   ],
   webServer: [
@@ -69,6 +88,7 @@ export default defineConfig({
         // Empty: the API draws its own signing key, and sends no error to Sentry.
         JWT_SECRET: '',
         SENTRY_DSN: '',
+        SIGNUPS_PER_HOUR: String(E2E_SIGNUPS_PER_HOUR),
       },
       url: `${API_URL}/health`,
       // A server already on the port may be another API: fail instead of testing it.

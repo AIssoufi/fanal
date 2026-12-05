@@ -47,7 +47,9 @@ async def request_password_reset(*, command: PasswordResetCommand, services: Aut
     now = services.clock.now()
     email = normalize_email(command.email)
     keys = request_keys(email=email, client_ip=command.client_ip)
-    await ensure_attempts_allowed(log=services.attempts, keys=keys, now=now)
+    await ensure_attempts_allowed(
+        log=services.attempts, keys=keys, now=now, limits=services.attempt_limits
+    )
     await record_attempts(log=services.attempts, keys=keys, now=now)
 
     user = await services.accounts.find_user_by_email(email)

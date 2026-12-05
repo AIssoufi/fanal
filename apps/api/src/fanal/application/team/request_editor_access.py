@@ -48,7 +48,7 @@ async def request_editor_access(
     auth = services.auth
     now = auth.clock.now()
     keys = [AttemptKey(AttemptKind.ACCESS_REQUEST_BY_USER, str(viewer.user_id))]
-    await ensure_attempts_allowed(log=auth.attempts, keys=keys, now=now)
+    await ensure_attempts_allowed(log=auth.attempts, keys=keys, now=now, limits=auth.attempt_limits)
     await record_attempts(log=auth.attempts, keys=keys, now=now)
 
     admin = first_admin(await services.team.list_members(viewer.workspace_id))

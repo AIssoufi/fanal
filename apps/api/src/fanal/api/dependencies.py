@@ -1,8 +1,8 @@
 """Dependencies shared by the routers: what the application holds, and the database session of
 a request."""
 
-from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from collections.abc import AsyncIterator, Mapping
+from dataclasses import dataclass, field
 from http import HTTPStatus
 from typing import Annotated
 
@@ -17,6 +17,7 @@ from fanal.application.auth.ports import AccessTokens, Clock, PasswordHasher
 from fanal.application.emails.ports import EmailSender
 from fanal.application.publishing.ports import Publisher
 from fanal.application.stats.ports import StatsSource
+from fanal.domain.attempts import ATTEMPT_LIMITS, AttemptKind, AttemptLimit
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,10 @@ class AppResources:
     """Encryption of the tokens of the social networks."""
     oauth_secret: str
     """Secret from which the Simulator derives the key of its authorization codes."""
+    attempt_limits: Mapping[AttemptKind, AttemptLimit] = field(
+        default_factory=lambda: ATTEMPT_LIMITS
+    )
+    """Limit of each kind of attempt, with the sign-ups per hour of the settings."""
 
 
 def get_resources(request: Request) -> AppResources:

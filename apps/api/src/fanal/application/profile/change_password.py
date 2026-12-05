@@ -41,7 +41,9 @@ async def change_password(
     if is_demo_visitor(profile.email):
         raise DemoAccountLockedError
     keys = failure_keys(email=profile.email, client_ip=command.client_ip)
-    await ensure_attempts_allowed(log=services.attempts, keys=keys, now=now)
+    await ensure_attempts_allowed(
+        log=services.attempts, keys=keys, now=now, limits=services.attempt_limits
+    )
 
     user = await services.accounts.find_user_by_id(caller.user_id)
     password_hash = user.password_hash if user else None

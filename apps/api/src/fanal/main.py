@@ -40,6 +40,7 @@ from fanal.api.stats.router import router as stats_router
 from fanal.api.team.errors import install_team_error_handler
 from fanal.api.team.router import access_requests_router, invitations_router, members_router
 from fanal.composition import internal_callers_of, simulator_of
+from fanal.domain.attempts import attempt_limits
 from fanal.settings import JWT_SECRET_MIN_LENGTH, Settings
 
 DISTRIBUTION_NAME = "fanal-api"
@@ -122,6 +123,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         web_app_url=settings.web_app_url,
         token_cipher=FernetTokenCipher(read_token_key(settings)),
         oauth_secret=secret,
+        attempt_limits=attempt_limits(signups_per_hour=settings.signups_per_hour),
     )
     # The web app calls the API from another origin: only the listed origins may read its answers.
     # It reads `Retry-After` to tell how long to wait after a 429, a header browsers hide unless

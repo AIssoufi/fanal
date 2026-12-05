@@ -29,6 +29,7 @@ def get_auth_services(session: DatabaseSession, resources: Resources) -> AuthSer
         access_tokens=resources.access_tokens,
         clock=resources.clock,
         unit_of_work=session,
+        attempt_limits=resources.attempt_limits,
     )
 
 

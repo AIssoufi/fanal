@@ -40,10 +40,16 @@ class AttemptLimit:
     """Length of the window, which ends at the time of the attempt."""
 
 
+DEFAULT_SIGNUPS_PER_HOUR = 5
+"""Sign-ups that an IP address may make in an hour, unless the settings give another number."""
+
+SIGNUP_WINDOW = timedelta(hours=1)
+"""Window over which the sign-ups of an IP address are counted."""
+
 ATTEMPT_LIMITS: dict[AttemptKind, AttemptLimit] = {
     AttemptKind.LOGIN_FAILURE_BY_EMAIL: AttemptLimit(count=5, window=timedelta(minutes=15)),
     AttemptKind.LOGIN_FAILURE_BY_IP: AttemptLimit(count=20, window=timedelta(minutes=15)),
-    AttemptKind.SIGNUP_BY_IP: AttemptLimit(count=5, window=timedelta(hours=1)),
+    AttemptKind.SIGNUP_BY_IP: AttemptLimit(count=DEFAULT_SIGNUPS_PER_HOUR, window=SIGNUP_WINDOW),
     # Each request may send an e-mail, and the free offer of Resend sends 100 a day.
     AttemptKind.PASSWORD_RESET_BY_EMAIL: AttemptLimit(count=3, window=timedelta(hours=1)),
     AttemptKind.PASSWORD_RESET_BY_IP: AttemptLimit(count=10, window=timedelta(hours=1)),
@@ -52,7 +58,26 @@ ATTEMPT_LIMITS: dict[AttemptKind, AttemptLimit] = {
     # Each demo session stores a refresh token until the reset of the night; a visitor needs one.
     AttemptKind.DEMO_SESSION_BY_IP: AttemptLimit(count=10, window=timedelta(hours=1)),
 }
-"""Limit of each kind of attempt."""
+"""Limit of each kind of attempt, by default."""
+
+
+def attempt_limits(
+    *, signups_per_hour: int = DEFAULT_SIGNUPS_PER_HOUR
+) -> dict[AttemptKind, AttemptLimit]:
+    """Return the limit of each kind of attempt, with the sign-ups of an IP address allowed in
+    an hour.
+
+    Only the server of the user journeys raises that number: their sign-ups and accepted
+    invitations all come from one IP address.
+
+    Raises:
+        ValueError: When `signups_per_hour` is not a positive number.
+    """
+    if signups_per_hour < 1:
+        raise ValueError(f"An IP address must be able to sign up: {signups_per_hour} an hour.")
+    signups = AttemptLimit(count=signups_per_hour, window=SIGNUP_WINDOW)
+    return ATTEMPT_LIMITS | {AttemptKind.SIGNUP_BY_IP: signups}
+
 
 LONGEST_WINDOW = max(limit.window for limit in ATTEMPT_LIMITS.values())
 """Past this age, an attempt counts for no limit and can be forgotten."""

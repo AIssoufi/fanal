@@ -48,7 +48,9 @@ async def log_in(*, command: LoginCommand, services: AuthServices) -> SessionGra
     now = services.clock.now()
     email = normalize_email(command.email)
     keys = failure_keys(email=email, client_ip=command.client_ip)
-    await ensure_attempts_allowed(log=services.attempts, keys=keys, now=now)
+    await ensure_attempts_allowed(
+        log=services.attempts, keys=keys, now=now, limits=services.attempt_limits
+    )
 
     user = await services.accounts.find_user_by_email(email)
     password_hash = user.password_hash if user else None

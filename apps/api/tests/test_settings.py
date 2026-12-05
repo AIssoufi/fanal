@@ -19,6 +19,7 @@ VARIABLES = (
     "SCHEDULER_AUDIENCE",
     "SCHEDULER_SERVICE_ACCOUNT",
     "TOKEN_ENCRYPTION_KEY",
+    "SIGNUPS_PER_HOUR",
 )
 """Environment variables that the settings read."""
 
@@ -47,6 +48,7 @@ def test_defaults_without_any_variable() -> None:
     assert settings.cors_origins == []
     assert settings.web_app_url == "http://localhost:5173"
     assert settings.media_folder == Path("uploads")
+    assert settings.signups_per_hour == 5
 
 
 def test_reads_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -228,4 +230,23 @@ def test_refuses_a_key_of_the_tokens_that_fernet_cannot_use(
     monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", value)
 
     with pytest.raises(ValidationError, match="token_encryption_key"):
+        Settings(_env_file=None)
+
+
+@pytest.mark.parametrize(("value", "expected"), [("1", 1), ("200", 200), (" 1000 ", 1_000)])
+def test_reads_the_sign_ups_per_hour(
+    monkeypatch: pytest.MonkeyPatch, value: str, expected: int
+) -> None:
+    monkeypatch.setenv("SIGNUPS_PER_HOUR", value)
+
+    assert Settings(_env_file=None).signups_per_hour == expected
+
+
+@pytest.mark.parametrize("value", ["0", "-5", "1001", "beaucoup", "2.5"])
+def test_refuses_sign_ups_per_hour_out_of_bounds(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("SIGNUPS_PER_HOUR", value)
+
+    with pytest.raises(ValidationError, match="signups_per_hour"):
         Settings(_env_file=None)

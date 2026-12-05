@@ -11,6 +11,8 @@ from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from fanal.domain.attempts import DEFAULT_SIGNUPS_PER_HOUR
+
 DEFAULT_ENVIRONMENT = "development"
 """Environment of the API when `SENTRY_ENVIRONMENT` is not set: a developer's machine."""
 
@@ -28,6 +30,9 @@ DEFAULT_MEDIA_FOLDER = Path("uploads")
 
 INTERNAL_SECRET_MIN_LENGTH = 32
 """Fewest characters of `INTERNAL_SECRET`, as many as `JWT_SECRET`."""
+
+MAX_SIGNUPS_PER_HOUR = 1_000
+"""Most sign-ups per hour and IP address that the settings accept, for the user journeys."""
 
 SIMULATOR_MAX_LATENCY_MS = 60_000
 """Longest wait of the Simulator, a minute: past it, a run of the dispatcher would last too long."""
@@ -95,6 +100,17 @@ class Settings(BaseSettings):
             "Folder where the API keeps the files of the media on a developer's machine, in "
             "place of R2, such as `uploads`: relative to the folder the API starts in, created "
             "at the first upload."
+        ),
+    )
+
+    signups_per_hour: int = Field(
+        default=DEFAULT_SIGNUPS_PER_HOUR,
+        ge=1,
+        le=MAX_SIGNUPS_PER_HOUR,
+        description=(
+            "Sign-ups that an IP address may make in an hour, an accepted invitation included: "
+            "5 by default, as in production. Only the server of the user journeys raises it, "
+            "since their sign-ups all come from one IP address."
         ),
     )
 

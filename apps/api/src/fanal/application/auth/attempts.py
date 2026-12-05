@@ -1,13 +1,19 @@
 """Checking and counting the attempts of the use cases against the limits of the domain."""
 
 import hashlib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
 from fanal.application.auth.errors import TooManyAttemptsError
 from fanal.application.auth.ports import AttemptLog
-from fanal.domain.attempts import ATTEMPT_LIMITS, LONGEST_WINDOW, AttemptKind, retry_delay
+from fanal.domain.attempts import (
+    ATTEMPT_LIMITS,
+    LONGEST_WINDOW,
+    AttemptKind,
+    AttemptLimit,
+    retry_delay,
+)
 
 
 @dataclass(frozen=True)
@@ -29,16 +35,26 @@ def hash_attempt_key(value: str) -> str:
 
 
 async def ensure_attempts_allowed(
-    *, log: AttemptLog, keys: Sequence[AttemptKey], now: datetime
+    *,
+    log: AttemptLog,
+    keys: Sequence[AttemptKey],
+    now: datetime,
+    limits: Mapping[AttemptKind, AttemptLimit] = ATTEMPT_LIMITS,
 ) -> None:
     """Let the attempt go when no key has reached its limit.
+
+    Args:
+        log: Attempts made so far.
+        keys: Kinds of attempt and keys that the new attempt counts for.
+        now: Time of the new attempt.
+        limits: Limit of each kind, those of the settings in the services of the use cases.
 
     Raises:
         TooManyAttemptsError: With the longest wait among the keys over their limit.
     """
     delays = []
     for key in keys:
-        limit = ATTEMPT_LIMITS[key.kind]
+        limit = limits[key.kind]
         summary = await log.summarize(
             kind=key.kind, key_hash=key.key_hash, since=now - limit.window
         )

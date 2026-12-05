@@ -75,6 +75,7 @@ The addresses are stored in lowercase and without surrounding blanks, so `Camill
 - A 429 gives the seconds to wait in `Retry-After`. A successful sign-in forgets the failures of its address, not those of its IP address.
 - A password reset request counts whether the address has an account or not, so that the limit tells nothing either. Each one may send an e-mail, and the free offer of Resend sends 100 a day.
 - A wrong current password on `POST /me/password` counts as a failed sign-in.
+- A new account made from an invitation counts as a sign-up of its IP address.
 - The counts live in Postgres (`auth_attempts`), so that they hold across the instances of Cloud Run and their restarts. The table keeps a SHA-256 of each address, never the address itself, and forgets the attempts older than the longest window, a day.
 - An unknown address takes as long to refuse as a wrong password: the API checks a dummy hash. The answer is the same for both (`invalid-credentials`). A sign-up tells, however, that an address is taken (409).
 - Behind Cloud Run, Uvicorn reads the IP address from `X-Forwarded-For` (`--proxy-headers`), which a client can fill in: the limit per address is the one that holds.
@@ -116,10 +117,11 @@ The other errors, such as an unknown route, have the type `about:blank`. A 422 n
 
 ## Settings
 
-| Variable      | Purpose                                                                                                                                                                                                                                                         |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WEB_APP_URL` | Address of the web app, where the links of the e-mails lead, such as `https://fanal.issoufi.fr`. `http://localhost:5173` by default.                                                                                                                            |
-| `JWT_SECRET`  | Key that signs the access tokens, 32 characters or more (`openssl rand -hex 32`). Leave it empty on a local machine: the API draws one at each start and logs a warning; the web app then renews its token. In production, it comes from Secret Manager (T05c). |
+| Variable           | Purpose                                                                                                                                                                                                                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WEB_APP_URL`      | Address of the web app, where the links of the e-mails lead, such as `https://fanal.issoufi.fr`. `http://localhost:5173` by default.                                                                                                                                                                  |
+| `JWT_SECRET`       | Key that signs the access tokens, 32 characters or more (`openssl rand -hex 32`). Leave it empty on a local machine: the API draws one at each start and logs a warning; the web app then renews its token. In production, it comes from Secret Manager (T05c).                                       |
+| `SIGNUPS_PER_HOUR` | Sign-ups that an IP address may make in an hour, an account made from an invitation included: 5 by default, from 1 to 1000. Leave it unset in production. Only the API of the user journeys raises it, to 50, since they all sign up from the loopback ([Testing](testing.md#writing-user-journeys)). |
 
 ## Code
 

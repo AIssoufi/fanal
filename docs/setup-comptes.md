@@ -29,7 +29,7 @@ Coût visé : 0 € par mois. Garde une alerte de budget partout où c'est possi
    - Récupérer l'URL de connexion de la branche `main` et une clé d'API Neon pour les branches de PR.
 9. **Cloudflare**
    - Le domaine issoufi.fr est déjà chez Cloudflare (DNS) : ajouter les projets Pages `fanal-web` et `fanal-storybook`.
-   - Sous domaines : fanal, storybook, api (CNAME vers Cloud Run via un domaine mappé), api-docs si retenu.
+   - Sous domaines : fanal, storybook, api (CNAME vers Cloud Run via un domaine mappé).
    - R2 : créer le bucket `fanal-media`, une clé d'API limitée à ce bucket, règle CORS pour fanal.issoufi.fr.
    - Créer un jeton d'API Cloudflare limité à Pages pour la CI.
 10. **Resend** : compte gratuit, domaine d'envoi `mail.issoufi.fr` avec les enregistrements DNS fournis (SPF, DKIM), clé d'API.

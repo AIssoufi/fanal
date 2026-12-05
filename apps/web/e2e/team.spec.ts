@@ -5,8 +5,7 @@ import { expectPageShown, findAxeViolations, signInThroughApi } from './utils';
 
 /**
  * Admin of the team journey: the account of the navigation journeys, alone in its workspace. The
- * invitation leaves its team as it is, and a new account would reach the limit of sign-ups by
- * address of the API.
+ * invitation leaves its team as it is: nobody accepts it, unlike in `review.spec.ts`.
  */
 const TEAM_ACCOUNT = NAVIGATION_ACCOUNT;
 

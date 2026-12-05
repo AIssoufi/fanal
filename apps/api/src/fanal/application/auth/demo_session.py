@@ -37,7 +37,9 @@ async def open_demo_session(*, command: DemoSessionCommand, services: AuthServic
     keys = (
         [AttemptKey(AttemptKind.DEMO_SESSION_BY_IP, command.client_ip)] if command.client_ip else []
     )
-    await ensure_attempts_allowed(log=services.attempts, keys=keys, now=now)
+    await ensure_attempts_allowed(
+        log=services.attempts, keys=keys, now=now, limits=services.attempt_limits
+    )
     await record_attempts(log=services.attempts, keys=keys, now=now)
 
     visitor = await services.accounts.find_user_by_email(DEMO_VISITOR_EMAIL)
