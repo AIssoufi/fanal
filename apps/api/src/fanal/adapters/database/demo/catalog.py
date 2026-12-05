@@ -13,11 +13,11 @@ mockups, week 0 starts on Monday 30 November.
 """
 
 from calendar import FRIDAY, MONDAY, SATURDAY, SUNDAY, THURSDAY, TUESDAY, WEDNESDAY
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import time, timedelta
 from enum import StrEnum
 
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import AccountSettings, Network
 from fanal.domain.workspaces import Role
 
 DAYS_PER_WEEK = 7
@@ -95,6 +95,8 @@ class DemoAccount:
     handle: str
     expires_in: timedelta | None = None
     """Time left before its connection expires, from the seed; none when it does not."""
+    settings: AccountSettings = field(default_factory=AccountSettings)
+    """Its settings in Fanal; none changed but on the account of the AccountSettings mockup."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,8 +164,20 @@ verrier", is the viewer that no mockup shows; Léa stays out, since InviteMember
 TIKTOK_EXPIRES_IN = timedelta(days=5)
 """The TikTok connection expires 5 days after the seed: "Connexion expire dans 5 jours"."""
 
+FACEBOOK_SETTINGS = AccountSettings(
+    slots=("09:30", "12:00", "18:00"),
+    signature="Maison Lumen, atelier de luminaires · #maisonlumen",
+    requires_review=True,
+)
+"""Settings of the Facebook page in the AccountSettings mockup."""
+
 ACCOUNTS: tuple[DemoAccount, ...] = (
-    DemoAccount(network=Network.FACEBOOK, display_name="Maison Lumen", handle="@maisonlumen"),
+    DemoAccount(
+        network=Network.FACEBOOK,
+        display_name="Maison Lumen",
+        handle="@maisonlumen",
+        settings=FACEBOOK_SETTINGS,
+    ),
     DemoAccount(network=Network.LINKEDIN, display_name="Maison Lumen", handle="Page entreprise"),
     DemoAccount(network=Network.X, display_name="Maison Lumen", handle="@maisonlumen"),
     DemoAccount(network=Network.YOUTUBE, display_name="Lumen Atelier", handle="@lumenatelier"),

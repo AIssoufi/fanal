@@ -20,7 +20,7 @@ async def check_accounts(
 
     Raises:
         UnknownAccountsError: With the ids of the accounts that the workspace does not have,
-            whether they never existed or belong to another workspace.
+            whether they never existed, belong to another workspace or were disconnected.
     """
     if not account_ids:
         return

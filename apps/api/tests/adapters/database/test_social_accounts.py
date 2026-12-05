@@ -13,7 +13,7 @@ from fanal.adapters.database.models import Post, PostTarget, SocialAccount, Work
 from fanal.adapters.database.repositories.social_accounts import SqlSocialAccountRepository
 from fanal.application.accounts.ports import AccountActivity, GrantedAccount, StoredSocialAccount
 from fanal.domain.posts import PostStatus, TargetStatus
-from fanal.domain.social_accounts import AccountStatus, Network
+from fanal.domain.social_accounts import AccountSettings, AccountStatus, Network
 from tests.adapters.database.utils import rolled_back_session
 
 pytestmark = [pytest.mark.database, pytest.mark.anyio]
@@ -130,6 +130,20 @@ GRANT = GrantedAccount(
 )
 """Account that the network grants in the tests."""
 
+SETTINGS_SAVED = {
+    "slots": ["09:30", "12:00", "18:00"],
+    "signature": "Maison Lumen, atelier de luminaires · #maisonlumen",
+    "requires_review": True,
+}
+"""Settings of an account as the database holds them, those of the AccountSettings mockup."""
+
+SETTINGS = AccountSettings(
+    slots=("09:30", "12:00", "18:00"),
+    signature="Maison Lumen, atelier de luminaires · #maisonlumen",
+    requires_review=True,
+)
+"""The same settings, as the use cases read them."""
+
 
 async def add_account(
     session: AsyncSession,
@@ -207,10 +221,15 @@ async def test_adds_the_account_that_a_network_granted(session: AsyncSession) ->
     assert row.status is AccountStatus.CONNECTED
 
 
-async def test_renews_the_account_of_the_same_network_and_handle(session: AsyncSession) -> None:
+@pytest.mark.parametrize("status", [AccountStatus.EXPIRED, AccountStatus.DISCONNECTED])
+async def test_renews_the_account_of_the_same_network_and_handle_with_its_name_in_fanal(
+    session: AsyncSession, status: AccountStatus
+) -> None:
     lumen = await add_workspace(session, "Maison Lumen")
     morel = await add_workspace(session, "Atelier Morel")
-    known = await add_account(session, lumen)
+    known = await add_account(session, lumen, status=status)
+    known.settings = SETTINGS_SAVED
+    await session.flush()
     other = await add_account(session, morel)
     accounts = SqlSocialAccountRepository(session)
 
@@ -226,10 +245,11 @@ async def test_renews_the_account_of_the_same_network_and_handle(session: AsyncS
     assert account_id == known.id
     row = await row_of(session, known.id)
     assert (row.display_name, row.token_encrypted, row.status) == (
-        "Maison Lumen",
+        "Ancien nom",
         b"sealed",
         AccountStatus.CONNECTED,
     )
+    assert row.settings == SETTINGS_SAVED
     assert row.updated_at == NOW
     assert (await row_of(session, other.id)).token_encrypted == b"old"
     assert len(await accounts.list_for_workspace(lumen.id)) == 1
@@ -396,3 +416,110 @@ async def test_counts_the_posts_published_since_a_time_and_the_scheduled_ones(
     assert await accounts.count_activity(workspace_id=morel.id, published_since=NOW) == {
         other.id: AccountActivity(scheduled=1)
     }
+
+
+async def test_reads_the_settings_of_an_account_and_defaults_without_them(
+    session: AsyncSession,
+) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    with_settings = await add_account(session, lumen, network=Network.FACEBOOK)
+    with_settings.settings = SETTINGS_SAVED
+    without = await add_account(session, lumen, network=Network.X)
+    await session.flush()
+    repository = SqlSocialAccountRepository(session)
+
+    found = await repository.find_account(workspace_id=lumen.id, account_id=with_settings.id)
+    listed = await repository.list_for_workspace(lumen.id)
+
+    assert found is not None
+    assert found.settings == SETTINGS
+    assert [account.settings for account in listed] == [SETTINGS, AccountSettings()]
+    assert listed[1].id == without.id
+
+
+async def test_saves_the_name_in_fanal_and_the_settings(session: AsyncSession) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    account = await add_account(session, lumen)
+    repository = SqlSocialAccountRepository(session)
+
+    await repository.save_settings(
+        workspace_id=lumen.id,
+        account_id=account.id,
+        display_name="Lumen sur X",
+        settings=SETTINGS,
+        now=NOW,
+    )
+
+    row = await row_of(session, account.id)
+    assert (row.display_name, row.handle, row.settings) == (
+        "Lumen sur X",
+        "@maisonlumen",
+        SETTINGS_SAVED,
+    )
+    assert row.updated_at == NOW
+
+
+async def test_saves_no_settings_in_another_workspace(session: AsyncSession) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    morel = await add_workspace(session, "Atelier Morel")
+    account = await add_account(session, morel)
+    repository = SqlSocialAccountRepository(session)
+
+    await repository.save_settings(
+        workspace_id=lumen.id,
+        account_id=account.id,
+        display_name="Pris",
+        settings=SETTINGS,
+        now=NOW,
+    )
+    await repository.disconnect(workspace_id=lumen.id, account_id=account.id, now=NOW)
+
+    row = await row_of(session, account.id)
+    assert (row.display_name, row.settings, row.status) == (
+        "Ancien nom",
+        {},
+        AccountStatus.EXPIRED,
+    )
+    assert row.token_encrypted == b"old"
+
+
+async def test_disconnects_an_account_which_leaves_the_list(session: AsyncSession) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    account = await add_account(session, lumen, status=AccountStatus.CONNECTED)
+    account.expires_at = NOW + timedelta(days=30)
+    kept = await add_account(session, lumen, network=Network.FACEBOOK)
+    await session.flush()
+    repository = SqlSocialAccountRepository(session)
+
+    await repository.disconnect(workspace_id=lumen.id, account_id=account.id, now=NOW)
+
+    row = await row_of(session, account.id)
+    assert (row.status, row.token_encrypted, row.expires_at, row.updated_at) == (
+        AccountStatus.DISCONNECTED,
+        None,
+        None,
+        NOW,
+    )
+    assert row.display_name == "Ancien nom"
+    assert [listed.id for listed in await repository.list_for_workspace(lumen.id)] == [kept.id]
+    assert await repository.find_account(workspace_id=lumen.id, account_id=account.id) is None
+
+
+async def test_a_reconnection_brings_back_a_disconnected_account(session: AsyncSession) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    account = await add_account(session, lumen, status=AccountStatus.DISCONNECTED)
+    repository = SqlSocialAccountRepository(session)
+
+    account_id = await repository.save_grant(
+        workspace_id=lumen.id,
+        network=Network.X,
+        account_id=account.id,
+        grant=GRANT,
+        token_encrypted=b"sealed",
+        now=NOW,
+    )
+
+    assert account_id == account.id
+    found = await repository.find_account(workspace_id=lumen.id, account_id=account.id)
+    assert found is not None
+    assert found.status is AccountStatus.CONNECTED

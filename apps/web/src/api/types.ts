@@ -78,6 +78,15 @@ export type PostUpdateRequest = components['schemas']['PostUpdateRequest'];
 /** Social account connected to the workspace, without its token, as `GET /accounts` answers. */
 export type AccountResponse = components['schemas']['AccountResponse'];
 
+/** Settings of a social account in Fanal: its usual slots, its signature and its review. */
+export type AccountSettings = components['schemas']['AccountSettingsResponse'];
+
+/**
+ * Body that changes the name in Fanal and the settings of an account, `PATCH
+ * /accounts/{account_id}`: a field left out keeps its value.
+ */
+export type AccountUpdateRequest = components['schemas']['AccountUpdateRequest'];
+
 /** Social accounts of the workspace, in the order of the networks, then by name. */
 export type AccountListResponse = components['schemas']['AccountListResponse'];
 

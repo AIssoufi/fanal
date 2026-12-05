@@ -88,7 +88,7 @@ AccountIds = Annotated[
         max_length=ACCOUNT_IDS_MAX_COUNT,
         description=(
             "Social accounts of the workspace that the post goes out on, each counted once. An "
-            "account of another workspace answers 422."
+            "account of another workspace, or disconnected, answers 422."
         ),
         examples=[[EXAMPLE_ACCOUNT_ID]],
     ),

@@ -18,7 +18,7 @@ from fanal.application.accounts.ports import GrantedAccount
 from fanal.application.auth.errors import InvalidAccessTokenError, NoWorkspaceError
 from fanal.application.auth.tokens import hash_token
 from fanal.domain.oauth import CONNECTION_LIFETIME, code_challenge_of
-from fanal.domain.social_accounts import AccountStatus, Network
+from fanal.domain.social_accounts import AccountSettings, AccountStatus, Network
 from fanal.domain.workspaces import Role
 from tests.application.accounts.fakes import (
     AUTHORIZE_URL,
@@ -297,15 +297,17 @@ async def test_a_reconnection_renews_its_account_whatever_the_network_granted(
     assert tiktok.token_encrypted == SEAL + NETWORK_TOKEN.encode()
 
 
-async def test_a_new_connection_renews_the_account_of_the_same_handle(
-    fakes: FakeConnectionServices, camille: FakeUser
+@pytest.mark.parametrize("status", [AccountStatus.EXPIRED, AccountStatus.DISCONNECTED])
+async def test_a_new_connection_renews_the_account_of_the_same_handle_with_its_name_in_fanal(
+    fakes: FakeConnectionServices, camille: FakeUser, status: AccountStatus
 ) -> None:
     known = fakes.posts.posts.add_account(
         workspace_id=workspace_of(camille),
         network=Network.LINKEDIN,
         display_name="Ancien nom",
         handle="@maisonlumen",
-        status=AccountStatus.EXPIRED,
+        status=status,
+        settings=AccountSettings(signature="À bientôt"),
     )
     state = await connect(fakes, camille)
 
@@ -313,7 +315,8 @@ async def test_a_new_connection_renews_the_account_of_the_same_handle(
 
     assert outcome == ConnectionOutcome(account_id=known.id)
     assert fakes.posts.posts.accounts == [known]
-    assert known.display_name == "Maison Lumen"
+    assert known.display_name == "Ancien nom"
+    assert known.settings == AccountSettings(signature="À bientôt")
     assert known.status is AccountStatus.CONNECTED
 
 

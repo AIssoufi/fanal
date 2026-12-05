@@ -33,7 +33,7 @@ from fanal.application.posts.ports import (
     StoredPost,
 )
 from fanal.domain.posts import PostSort, PostStatus, RepeatRule, ReviewDecision, TargetStatus
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import AccountStatus, Network
 from fanal.domain.workspaces import Role
 from tests.adapters.database.utils import rolled_back_session
 
@@ -580,6 +580,102 @@ async def test_keeps_each_workspace_to_itself(
     assert untouched.body == "Rendez-vous jeudi."
     assert (untouched.status, untouched.scheduled_at) == (PostStatus.DRAFT, None)
     assert (await read(posts, lumen, ours)).title == "Maison Lumen"
+
+
+async def target_rows(session: AsyncSession, post_id: uuid.UUID) -> dict[uuid.UUID, TargetStatus]:
+    """Return the status of each target of a post, by account."""
+    rows = await session.execute(
+        select(PostTarget.social_account_id, PostTarget.status).where(PostTarget.post_id == post_id)
+    )
+    return {row.social_account_id: row.status for row in rows.all()}
+
+
+async def set_target(
+    session: AsyncSession, *, post_id: uuid.UUID, account_id: uuid.UUID, status: TargetStatus
+) -> None:
+    """Give the target of a post on an account a status."""
+    target = await session.scalar(
+        select(PostTarget).where(
+            PostTarget.post_id == post_id, PostTarget.social_account_id == account_id
+        )
+    )
+    assert target is not None
+    target.status = status
+    await session.flush()
+
+
+async def test_finds_the_posts_waiting_on_an_account_and_removes_their_targets(
+    session: AsyncSession, lumen: Brand, morel: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    x, facebook = lumen.accounts[Network.X], lumen.accounts[Network.FACEBOOK]
+    draft = await write(posts, lumen, title="Brouillon", networks=(Network.X, Network.FACEBOOK))
+    scheduled = await write(posts, lumen, title="Programmée", networks=(Network.X,))
+    await posts.save_status(
+        workspace_id=lumen.workspace_id, post_id=scheduled, status=PostStatus.SCHEDULED, now=NOW
+    )
+    failed = await write(posts, lumen, title="Échouée", networks=(Network.X, Network.FACEBOOK))
+    await posts.save_status(
+        workspace_id=lumen.workspace_id, post_id=failed, status=PostStatus.FAILED, now=NOW
+    )
+    await set_target(session, post_id=failed, account_id=x, status=TargetStatus.FAILED)
+    await set_target(session, post_id=failed, account_id=facebook, status=TargetStatus.PUBLISHED)
+    published = await write(posts, lumen, title="Publiée", networks=(Network.X,))
+    await posts.save_status(
+        workspace_id=lumen.workspace_id, post_id=published, status=PostStatus.PUBLISHED, now=NOW
+    )
+    await set_target(session, post_id=published, account_id=x, status=TargetStatus.PUBLISHED)
+    elsewhere = await write(posts, lumen, title="Ailleurs", networks=(Network.FACEBOOK,))
+    theirs = await write(posts, morel, title="Atelier Morel", networks=(Network.X,))
+
+    found = await posts.find_posts_on_account_for_update(
+        workspace_id=lumen.workspace_id, account_id=x
+    )
+    await posts.remove_account_targets(workspace_id=lumen.workspace_id, account_id=x)
+
+    expected = sorted(
+        [(draft, PostStatus.DRAFT), (scheduled, PostStatus.SCHEDULED), (failed, PostStatus.FAILED)]
+    )
+    assert found == expected
+    assert await target_rows(session, draft) == {facebook: TargetStatus.PENDING}
+    assert await target_rows(session, scheduled) == {}
+    assert await target_rows(session, failed) == {facebook: TargetStatus.PUBLISHED}
+    assert await target_rows(session, published) == {x: TargetStatus.PUBLISHED}
+    assert await target_rows(session, elsewhere) == {facebook: TargetStatus.PENDING}
+    assert await target_rows(session, theirs) == {morel.accounts[Network.X]: TargetStatus.PENDING}
+
+
+async def test_neither_finds_nor_removes_the_targets_of_another_workspace(
+    session: AsyncSession, lumen: Brand, morel: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    theirs = await write(posts, morel, networks=(Network.X,))
+    their_account = morel.accounts[Network.X]
+
+    found = await posts.find_posts_on_account_for_update(
+        workspace_id=lumen.workspace_id, account_id=their_account
+    )
+    await posts.remove_account_targets(workspace_id=lumen.workspace_id, account_id=their_account)
+
+    assert found == []
+    assert await target_rows(session, theirs) == {their_account: TargetStatus.PENDING}
+
+
+async def test_offers_no_disconnected_account_to_a_post(
+    session: AsyncSession, lumen: Brand
+) -> None:
+    posts = SqlPostRepository(session)
+    x = await session.get(SocialAccount, lumen.accounts[Network.X])
+    assert x is not None
+    x.status = AccountStatus.DISCONNECTED
+    await session.flush()
+
+    known = await posts.find_account_ids(
+        workspace_id=lumen.workspace_id,
+        account_ids=[lumen.accounts[Network.X], lumen.accounts[Network.FACEBOOK]],
+    )
+
+    assert known == {lumen.accounts[Network.FACEBOOK]}
 
 
 @pytest.mark.parametrize(

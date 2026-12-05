@@ -6,6 +6,8 @@ from fastapi import Depends, Request
 
 from fanal.adapters.database.repositories.account_connections import SqlConnectionRepository
 from fanal.adapters.database.repositories.accounts import SqlAccountRepository
+from fanal.adapters.database.repositories.jobs import SqlJobs
+from fanal.adapters.database.repositories.posts import SqlPostRepository
 from fanal.adapters.database.repositories.social_accounts import SqlSocialAccountRepository
 from fanal.adapters.oauth.simulator import SimulatorOAuthProvider
 from fanal.api.dependencies import DatabaseSession, Resources
@@ -17,7 +19,10 @@ def get_account_services(session: DatabaseSession, resources: Resources) -> Acco
     return AccountServices(
         accounts=SqlSocialAccountRepository(session),
         members=SqlAccountRepository(session),
+        posts=SqlPostRepository(session),
+        jobs=SqlJobs(session),
         clock=resources.clock,
+        unit_of_work=session,
     )
 
 

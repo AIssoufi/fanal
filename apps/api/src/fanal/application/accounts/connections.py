@@ -8,15 +8,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
+from fanal.application.accounts.admins import find_account_admin
 from fanal.application.accounts.errors import (
     AccountNotFoundError,
-    AccountRoleNotAllowedError,
     GrantRefusedError,
 )
 from fanal.application.accounts.ports import ConnectionServices, PendingConnection
 from fanal.application.auth.ports import AccessClaims, SessionIdentity
 from fanal.application.auth.tokens import draw_token, hash_token
-from fanal.application.members import find_member
 from fanal.domain.oauth import CONNECTION_LIFETIME, VERIFIER_BYTES, code_challenge_of
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
@@ -49,22 +48,6 @@ class ConnectionOutcome:
     is_reconnection: bool = False
     """Whether it renewed the account that the admin chose to reconnect; false when that account
     was gone and the grant connected another."""
-
-
-async def find_account_admin(
-    *, caller: AccessClaims, services: ConnectionServices
-) -> SessionIdentity:
-    """Return the caller, an admin of their workspace.
-
-    Raises:
-        InvalidAccessTokenError: When the account of the token no longer exists.
-        NoWorkspaceError: When the caller belongs to no workspace.
-        AccountRoleNotAllowedError: When the caller is not an admin.
-    """
-    member = await find_member(caller=caller, members=services.members)
-    if member.role is not Role.ADMIN:
-        raise AccountRoleNotAllowedError
-    return member
 
 
 async def begin_connection(
@@ -120,7 +103,7 @@ async def start_connection(
         NoWorkspaceError: When the caller belongs to no workspace.
         AccountRoleNotAllowedError: When the caller is not an admin.
     """
-    admin = await find_account_admin(caller=caller, services=services)
+    admin = await find_account_admin(caller=caller, members=services.members)
     return await begin_connection(
         admin=admin,
         network=network,
@@ -146,7 +129,7 @@ async def start_reconnection(
         AccountRoleNotAllowedError: When the caller is not an admin.
         AccountNotFoundError: When the workspace has no social account of this id.
     """
-    admin = await find_account_admin(caller=caller, services=services)
+    admin = await find_account_admin(caller=caller, members=services.members)
     account = await services.accounts.find_account(
         workspace_id=admin.workspace_id, account_id=account_id
     )

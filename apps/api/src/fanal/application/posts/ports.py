@@ -180,7 +180,8 @@ class PostRepository(Protocol):
     async def find_account_ids(
         self, *, workspace_id: uuid.UUID, account_ids: Collection[uuid.UUID]
     ) -> frozenset[uuid.UUID]:
-        """Return the ids among `account_ids` of the social accounts of the workspace."""
+        """Return the ids among `account_ids` of the social accounts of the workspace, but the
+        disconnected ones."""
         ...
 
     async def find_media_ids(

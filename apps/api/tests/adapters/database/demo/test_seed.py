@@ -31,7 +31,7 @@ from fanal.adapters.database.models import (
 )
 from fanal.cli import main
 from fanal.domain.posts import PostStatus, ReviewDecision, TargetStatus
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import AccountSettings, Network, saved_settings
 from fanal.domain.workspaces import Role
 from fanal.settings import Settings
 from tests.adapters.database.utils import DatabaseFactory, alembic_config
@@ -161,6 +161,22 @@ def test_lets_the_tiktok_connection_expire_in_five_days(session: Session) -> Non
 
     assert expiries.pop(Network.TIKTOK) == MOCKUP_DAY + TIKTOK_EXPIRES_IN
     assert set(expiries.values()) == {None}
+
+
+def test_saves_the_settings_of_the_facebook_page(session: Session) -> None:
+    seed_demo(session, now=MOCKUP_DAY)
+
+    accounts = session.scalars(
+        select(SocialAccount).where(SocialAccount.workspace_id == DEMO_WORKSPACE_ID)
+    )
+    settings = {account.network: account.settings for account in accounts}
+
+    assert settings.pop(Network.FACEBOOK) == {
+        "slots": ["09:30", "12:00", "18:00"],
+        "signature": "Maison Lumen, atelier de luminaires · #maisonlumen",
+        "requires_review": True,
+    }
+    assert list(settings.values()) == [saved_settings(AccountSettings())] * 4
 
 
 def test_writes_a_thread_in_its_order(session: Session) -> None:

@@ -1,13 +1,15 @@
 """What the use cases of the social accounts read and depend on."""
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Protocol
 
 from fanal.application.auth.ports import Clock, StoredProfile, UnitOfWork
+from fanal.application.jobs.ports import JobQueue
 from fanal.application.members import MemberDirectory
-from fanal.domain.social_accounts import AccountStatus, Network
+from fanal.domain.posts import PostStatus
+from fanal.domain.social_accounts import AccountSettings, AccountStatus, Network
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,8 @@ class StoredSocialAccount:
     """Status the account was saved with; `current_status` tells it now, from its end."""
     expires_at: datetime | None = None
     """End of its token, after which the account needs to be reconnected; none when it lasts."""
+    settings: AccountSettings = field(default_factory=AccountSettings)
+    """Settings of the account in Fanal: its usual slots, its signature, its review."""
 
 
 @dataclass(frozen=True)
@@ -62,8 +66,8 @@ class SocialAccountRepository(Protocol):
     """Social accounts of the workspaces."""
 
     async def list_for_workspace(self, workspace_id: uuid.UUID) -> list[StoredSocialAccount]:
-        """Return the accounts of a workspace, in the order of the networks of the design
-        system, then by name."""
+        """Return the accounts of a workspace, but the disconnected ones, in the order of the
+        networks of the design system, then by name."""
         ...
 
     async def count_activity(
@@ -76,8 +80,26 @@ class SocialAccountRepository(Protocol):
     async def find_account(
         self, *, workspace_id: uuid.UUID, account_id: uuid.UUID
     ) -> StoredSocialAccount | None:
-        """Return the account of an id in a workspace, or none, whether it does not exist or
-        belongs to another workspace."""
+        """Return the account of an id in a workspace, or none, whether it does not exist,
+        belongs to another workspace or was disconnected."""
+        ...
+
+    async def save_settings(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        account_id: uuid.UUID,
+        display_name: str,
+        settings: AccountSettings,
+        now: datetime,
+    ) -> None:
+        """Save the name of an account in Fanal and its settings, changed at `now`."""
+        ...
+
+    async def disconnect(
+        self, *, workspace_id: uuid.UUID, account_id: uuid.UUID, now: datetime
+    ) -> None:
+        """Mark an account as disconnected and forget its token and its end, at `now`."""
         ...
 
     async def save_grant(
@@ -94,8 +116,9 @@ class SocialAccountRepository(Protocol):
 
         With the id of an account of the workspace, the grant renews its token, whatever account
         the network granted. Without one, or when that account is gone, it renews the account of
-        the workspace that has the same network and handle, or adds a new one with the name and
-        the handle of the grant. Either way the account is connected, with the encrypted token
+        the workspace that has the same network and handle, a disconnected one included, or adds
+        a new one with the name and the handle of the grant. A renewed account keeps its name in
+        Fanal and its settings. Either way the account is connected, with the encrypted token
         and its end.
         """
         ...
@@ -186,13 +209,48 @@ class AccountMembers(MemberDirectory, Protocol):
         ...
 
 
+class AccountPostRepository(Protocol):
+    """Posts of the workspaces, as the disconnection of an account changes them."""
+
+    async def find_posts_on_account_for_update(
+        self, *, workspace_id: uuid.UUID, account_id: uuid.UUID
+    ) -> list[tuple[uuid.UUID, PostStatus]]:
+        """Return the posts of a workspace that have a target on the account not yet published,
+        with their status, their rows locked until the end of the transaction."""
+        ...
+
+    async def remove_account_targets(
+        self, *, workspace_id: uuid.UUID, account_id: uuid.UUID
+    ) -> None:
+        """Remove the targets on an account that are not published: those published stay, with
+        their statistics."""
+        ...
+
+    async def save_status(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, status: PostStatus, now: datetime
+    ) -> None:
+        """Change the status of a post of a workspace, changed at `now`."""
+        ...
+
+    async def reset_failed_targets(
+        self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, now: datetime
+    ) -> list[uuid.UUID]:
+        """Make the failed targets of a post pending again and return their accounts."""
+        ...
+
+
 @dataclass(frozen=True)
 class AccountServices:
     """Everything that the use cases of the social accounts depend on."""
 
     accounts: SocialAccountRepository
     members: AccountMembers
+    posts: AccountPostRepository
+    """Posts that the disconnection of an account sends back to the drafts."""
+    jobs: JobQueue
+    """Queue of the jobs that publish the scheduled posts."""
     clock: Clock
+    unit_of_work: UnitOfWork
 
 
 @dataclass(frozen=True)

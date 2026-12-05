@@ -469,7 +469,7 @@ export interface paths {
         };
         /**
          * List the social accounts
-         * @description Returns the social accounts connected to the workspace, whatever their status, such as the accounts that a post may go out on, each with the posts published on it since the start of the month, in the time zone of the profile, and its scheduled posts. Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         * @description Returns the social accounts connected to the workspace, expired ones included but not the disconnected ones, such as the accounts that a post may go out on, each with the posts published on it since the start of the month, in the time zone of the profile, its scheduled posts and its settings. Every member reads them, viewers included. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
          */
         get: operations["get_accounts_accounts_get"];
         put?: never;
@@ -478,6 +478,30 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect an account
+         * @description Disconnects an account from the workspace: Fanal forgets its token and lists it no more. Its targets not yet published leave their posts; the scheduled posts, and the failed ones, that had one go back to the drafts, and stop waiting in the queue. The posts published on it stay, with their statistics. Connecting the same account again brings it back, with its settings. Only the admins change the accounts: 403 `role-not-allowed` for an editor or a viewer. 404 `account-not-found` when the workspace has no account of this id, or it was disconnected. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         */
+        delete: operations["remove_account_accounts__account_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change an account
+         * @description Changes the name of an account in Fanal, seen by the team only, and its settings: its usual slots, its signature, and whether the posts of the editors on it go through a review. A field left out, or null, keeps its value. 422 for a blank name, a slot that is not `HH:MM` or values beyond their limits. Only the admins change the accounts: 403 `role-not-allowed` for an editor or a viewer. 404 `account-not-found` when the workspace has no account of this id, or it was disconnected. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         */
+        patch: operations["change_account_accounts__account_id__patch"];
         trace?: never;
     };
     "/accounts/connect/{network}": {
@@ -529,7 +553,7 @@ export interface paths {
         };
         /**
          * End the connection of an account
-         * @description Where the network sends the browser back, with the state of the connection and a code, or an error such as `access_denied`. The API exchanges the code with the PKCE verifier, keeps the token encrypted, then sends the browser to the accounts page of the web app: `/comptes?connecte=<id of the account>`, or `/comptes?echec=refus` when the admin refused, `expire` when the state is unknown, served already or ten minutes old, `erreur` otherwise. A state serves once. Needs no access token: the state stands for the admin who started the connection, who must still be one.
+         * @description Where the network sends the browser back, with the state of the connection and a code, or an error such as `access_denied`. The API exchanges the code with the PKCE verifier, keeps the token encrypted, then sends the browser to the accounts page of the web app: `/comptes?connecte=<id of the account>`, `/comptes?reconnecte=<id>` when it renewed the account chosen for a reconnection, or `/comptes?echec=refus` when the admin refused, `expire` when the state is unknown, served already or ten minutes old, `erreur` otherwise. A state serves once. Needs no access token: the state stands for the admin who started the connection, who must still be one.
          */
         get: operations["finish_account_connection_accounts_callback__network__get"];
         put?: never;
@@ -793,13 +817,70 @@ export interface components {
              * @example 5
              */
             scheduled: number;
+            settings: components["schemas"]["AccountSettingsResponse"];
+        };
+        /**
+         * AccountSettingsResponse
+         * @description Settings of a social account in Fanal, which the network does not know.
+         */
+        AccountSettingsResponse: {
+            /**
+             * Slots
+             * @description Usual times of the posts on the account, `HH:MM` on 24 hours, up to 12, in the time zone of the user who schedules: the scheduling offers them first. Answered sorted, each once.
+             * @example [
+             *       "09:30",
+             *       "12:00",
+             *       "18:00"
+             *     ]
+             */
+            slots: string[];
+            /**
+             * Signature
+             * @description Text added at the end of the posts on the account, up to 200 characters once its surrounding blanks are removed. Blank adds nothing.
+             * @example Maison Lumen, atelier de luminaires · #maisonlumen
+             */
+            signature: string;
+            /**
+             * Requires Review
+             * @description Whether the posts of the editors on the account go through a review by an admin.
+             * @example true
+             */
+            requires_review: boolean;
         };
         /**
          * AccountStatus
          * @description Status of a connected social account.
          * @enum {string}
          */
-        AccountStatus: "connected" | "expired";
+        AccountStatus: "connected" | "expired" | "disconnected";
+        /**
+         * AccountUpdateRequest
+         * @description New name in Fanal and settings of a social account. A field left out, or null, keeps its
+         *     value; new slots replace the old ones.
+         * @example {
+         *       "display_name": "Maison Lumen",
+         *       "requires_review": true,
+         *       "signature": "Maison Lumen, atelier de luminaires · #maisonlumen",
+         *       "slots": [
+         *         "09:30",
+         *         "12:00",
+         *         "18:00"
+         *       ]
+         *     }
+         * @example {
+         *       "signature": ""
+         *     }
+         */
+        AccountUpdateRequest: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Slots */
+            slots?: string[] | null;
+            /** Signature */
+            signature?: string | null;
+            /** Requires Review */
+            requires_review?: boolean | null;
+        };
         /**
          * ApprovalRequest
          * @description What an admin adds when they approve a submitted post.
@@ -1279,7 +1360,7 @@ export interface components {
             scheduled_at?: string | null;
             /**
              * Account Ids
-             * @description Social accounts of the workspace that the post goes out on, each counted once. An account of another workspace answers 422.
+             * @description Social accounts of the workspace that the post goes out on, each counted once. An account of another workspace, or disconnected, answers 422.
              * @example [
              *       "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"
              *     ]
@@ -3514,6 +3595,142 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_account_accounts__account_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account is disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_account_accounts__account_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The account changed, as the list gives it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
             /** @description Service Unavailable */

@@ -18,7 +18,7 @@ from fanal.adapters.database.demo.catalog import (
     Slot,
 )
 from fanal.domain.posts import TITLE_MAX_LENGTH
-from fanal.domain.social_accounts import Network
+from fanal.domain.social_accounts import AccountSettings, Network
 from fanal.domain.workspaces import Role
 
 X_CHARACTER_LIMIT = 280
@@ -80,6 +80,22 @@ def test_lets_only_tiktok_expire() -> None:
     expiring = [account.network for account in ACCOUNTS if account.expires_in is not None]
 
     assert expiring == [Network.TIKTOK]
+
+
+def test_sets_only_the_facebook_page_as_the_account_settings_mockup() -> None:
+    with_settings = {
+        account.network: account.settings
+        for account in ACCOUNTS
+        if account.settings != AccountSettings()
+    }
+
+    assert with_settings == {
+        Network.FACEBOOK: AccountSettings(
+            slots=("09:30", "12:00", "18:00"),
+            signature="Maison Lumen, atelier de luminaires · #maisonlumen",
+            requires_review=True,
+        )
+    }
 
 
 def test_holds_about_thirty_posts() -> None:

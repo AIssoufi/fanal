@@ -127,6 +127,7 @@ def test_connects_an_account_with_its_token_encrypted(
             "expires_at": row.expires_at.isoformat().replace("+00:00", "Z"),
             "published_this_month": 0,
             "scheduled": 0,
+            "settings": {"slots": [], "signature": "", "requires_review": False},
         }
     ]
     assert row.token_encrypted is not None

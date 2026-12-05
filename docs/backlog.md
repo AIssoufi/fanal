@@ -392,11 +392,11 @@ Maquette : Review (« Annuler ma décision »).
 - [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente : à ajouter ou à retirer, à décider par Adam.
 
 ### T17 Comptes réseaux
-Statut : en cours, découpé en cinq sous-étapes
+Statut : en cours, découpé en sept sous-étapes
 Maquettes : Accounts (partie comptes), ConnectAccount, Reconnect, AccountSettings.
 - [x] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur. (API au T17a, écran au T17b.)
 - [x] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion. (Chiffrement et route de reconnexion au T17a, expiration et écran Reconnect au T17c.)
-- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion. (T17e.)
+- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion. (API au T17e, écran au T17f, effets des réglages au T17g.)
 - [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif de comptes fourni par le Simulateur, recherche par nom ou identifiant, mention insérée au curseur (sorti du T10f, décision d'Adam du 4 décembre 2026). (T17d.)
 
 #### T17a API de connexion des comptes
@@ -457,11 +457,28 @@ Textes absents des maquettes, à valider par Adam :
 - « Le compte n’a pas pu être reconnecté. Réessayez. », quand l'API refuse la reconnexion.
 - La réponse de l'API pour une publication sur un compte expiré : « La connexion à TikTok a expiré : reconnectez le compte dans Fanal pour publier. ».
 
-#### T17e Paramètres d'un compte
+#### T17e API des paramètres d'un compte
+Statut : fait
+Maquette : AccountSettings.
+- [x] Paramètres d'un compte, donnés par `GET /accounts` et changés par `PATCH /accounts/{id}` pour les admins : nom affiché, créneaux habituels, signature, validation des publications des rédacteurs sur ce compte. (Réglages dans la colonne `settings` de `social_accounts`, déjà prévue ; la page Facebook de la démo reçoit ceux de la maquette. Voir `docs/accounts.md`, « Settings of an account ».)
+- [x] Déconnexion d'un compte (`DELETE /accounts/{id}`, pour les admins) : ses publications programmées repassent en brouillon, ses statistiques passées sont conservées. (Nouveau statut `disconnected`, migration comprise : le compte quitte la liste mais reste pour ses publications parties. Voir `docs/accounts.md`, « Disconnecting an account ».)
+
+À valider par Adam :
+- Limites des réglages : 12 créneaux au plus, au format `HH:MM` à la minute, dans le fuseau de la personne qui programme ; signature de 200 caractères au plus, pour laisser de la place à un post X (280).
+- Un compte déconnecté n'est pas supprimé : il garde ses publications parties et leurs statistiques, quitte la liste des comptes et ne peut plus être choisi pour une publication. Le connecter de nouveau (même réseau, même identifiant) le fait revenir avec son nom dans Fanal et ses réglages.
+- À la déconnexion, le compte quitte toutes les publications pas encore publiées sur lui. Les publications programmées et celles en échec repassent en brouillon (la maquette ne parle que des programmées) ; les brouillons et les publications en validation ou à modifier gardent leur statut, sans ce compte. Une publication qui n'avait que ce compte reste sans compte.
+- Une nouvelle connexion d'un compte déjà connu (même réseau, même identifiant) garde désormais son nom dans Fanal, au lieu de reprendre le nom donné par le réseau (changement du T17a).
+
+#### T17f Écran des paramètres d'un compte
 Statut : à faire
 Maquette : AccountSettings.
-- [ ] Paramètres d'un compte : nom affiché, créneaux habituels, signature, validation des publications des rédacteurs sur ce compte (`PATCH /accounts/{id}`).
-- [ ] Déconnexion d'un compte : ses publications programmées repassent en brouillon (`DELETE /accounts/{id}`).
+- [ ] Dialogue « Paramètres du compte » de `/comptes/<id>`, ouvert par « Paramètres » : nom affiché, créneaux, signature, validation, enregistrement et déconnexion avec confirmation.
+
+#### T17g Effets des paramètres d'un compte
+Statut : à faire
+- [ ] Les créneaux habituels d'un compte sont proposés en premier quand on programme sur ce compte.
+- [ ] La signature d'un compte s'ajoute à la fin des publications qui partent sur ce compte, aperçu et limite de caractères compris.
+- [ ] Les publications d'un rédacteur sur un compte qui le demande passent par la validation.
 
 #### T17d Comptes à mentionner
 Statut : à faire
