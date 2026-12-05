@@ -9,6 +9,7 @@ import { AppLayout } from '../components/AppLayout/AppLayout';
 import { NotFoundPage } from '../components/NotFoundPage/NotFoundPage';
 import { PlaceholderPage } from '../components/PlaceholderPage/PlaceholderPage';
 import { PublicLayout } from '../components/PublicLayout/PublicLayout';
+import { AccountSettingsRoute } from '../features/accounts/AccountSettingsRoute/AccountSettingsRoute';
 import { AccountsPage } from '../features/accounts/AccountsPage/AccountsPage';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage/ForgotPasswordPage';
 import { InvitationPage } from '../features/auth/InvitationPage/InvitationPage';
@@ -151,7 +152,8 @@ const reviewRoute = createRoute({
  * Accounts and team (tickets T15 and T17): the social accounts and the team, read before the page
  * shows. The loader never fails: a failed read reaches the server error page from the page, whose
  * "Réessayer" reads again. The network sends the browser back here after a connection, with
- * `?connecte=<id>` or `?echec=<reason>`.
+ * `?connecte=<id>`, `?reconnecte=<id>` or `?echec=<reason>`. The settings of an account open over
+ * the page, at `/comptes/<id>`.
  */
 const accountsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
@@ -167,11 +169,23 @@ const accountsRoute = createRoute({
   component: AccountsPage,
 });
 
-/** Settings of a social account (ticket T17). */
+/**
+ * Settings of a social account (ticket T17f), a dialog over the accounts page, which stays below
+ * it. The loader reads the accounts and shows the not found page for an id that the workspace
+ * does not have, such as a disconnected account; a failed read leaves the page to tell it.
+ */
 const accountSettingsRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: '/comptes/$accountId',
-  component: () => <PlaceholderPage {...PAGES.accountSettings} />,
+  getParentRoute: () => accountsRoute,
+  path: '$accountId',
+  loader: async ({ context, params }) => {
+    const accounts = await context.queryClient.query(accountsQueryOptions()).catch(() => undefined);
+    const isUnknownAccount =
+      accounts !== undefined && !accounts.items.some(({ id }) => id === params.accountId);
+    if (isUnknownAccount) {
+      notFound({ throw: true });
+    }
+  },
+  component: AccountSettingsRoute,
 });
 
 /** Statistics (ticket T19). */
@@ -251,8 +265,7 @@ export const routeTree = rootRoute.addChildren([
     calendarRoute,
     draftsRoute,
     reviewRoute,
-    accountsRoute,
-    accountSettingsRoute,
+    accountsRoute.addChildren([accountSettingsRoute]),
     statsRoute,
     profileRoute,
     menuRoute,

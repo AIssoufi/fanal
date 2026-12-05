@@ -17,14 +17,14 @@ export { CharMeter, type CharMeterProps } from './components/CharMeter/CharMeter
 export { Card, type CardProps } from './components/Card/Card';
 export { CardStat, type CardStatProps } from './components/Card/CardStat/CardStat';
 export type { CardHeadingLevel, CardTone } from './components/Card/types';
-export { DIALOG_SIZES } from './components/Dialog/constants';
+export { DIALOG_ICON_POSITIONS, DIALOG_SIZES } from './components/Dialog/constants';
 export { Dialog, type DialogProps } from './components/Dialog/Dialog';
 export {
   type ModalDialogControls,
   useModalDialog,
   type UseModalDialogParams,
 } from './components/Dialog/hooks/useModalDialog/useModalDialog';
-export type { DialogSize } from './components/Dialog/types';
+export type { DialogIconPosition, DialogSize } from './components/Dialog/types';
 export { Field, type FieldProps } from './components/Field/Field';
 export { control as fieldControlClass } from './components/Field/Field.css';
 export type { FieldControlProps } from './components/Field/types';

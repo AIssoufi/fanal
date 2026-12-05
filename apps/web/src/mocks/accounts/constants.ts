@@ -1,5 +1,7 @@
 import type { AccountResponse, AccountSettings, Network } from '../../api/types';
 import { MS_PER_DAY } from '../../constants/dates';
+import { findSignatureIssue } from '../../features/accounts/utils/settings';
+import { findNameIssue } from '../../features/auth/utils/rules';
 
 /** Ids of the social accounts of Maison Lumen in the mocks, one per network. */
 export const MOCK_SOCIAL_ACCOUNTS: Readonly<Record<Network, string>> = {
@@ -106,3 +108,11 @@ export const MOCK_ACCOUNT_PROBLEMS = {
   invalidRequest: { status: 422, code: 'invalid-request', title: 'Invalid request' },
   accountNotFound: { status: 404, code: 'account-not-found', title: 'Account not found' },
 } as const;
+
+/** Rule of each text field of the body of `PATCH /accounts/{account_id}`, by its name. */
+export const MOCK_ACCOUNT_TEXT_RULES: Readonly<
+  Record<string, (value: string) => string | undefined>
+> = {
+  display_name: findNameIssue,
+  signature: findSignatureIssue,
+};

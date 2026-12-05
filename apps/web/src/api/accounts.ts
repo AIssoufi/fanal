@@ -2,7 +2,13 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { apiClient } from './client';
 import { ACCOUNTS_QUERY_KEY } from './constants';
-import type { AccountListResponse, AuthorizationResponse, Network } from './types';
+import type {
+  AccountListResponse,
+  AccountResponse,
+  AccountUpdateRequest,
+  AuthorizationResponse,
+  Network,
+} from './types';
 import { readApiData } from './utils';
 
 /**
@@ -60,6 +66,39 @@ export async function reconnectAccount(accountId: string): Promise<Authorization
   return readApiData<AuthorizationResponse>(
     await apiClient.POST('/accounts/{account_id}/reconnect', {
       params: { path: { account_id: accountId } },
+    }),
+  );
+}
+
+/** Parameters of {@link updateAccount}. */
+export interface UpdateAccountParams {
+  /** Id of the account to change. */
+  accountId: string;
+  /** Name in Fanal and settings to change; a field left out keeps its value. */
+  changes: AccountUpdateRequest;
+}
+
+/**
+ * Changes the name in Fanal and the settings of a social account of the workspace
+ * (`PATCH /accounts/{account_id}`), as an admin: the slots come back sorted, each once, and the
+ * name and the signature without their surrounding blanks.
+ *
+ * @param params The account and its changes.
+ * @returns The account, changed, with its activity.
+ * @throws {ApiError} 401 `invalid-access-token` once the renewal failed, 403 `role-not-allowed`
+ *   for an editor or a viewer, 403 `no-workspace`, 404 `account-not-found` for an account gone,
+ *   disconnected or of another workspace, 422 for a blank name, a slot that is not `HH:MM`, more
+ *   than 12 slots or a signature over 200 characters, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function updateAccount({
+  accountId,
+  changes,
+}: UpdateAccountParams): Promise<AccountResponse> {
+  return readApiData<AccountResponse>(
+    await apiClient.PATCH('/accounts/{account_id}', {
+      params: { path: { account_id: accountId } },
+      body: changes,
     }),
   );
 }

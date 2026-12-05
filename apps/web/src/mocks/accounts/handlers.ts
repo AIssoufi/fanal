@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw/http';
 
 import { ACCOUNT_ID_PATTERN } from '../../router/constants';
 import { MOCK_PROBLEMS } from '../auth/constants';
-import { problemResponse } from '../auth/responses';
+import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
 import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
@@ -13,6 +13,7 @@ import {
   MOCK_CONNECTED_PARAMETER,
   MOCK_RECONNECTED_PARAMETER,
 } from './constants';
+import { findAccountUpdateIssues, updateMockAccount } from './settings';
 import { mockAccountsState } from './state';
 import { connectMockAccount, reconnectMockAccount, toAccountResponse } from './utils';
 
@@ -47,7 +48,8 @@ function accountsPageOf({ parameter, accountId }: AccountsPageOfParams): string 
  * page that the network would send the browser back to, on the origin of the app. The app
  * follows it without leaving the page, so that the session of the mocks stays.
  * `POST /accounts/{account_id}/reconnect` does the same for an account of the workspace, which
- * it renews for 60 days.
+ * it renews for 60 days. `PATCH /accounts/{account_id}` changes the name in Fanal and the
+ * settings of an account, with the checks of the API.
  */
 export const accountHandlers = [
   http.get(apiUrl('/accounts'), ({ request }) => {
@@ -111,5 +113,36 @@ export const accountHandlers = [
     }
     const url = accountsPageOf({ parameter: MOCK_RECONNECTED_PARAMETER, accountId: account.id });
     return HttpResponse.json({ authorize_url: url });
+  }),
+
+  http.patch(apiUrl('/accounts/{account_id}'), async ({ request, params }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    const { account_id: accountId } = params;
+    const isAccountId = typeof accountId === 'string' && ACCOUNT_ID_PATTERN.test(accountId);
+    if (!isAccountId) {
+      return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.invalidRequest });
+    }
+    const body = await readJson(request);
+    const errors = findAccountUpdateIssues(body);
+    if (errors.length > 0) {
+      return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.invalidRequest, errors });
+    }
+    const { workspace } = caller.account;
+    if (workspace.role !== 'admin') {
+      return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.roleNotAllowed });
+    }
+    const account = updateMockAccount({
+      state: mockAccountsState,
+      workspaceId: workspace.id,
+      accountId,
+      body,
+    });
+    if (!account) {
+      return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.accountNotFound });
+    }
+    return HttpResponse.json(toAccountResponse(account));
   }),
 ];

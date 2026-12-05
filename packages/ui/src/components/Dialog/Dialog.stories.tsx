@@ -3,8 +3,9 @@ import { useState } from 'react';
 
 import { Button } from '../Button/Button';
 import { Icon } from '../Icon/Icon';
+import { NetworkBadge } from '../NetworkBadge/NetworkBadge';
 import { TextField } from '../TextField/TextField';
-import { DIALOG_SIZES } from './constants';
+import { DIALOG_ICON_POSITIONS, DIALOG_SIZES } from './constants';
 import { Dialog } from './Dialog';
 import * as styles from './Dialog.stories.css';
 
@@ -15,6 +16,7 @@ const meta = {
   args: { open: true, title: 'Inviter un membre' },
   argTypes: {
     size: { control: 'inline-radio', options: DIALOG_SIZES },
+    iconPosition: { control: 'inline-radio', options: DIALOG_ICON_POSITIONS },
   },
 } satisfies Meta<typeof Dialog>;
 
@@ -95,5 +97,23 @@ export const Alert: Story = {
         <TextField label="Mot de passe" type="password" />
       </div>
     ),
+  },
+};
+
+/** The badge of a network beside the title and the description, as in "Paramètres du compte". */
+export const IconAtStart: Story = {
+  args: {
+    size: 'lg',
+    title: 'Paramètres du compte',
+    description: 'Facebook · Maison Lumen · @maisonlumen',
+    icon: <NetworkBadge network="facebook" />,
+    iconPosition: 'start',
+    actions: (
+      <>
+        <Button>Fermer</Button>
+        <Button variant="primary">Enregistrer</Button>
+      </>
+    ),
+    children: <TextField label="Nom affiché dans Fanal" defaultValue="Maison Lumen" />,
   },
 };

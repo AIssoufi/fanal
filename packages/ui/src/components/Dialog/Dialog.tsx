@@ -3,10 +3,10 @@ import { type ReactNode, type SyntheticEvent, useId, useRef } from 'react';
 import { joinClassNames } from '../../utils/classNames';
 import { isEmptyNode } from '../../utils/nodes';
 import { IconButton } from '../IconButton/IconButton';
-import { CLOSE_LABEL } from './constants';
+import { CLOSE_LABEL, DIALOG_ICON_POSITIONS } from './constants';
 import * as styles from './Dialog.css';
 import { useModalDialog } from './hooks/useModalDialog/useModalDialog';
-import type { DialogSize } from './types';
+import type { DialogIconPosition, DialogSize } from './types';
 
 /** Props of {@link Dialog}. */
 export interface DialogProps {
@@ -26,6 +26,13 @@ export interface DialogProps {
    * like an `Icon` without a label: the title says what the dialog is about.
    */
   icon?: ReactNode;
+  /**
+   * Place of the mark: above the title, or beside the title and the description, such as the
+   * badge of the network of "Paramètres du compte". An unknown value places it above.
+   *
+   * @default 'top'
+   */
+  iconPosition?: DialogIconPosition;
   /** Sentence under the title; for an alert, the question it asks. */
   description?: ReactNode;
   /** Content of the dialog, such as a form. */
@@ -60,13 +67,14 @@ export interface DialogProps {
  * Modal dialog on a veil, built on the native `<dialog>`: the page behind becomes inert, the
  * focus stays inside, and it goes back to where it was when the dialog closes. Its title names
  * it; its description, when given, describes it. A mark, such as an icon, may sit above the
- * title.
+ * title or beside it.
  */
 export function Dialog({
   open = false,
   onClose,
   title,
   icon,
+  iconPosition = 'top',
   description,
   children,
   actions,
@@ -81,6 +89,7 @@ export function Dialog({
   const { isOwnClose } = useModalDialog({ dialogRef, open });
 
   const hasDescription = !isEmptyNode(description);
+  const markPosition = DIALOG_ICON_POSITIONS.includes(iconPosition) ? iconPosition : 'top';
 
   /** Escape: the dialog closes only through the caller's state, and only when dismissible. */
   function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
@@ -109,8 +118,10 @@ export function Dialog({
       onClose={handleNativeClose}
     >
       <div className={styles.head}>
-        <div className={styles.headText}>
-          {!isEmptyNode(icon) && <div className={styles.icon}>{icon}</div>}
+        <div className={styles.headTextRecipe({ iconPosition: markPosition })}>
+          {!isEmptyNode(icon) && (
+            <div className={styles.iconRecipe({ iconPosition: markPosition })}>{icon}</div>
+          )}
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>

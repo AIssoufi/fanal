@@ -33,3 +33,21 @@ export interface ExpiringAccount {
   /** End of its token, in ISO 8601; none when it lasts or is not given. */
   expires_at?: string | null;
 }
+
+/** Values of the form of the settings of an account, as typed. */
+export interface AccountSettingsFormValues {
+  /** « Nom affiché dans Fanal ». */
+  name: string;
+  /** « Créneaux habituels », `HH:MM` on 24 hours, sorted, each once. */
+  slots: string[];
+  /** « Signature ajoutée à la fin des publications »; empty adds nothing. */
+  signature: string;
+  /** « Faire valider les publications des rédacteurs sur ce compte ». */
+  requiresReview: boolean;
+}
+
+/** Field of the form of the settings of an account. */
+export type AccountSettingsField = keyof AccountSettingsFormValues;
+
+/** Rule that the signature of an account breaks, named as the API names it in a 422. */
+export type SignatureIssue = 'string_too_long';

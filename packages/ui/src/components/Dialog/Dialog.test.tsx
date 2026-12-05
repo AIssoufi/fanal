@@ -4,9 +4,10 @@ import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Icon } from '../Icon/Icon';
+import { NetworkBadge } from '../NetworkBadge/NetworkBadge';
 import { DIALOG_SIZES } from './constants';
 import { Dialog, type DialogProps } from './Dialog';
-import { dialogRecipe, icon } from './Dialog.css';
+import { dialogRecipe, headTextRecipe, iconRecipe } from './Dialog.css';
 
 /** Fires the `cancel` event that browsers send on Escape, and tells whether it was prevented. */
 function pressEscape(dialog: HTMLElement): boolean {
@@ -132,16 +133,53 @@ describe('Dialog', () => {
 
     const mark = dialog.querySelector('svg');
     expect(mark).toHaveAttribute('aria-hidden', 'true');
-    expect(mark?.parentElement).toHaveClass(icon);
+    expect(mark?.parentElement).toHaveClass(iconRecipe({ iconPosition: 'top' }));
+    expect(mark?.parentElement?.parentElement).toHaveClass(headTextRecipe({ iconPosition: 'top' }));
     expect(mark?.parentElement?.nextElementSibling).toBe(
       screen.getByRole('heading', { level: 2, name: 'Votre session a expiré' }),
     );
   });
 
+  it('places the mark beside the title and the description', () => {
+    render(
+      <Dialog
+        open
+        title="Paramètres du compte"
+        description="Facebook · Maison Lumen · @maisonlumen"
+        icon={<NetworkBadge network="facebook" />}
+        iconPosition="start"
+      />,
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Paramètres du compte' });
+
+    expect(dialog).toHaveAccessibleDescription('Facebook · Maison Lumen · @maisonlumen');
+    const title = screen.getByRole('heading', { level: 2, name: 'Paramètres du compte' });
+    const mark = title.previousElementSibling;
+    expect(mark).toHaveClass(iconRecipe({ iconPosition: 'start' }));
+    expect(mark?.parentElement).toHaveClass(headTextRecipe({ iconPosition: 'start' }));
+  });
+
+  it.each([undefined, 'bottom'])('places the mark above the title for the place %j', (place) => {
+    const iconPosition = place as DialogProps['iconPosition'];
+    render(
+      <Dialog
+        open
+        title="Inviter un membre"
+        icon={<Icon name="clock" />}
+        iconPosition={iconPosition}
+      />,
+    );
+
+    const mark = screen.getByRole('dialog').querySelector('svg')?.parentElement;
+    expect(mark).toHaveClass(iconRecipe({ iconPosition: 'top' }));
+    expect(mark?.parentElement).toHaveClass(headTextRecipe({ iconPosition: 'top' }));
+  });
+
   it.each([undefined, null, false, ''])('leaves the mark out for %j', (mark) => {
     const { container } = render(<Dialog open title="Inviter un membre" icon={mark} />);
 
-    expect(container.querySelector(`.${icon}`)).toBeNull();
+    const iconClass = iconRecipe({ iconPosition: 'top' }).split(' ')[0] ?? '';
+    expect(container.querySelector(`.${iconClass}`)).toBeNull();
   });
 
   it('can let an alert dialog be dismissed', () => {

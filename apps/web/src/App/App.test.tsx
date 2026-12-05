@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HEALTH_QUERY_KEY } from '../api/constants';
 import { sessionStore } from '../api/session/store';
 import type { PlaceholderPageProps } from '../components/PlaceholderPage/PlaceholderPage';
+import { MOCK_SOCIAL_ACCOUNTS } from '../mocks/accounts/constants';
 import { MOCK_POST_SEEDS } from '../mocks/posts/constants';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
@@ -54,6 +55,9 @@ const NOW = new Date('2026-12-03T08:00:00Z');
 /** Month view of the calendar, titled with its month. */
 const CALENDAR_MONTH_PAGE = { ...PAGES.calendar, title: 'Décembre 2026' };
 
+/** Settings of an account: a dialog over the accounts page, which keeps its title. */
+const ACCOUNT_SETTINGS_PAGE = { ...PAGES.accountSettings, title: PAGES.accounts.title };
+
 /** Week view of the calendar, titled with its Monday. */
 const CALENDAR_WEEK_PAGE = { ...PAGES.calendar, title: 'Semaine du 30 novembre' };
 
@@ -70,7 +74,7 @@ const APP_PAGES = [
   ['/brouillons', PAGES.drafts],
   ['/validation', PAGES.review],
   ['/comptes', PAGES.accounts],
-  ['/comptes/maison-lumen-facebook', PAGES.accountSettings],
+  [`/comptes/${MOCK_SOCIAL_ACCOUNTS.facebook}`, ACCOUNT_SETTINGS_PAGE],
   ['/statistiques', PAGES.stats],
   ['/menu', PAGES.menu],
 ] as const;

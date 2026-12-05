@@ -31,7 +31,7 @@ const EXPIRING = { kind: 'expiring', days: 5 } as const;
 describe('AccountCard', () => {
   it('shows the account, its status, its activity and its settings', async () => {
     const { container } = await renderWithRouter({
-      ui: <AccountCard account={LINKEDIN} publishedLabel="Publiées en déc." />,
+      ui: <AccountCard account={LINKEDIN} publishedLabel="Publiées en déc." canManage />,
     });
 
     const card = screen.getByRole('article', { name: 'Maison Lumen' });
@@ -71,7 +71,7 @@ describe('AccountCard', () => {
         <AccountCard
           account={LINKEDIN}
           connectionState={EXPIRING}
-          canReconnect
+          canManage
           onReconnect={onReconnect}
         />
       ),
@@ -93,22 +93,26 @@ describe('AccountCard', () => {
 
   it('lets an admin reconnect an expired account', async () => {
     await renderWithRouter({
-      ui: <AccountCard account={{ ...LINKEDIN, status: 'expired' }} canReconnect />,
+      ui: <AccountCard account={{ ...LINKEDIN, status: 'expired' }} canManage />,
     });
 
     await userEvent.click(screen.getByRole('button', { name: 'Reconnecter' }));
   });
 
-  it('offers no reconnection to a member who is not an admin', async () => {
-    await renderWithRouter({ ui: <AccountCard account={LINKEDIN} connectionState={EXPIRING} /> });
+  it('offers neither a reconnection nor the settings to a member who is not an admin', async () => {
+    const { container } = await renderWithRouter({
+      ui: <AccountCard account={LINKEDIN} connectionState={EXPIRING} />,
+    });
 
     expect(screen.getByText('Connexion expire dans 5 jours')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reconnecter' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Paramètres' })).not.toBeInTheDocument();
+    expect(container.querySelector(`.${styles.actions}`)).toBeNull();
   });
 
   it('offers no reconnection for an account connected', async () => {
     await renderWithRouter({
-      ui: <AccountCard account={LINKEDIN} connectionState={{ kind: 'connected' }} canReconnect />,
+      ui: <AccountCard account={LINKEDIN} connectionState={{ kind: 'connected' }} canManage />,
     });
 
     expect(screen.queryByRole('button', { name: 'Reconnecter' })).not.toBeInTheDocument();

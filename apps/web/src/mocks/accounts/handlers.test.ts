@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { connectAccount, listAccounts, reconnectAccount } from '../../api/accounts';
+import { connectAccount, listAccounts, reconnectAccount, updateAccount } from '../../api/accounts';
 import { MS_PER_DAY } from '../../constants/dates';
 import {
   openReviewedEditorTestSession,
@@ -180,5 +180,97 @@ describe('accountHandlers', () => {
     await expect(reconnectAccount(MOCK_SOCIAL_ACCOUNTS.tiktok)).rejects.toMatchObject({
       status: 401,
     });
+  });
+
+  it('changes the name in Fanal and the settings of an account, as the API answers them', async () => {
+    openTestSession();
+
+    const account = await updateAccount({
+      accountId: MOCK_SOCIAL_ACCOUNTS.linkedin,
+      changes: {
+        display_name: '  Lumen Pro ',
+        slots: ['18:00', '08:30', '18:00'],
+        signature: ' À bientôt \n',
+        requires_review: true,
+      },
+    });
+
+    const expected = {
+      display_name: 'Lumen Pro',
+      settings: { slots: ['08:30', '18:00'], signature: 'À bientôt', requires_review: true },
+    };
+    expect(account).toMatchObject({ id: MOCK_SOCIAL_ACCOUNTS.linkedin, ...expected });
+    const { items } = await listAccounts();
+    expect(items.find(({ id }) => id === MOCK_SOCIAL_ACCOUNTS.linkedin)).toMatchObject(expected);
+  });
+
+  it('keeps what a change leaves out or sends null', async () => {
+    openTestSession();
+    const facebook = MOCK_ACCOUNTS.find(({ network }) => network === 'facebook');
+
+    const account = await updateAccount({
+      accountId: MOCK_SOCIAL_ACCOUNTS.facebook,
+      changes: { slots: null, signature: null },
+    });
+
+    expect(account).toEqual(facebook);
+  });
+
+  it('refuses the values that the API refuses, and changes nothing', async () => {
+    openTestSession();
+
+    await expect(
+      updateAccount({
+        accountId: MOCK_SOCIAL_ACCOUNTS.facebook,
+        changes: { display_name: '  ', slots: ['9:30'], signature: 'a'.repeat(201) },
+      }),
+    ).rejects.toMatchObject({
+      status: 422,
+      problem: {
+        errors: [
+          { field: 'display_name', code: 'blank_name' },
+          { field: 'signature', code: 'string_too_long' },
+          { field: 'slots.0', code: 'string_pattern_mismatch' },
+        ],
+      },
+    });
+    expect(mockAccountsState.accounts[0]?.display_name).toBe('Maison Lumen');
+  });
+
+  it('answers 404 for an unknown account, and 422 for an id that is not one', async () => {
+    openTestSession();
+
+    await expect(
+      updateAccount({ accountId: '7a1b2c3d-0009-4e5f-8a6b-1c2d3e4f5a60', changes: {} }),
+    ).rejects.toMatchObject({
+      status: 404,
+      problem: { type: 'https://fanal.issoufi.fr/problems/account-not-found' },
+    });
+    await expect(updateAccount({ accountId: 'abc', changes: {} })).rejects.toMatchObject({
+      status: 422,
+    });
+  });
+
+  it.each([
+    ['a viewer', openViewerTestSession],
+    ['an editor', openReviewedEditorTestSession],
+  ])('refuses a change by %s, and changes nothing', async (_role, openSession) => {
+    await openSession();
+
+    await expect(
+      updateAccount({ accountId: MOCK_SOCIAL_ACCOUNTS.x, changes: { display_name: 'Pris' } }),
+    ).rejects.toMatchObject({
+      status: 403,
+      problem: { type: 'https://fanal.issoufi.fr/problems/role-not-allowed' },
+    });
+    expect(mockAccountsState.accounts.find(({ network }) => network === 'x')?.display_name).toBe(
+      'Maison Lumen',
+    );
+  });
+
+  it('answers 401 to a change without a session', async () => {
+    await expect(
+      updateAccount({ accountId: MOCK_SOCIAL_ACCOUNTS.x, changes: {} }),
+    ).rejects.toMatchObject({ status: 401 });
   });
 });

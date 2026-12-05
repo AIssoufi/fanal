@@ -392,11 +392,11 @@ Maquette : Review (« Annuler ma décision »).
 - [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente : à ajouter ou à retirer, à décider par Adam.
 
 ### T17 Comptes réseaux
-Statut : en cours, découpé en sept sous-étapes
+Statut : en cours, découpé en huit sous-étapes
 Maquettes : Accounts (partie comptes), ConnectAccount, Reconnect, AccountSettings.
 - [x] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur. (API au T17a, écran au T17b.)
 - [x] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion. (Chiffrement et route de reconnexion au T17a, expiration et écran Reconnect au T17c.)
-- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion. (API au T17e, écran au T17f, effets des réglages au T17g.)
+- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion. (API au T17e, écran au T17f, déconnexion depuis l'écran au T17h, effets des réglages au T17g.)
 - [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif de comptes fourni par le Simulateur, recherche par nom ou identifiant, mention insérée au curseur (sorti du T10f, décision d'Adam du 4 décembre 2026). (T17d.)
 
 #### T17a API de connexion des comptes
@@ -470,9 +470,22 @@ Maquette : AccountSettings.
 - Une nouvelle connexion d'un compte déjà connu (même réseau, même identifiant) garde désormais son nom dans Fanal, au lieu de reprendre le nom donné par le réseau (changement du T17a).
 
 #### T17f Écran des paramètres d'un compte
+Statut : fait
+Maquette : AccountSettings.
+- [x] Dialogue « Paramètres du compte » de `/comptes/<id>`, ouvert par « Paramètres » : nom affiché, créneaux, signature, validation et enregistrement. (La déconnexion avec confirmation passe au T17h. Voir `docs/accounts.md`, « Web app ».)
+
+À valider par Adam :
+- « Paramètres » ne s'affiche plus que pour un admin, seul à pouvoir changer un compte ; un autre membre qui tape `/comptes/<id>` revient sur `/comptes`. Une adresse d'un compte inconnu montre la page introuvable.
+- La maquette ajoute des heures toutes faites ; ici, on choisit l'heure dans un champ « Heure du nouveau créneau » (texte absent de la maquette), placé sous les créneaux avec « Ajouter un créneau », et Entrée dans ce champ ajoute aussi. Au-delà de 12 créneaux, le champ et le bouton disparaissent. Une heure déjà présente ne change rien.
+- Le badge du réseau garde les 32 px du design system (44 px dans la maquette) et la croix d'un créneau 32 px au lieu de 28, avec une cible de 44 px. La ligne sous l'en-tête du dialogue n'est pas reprise, comme dans les autres dialogues de l'app.
+- Le rappel sous le nom suit le réseau : « de la page » sur Facebook (maquette), « de la chaîne » sur YouTube, « du compte » sur LinkedIn, TikTok et X (textes absents de la maquette).
+- Textes d'erreur absents de la maquette : « Renseignez le nom affiché du compte. », « Raccourcissez le nom : 120 caractères au plus. », « Raccourcissez la signature : 200 caractères au plus. », « Seuls les administrateurs peuvent changer les paramètres d’un compte. », « Ce compte n’est plus connecté à l’espace de travail. ».
+- Fermer le dialogue sans enregistrer perd les changements, sans confirmation, comme le lien « Fermer » de la maquette.
+
+#### T17h Déconnexion d'un compte depuis ses paramètres
 Statut : à faire
 Maquette : AccountSettings.
-- [ ] Dialogue « Paramètres du compte » de `/comptes/<id>`, ouvert par « Paramètres » : nom affiché, créneaux, signature, validation, enregistrement et déconnexion avec confirmation.
+- [ ] Encadré « Déconnecter ce compte » du dialogue des paramètres : « Déconnecter », puis la confirmation avec le nombre de publications programmées qui repasseront en brouillon, « Oui, déconnecter » (`DELETE /accounts/{id}`) et « Garder le compte » ; retour à la liste des comptes, mocks compris.
 
 #### T17g Effets des paramètres d'un compte
 Statut : à faire
