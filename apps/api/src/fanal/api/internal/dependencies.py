@@ -1,5 +1,5 @@
 """Dependencies of the `/internal` routes: the check of their caller, and the services of the
-dispatcher."""
+dispatcher and of the collection of the statistics."""
 
 from typing import Annotated
 
@@ -8,10 +8,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.publishing import SqlPublishing
+from fanal.adapters.database.repositories.stats import SqlStats
 from fanal.adapters.security.internal_callers import SchedulerKeysUnavailableError
 from fanal.api.dependencies import DatabaseSession, Resources
 from fanal.api.internal.errors import caller_refused, keys_unavailable
 from fanal.application.jobs.services import DispatchServices
+from fanal.application.stats.ports import StatsServices
 
 internal_bearer = HTTPBearer(auto_error=False)
 """Reads the token of `Authorization: Bearer`; a request without one gets the problem of the API
@@ -56,3 +58,18 @@ def get_dispatch_services(session: DatabaseSession, resources: Resources) -> Dis
 
 Services = Annotated[DispatchServices, Depends(get_dispatch_services)]
 """Dependencies of the dispatcher."""
+
+
+def get_stats_services(session: DatabaseSession, resources: Resources) -> StatsServices:
+    """Return the dependencies of the collection of the statistics, on the database session of
+    the request."""
+    return StatsServices(
+        stats=SqlStats(session),
+        source=resources.stats_source,
+        clock=resources.clock,
+        unit_of_work=session,
+    )
+
+
+StatsDependencies = Annotated[StatsServices, Depends(get_stats_services)]
+"""Dependencies of the collection of the statistics."""

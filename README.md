@@ -72,6 +72,7 @@ See [Getting started](docs/getting-started.md) for the prerequisites and the con
 | [Team](docs/team.md)                                      | English  |
 | [Social accounts](docs/accounts.md)                       | English  |
 | [Queue of jobs](docs/queue.md)                            | English  |
+| [Statistics](docs/stats.md)                               | English  |
 | [Architecture](docs/architecture.md)                      | French   |
 | [Architecture decisions](docs/adr/README.md)              | French   |
 | [Backlog](docs/backlog.md)                                | French   |

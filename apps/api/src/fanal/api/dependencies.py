@@ -16,6 +16,7 @@ from fanal.application.accounts.ports import TokenCipher
 from fanal.application.auth.ports import AccessTokens, Clock, PasswordHasher
 from fanal.application.emails.ports import EmailSender
 from fanal.application.publishing.ports import Publisher
+from fanal.application.stats.ports import StatsSource
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,8 @@ class AppResources:
     """Check of the callers of the `/internal` routes."""
     publisher: Publisher
     """Connector of the networks that the dispatcher publishes through."""
+    stats_source: StatsSource
+    """Connector of the networks that gives the daily figures of their posts."""
     email_sender: EmailSender
     """Delivers the e-mails of the queue: the logs until Resend comes (T05c)."""
     web_app_url: str

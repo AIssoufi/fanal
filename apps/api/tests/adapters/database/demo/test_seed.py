@@ -1,6 +1,6 @@
 """Tests of the seed on the migrated database: what it writes, and what it replaces."""
 
-from datetime import datetime
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -24,11 +24,13 @@ from fanal.adapters.database.models import (
     PostTarget,
     Review,
     SocialAccount,
+    StatsDaily,
     Submission,
     ThreadItem,
     User,
     Workspace,
 )
+from fanal.adapters.publishers.simulator_stats import simulated_figures
 from fanal.cli import main
 from fanal.domain.posts import PostStatus, ReviewDecision, TargetStatus
 from fanal.domain.social_accounts import AccountSettings, Network, saved_settings
@@ -57,9 +59,15 @@ ROW_COUNTS: dict[type[Base], int] = {
     PostTarget: 62,
     Review: 12,
     Submission: 14,
+    StatsDaily: 532,
 }
 """Rows of each table of the demo workspace: the posts of Hugo out of the drafts, the review
 aside, are approved by Camille; those and the two that wait for her were submitted."""
+
+
+NEXT_MONDAY_STATS_ROWS = 420
+"""Daily figures of the demo seeded on the Monday after the mockups: its posts move a week on
+while the seed moves four days, so each published target has three days of figures fewer."""
 
 
 def count_demo_rows(session: Session, model: type[Base]) -> int:
@@ -107,6 +115,47 @@ def test_writes_the_demo_workspace(session: Session) -> None:
     assert workspace is not None
     assert workspace.name == "Maison Lumen"
     assert {model: count_demo_rows(session, model) for model in ROW_COUNTS} == ROW_COUNTS
+
+
+def test_writes_the_figures_of_each_published_target_up_to_the_day_before(
+    session: Session,
+) -> None:
+    seed_demo(session, now=MOCKUP_DAY)
+    rows = session.execute(
+        select(PostTarget, SocialAccount.network, StatsDaily)
+        .join(SocialAccount, SocialAccount.id == PostTarget.social_account_id)
+        .join(StatsDaily, StatsDaily.post_target_id == PostTarget.id)
+        .where(PostTarget.workspace_id == DEMO_WORKSPACE_ID)
+    ).all()
+
+    assert {target.status for target, _, _ in rows} == {TargetStatus.PUBLISHED}
+    assert max(stats.day for _, _, stats in rows) == date(2026, 12, 2)
+    for target, network, stats in rows:
+        assert target.published_at is not None
+        assert target.external_id is not None
+        age = (stats.day - target.published_at.astimezone(UTC).date()).days
+        assert age >= 0
+        expected = simulated_figures(external_id=target.external_id, network=network, age_days=age)
+        assert (stats.impressions, stats.interactions) == (
+            expected.impressions,
+            expected.interactions,
+        )
+        assert stats.workspace_id == DEMO_WORKSPACE_ID
+
+
+def test_gives_the_last_published_post_its_two_days_of_figures(session: Session) -> None:
+    seed_demo(session, now=MOCKUP_DAY)
+    facebook = targets_of(session, demo_post(session, "workshop-behind-the-scenes"))[
+        Network.FACEBOOK
+    ]
+
+    days = session.scalars(
+        select(StatsDaily.day)
+        .where(StatsDaily.post_target_id == facebook.id)
+        .order_by(StatsDaily.day)
+    ).all()
+
+    assert days == [date(2026, 12, 1), date(2026, 12, 2)]
 
 
 @pytest.mark.parametrize("now", [MOCKUP_DAY, NEXT_MONDAY])
@@ -255,8 +304,9 @@ def test_replaces_the_previous_demo(session: Session) -> None:
 
     post_ids = set(session.scalars(select(Post.id).where(Post.workspace_id == DEMO_WORKSPACE_ID)))
     portrait = demo_post(session, "glassblower-portrait")
+    expected_counts: dict[type[Base], int] = {**ROW_COUNTS, StatsDaily: NEXT_MONDAY_STATS_ROWS}
     assert post_ids == first_ids
-    assert {model: count_demo_rows(session, model) for model in ROW_COUNTS} == ROW_COUNTS
+    assert {model: count_demo_rows(session, model) for model in ROW_COUNTS} == expected_counts
     assert portrait.scheduled_at == datetime(2026, 12, 10, 12, 0, tzinfo=PARIS)
     assert session.scalar(select(func.count()).select_from(Workspace)) == 1
 

@@ -7,7 +7,10 @@ from datetime import timedelta
 
 import anyio
 
+from fanal.adapters.publishers.simulator_stats import simulated_figures
 from fanal.application.publishing.ports import PublishedPost, PublishError, PublishRequest
+from fanal.application.stats.ports import StatsRequest
+from fanal.domain.stats import DailyFigures, age_in_days
 
 SIMULATOR_NAMESPACE = uuid.UUID("5f0c7a2e-3b1d-4e8a-9c6f-2d4b8e1a7c30")
 """Namespace of the ids of the posts of the Simulator, derived from the idempotency keys."""
@@ -63,3 +66,11 @@ class SimulatorPublisher:
             raise PublishError(SIMULATED_REFUSAL)
         digest = uuid.uuid5(SIMULATOR_NAMESPACE, str(request.idempotency_key)).hex
         return PublishedPost(external_id=f"sim-{request.network}-{digest[:EXTERNAL_ID_LENGTH]}")
+
+    async def fetch_stats(self, request: StatsRequest) -> DailyFigures:
+        """Return the figures of a published post on one day, at once: the same ones at each
+        call, none before its publication."""
+        age = age_in_days(published_at=request.published_at, day=request.day)
+        return simulated_figures(
+            external_id=request.external_id, network=request.network, age_days=age
+        )

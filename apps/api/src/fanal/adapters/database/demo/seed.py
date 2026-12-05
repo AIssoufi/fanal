@@ -2,16 +2,18 @@
 
 The rows have fixed ids, derived from the keys of the catalog, so that a link to a demo post still
 works after a reset. Each target of a scheduled post gets its `publish_target` job, due at the date
-of the post, as scheduling it through the API does: the dispatcher sends it then. The seed deletes
+of the post, as scheduling it through the API does: the dispatcher sends it then. Each published
+target gets the figures of the Simulator for each day from its publication to the day before the
+seed, as the daily collection would have kept them. The seed deletes
 the demo workspace, whose rows go with it, and the demo users, then writes them again. It runs
 inside the transaction of the caller: the database holds either the old demo or the new one, never a
 mix.
 """
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import delete, or_
 from sqlalchemy.orm import Session
@@ -25,14 +27,17 @@ from fanal.adapters.database.models import (
     PostTarget,
     Review,
     SocialAccount,
+    StatsDaily,
     Submission,
     ThreadItem,
     User,
     Workspace,
 )
+from fanal.adapters.publishers.simulator_stats import simulated_figures
 from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target_payload
 from fanal.domain.posts import PostStatus, ReviewDecision, TargetStatus
 from fanal.domain.social_accounts import Network, saved_settings
+from fanal.domain.stats import ONE_DAY, age_in_days, previous_day
 
 DEMO_NAMESPACE = uuid.UUID("59b6c77a-b305-4337-869d-e2715b888ae1")
 """Namespace of the ids of the demo rows, which derive from it (UUID version 5)."""
@@ -165,6 +170,41 @@ def job_rows(*, planned: PlannedPost, accounts: Mapping[Network, SocialAccount])
     ]
 
 
+def stats_rows(
+    *, targets: Sequence[PostTarget], networks: Mapping[uuid.UUID, Network], last_day: date
+) -> list[StatsDaily]:
+    """Return the figures of the Simulator of each published target, for each day from its
+    publication to `last_day`.
+
+    Args:
+        targets: Targets of the demo posts; those not published get none.
+        networks: Network of each social account, by id.
+        last_day: Last day of figures, the day before the seed.
+    """
+    rows: list[StatsDaily] = []
+    for target in targets:
+        if target.external_id is None or target.published_at is None:
+            continue
+        network = networks[target.social_account_id]
+        day = target.published_at.astimezone(UTC).date()
+        while day <= last_day:
+            age = age_in_days(published_at=target.published_at, day=day)
+            figures = simulated_figures(
+                external_id=target.external_id, network=network, age_days=age
+            )
+            rows.append(
+                StatsDaily(
+                    post_target_id=target.id,
+                    workspace_id=target.workspace_id,
+                    day=day,
+                    impressions=figures.impressions,
+                    interactions=figures.interactions,
+                )
+            )
+            day += ONE_DAY
+    return rows
+
+
 def seed_demo(session: Session, *, now: datetime) -> SeedSummary:
     """Replace the demo workspace with the one of the catalog, as of `now`.
 
@@ -213,10 +253,15 @@ def seed_demo(session: Session, *, now: datetime) -> SeedSummary:
     session.add_all(post for post, _ in rows)
     session.flush()
 
-    session.add_all(child for _, children in rows for child in children)
+    children = [child for _, post_children in rows for child in post_children]
+    session.add_all(children)
+    targets = [child for child in children if isinstance(child, PostTarget)]
     session.add_all(
         job for planned in planned_posts for job in job_rows(planned=planned, accounts=accounts)
     )
+    session.flush()
+    networks = {account.id: network for network, account in accounts.items()}
+    session.add_all(stats_rows(targets=targets, networks=networks, last_day=previous_day(now)))
     session.flush()
     return SeedSummary(
         workspace_id=DEMO_WORKSPACE_ID,

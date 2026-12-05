@@ -137,6 +137,37 @@ def test_reports_a_database_it_cannot_reach_to_dispatch(
     assert "Could not reach the database" in capsys.readouterr().err
 
 
+def test_asks_for_a_database_to_collect_the_statistics(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    exit_code = main(["collect-stats"], settings=settings)
+
+    assert exit_code == 1
+    assert "to collect the statistics" in capsys.readouterr().err
+
+
+def test_reports_a_database_it_cannot_reach_to_collect_the_statistics(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = settings.model_copy(update={"database_url": UNREACHABLE_URL})
+
+    exit_code = main(["collect-stats", "--day", "2026-12-02"], settings=settings)
+
+    assert exit_code == 1
+    assert "Could not reach the database" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("day", ["hier", "2026-12-32", "02/12/2026", ""])
+def test_refuses_a_day_that_is_not_a_date(
+    settings: Settings, capsys: pytest.CaptureFixture[str], day: str
+) -> None:
+    with pytest.raises(SystemExit) as exited:
+        main(["collect-stats", "--day", day], settings=settings)
+
+    assert exited.value.code == 2
+    assert "expected an ISO 8601 date, such as 2026-12-02" in capsys.readouterr().err
+
+
 def test_prints_a_new_key_of_the_tokens(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["token-key"]) == 0
     first = capsys.readouterr().out.strip()
