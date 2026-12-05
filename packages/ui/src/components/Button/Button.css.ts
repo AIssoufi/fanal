@@ -10,10 +10,14 @@ import {
 } from '../../styles/constants';
 import type { ButtonVariant } from './types';
 
+/** A button whose action runs: `aria-busy` from the `isLoading` prop. */
+const LOADING_SELECTOR = '[aria-busy="true"]';
+
 /**
  * Class of a text button, by `variant`; give it to a link that must look like a button.
  *
- * The base holds the secondary look, so an unknown variant still renders a plain button.
+ * The base holds the secondary look, so an unknown variant still renders a plain button. A
+ * loading button of any variant takes the grey of the DemoAccess mockup, without a border.
  */
 export const buttonRecipe = recipe({
   base: {
@@ -34,6 +38,12 @@ export const buttonRecipe = recipe({
     textDecoration: 'none',
     selectors: {
       '&:disabled': { opacity: DISABLED_OPACITY, cursor: 'not-allowed' },
+      [`&${LOADING_SELECTOR}`]: {
+        borderColor: 'transparent',
+        background: vars.color.surfaceSunken,
+        color: vars.color.inkMuted,
+        cursor: 'not-allowed',
+      },
     },
   },
   variants: {
@@ -45,7 +55,7 @@ export const buttonRecipe = recipe({
         background: vars.color.accent,
         color: vars.color.onAccent,
         selectors: {
-          '&:hover:not(:disabled)': {
+          [`&:hover:not(:disabled, ${LOADING_SELECTOR})`]: {
             borderColor: vars.color.accentStrong,
             background: vars.color.accentStrong,
           },

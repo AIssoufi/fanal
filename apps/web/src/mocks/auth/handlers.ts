@@ -1,7 +1,13 @@
 import { http, HttpResponse } from 'msw/http';
 
 import { apiUrl } from '../utils';
-import { ACCEPTED_STATUS, CREATED_STATUS, MOCK_PROBLEMS, NO_CONTENT_STATUS } from './constants';
+import {
+  ACCEPTED_STATUS,
+  CREATED_STATUS,
+  DEMO_VISITOR,
+  MOCK_PROBLEMS,
+  NO_CONTENT_STATUS,
+} from './constants';
 import {
   createMockResetLink,
   findResetCheckIssues,
@@ -65,6 +71,16 @@ export const authHandlers = [
     }
     const persistent = remember === true;
     return HttpResponse.json(openMockSession({ state: mockAuthState, account, persistent }));
+  }),
+
+  http.post(apiUrl('/auth/demo'), () => {
+    const visitor = findMockAccount({ state: mockAuthState, email: DEMO_VISITOR.email });
+    if (!visitor) {
+      return problemResponse({ problem: MOCK_PROBLEMS.demoUnavailable });
+    }
+    return HttpResponse.json(
+      openMockSession({ state: mockAuthState, account: visitor, persistent: false }),
+    );
   }),
 
   http.post(apiUrl('/auth/refresh'), () => {

@@ -9,17 +9,19 @@ import { AFTER_LOGIN_PATH } from '../constants/forms';
 import { FormAlert } from '../FormAlert/FormAlert';
 import { BrandPanel } from './BrandPanel/BrandPanel';
 import { LOGIN_TEXTS } from './constants';
+import { DemoBox } from './DemoBox/DemoBox';
 import { useLoginForm } from '../hooks/useLoginForm/useLoginForm';
 import * as styles from './LoginPage.css';
 import { PasswordInput } from '../PasswordInput/PasswordInput';
 
 /**
  * Sign-in page (`/connexion`), from the Login mockup: the brand panel, then the form with the
- * address, the password and "Rester connecté sur cet ordinateur". Phones show the form alone,
- * under a small brand, as in the structure of MobileLogin. The fields are checked with
- * the rules of the API when sent; once signed in, the app opens the page of the `retour`
- * parameter, which a signed-in page asked for without a session left there, or else the
- * dashboard.
+ * address, the password and "Rester connecté sur cet ordinateur", then the box "Découvrir sans
+ * compte". Phones show the form alone, under a small brand, as in the structure of MobileLogin.
+ * The fields are checked with the rules of the API when sent; once signed in, the app opens the
+ * page of the `retour` parameter, which a signed-in page asked for without a session left there,
+ * or else the dashboard. "Essayer la démo" always opens the dashboard: the page of `retour`
+ * belongs to another account.
  *
  * "Continuer avec Google" and its separator wait for the Google sign-in (ticket T25).
  */
@@ -31,6 +33,7 @@ export function LoginPage() {
     onSignedIn: () => navigate({ href: retour ?? AFTER_LOGIN_PATH, replace: true }),
   });
   const { errors, isSubmitting } = form.formState;
+  const openDashboard = () => navigate({ href: AFTER_LOGIN_PATH, replace: true });
 
   return (
     <div className={styles.page}>
@@ -74,6 +77,7 @@ export function LoginPage() {
             </Button>
             <FormAlert>{formError}</FormAlert>
           </form>
+          <DemoBox onOpened={openDashboard} />
           <p className={styles.switchAccount}>
             {LOGIN_TEXTS.noAccount} <AuthLink to="/inscription">{LOGIN_TEXTS.signUp}</AuthLink>
           </p>

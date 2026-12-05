@@ -48,6 +48,11 @@ export const Ghost: Story = {
   args: { variant: 'ghost', children: 'Retirer' },
 };
 
+/** While its action runs, the button turns grey, shows a turning mark and ignores clicks. */
+export const Loading: Story = {
+  args: { isLoading: true, children: 'Ouverture de la démo…' },
+};
+
 /** A disabled button is dimmed and leaves the tab order. */
 export const Disabled: Story = {
   args: { disabled: true, children: 'Indisponible' },

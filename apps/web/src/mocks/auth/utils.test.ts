@@ -38,10 +38,13 @@ function signedInState() {
 }
 
 describe('createMockAuthState', () => {
-  it('starts with the demo account alone, its password reset link, and no cookie', () => {
+  it('starts with the account of Camille, its password reset link, the demo visitor, and no cookie', () => {
     const state = createMockAuthState();
 
-    expect(state.accounts.map((account) => account.email)).toEqual([DEMO_ACCOUNT.email]);
+    expect(state.accounts.map((account) => account.email)).toEqual([
+      DEMO_ACCOUNT.email,
+      'demo@maisonlumen.fr',
+    ]);
     expect(state.refreshTokens.size).toBe(0);
     expect(state.sessions.size).toBe(0);
     expect(state.accessTokens.size).toBe(0);
@@ -55,13 +58,26 @@ describe('createMockAuthState', () => {
     expect(state.cookie).toBeUndefined();
   });
 
-  it('gives a new copy each time', () => {
-    const [account] = createMockAuthState().accounts;
-    if (account) {
-      account.workspace.name = 'Changed';
-    }
+  it('gives the demo visitor the editor role in Maison Lumen, without review nor password', () => {
+    const visitor = createMockAuthState().accounts[1];
 
-    expect(createMockAuthState().accounts[0]?.workspace.name).toBe('Maison Lumen');
+    expect(visitor).toMatchObject({
+      name: 'Visiteur Démo',
+      password: '',
+      workspace: { id: DEMO_ACCOUNT.workspace.id, role: 'editor', requires_review: false },
+    });
+  });
+
+  it('gives a new copy each time', () => {
+    const state = createMockAuthState();
+    state.accounts.forEach((account) => {
+      account.workspace.name = 'Changed';
+    });
+
+    expect(createMockAuthState().accounts.map(({ workspace }) => workspace.name)).toEqual([
+      'Maison Lumen',
+      'Maison Lumen',
+    ]);
   });
 });
 
@@ -73,7 +89,7 @@ describe('resetMockAuth', () => {
 
     resetMockAuth();
 
-    expect(mockAuthState.accounts).toHaveLength(1);
+    expect(mockAuthState.accounts).toHaveLength(2);
     expect([...mockAuthState.resetLinks.keys()]).toEqual(['mock-reset-demo']);
     expect(mockAuthState.cookie).toBeUndefined();
   });

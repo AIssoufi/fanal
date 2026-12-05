@@ -15,6 +15,9 @@ export const BORDER_WIDTH = '1px';
 /** Width of the thicker borders: account chips and dashed buttons. */
 export const BORDER_WIDTH_STRONG = '1.5px';
 
+/** Media query of the users who ask for less motion: animations stop for them. */
+export const REDUCED_MOTION_MEDIA = '(prefers-reduced-motion: reduce)';
+
 /** Opacity of a disabled control, from the reference CSS of the design system. */
 export const DISABLED_OPACITY = '0.5';
 

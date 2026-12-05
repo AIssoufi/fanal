@@ -35,6 +35,47 @@ const NEW_ACCOUNT = {
   workspace_name: 'Atelier Morel',
 };
 
+describe('POST /auth/demo of the mocks', () => {
+  it('opens a session of the demo visitor that ends with the browser', async () => {
+    const { status, body } = await send({ route: '/auth/demo' });
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      access_token: 'mock-access-1',
+      user: { email: 'demo@maisonlumen.fr', name: 'Visiteur Démo' },
+      workspace: { name: 'Maison Lumen', role: 'editor', requires_review: false },
+    });
+    expect(mockAuthState.cookie).toBe('mock-refresh-1');
+    expect(mockAuthState.refreshTokens.get('mock-refresh-1')?.persistent).toBe(false);
+  });
+
+  it('answers 503 demo-unavailable without the demo visitor, as the API without demo data', async () => {
+    mockAuthState.accounts = mockAuthState.accounts.filter(
+      ({ email }) => email !== 'demo@maisonlumen.fr',
+    );
+
+    const { status, type, body } = await send({ route: '/auth/demo' });
+
+    expect(status).toBe(503);
+    expect(type).toBe('application/problem+json');
+    expect(body).toMatchObject({ type: 'https://fanal.issoufi.fr/problems/demo-unavailable' });
+    expect(mockAuthState.cookie).toBeUndefined();
+  });
+
+  it.each([
+    { password: '', status: 422 },
+    { password: 'Lanterne2026', status: 401 },
+  ])('never signs the demo visitor in with the password $password', async (attempt) => {
+    const { status } = await send({
+      route: '/auth/login',
+      body: { email: 'demo@maisonlumen.fr', password: attempt.password },
+    });
+
+    expect(status).toBe(attempt.status);
+    expect(mockAuthState.cookie).toBeUndefined();
+  });
+});
+
 describe('POST /auth/login of the mocks', () => {
   it('signs the demo account in, in any case', async () => {
     const { status, body } = await send({

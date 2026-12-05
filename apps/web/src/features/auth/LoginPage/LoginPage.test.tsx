@@ -207,6 +207,58 @@ describe('LoginPage', () => {
     expect(password).toHaveFocus();
   });
 
+  it('puts the box of the demo between "Se connecter" and the link to the sign-up', async () => {
+    await renderApp({ path: '/connexion' });
+
+    const box = screen.getByRole('region', { name: 'Découvrir sans compte' });
+    const submit = screen.getByRole('button', { name: 'Se connecter' });
+    const signUp = screen.getByText('Pas encore de compte ?');
+    expect(submit.compareDocumentPosition(box)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(box.compareDocumentPosition(signUp)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(submit.closest('form')).not.toContainElement(box);
+  });
+
+  it('opens the dashboard of the demo, whatever page it was asked to return to', async () => {
+    const user = userEvent.setup();
+    const { history } = await renderApp({ path: '/connexion?retour=%2Fcalendrier' });
+
+    await user.click(screen.getByRole('button', { name: 'Essayer la démo' }));
+
+    await waitFor(() => {
+      expect(history.location.pathname).toBe('/');
+    });
+    expect(sessionStore.getState().session).toMatchObject({
+      user: { name: 'Visiteur Démo' },
+      remember: false,
+    });
+  });
+
+  it('keeps the sign-in form usable while the demo opens', async () => {
+    let answer: () => void = () => undefined;
+    server.use(
+      http.post(apiUrl('/auth/demo'), async () => {
+        await new Promise<void>((resolve) => {
+          answer = resolve;
+        });
+        return HttpResponse.error();
+      }),
+    );
+    const user = userEvent.setup();
+    await renderApp({ path: '/connexion' });
+
+    await user.click(screen.getByRole('button', { name: 'Essayer la démo' }));
+    await screen.findByRole('button', { name: 'Ouverture de la démo…' });
+    await user.type(screen.getByLabelText('Adresse e-mail'), 'camille@maisonlumen.fr');
+    await user.click(screen.getByRole('checkbox', { name: 'Rester connecté sur cet ordinateur' }));
+
+    expect(screen.getByLabelText('Adresse e-mail')).toHaveValue('camille@maisonlumen.fr');
+    expect(screen.getByRole('button', { name: 'Se connecter' })).toBeEnabled();
+    answer();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'La démo ne répond pas pour le moment. Réessayez dans un instant.',
+    );
+  });
+
   it('disables its button while the sign-in is on its way', async () => {
     let answer: () => void = () => undefined;
     server.use(

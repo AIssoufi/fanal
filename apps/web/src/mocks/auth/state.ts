@@ -7,7 +7,7 @@ import { createMockAuthState } from './utils';
  */
 export const mockAuthState: MockAuthState = createMockAuthState();
 
-/** Puts the mocks back as they start, between two tests: the demo account alone, no cookie. */
+/** Puts the mocks back as they start, between two tests: the two demo accounts, no cookie. */
 export function resetMockAuth(): void {
   Object.assign(mockAuthState, createMockAuthState());
 }

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { spinner } from '../Spinner/Spinner.css';
 import { Button } from './Button';
 import { buttonRecipe } from './Button.css';
 import { BUTTON_VARIANTS } from './constants';
@@ -81,6 +82,101 @@ describe('Button', () => {
     const button = screen.getByRole('button');
     expect(button).toHaveClass(buttonRecipe.classNames.base);
     expect(button).not.toHaveClass(buttonRecipe.classNames.variants.variant.primary);
+  });
+
+  it('is neither busy nor marked disabled by default', () => {
+    render(<Button>Essayer la démo</Button>);
+
+    const button = screen.getByRole('button');
+    expect(button).not.toHaveAttribute('aria-busy');
+    expect(button).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('tells a running action, stays focusable and ignores clicks while loading', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <Button isLoading icon="plus" onClick={onClick}>
+        Ouverture de la démo…
+      </Button>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Ouverture de la démo…' });
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toBeEnabled();
+    await user.click(button);
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    expect(button).toHaveFocus();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('draws the turning mark instead of its icon while loading', () => {
+    const { container } = render(
+      <Button isLoading icon="plus">
+        Ouverture de la démo…
+      </Button>,
+    );
+
+    const marks = container.querySelectorAll('svg');
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toHaveClass(spinner);
+    expect(marks[0]).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('does not submit its form while loading', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: SubmitEvent) => {
+      event.preventDefault();
+    });
+    const { container, rerender } = render(
+      <form>
+        <Button type="submit" isLoading>
+          Connexion…
+        </Button>
+      </form>,
+    );
+    container.querySelector('form')?.addEventListener('submit', onSubmit);
+
+    await user.click(screen.getByRole('button'));
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    rerender(
+      <form>
+        <Button type="submit">Se connecter</Button>
+      </form>,
+    );
+    await user.click(screen.getByRole('button'));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs its action again once the loading is over', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const { rerender } = render(
+      <Button isLoading onClick={onClick}>
+        Ouverture de la démo…
+      </Button>,
+    );
+
+    rerender(<Button onClick={onClick}>Essayer la démo</Button>);
+    await user.click(screen.getByRole('button', { name: 'Essayer la démo' }));
+
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-busy');
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the busy and disabled marks it is given when not loading', () => {
+    render(
+      <Button aria-busy aria-disabled>
+        Programmer
+      </Button>,
+    );
+
+    const button = screen.getByRole('button');
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('adds the class and the attributes it is given', () => {

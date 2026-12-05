@@ -12,6 +12,9 @@ export { buttonRecipe } from './components/Button/Button.css';
 export { BUTTON_VARIANTS } from './components/Button/constants';
 export type { ButtonVariant } from './components/Button/types';
 export { CalendarEvent, type CalendarEventProps } from './components/CalendarEvent/CalendarEvent';
+export { Callout, type CalloutProps } from './components/Callout/Callout';
+export { CALLOUT_TONES } from './components/Callout/constants';
+export type { CalloutTone } from './components/Callout/types';
 export { CharCounter, type CharCounterProps } from './components/CharCounter/CharCounter';
 export { CharMeter, type CharMeterProps } from './components/CharMeter/CharMeter';
 export { Card, type CardProps } from './components/Card/Card';
@@ -43,6 +46,7 @@ export {
   type SegmentedControlProps,
 } from './components/SegmentedControl/SegmentedControl';
 export type { SegmentedOption } from './components/SegmentedControl/types';
+export { Spinner, type SpinnerProps } from './components/Spinner/Spinner';
 export { StatusPill, type StatusPillProps } from './components/StatusPill/StatusPill';
 export { TextArea, type TextAreaProps } from './components/TextArea/TextArea';
 export { TextField, type TextFieldProps } from './components/TextField/TextField';

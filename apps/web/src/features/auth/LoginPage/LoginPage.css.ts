@@ -20,8 +20,8 @@ export const page = style({
 });
 
 /**
- * Half of the page that holds the form: from the top on phones (56, 24 and 32 px in MobileLogin,
- * 56 taking `space[10]`), centered from tablets (48 and 32 px in Login, 48 taking `space[10]`).
+ * Half of the page that holds the form: from the top on phones (48 and 24 px in MobileLogin, 48
+ * taking `space[10]`), centered from tablets (48 and 32 px in Login, 48 taking `space[10]`).
  */
 export const formSide = style({
   boxSizing: 'border-box',
@@ -29,7 +29,7 @@ export const formSide = style({
   alignItems: 'flex-start',
   justifyContent: 'center',
   paddingBlockStart: vars.space[10],
-  paddingBlockEnd: vars.space[8],
+  paddingBlockEnd: vars.space[6],
   paddingInline: vars.space[6],
   '@media': {
     [TABLET_MEDIA]: {
@@ -51,13 +51,19 @@ export const phoneBrand = style({
   },
 });
 
-/** Column of the heading, the form and the link to the sign-up. */
+/**
+ * Column of the heading, the form, the box of the demo and the link to the sign-up: 20 px apart
+ * on phones, as in MobileLogin, so that the box fits on the screen; 24 px from tablets.
+ */
 export const content = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[6],
+  gap: vars.space[5],
   width: '100%',
   maxWidth: FORM_MAX_WIDTH,
+  '@media': {
+    [TABLET_MEDIA]: { gap: vars.space[6] },
+  },
 });
 
 /** Title and the welcome under it. */

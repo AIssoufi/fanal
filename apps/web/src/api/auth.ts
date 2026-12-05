@@ -27,6 +27,20 @@ export async function logIn(body: LoginRequest): Promise<SessionResponse> {
 }
 
 /**
+ * Opens a session of the shared demo account, Visiteur Démo, without a password
+ * (`POST /auth/demo`): the API puts the refresh token in its cookie and answers the session, which
+ * ends with the browser.
+ *
+ * @returns The session that opened.
+ * @throws {ApiError} 503 `demo-unavailable` without the demo data, or 429 after too many demo
+ *   sessions from the IP address.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function openDemoSession(): Promise<SessionResponse> {
+  return readApiData<SessionResponse>(await authClient.POST('/auth/demo'));
+}
+
+/**
  * Creates an account, its workspace and a session on it (`POST /auth/signup`).
  *
  * @param body Name, address, password and name of the workspace.
