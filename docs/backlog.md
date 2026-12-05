@@ -357,10 +357,10 @@ Maquette : aucune, la maquette Accounts ne montre que la pastille du rôle.
 - [ ] Changement de rôle d'un membre par un admin (`PATCH /members/{user_id}`, prêt au T15a) : liste déroulante à la place de la pastille, ou plus tard, à décider par Adam.
 
 ### T16 Validation des publications
-Statut : en cours, découpé en cinq sous-étapes ; T16a, T16b et T16c faits
+Statut : en cours, découpé en cinq sous-étapes ; T16a à T16d faits, T16e à décider par Adam
 Maquette : Review. Doc : `docs/posts.md`, « Reviews ».
 - [ ] Un editor avec validation requise soumet au lieu de programmer ; un admin approuve ou demande des modifications avec commentaire. (API au T16a, soumission dans l'éditeur au T16b, décision sur l'écran Review au T16c, « Annuler ma décision » au T16e.)
-- [ ] Liste des publications à valider, badge dans la navigation, e-mail à l'auteur. (E-mails au T16a, liste et badge au T16d.)
+- [x] Liste des publications à valider, badge dans la navigation, e-mail à l'auteur. (E-mails au T16a, liste et badge au T16d.)
 
 #### T16a API de la validation
 Statut : fait
@@ -381,10 +381,10 @@ Maquette : Review (`/validation`).
 - [x] Écran `/validation` : publication soumise, aperçu par réseau, « Valider et programmer », « Demander des modifications » avec « Commentaire pour Hugo », historique (`GET /posts/{id}/history`). (Voir `docs/posts.md`, « Review screen ». L'écran d'une publication s'ouvre sur `/validation?publication=<id>`, comme `?publication=` du calendrier, sans toucher à la table des routes ; sans id, `/validation` reste la page des publications à valider du T16d. `approve` prend un commentaire facultatif, gardé dans l'historique et cité dans l'e-mail, car la maquette le dit « Facultatif pour valider ». Les mocks gagnent `approve` et `request-changes`. `NetworkList` et `PostPreview` passent dans `src/components`, partagés avec la semaine du calendrier. Choix à valider par Adam : l'adresse `/validation?publication=<id>` ; l'écran s'ouvre à tous les membres, la décision aux seuls admins sur une publication qui attend ; le commentaire de validation dans l'e-mail ; une décision refusée (publication déjà décidée, date passée, publication incomplète) relit l'API sous un message court. Écarts à valider par Adam : « À valider » prend `signal` et `onSignal`, comme au T16b ; les compteurs viennent du texte de la publication, 228 caractères pour celle des mocks là où la maquette en montre 236 ; « Hugo est prévenu » reste au masculin pour tous, comme « Administrateur ». Textes absents des maquettes, à valider par Adam : « Son commentaire : » dans l'e-mail ; « Retour à la validation » dans l'aperçu ; « aujourd’hui à 09 h 05 » et « aujourd’hui 09 h 05 », « le lundi 30 novembre à 17 h 42 » pour un jour plus ancien que la veille, l'année d'un autre jour ; « l’auteur » et « L’auteur » sans nom de membre, « Un ancien membre » pour un compte supprimé, « Soumise hier à … » sans nom ; « Elle partira à l’heure prévue. » sans date ; « Cette publication a déjà reçu une décision. », « Sa date prévue est passée : demandez des modifications pour la replanifier. », « Cette publication ne peut pas partir telle quelle : demandez des modifications. ».)
 
 #### T16d Publications à valider
-Statut : à faire
+Statut : fait
 Maquette : Dashboard (« À valider », « Valider », « Relire ») et MobileMenu (« Publications à valider »).
-- [ ] Page `/validation` sans publication : liste des publications à valider (`GET /posts?status=pending_review`), « Relire » ouvre l'écran du T16c ; état vide.
-- [ ] Badge du nombre de publications à valider dans la navigation, pour les admins. La barre latérale de la maquette n'a pas d'entrée pour la validation : son ajout est un écart à valider par Adam.
+- [x] Page `/validation` sans publication : liste des publications à valider (`GET /posts?status=pending_review`), « Relire » ouvre l'écran du T16c ; état vide. (Voir `docs/posts.md`, « Posts to review ». Chaque publication reprend la carte « À valider » du Dashboard : initiales et nom de l'auteur, nom de la publication, « Hugo Martin · prévue le 10 déc. sur 3 comptes », « Valider » et « Relire ». Liste triée par date prévue, en grille de cartes d'au moins 340 px ; « 2 publications », « 1 publication » ou « Aucune » au-dessus, « Tout est validé. Rien en attente. » sans publication. La carte « À valider » du tableau de bord reste au T20, qui pourra reprendre `PendingPostCard`. Choix à valider par Adam : « Valider » approuve sans commentaire, comme la maquette ; la page s'ouvre à tous les membres, « Valider » aux seuls admins ; boutons de 44 px au lieu de 40, comme ailleurs. Textes absents des maquettes, à valider par Adam : le titre d'onglet « Fanal, publications à valider » ; le toast « Publication validée », repris de la maquette Review, après « Valider », avec le focus rendu au titre.)
+- [x] Badge du nombre de publications à valider dans la navigation, pour les admins. (Entrée « Publications à valider » de la maquette MobileMenu, avec son compteur, dans la barre latérale d'un admin, après « Brouillons » ; elle partage le cache de la liste, qu'une décision relit. Écart à valider par Adam : la maquette Sidebar n'a pas cette entrée. Le rail de la tablette et le menu du téléphone l'auront au T22.)
 
 #### T16e Annuler ma décision
 Statut : à décider par Adam
