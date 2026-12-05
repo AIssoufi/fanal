@@ -7,8 +7,6 @@ export interface SidebarItem extends NavigationItem {
     SessionSummary,
     'draftCount' | 'connectedAccountCount' | 'pendingReviewCount'
   >;
-  /** Whether only a user who approves posts, an admin, has the entry. */
-  isForReviewers?: boolean;
 }
 
 /**

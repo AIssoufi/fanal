@@ -54,7 +54,7 @@ describe('ReviewPage', () => {
       await screen.findByRole('heading', { level: 1, name: 'Nouvelles suspensions' }),
     ).toBeInTheDocument();
     expect(document.title).toBe('Fanal, relire une publication');
-    expect(screen.getByText('À valider')).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByText('À valider')).toBeInTheDocument();
     expect(
       screen.getByText(
         'Soumise par Hugo Martin hier à 09 h 00 · prévue le jeudi 10 décembre à 09 h 30',

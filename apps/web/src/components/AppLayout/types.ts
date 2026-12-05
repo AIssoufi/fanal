@@ -41,4 +41,6 @@ export interface NavigationItem {
   icon?: IconName;
   /** Whether the entry is current only on its exact path, as the dashboard on `/`. */
   exact?: boolean;
+  /** Whether only a user who approves posts, an admin, has the entry. */
+  isForReviewers?: boolean;
 }

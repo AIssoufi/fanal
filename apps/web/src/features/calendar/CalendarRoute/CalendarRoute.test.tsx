@@ -51,7 +51,9 @@ describe('CalendarRoute', () => {
     try {
       await renderApp({ path: '/calendrier?vue=semaine&jour=2026-12-03' });
 
-      expect(screen.getByRole('region', { name: 'Semaine' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Semaine du 30 novembre' }),
+      ).toBeInTheDocument();
       expect(screen.queryByRole('group', { name: 'Jours de la semaine' })).toBeNull();
     } finally {
       media.restore();

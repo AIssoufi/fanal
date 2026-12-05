@@ -36,12 +36,49 @@ describe('TabletRail', () => {
     ]);
   });
 
+  it('leads an admin to the posts to review, after the drafts', async () => {
+    await renderWithRouter({
+      ui: <TabletRail session={{ ...DEMO_SESSION_SUMMARY, canReviewPosts: true }} />,
+      path: '/validation',
+    });
+
+    const rail = screen.getByRole('navigation', { name: 'Navigation principale' });
+    expect(
+      within(rail)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual([
+      '',
+      'Accueil',
+      'Calendrier',
+      'Brouillons',
+      'À valider',
+      'Stats',
+      'Comptes',
+      'CRMon profil, Camille Roux',
+    ]);
+    expect(within(rail).getByRole('link', { current: 'page' })).toHaveAttribute(
+      'href',
+      '/validation',
+    );
+  });
+
+  it('leaves the posts to review out for any other user', async () => {
+    await renderWithRouter({
+      ui: <TabletRail session={{ ...DEMO_SESSION_SUMMARY, canReviewPosts: false }} />,
+    });
+
+    expect(screen.queryByRole('link', { name: 'À valider' })).toBeNull();
+  });
+
   it('leads to the profile through the initials of the user', async () => {
     await renderWithRouter({ ui: <TabletRail session={DEMO_SESSION_SUMMARY} /> });
 
     const profile = screen.getByRole('link', { name: 'Mon profil, Camille Roux' });
     expect(profile).toHaveAttribute('href', '/profil');
-    expect(profile).toHaveTextContent(/^CR$/);
+    expect(profile.textContent).toBe('CRMon profil, Camille Roux');
+    // An aria-label would hide the initials that the link shows (WCAG 2.5.3).
+    expect(profile).not.toHaveAttribute('aria-label');
   });
 
   it('can be gone through with the keyboard', async () => {

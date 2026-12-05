@@ -1,6 +1,6 @@
 import type { ExpiredSession } from '../../api/session/types';
 import { PROFILE_LABEL } from './constants';
-import type { SessionSummary } from './types';
+import type { NavigationItem, SessionSummary } from './types';
 
 /**
  * Tells whether a value is a count to show: a whole number, zero or more.
@@ -87,4 +87,27 @@ export function toSessionSummary(
     workspaceName: session.workspace.name,
     role: session.workspace.role,
   };
+}
+
+/** Parameters of {@link keepAllowedItems}. */
+export interface KeepAllowedItemsParams<Item extends NavigationItem> {
+  /** Entries of a navigation, in their order. */
+  items: readonly Item[];
+  /** What the navigation knows of the user; nothing before the session. */
+  session?: SessionSummary;
+}
+
+/**
+ * Gives the entries of a navigation that the user has: every entry, but those of the admins for
+ * a user who does not approve posts or whose role is not known yet.
+ *
+ * @returns The entries, in their order.
+ * @example keepAllowedItems({ items: RAIL_ITEMS, session: { canReviewPosts: true } })
+ */
+export function keepAllowedItems<Item extends NavigationItem>({
+  items,
+  session,
+}: KeepAllowedItemsParams<Item>): readonly Item[] {
+  const canReviewPosts = session?.canReviewPosts === true;
+  return items.filter((item) => canReviewPosts || item.isForReviewers !== true);
 }
