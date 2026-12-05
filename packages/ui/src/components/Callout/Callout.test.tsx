@@ -44,6 +44,32 @@ describe('Callout', () => {
     expect(container.querySelector('path')).toHaveAttribute('d', 'M12 11v5M12 7.5h.01');
   });
 
+  it('tells a lasting fact politely, on the accent tint, with its title', () => {
+    render(
+      <Callout
+        tone="info"
+        title="Démo partagée"
+        message="Les autres visiteurs voient vos changements."
+      />,
+    );
+
+    const callout = screen.getByRole('status');
+    expect(callout).toHaveClass(calloutRecipe.classNames.variants.tone.info);
+    expect(callout).toHaveTextContent('Démo partagéeLes autres visiteurs voient vos changements.');
+  });
+
+  it.each(['', '  '])('leaves out the title %j', (title) => {
+    const { container } = render(<Callout title={title} message={FAILED_MESSAGE} />);
+
+    expect(container.querySelectorAll('p')).toHaveLength(1);
+  });
+
+  it('renders nothing with a title but no message', () => {
+    const { container } = render(<Callout title="Démo partagée" />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('draws its icon as decoration', () => {
     const { container } = render(<Callout message={FAILED_MESSAGE} />);
 

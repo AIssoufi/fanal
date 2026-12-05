@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CALLOUT_TONES } from './constants';
-import { getCalloutTone, isCalloutTone } from './utils';
+import { getCalloutTone, isCalloutTone, isText } from './utils';
 
 describe('isCalloutTone', () => {
   it.each(CALLOUT_TONES)('accepts "%s"', (tone) => {
@@ -23,5 +23,15 @@ describe('getCalloutTone', () => {
 
   it.each([undefined, null, '', 'warning', 3])('falls back to danger for %j', (value) => {
     expect(getCalloutTone(value)).toBe('danger');
+  });
+});
+
+describe('isText', () => {
+  it.each(['Démo partagée', ' a '])('accepts %j', (value) => {
+    expect(isText(value)).toBe(true);
+  });
+
+  it.each([undefined, null, '', '   ', '\n\t', 42, {}, ['Démo']])('rejects %j', (value) => {
+    expect(isText(value)).toBe(false);
   });
 });

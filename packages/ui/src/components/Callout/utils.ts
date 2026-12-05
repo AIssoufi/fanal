@@ -24,3 +24,13 @@ export function isCalloutTone(value: unknown): value is CalloutTone {
 export function getCalloutTone(tone: unknown): CalloutTone {
   return isCalloutTone(tone) ? tone : FALLBACK_TONE;
 }
+
+/**
+ * Tells whether a value is a text with something to show, not only blanks.
+ *
+ * @param value Message or title of a callout, possibly missing.
+ * @returns Whether it is a string with a character other than a blank.
+ */
+export function isText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '';
+}

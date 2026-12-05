@@ -100,6 +100,33 @@ export const Alert: Story = {
   },
 };
 
+/**
+ * A dialog that reports what happened before it offers anything: its title takes the focus as it
+ * opens, as « La démo a été remise à zéro » of the DemoAccess mockup.
+ */
+export const FocusedTitle: Story = {
+  args: {
+    alert: true,
+    focusTitle: true,
+    size: 'sm',
+    title: 'La démo a été remise à zéro',
+    icon: (
+      <span className={styles.mark}>
+        <Icon name="refresh" />
+      </span>
+    ),
+    description:
+      'Chaque nuit, l’espace Maison Lumen revient à son état de départ et les visiteurs sont ' +
+      'déconnectés. Vos changements n’ont pas été gardés.',
+    actions: (
+      <>
+        <Button variant="secondary">Aller à la connexion</Button>
+        <Button variant="primary">Rouvrir la démo</Button>
+      </>
+    ),
+  },
+};
+
 /** The badge of a network beside the title and the description, as in "Paramètres du compte". */
 export const IconAtStart: Story = {
   args: {

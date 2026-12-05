@@ -91,10 +91,16 @@ export const iconRecipe = recipe({
   },
 });
 
-/** Title of a dialog, in the `display-md` style. */
+/**
+ * Title of a dialog, in the `display-md` style. Focused by the script as the dialog opens, with
+ * `focusTitle`, it shows no ring: it is not a control.
+ */
 export const title = style({
   ...vars.text.displayMd,
   margin: 0,
+  selectors: {
+    '&:focus': { outline: 'none' },
+  },
 });
 
 /** Description under the title. */
