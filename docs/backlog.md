@@ -392,12 +392,41 @@ Maquette : Review (« Annuler ma décision »).
 - [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente : à ajouter ou à retirer, à décider par Adam.
 
 ### T17 Comptes réseaux
-Statut : à faire
+Statut : en cours, découpé en quatre sous-étapes
 Maquettes : Accounts (partie comptes), ConnectAccount, Reconnect, AccountSettings.
-- [ ] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur.
-- [ ] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion.
-- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion.
-- [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif de comptes fourni par le Simulateur, recherche par nom ou identifiant, mention insérée au curseur (sorti du T10f, décision d'Adam du 4 décembre 2026).
+- [ ] Connexion d'un compte simulé pour chaque réseau ; parcours OAuth prêt (state, PKCE) avec le Simulateur comme fournisseur. (API au T17a, écran au T17b.)
+- [ ] Jetons chiffrés en base (clé hors base) ; statut expiré et parcours de reconnexion. (Chiffrement et route de reconnexion au T17a, expiration et écran Reconnect au T17c.)
+- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion. (T17c.)
+- [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif de comptes fourni par le Simulateur, recherche par nom ou identifiant, mention insérée au curseur (sorti du T10f, décision d'Adam du 4 décembre 2026). (T17d.)
+
+#### T17a API de connexion des comptes
+Statut : fait
+- [x] `POST /accounts/connect/{network}` et `POST /accounts/{id}/reconnect`, pour les admins : adresse d'autorisation du fournisseur, avec state et défi PKCE (S256) ; connexion en cours gardée dix minutes en base, state haché, vérificateur chiffré. (Table `account_connections` ; les connexions expirées sont effacées à chaque nouvelle connexion.)
+- [x] `GET /accounts/callback/{network}` : vérifie le state, échange le code avec le vérificateur, enregistre le compte et son jeton chiffré, puis renvoie vers `/comptes` de l'app web. (Un state ne sert qu'une fois ; l'admin qui a lancé la connexion doit l'être encore. Une reconnexion renouvelle son compte, une nouvelle connexion renouvelle le compte de même réseau et même identifiant, ou en ajoute un.)
+- [x] Le Simulateur comme fournisseur OAuth de chaque réseau : page d'autorisation de l'API qui accepte et renvoie un code signé, échange qui vérifie le défi PKCE. (`GET /simulator/{network}/authorize`, hors du document OpenAPI ; code JWT de cinq minutes signé d'une clé dérivée de `JWT_SECRET` ; compte au nom de l'espace, jeton de 60 jours.)
+- [x] Jetons chiffrés avec Fernet (`cryptography`, déjà installé par `pyjwt[crypto]` et utilisé par l'API : aucune dépendance nouvelle), clé `TOKEN_ENCRYPTION_KEY` hors base. (`uv run fanal token-key` en tire une ; sans clé, l'API en tire une à chaque démarrage, comme pour `JWT_SECRET`. Voir `docs/accounts.md`.)
+
+À valider par Adam :
+- Les adresses de retour vers l'app web : `/comptes?connecte=<id du compte>`, ou `/comptes?echec=refus` (refus sur le réseau), `echec=expire` (state inconnu, déjà servi ou de plus de dix minutes), `echec=erreur` (autre cas). Le T17b les lira pour afficher la confirmation ou l'erreur.
+- La page d'autorisation du Simulateur accepte aussitôt, sans écran : le parcours de la maquette ConnectAccount (choix du réseau, permissions) se fait dans l'app web au T17b, avant le départ vers le fournisseur.
+- Le compte simulé prend le nom de l'espace (« Maison Lumen ») et un identifiant tiré de ce nom (`@maisonlumen`, « Page entreprise » sur LinkedIn), comme les comptes de démo.
+- Une reconnexion garde le nom et l'identifiant du compte, même si le réseau renvoie un autre compte.
+- Le secret `TOKEN_ENCRYPTION_KEY` de Secret Manager est à créer au T05c avec les autres (déjà listé dans `docs/setup-comptes.md`).
+
+#### T17b Écran des comptes et connexion
+Statut : à faire
+Maquettes : Accounts (partie comptes), ConnectAccount.
+- [ ] Liste des comptes de `/comptes` ; parcours « Connecter un compte » : choix du réseau, permissions, départ vers le fournisseur, retour et confirmation.
+
+#### T17c Reconnexion, expiration et paramètres d'un compte
+Statut : à faire
+Maquettes : Reconnect, AccountSettings.
+- [ ] Statut expiré d'après la date d'expiration du jeton ; écran Reconnect.
+- [ ] Paramètres d'un compte : nom affiché, réglages, déconnexion (`PATCH` et `DELETE /accounts/{id}`).
+
+#### T17d Comptes à mentionner
+Statut : à faire
+- [ ] « Rechercher un compte à mentionner » dans la barre d'outils du texte : annuaire fictif du Simulateur, recherche par nom ou identifiant, mention insérée au curseur.
 
 ### T18 LinkedIn réel (optionnel)
 Statut : à faire

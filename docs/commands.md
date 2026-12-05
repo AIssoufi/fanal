@@ -39,6 +39,8 @@ Run it after any change to `tokens.json`, and commit the generated module: a tes
 
 `uv run fanal dispatch` runs the jobs that are due in the database of `DATABASE_URL`, as `POST /internal/dispatch` does each minute in production ([Queue of jobs](queue.md)): it publishes the scheduled posts through the Simulator and sends the e-mails, such as a password reset link. Until Resend is plugged in (T05c), it writes the e-mails in the logs ([Authentication](authentication.md#password-reset)); it exits with 1 when a job fails for good.
 
+`uv run fanal token-key` prints a new random key for `TOKEN_ENCRYPTION_KEY`, which encrypts the tokens of the social networks ([Social accounts](accounts.md#encryption-of-the-tokens)).
+
 `uv run fanal recreate-database` drops the database of `DATABASE_URL`, then creates it empty. It refuses any database whose name does not end with `_e2e`: the user journeys run it on theirs ([Tests](testing.md#writing-user-journeys)).
 
 The migrations of the database run with Alembic, from `apps/api`: see [Database](database.md#migrations). The main one is `uv run alembic upgrade head`.

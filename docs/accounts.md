@@ -1,0 +1,71 @@
+# Social accounts
+
+A workspace publishes to its social accounts: a Facebook page, a LinkedIn page, a YouTube channel, a TikTok account, an X account. An admin connects them with OAuth 2.0 and PKCE; until the real networks come (T18 for LinkedIn), the Simulator plays every network. Fanal keeps the token of each account encrypted in the database, with a key kept out of it.
+
+## Routes
+
+| Route                                   | Does                                                                        | Answers                 |
+| --------------------------------------- | --------------------------------------------------------------------------- | ----------------------- |
+| `GET /accounts`                         | Lists the accounts of the workspace, without their tokens, for every member | 200, 401, 403           |
+| `POST /accounts/connect/{network}`      | Starts connecting a new account, and returns the address of the network     | 200, 401, 403, 422      |
+| `POST /accounts/{account_id}/reconnect` | Starts renewing the token of an account, such as an expired one             | 200, 401, 403, 404, 422 |
+| `GET /accounts/callback/{network}`      | Ends the connection when the network sends the browser back                 | 303, 422                |
+
+Only the admins connect and reconnect accounts. The callback needs no access token: the browser comes back from the network, and the state of the connection stands for the admin who started it.
+
+## Connecting an account
+
+1. The web app calls `POST /accounts/connect/{network}` and sends the browser to the `authorize_url` it gets back.
+2. The API draws a state (32 random bytes) and a PKCE verifier (64 random bytes). `account_connections` keeps the connection for ten minutes: the SHA-256 of the state, the verifier encrypted, the admin, the network, the address to come back to, and the account it reconnects, if any. The connections that expired are deleted on the way.
+3. The network receives the state and the S256 challenge of the verifier, never the verifier. Once the admin lets Fanal publish, it sends the browser back to `GET /accounts/callback/{network}?state=…&code=…`.
+4. The API deletes the connection of the state, whatever comes next: a state serves once. It checks that the connection is less than ten minutes old, of the same network, and that its admin is still an admin of the workspace, then exchanges the code with the verifier.
+5. The token is encrypted and saved. A reconnection renews its account, which keeps its id, its name, its posts and its settings. A new connection renews the account of the workspace with the same network and handle, or adds one.
+6. The API sends the browser to the accounts page of the web app, `WEB_APP_URL`:
+
+| Address                                 | When                                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `/comptes?connecte=<id of the account>` | The account is connected                                                                  |
+| `/comptes?echec=refus`                  | The admin refused on the network (`error=access_denied`)                                  |
+| `/comptes?echec=expire`                 | The state is missing, unknown, served already, of another network, or ten minutes old     |
+| `/comptes?echec=erreur`                 | The network sent another error or no code, refused the code, or the admin lost their role |
+
+The redirect URI that the networks know is `https://api.fanal.issoufi.fr/accounts/callback/{network}`; the API builds it from the address of the request, behind the proxy of Cloud Run.
+
+## The Simulator as a network
+
+`GET /simulator/{network}/authorize` stands for the authorization page of every network, hidden from the OpenAPI document. It accepts at once, as an admin who lets Fanal publish would, and sends the browser back with a code; there is no page to click through yet.
+
+- It sends codes only to Fanal: another `client_id` than `fanal`, or another `redirect_uri` than the callback of the network, gets a 400 problem `invalid-authorization-request` and no redirect.
+- A request that asks for another response type than `code` comes back with `error=unsupported_response_type`; one without a state or without a S256 challenge with `error=invalid_request`.
+- The code is a JWT signed with a key derived from `JWT_SECRET`, so that any instance of the API exchanges it: it holds the network, the redirect URI, the challenge and the name of the workspace (`login_hint`), and lasts five minutes.
+- The exchange checks the signature, the end, the network, the redirect URI, and that the SHA-256 of the verifier is the challenge. It grants an account named after the workspace, a handle made from that name (`@maisonlumen`; « Page entreprise » on LinkedIn), a random token starting with `simulator-`, and an end 60 days later.
+
+## Encryption of the tokens
+
+The tokens of the networks, and the PKCE verifiers on their way, are encrypted with Fernet (AES-128-CBC and HMAC-SHA256, from `cryptography`, which the API already had through PyJWT). Fernet authenticates what it encrypts: a value altered in the database, or encrypted with another key, is refused rather than read wrong. The API never sends a token back: `GET /accounts` gives the name, the handle and the status only.
+
+| Variable               | Purpose                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TOKEN_ENCRYPTION_KEY` | Key of the tokens: 32 random bytes in base64url, printed by `uv run fanal token-key` from `apps/api`. The API refuses to start with a key that Fernet cannot use. Leave it empty on a local machine: the API then draws one at each start and logs a warning, and the tokens kept before can no longer be read. In production, it comes from Secret Manager (T05c). |
+
+Changing the key of a database makes its tokens unreadable: the accounts then need to be reconnected.
+
+## Errors
+
+| Code                            | Status | When                                                      |
+| ------------------------------- | ------ | --------------------------------------------------------- |
+| `role-not-allowed`              | 403    | An editor or a viewer connects or reconnects an account   |
+| `account-not-found`             | 404    | The workspace has no account of this id                   |
+| `invalid-authorization-request` | 400    | The Simulator gets another client or another redirect URI |
+
+## Code
+
+| Layer     | Where                                                                                                                                                                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain    | `domain/oauth.py` (S256 challenge, lifetime of a connection), `domain/social_accounts.py`                                                                                                                                               |
+| Use cases | `application/accounts/`: `list_accounts.py`, `connections.py` (start, reconnect, finish), their interfaces in `ports.py`, refusals in `errors.py`                                                                                       |
+| Adapters  | `adapters/oauth/simulator.py`, `adapters/security/token_cipher.py`, `adapters/database/repositories/social_accounts.py` and `account_connections.py`                                                                                    |
+| Routes    | `api/accounts/router.py`, the addresses of the web app in `redirects.py`, the problems in `errors.py`; the page of the Simulator in `api/simulator/router.py`                                                                           |
+| Tests     | `tests/application/accounts/`, `tests/adapters/oauth/`, `tests/adapters/security/test_token_cipher.py`, `tests/adapters/database/test_account_connections.py`, `tests/api/accounts/` (the whole journey on the doubles and on Postgres) |
+
+The screens of the accounts come with T17b (list and connection) and T17c (reconnection, expiry and settings).
