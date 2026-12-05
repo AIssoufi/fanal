@@ -191,6 +191,11 @@ for admins and editors, in the header that both views share (`CalendarHeader`). 
 hours of the week, and the detail of a post on their right; when the page has no room for the
 780 px of the week beside the 300 px of the detail, the detail goes under the week.
 
+A phone, which has no mockup of the week, shows one column (`WeekList`): the detail first, then
+the days of the week that have posts, each titled as the day of the phone calendar (« Aujourd’hui,
+jeudi 3 décembre ») with its posts; a day without posts is left out. A post of the list opens its
+detail at the top of the page, as a post of the phone calendar does.
+
 - **Reading**: one `GET /calendar` per week. While the next week loads, the week and the detail are
   busy, and the posts of the previous week neither show nor stay in detail.
 - **Hours**: from 08:00 to 20:00, 56 px an hour. Each day shows under its short weekday and its
@@ -402,8 +407,8 @@ without a post, « Tout est validé. Rien en attente. » in a dashed box.
 The sidebar of an admin leads to the page with « Publications à valider », the entry of the
 MobileMenu mockup, after « Brouillons », with the number of posts to review
 (`usePendingReviewCount`, which shares the cache of the list). The Sidebar mockup has no such
-entry; the phone menu has it too ([Navigation](navigation.md#phone-menu)), and the tablet rail
-gets it with T22h.
+entry; the phone menu has it too ([Navigation](navigation.md#phone-menu)), and the tablet rail as
+« À valider ».
 
 | Part       | Files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -11,7 +11,9 @@ describe('MenuLink', () => {
 
     const link = screen.getByRole('link', { name: 'Menu et profil' });
     expect(link).toHaveAttribute('href', '/menu');
-    expect(link).toHaveTextContent('CR');
+    expect(link.textContent).toBe('CRMenu et profil');
+    // An aria-label would hide the initials that the link shows (WCAG 2.5.3).
+    expect(link).not.toHaveAttribute('aria-label');
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
@@ -20,6 +22,6 @@ describe('MenuLink', () => {
 
     const link = screen.getByRole('link', { name: 'Menu et profil' });
     expect(link).toHaveClass('phone');
-    expect(link).toHaveTextContent('');
+    expect(link.textContent).toBe('Menu et profil');
   });
 });

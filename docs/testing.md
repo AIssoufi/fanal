@@ -2,14 +2,14 @@
 
 ## Where they live
 
-| Scope                   | Tools                                               | Location and naming                                    | Command         |
-| ----------------------- | --------------------------------------------------- | ------------------------------------------------------ | --------------- |
-| Web components and code | Vitest, Testing Library, jsdom, MSW                 | Next to the code: `App/App.test.tsx`                   | `pnpm test`     |
-| Web pages accessibility | Vitest, axe-core, jsdom                             | In the page test: `findAxeViolations(container)`       | `pnpm test`     |
-| UI kit stories          | Vitest, axe-core, jsdom                             | `packages/ui/src/test/stories.a11y.test.tsx`           | `pnpm test`     |
-| API                     | pytest, FastAPI `TestClient`                        | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py` | `pnpm api:test` |
-| API with the database   | pytest, Postgres of `DATABASE_URL`                  | `apps/api/tests/`, marked `database`                   | `pnpm api:test` |
-| User journeys           | Playwright, axe-core, Chromium, the API on Postgres | `apps/web/e2e/`: `navigation.spec.ts`, `auth.spec.ts`  | `pnpm e2e`      |
+| Scope                   | Tools                                               | Location and naming                                                                            | Command         |
+| ----------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------- |
+| Web components and code | Vitest, Testing Library, jsdom, MSW                 | Next to the code: `App/App.test.tsx`                                                           | `pnpm test`     |
+| Web pages accessibility | Vitest, axe-core, jsdom                             | In the page test: `findAxeViolations(container)`                                               | `pnpm test`     |
+| UI kit stories          | Vitest, axe-core, jsdom                             | `packages/ui/src/test/stories.a11y.test.tsx`                                                   | `pnpm test`     |
+| API                     | pytest, FastAPI `TestClient`                        | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py`                                         | `pnpm api:test` |
+| API with the database   | pytest, Postgres of `DATABASE_URL`                  | `apps/api/tests/`, marked `database`                                                           | `pnpm api:test` |
+| User journeys           | Playwright, axe-core, Chromium, the API on Postgres | `apps/web/e2e/`: `navigation.spec.ts`, `auth.spec.ts`, `responsive.spec.ts` (phone and tablet) | `pnpm e2e`      |
 
 The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config.
 
@@ -56,5 +56,6 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 - The production build holds no API mocks.
 - Journeys assert the French copy of the mockups word for word, gathered in `e2e/constants.ts`.
 - The helpers of `e2e/utils.ts` find the visible navigation (`getNavigation(page)`) and its current entries (`getCurrentEntries(page)`), and wait for a page to show (`expectPageShown({ page, destination })`).
+- `responsive.spec.ts` goes through the navigations of a phone (390 × 844) and of a tablet held upright (834 × 1194), the sizes of the mockups, in the Chromium of the desktop project with the window of that size (`test.use({ viewport })`): each page shows without a horizontal scroll.
 - Check a page with axe through `findAxeViolations(page)`: it runs on the whole document, contrast and landmarks included, and lists the violations: expect an empty list.
 - A journey gets no second try: fix one that fails now and then. A failure keeps its trace and screenshot in `apps/web/test-results/`; open the report with `pnpm --filter @fanal/web exec playwright show-report`.

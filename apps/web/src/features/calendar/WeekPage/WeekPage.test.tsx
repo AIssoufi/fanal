@@ -7,7 +7,9 @@ import { sessionStore } from '../../../api/session/store';
 import { DEMO_ACCOUNT } from '../../../mocks/auth/constants';
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
+import { PHONE_MEDIA } from '../../../styles/media';
 import { findAxeViolations } from '../../../test/axe';
+import { mockMatchMedia } from '../../../test/media';
 import { renderApp } from '../../../test/router';
 import { buildSessionResponse, openTestSession } from '../../../test/session';
 
@@ -321,5 +323,61 @@ describe('WeekPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('WeekPage on a phone', () => {
+  let media: ReturnType<typeof mockMatchMedia>;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    openTestSession();
+    media = mockMatchMedia([PHONE_MEDIA]);
+  });
+
+  afterEach(() => {
+    media.restore();
+    vi.useRealTimers();
+  });
+
+  it('shows the detail first, then the days that have posts, one under the other', async () => {
+    await renderApp({ path: `/calendrier?vue=semaine&publication=${IDS.coulisses}` });
+
+    const detail = await findDetail('Coulisses de l’atelier');
+    expect(screen.queryByRole('region', { name: 'Semaine' })).toBeNull();
+    expect(
+      within(screen.getByRole('main'))
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      'Coulisses de l’atelier',
+      'Mardi 1er décembre',
+      'Aujourd’hui, jeudi 3 décembre',
+      'Samedi 5 décembre',
+    ]);
+    const today = screen.getByRole('region', { name: 'Aujourd’hui, jeudi 3 décembre' });
+    expect(
+      within(today)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual([
+      '12:00Portrait de verrierProgrammée · LinkedIn',
+      '18:00Soufflage en directProgrammée · TikTok',
+    ]);
+    expect(within(detail).getByText('Mardi 1er décembre à 09 h 30')).toBeInTheDocument();
+    expect(await findAxeViolations(screen.getByRole('main'))).toEqual([]);
+  });
+
+  it('details the post picked in the list', async () => {
+    const user = userEvent.setup();
+    const { history } = await renderApp({ path: '/calendrier?vue=semaine' });
+    await findDetail('Portrait de verrier');
+
+    await user.click(screen.getByRole('link', { name: /Coulisses de l’atelier/ }));
+
+    expect(await findDetail('Coulisses de l’atelier')).toBeInTheDocument();
+    expect(history.location.href).toBe(
+      `/calendrier?vue=semaine&jour=2026-12-01&publication=${IDS.coulisses}`,
+    );
   });
 });

@@ -1,7 +1,7 @@
 import { vars } from '@fanal/tokens';
 import { style } from '@vanilla-extract/css';
 
-import { TABLET_MEDIA } from '../../../styles/media';
+import { PHONE_MEDIA, TABLET_MEDIA } from '../../../styles/media';
 
 /**
  * Column of the page, spaced by 20 px as in the CalendarWeek mockup. From a tablet, its room:
@@ -17,10 +17,13 @@ export const page = style({
   },
 });
 
-/** The week and the detail, side by side on a wide screen. */
+/** The week and the detail, side by side on a wide screen; one under the other on a phone. */
 export const body = style({
   display: 'flex',
   flexWrap: 'wrap',
   alignItems: 'flex-start',
   gap: vars.space[5],
+  '@media': {
+    [PHONE_MEDIA]: { flexDirection: 'column', alignItems: 'stretch' },
+  },
 });

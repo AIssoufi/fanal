@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildSessionResponse } from '../../test/session';
+import type { SessionSummary } from './types';
 import {
   formatConnectedAccounts,
   getProfileCardLabel,
   getProfileLabel,
   isCount,
   isName,
+  keepAllowedItems,
   toSessionSummary,
 } from './utils';
 
@@ -95,5 +97,33 @@ describe('toSessionSummary', () => {
     expect(
       toSessionSummary({ user: { ...user, name: '' }, workspace: { ...workspace, name: ' ' } }),
     ).toEqual({ userName: '', workspaceName: ' ', role: 'admin' });
+  });
+});
+
+describe('keepAllowedItems', () => {
+  const items = [
+    { label: 'Brouillons', to: '/brouillons' },
+    { label: 'À valider', to: '/validation', isForReviewers: true },
+    { label: 'Comptes', to: '/comptes', isForReviewers: false },
+  ] as const;
+
+  it('keeps every entry for a user who approves posts', () => {
+    expect(keepAllowedItems({ items, session: { canReviewPosts: true } })).toEqual(items);
+  });
+
+  it.each([
+    [undefined],
+    [{}],
+    [{ canReviewPosts: false }],
+    [{ canReviewPosts: 'oui' } as unknown as SessionSummary],
+  ])('leaves the entries of the admins out for %j', (session) => {
+    expect(keepAllowedItems({ items, session }).map(({ label }) => label)).toEqual([
+      'Brouillons',
+      'Comptes',
+    ]);
+  });
+
+  it('gives nothing without entries', () => {
+    expect(keepAllowedItems({ items: [], session: { canReviewPosts: true } })).toEqual([]);
   });
 });

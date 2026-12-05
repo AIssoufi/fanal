@@ -686,11 +686,11 @@ Maquette : Login (bouton absent de la maquette).
 - [ ] Bouton « Essayer la démo » sur la connexion, qui ouvre la session du T21b et mène au tableau de bord.
 
 ### T22 Tablette et mobile
-Statut : en cours, découpé en huit sous-étapes
+Statut : fait, découpé en huit sous-étapes
 Maquettes : toutes les Tablet* et Mobile*, MobileMenu.
-- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés. (Tableau de bord au T22a, calendrier au T22b et au T22c, rédaction au T22d, au T22e et au T22f, menu du téléphone au T22g.)
-- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (T22h.)
-- [ ] Tests Playwright sur les tailles 390×844 et 834×1194. (T22h.)
+- [x] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés. (Tableau de bord au T22a, calendrier au T22b et au T22c, rédaction au T22d, au T22e et au T22f, menu du téléphone au T22g.)
+- [x] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (T22h.)
+- [x] Tests Playwright sur les tailles 390×844 et 834×1194. (T22h.)
 
 #### T22a Tableau de bord sur tablette et téléphone
 Statut : fait
@@ -780,10 +780,16 @@ Maquette : MobileMenu.
 - Écarts de taille : l'avatar fait 44 px (48 px sur la maquette) ; « Se déconnecter » prend le bouton du kit, 44 px de haut (52 px), avec la bordure `dangerStrong` du profil (#E3A58C sans jeton) ; le texte des sections est en graisse normale (500 sans jeton, comme la barre latérale) ; les 14 px de marge de la carte du profil prennent 16 px.
 
 #### T22h Autres écrans et tests aux deux tailles
-Statut : à faire
-- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (La semaine du calendrier sur téléphone, qui montre trois jours et défile, passe en une colonne.)
-- [ ] Entrée « Publications à valider » dans le rail de la tablette, pour un admin, comme dans la barre latérale et le menu du téléphone.
-- [ ] Tests Playwright sur les tailles 390×844 et 834×1194.
+Statut : fait
+- [x] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (La semaine du calendrier sur téléphone, qui montrait trois jours et défilait, passe en une colonne : voir `docs/posts.md`, « Calendar ». Les autres écrans tenaient déjà dans la largeur, ce que les parcours vérifient.)
+- [x] Entrée « Publications à valider » dans le rail de la tablette, pour un admin, comme dans la barre latérale et le menu du téléphone. (Voir `docs/navigation.md`.)
+- [x] Tests Playwright sur les tailles 390×844 et 834×1194. (`apps/web/e2e/responsive.spec.ts` : onglets, menu et déconnexion, éditeur et semaine sur téléphone ; rail, éditeur et profil sur tablette ; aucune page ne défile en largeur, axe sur le tableau de bord aux deux tailles et sur le menu.)
+
+À valider par Adam :
+- L'entrée du rail s'appelle « À valider », titre de la carte de la maquette TabletHome : « Publications à valider » ne tient pas sous l'icône. Comme les autres entrées du rail, elle n'a pas de compteur.
+- Semaine sur téléphone, sans maquette : le détail de la publication en haut, puis les jours qui ont des publications, chacun avec le titre du jour du calendrier du téléphone ; les jours vides sont omis, et une semaine vide dit « Aucune publication cette semaine. » comme sur le bureau.
+- Les liens qui ne montrent que les initiales (profil dans le rail, « Menu et profil » sur le tableau de bord du téléphone) sont nommés par un texte hors de l'écran plutôt que par `aria-label`, qu'axe refusait à la taille tablette : un nom qui cache le texte visible (WCAG 2.5.3). Le nom lu reste le même.
+- Les parcours aux deux tailles tournent dans le Chromium du bureau avec une fenêtre de la taille du téléphone ou de la tablette, sans émuler le tactile.
 
 ### T23 Finitions
 Statut : à faire

@@ -1,4 +1,5 @@
 import type { SessionSummary } from '../types';
+import { keepAllowedItems } from '../utils';
 import { SIDEBAR_ITEMS, type SidebarItem } from './constants';
 
 /**
@@ -10,6 +11,5 @@ import { SIDEBAR_ITEMS, type SidebarItem } from './constants';
  * @example getSidebarItems({ canReviewPosts: true })
  */
 export function getSidebarItems(session?: SessionSummary): readonly SidebarItem[] {
-  const canReviewPosts = session?.canReviewPosts === true;
-  return SIDEBAR_ITEMS.filter((item) => canReviewPosts || item.isForReviewers !== true);
+  return keepAllowedItems({ items: SIDEBAR_ITEMS, session });
 }

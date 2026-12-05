@@ -2,11 +2,13 @@
 
 The pages of a signed-in user share one layout (`apps/web/src/components/AppLayout/`): the navigation that fits the screen, and the page of the current route in the main landmark. The three navigations share the name « Navigation principale », and the media queries of `styles/media.ts` show one at a time.
 
-| Screen                      | Navigation                                                                                             | Mockup       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------ | ------------ |
-| Desktop, from 1200 px       | The sidebar, with the user, the workspace, the number of drafts and, for an admin, the posts to review | Sidebar      |
-| Tablet, from 768 to 1199 px | The rail                                                                                               | TabletRail   |
-| Phone, below 768 px         | The tab bar: « Accueil », « Calendrier », the button to a new post, « Stats » and « Menu »             | MobileTabBar |
+| Screen                      | Navigation                                                                                                                                                                                             | Mockup       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| Desktop, from 1200 px       | The sidebar, with the user, the workspace, the number of drafts and, for an admin, the posts to review                                                                                                 | Sidebar      |
+| Tablet, from 768 to 1199 px | The rail: « Accueil », « Calendrier », « Brouillons », « À valider » for an admin, « Stats » and « Comptes », between the button to a new post and the initials of the user, which lead to the profile | TabletRail   |
+| Phone, below 768 px         | The tab bar: « Accueil », « Calendrier », the button to a new post, « Stats » and « Menu »                                                                                                             | MobileTabBar |
+
+The posts to review are an entry of the admins only: « Publications à valider » in the sidebar and the phone menu, « À valider » in the rail, the title of their card on the TabletHome mockup. A link that shows the initials of the user alone, in the rail and on the dashboard of a phone, is named by a text out of sight (« Mon profil, Camille Roux », « Menu et profil ») rather than by `aria-label`, which would hide the initials it shows (WCAG 2.5.3, label in name).
 
 The editor of a user who may write posts goes without the tab bar, which would cover its own bar on a phone; a viewer keeps it, to leave the access denied page of `/publier`.
 
