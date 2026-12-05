@@ -73,6 +73,8 @@ Sentry receives the errors of the web app and of the API, each in its own projec
 
 The API signs the access tokens with `JWT_SECRET`, which Cloud Run reads from the secret of the same name in Secret Manager (T05c): every instance must share it, or a token issued by one is refused by the other. The refresh cookie needs the API on the same site as the web app, which `api.fanal.issoufi.fr` is; a pull request preview on another domain receives no cookie. See [Authentication](authentication.md).
 
+The API encrypts the tokens of the social networks with `TOKEN_ENCRYPTION_KEY`, from the secret of the same name in Secret Manager (T05c): every instance must share it, and it must never change, or the accounts connected before need to be reconnected. See [Social accounts](accounts.md#encryption-of-the-tokens).
+
 ## E-mails
 
 The links of the e-mails, such as a password reset link, lead to `WEB_APP_URL`, which production sets to `https://fanal.issoufi.fr` (T05c); it is `http://localhost:5173` by default. The e-mails leave through the queue of jobs ([Queue of jobs](queue.md)), which `uv run fanal dispatch` empties. For now it writes them in the logs, links included: production must not send any before Resend is plugged in (T05c), or its logs would hold the links of the users.

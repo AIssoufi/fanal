@@ -53,7 +53,7 @@ Dans Google Secret Manager (lus par Cloud Run) :
 | --- | --- |
 | DATABASE_URL | URL Neon de la branche main |
 | JWT_SECRET | 64 caractères aléatoires (`openssl rand -hex 32`) |
-| TOKEN_ENCRYPTION_KEY | clé Fernet (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`) |
+| TOKEN_ENCRYPTION_KEY | clé Fernet (`cd apps/api && uv run fanal token-key`) ; ne plus la changer ensuite, sinon les comptes connectés sont à reconnecter |
 | R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ENDPOINT | Cloudflare R2 |
 | RESEND_API_KEY | Resend |
 | SENTRY_DSN_API | Sentry |

@@ -5,7 +5,11 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from fanal.application.accounts.ports import AccountServices, StoredSocialAccount
+from fanal.application.accounts.ports import (
+    AccountServices,
+    GrantedAccount,
+    StoredSocialAccount,
+)
 from fanal.application.auth.ports import AccessClaims
 from fanal.application.media.ports import StoredMedia
 from fanal.application.posts.ports import (
@@ -45,6 +49,18 @@ class FakeSocialAccount:
     display_name: str
     handle: str
     status: AccountStatus = AccountStatus.CONNECTED
+    token_encrypted: bytes | None = None
+    expires_at: datetime | None = None
+
+    def stored(self) -> StoredSocialAccount:
+        """Return the account as the repository finds it, without its token."""
+        return StoredSocialAccount(
+            id=self.id,
+            network=self.network,
+            display_name=self.display_name,
+            handle=self.handle,
+            status=self.status,
+        )
 
 
 @dataclass
@@ -360,20 +376,62 @@ class InMemoryPosts:
 
     async def list_for_workspace(self, workspace_id: uuid.UUID) -> list[StoredSocialAccount]:
         found = [
-            StoredSocialAccount(
-                id=account.id,
-                network=account.network,
-                display_name=account.display_name,
-                handle=account.handle,
-                status=account.status,
-            )
-            for account in self.accounts
-            if account.workspace_id == workspace_id
+            account.stored() for account in self.accounts if account.workspace_id == workspace_id
         ]
         return sorted(
             found,
             key=lambda account: (NETWORK_ORDER.index(account.network), account.display_name),
         )
+
+    async def find_account(
+        self, *, workspace_id: uuid.UUID, account_id: uuid.UUID
+    ) -> StoredSocialAccount | None:
+        account = self.account_in(workspace_id=workspace_id, account_id=account_id)
+        return None if account is None else account.stored()
+
+    def account_in(
+        self, *, workspace_id: uuid.UUID, account_id: uuid.UUID | None
+    ) -> FakeSocialAccount | None:
+        """Return the account of an id in a workspace, or none."""
+        return next(
+            (
+                account
+                for account in self.accounts
+                if account.id == account_id and account.workspace_id == workspace_id
+            ),
+            None,
+        )
+
+    async def save_grant(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        network: Network,
+        account_id: uuid.UUID | None,
+        grant: GrantedAccount,
+        token_encrypted: bytes,
+        now: datetime,
+    ) -> uuid.UUID:
+        account = self.account_in(workspace_id=workspace_id, account_id=account_id)
+        if account is None:
+            account = next(
+                (
+                    known
+                    for known in self.accounts
+                    if (known.workspace_id, known.network, known.handle)
+                    == (workspace_id, network, grant.handle)
+                ),
+                None,
+            )
+            if account is None:
+                account = self.add_account(
+                    workspace_id=workspace_id, network=network, handle=grant.handle
+                )
+            account.display_name = grant.display_name
+        account.token_encrypted = token_encrypted
+        account.expires_at = grant.expires_at
+        account.status = AccountStatus.CONNECTED
+        return account.id
 
     async def save_submission(
         self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, submitter_id: uuid.UUID, now: datetime

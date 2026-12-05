@@ -2,6 +2,9 @@
 
 from enum import StrEnum
 
+ACCOUNT_NAME_MAX_LENGTH = 120
+"""Longest display name or handle of a social account."""
+
 
 class Network(StrEnum):
     """Social network, in the order of the design system (`packages/ui` constants)."""

@@ -1,15 +1,17 @@
-"""Tests of the repository of the social accounts on the migrated database: their order and
-the isolation of the workspaces."""
+"""Tests of the repository of the social accounts on the migrated database: their order, the
+accounts that a network grants, and the isolation of the workspaces."""
 
+import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from fanal.adapters.database.models import SocialAccount, Workspace
 from fanal.adapters.database.repositories.social_accounts import SqlSocialAccountRepository
-from fanal.application.accounts.ports import StoredSocialAccount
+from fanal.application.accounts.ports import GrantedAccount, StoredSocialAccount
 from fanal.domain.social_accounts import AccountStatus, Network
 from tests.adapters.database.utils import rolled_back_session
 
@@ -92,3 +94,210 @@ async def test_keeps_each_workspace_to_itself(session: AsyncSession) -> None:
         "Maison Lumen"
     ]
     assert await accounts.list_for_workspace(empty.id) == []
+
+
+NOW = datetime(2026, 12, 5, 9, 0, tzinfo=UTC)
+"""Time of the grants of the tests."""
+
+GRANT = GrantedAccount(
+    display_name="Maison Lumen",
+    handle="@maisonlumen",
+    access_token="unused",  # noqa: S106 (the repository stores the encrypted token)
+    expires_at=NOW + timedelta(days=60),
+)
+"""Account that the network grants in the tests."""
+
+
+async def add_account(
+    session: AsyncSession,
+    workspace: Workspace,
+    *,
+    network: Network = Network.X,
+    handle: str = "@maisonlumen",
+    status: AccountStatus = AccountStatus.EXPIRED,
+) -> SocialAccount:
+    """Save a social account of a workspace, with an old token."""
+    account = SocialAccount(
+        workspace_id=workspace.id,
+        network=network,
+        display_name="Ancien nom",
+        handle=handle,
+        status=status,
+        token_encrypted=b"old",
+    )
+    session.add(account)
+    await session.flush()
+    return account
+
+
+async def row_of(session: AsyncSession, account_id: uuid.UUID) -> SocialAccount:
+    """Return the row of an account as the database holds it now."""
+    row = await session.scalar(
+        select(SocialAccount)
+        .where(SocialAccount.id == account_id)
+        .execution_options(populate_existing=True)
+    )
+    assert row is not None
+    return row
+
+
+async def test_finds_an_account_of_the_workspace_only(session: AsyncSession) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    morel = await add_workspace(session, "Atelier Morel")
+    account = await add_account(session, lumen)
+    accounts = SqlSocialAccountRepository(session)
+
+    found = await accounts.find_account(workspace_id=lumen.id, account_id=account.id)
+
+    assert found == StoredSocialAccount(
+        id=account.id,
+        network=Network.X,
+        display_name="Ancien nom",
+        handle="@maisonlumen",
+        status=AccountStatus.EXPIRED,
+    )
+    assert await accounts.find_account(workspace_id=morel.id, account_id=account.id) is None
+    assert await accounts.find_account(workspace_id=lumen.id, account_id=uuid.uuid4()) is None
+
+
+async def test_adds_the_account_that_a_network_granted(session: AsyncSession) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+
+    account_id = await SqlSocialAccountRepository(session).save_grant(
+        workspace_id=lumen.id,
+        network=Network.LINKEDIN,
+        account_id=None,
+        grant=GRANT,
+        token_encrypted=b"sealed",
+        now=NOW,
+    )
+
+    row = await row_of(session, account_id)
+    assert row.workspace_id == lumen.id
+    assert (row.network, row.display_name, row.handle) == (
+        Network.LINKEDIN,
+        "Maison Lumen",
+        "@maisonlumen",
+    )
+    assert row.token_encrypted == b"sealed"
+    assert row.expires_at == GRANT.expires_at
+    assert row.status is AccountStatus.CONNECTED
+
+
+async def test_renews_the_account_of_the_same_network_and_handle(session: AsyncSession) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    morel = await add_workspace(session, "Atelier Morel")
+    known = await add_account(session, lumen)
+    other = await add_account(session, morel)
+    accounts = SqlSocialAccountRepository(session)
+
+    account_id = await accounts.save_grant(
+        workspace_id=lumen.id,
+        network=Network.X,
+        account_id=None,
+        grant=GRANT,
+        token_encrypted=b"sealed",
+        now=NOW,
+    )
+
+    assert account_id == known.id
+    row = await row_of(session, known.id)
+    assert (row.display_name, row.token_encrypted, row.status) == (
+        "Maison Lumen",
+        b"sealed",
+        AccountStatus.CONNECTED,
+    )
+    assert row.updated_at == NOW
+    assert (await row_of(session, other.id)).token_encrypted == b"old"
+    assert len(await accounts.list_for_workspace(lumen.id)) == 1
+
+
+async def test_a_new_handle_or_network_adds_an_account(session: AsyncSession) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    known = await add_account(session, lumen, handle="@autre")
+    accounts = SqlSocialAccountRepository(session)
+
+    first = await accounts.save_grant(
+        workspace_id=lumen.id,
+        network=Network.X,
+        account_id=None,
+        grant=GRANT,
+        token_encrypted=b"sealed",
+        now=NOW,
+    )
+    second = await accounts.save_grant(
+        workspace_id=lumen.id,
+        network=Network.FACEBOOK,
+        account_id=None,
+        grant=GRANT,
+        token_encrypted=b"sealed",
+        now=NOW,
+    )
+
+    assert len({known.id, first, second}) == 3
+
+
+async def test_renews_the_account_of_the_reconnection_whatever_the_grant(
+    session: AsyncSession,
+) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    account = await add_account(session, lumen, network=Network.TIKTOK, handle="@lumen.atelier")
+
+    account_id = await SqlSocialAccountRepository(session).save_grant(
+        workspace_id=lumen.id,
+        network=Network.TIKTOK,
+        account_id=account.id,
+        grant=GRANT,
+        token_encrypted=b"sealed",
+        now=NOW,
+    )
+
+    assert account_id == account.id
+    row = await row_of(session, account.id)
+    assert (row.display_name, row.handle) == ("Ancien nom", "@lumen.atelier")
+    assert (row.token_encrypted, row.expires_at, row.status) == (
+        b"sealed",
+        GRANT.expires_at,
+        AccountStatus.CONNECTED,
+    )
+
+
+async def test_a_reconnection_does_not_reach_another_workspace(session: AsyncSession) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    morel = await add_workspace(session, "Atelier Morel")
+    other = await add_account(session, morel, handle="@morel")
+
+    account_id = await SqlSocialAccountRepository(session).save_grant(
+        workspace_id=lumen.id,
+        network=Network.X,
+        account_id=other.id,
+        grant=GRANT,
+        token_encrypted=b"sealed",
+        now=NOW,
+    )
+
+    assert account_id != other.id
+    assert (await row_of(session, account_id)).workspace_id == lumen.id
+    assert (await row_of(session, other.id)).token_encrypted == b"old"
+
+
+async def test_keeps_a_grant_without_an_end(session: AsyncSession) -> None:
+    lumen = await add_workspace(session, "Maison Lumen")
+    await add_account(session, lumen)
+    lasting = GrantedAccount(
+        display_name=GRANT.display_name,
+        handle=GRANT.handle,
+        access_token=GRANT.access_token,
+        expires_at=None,
+    )
+
+    account_id = await SqlSocialAccountRepository(session).save_grant(
+        workspace_id=lumen.id,
+        network=Network.X,
+        account_id=None,
+        grant=lasting,
+        token_encrypted=b"sealed",
+        now=NOW,
+    )
+
+    assert (await row_of(session, account_id)).expires_at is None

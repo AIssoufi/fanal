@@ -113,6 +113,7 @@ Postgres chez Neon (offre gratuite : 1 Go et 100 heures de calcul par mois par p
 | password_resets | Liens de mot de passe oublié, valables une heure | user_id, token_hash, expires_at |
 | auth_attempts | Tentatives de connexion et d’inscription, comptées contre les limites | kind, key_hash, attempted_at |
 | social_accounts | Comptes réseaux connectés | workspace_id, network, display_name, handle, token_encrypted, expires_at, status, settings |
+| account_connections | Connexions de comptes en cours, dix minutes (T17a) | workspace_id, user_id, network, account_id, state_hash, code_verifier_encrypted, redirect_uri, expires_at |
 | posts | Une publication | workspace_id, author_id, title, body, status, scheduled_at, repeat_rule |
 | thread_items | Messages suivants d’un fil | post_id, position, body |
 | post_targets | Une publication sur un compte | post_id, social_account_id, status, external_id, published_at, last_error, attempts, first_attempt_at, last_attempt_at |

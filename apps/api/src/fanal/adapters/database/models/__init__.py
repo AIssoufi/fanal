@@ -20,9 +20,10 @@ from fanal.adapters.database.models.posts import (
     Submission,
     ThreadItem,
 )
-from fanal.adapters.database.models.social import SocialAccount
+from fanal.adapters.database.models.social import AccountConnection, SocialAccount
 
 __all__ = [
+    "AccountConnection",
     "AuthAttempt",
     "Invitation",
     "Job",

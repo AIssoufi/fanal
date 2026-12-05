@@ -16,7 +16,9 @@ from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.error_tracking import start_error_tracking
 from fanal.adapters.security.access_tokens import JwtAccessTokens
 from fanal.adapters.security.passwords import Argon2PasswordHasher
+from fanal.adapters.security.token_cipher import FernetTokenCipher, draw_token_key
 from fanal.adapters.storage.local import LocalMediaFiles
+from fanal.api.accounts.errors import install_account_error_handler
 from fanal.api.accounts.router import router as accounts_router
 from fanal.api.auth.errors import RETRY_AFTER_HEADER, install_auth_error_handler
 from fanal.api.auth.router import router as auth_router
@@ -32,6 +34,7 @@ from fanal.api.posts.hashtags import router as hashtags_router
 from fanal.api.posts.router import router as posts_router
 from fanal.api.problems import install_problem_handlers, use_problem_media_type
 from fanal.api.profile.router import router as profile_router
+from fanal.api.simulator.router import router as simulator_router
 from fanal.api.team.errors import install_team_error_handler
 from fanal.api.team.router import access_requests_router, invitations_router, members_router
 from fanal.composition import internal_callers_of, simulator_of
@@ -53,6 +56,21 @@ def read_jwt_secret(settings: Settings) -> str:
         return settings.jwt_secret.get_secret_value()
     logger.warning("JWT_SECRET is not set: the access tokens last until the API stops.")
     return secrets.token_hex(JWT_SECRET_MIN_LENGTH)
+
+
+def read_token_key(settings: Settings) -> str:
+    """Return the key that encrypts the tokens of the networks, drawn at random when
+    `TOKEN_ENCRYPTION_KEY` is unset.
+
+    A drawn key changes at each start: the tokens kept before can no longer be read, and their
+    accounts need to be reconnected.
+    """
+    if settings.token_encryption_key is not None:
+        return settings.token_encryption_key.get_secret_value()
+    logger.warning(
+        "TOKEN_ENCRYPTION_KEY is not set: the tokens of the networks last until the API stops."
+    )
+    return draw_token_key()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -98,6 +116,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         publisher=simulator_of(settings),
         email_sender=LoggingEmailSender(),
         web_app_url=settings.web_app_url,
+        token_cipher=FernetTokenCipher(read_token_key(settings)),
+        oauth_secret=secret,
     )
     # The web app calls the API from another origin: only the listed origins may read its answers.
     # It reads `Retry-After` to tell how long to wait after a 429, a header browsers hide unless
@@ -115,6 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_post_error_handler(app)
     install_media_error_handler(app)
     install_team_error_handler(app)
+    install_account_error_handler(app)
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(profile_router)
@@ -122,6 +143,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(hashtags_router)
     app.include_router(calendar_router)
     app.include_router(accounts_router)
+    app.include_router(simulator_router)
     app.include_router(media_router)
     app.include_router(media_files_router)
     app.include_router(members_router)

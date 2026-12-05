@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from cryptography.fernet import Fernet
 from pydantic import ValidationError
 
 from fanal.settings import Settings
@@ -17,8 +18,12 @@ VARIABLES = (
     "INTERNAL_SECRET",
     "SCHEDULER_AUDIENCE",
     "SCHEDULER_SERVICE_ACCOUNT",
+    "TOKEN_ENCRYPTION_KEY",
 )
 """Environment variables that the settings read."""
+
+TOKEN_KEY = Fernet.generate_key().decode()
+"""Key of the tokens of the networks, drawn for the tests."""
 
 DSN = "https://public-key@o1.ingest.sentry.io/1"
 """A DSN in the format of Sentry, which points to no real project."""
@@ -194,4 +199,33 @@ def test_refuses_half_of_cloud_scheduler(monkeypatch: pytest.MonkeyPatch, variab
     monkeypatch.setenv(variable, SCHEDULER_AUDIENCE)
 
     with pytest.raises(ValidationError, match="together"):
+        Settings(_env_file=None)
+
+
+def test_reads_the_key_of_the_tokens(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", TOKEN_KEY)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.token_encryption_key is not None
+    assert settings.token_encryption_key.get_secret_value() == TOKEN_KEY
+    assert TOKEN_KEY not in repr(settings)
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_reads_a_blank_key_of_the_tokens_as_none(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", value)
+
+    assert Settings(_env_file=None).token_encryption_key is None
+
+
+@pytest.mark.parametrize("value", ["short", TOKEN_KEY[:-2], TOKEN_KEY + "AAAA", "é" * 44])
+def test_refuses_a_key_of_the_tokens_that_fernet_cannot_use(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", value)
+
+    with pytest.raises(ValidationError, match="token_encryption_key"):
         Settings(_env_file=None)
