@@ -4,11 +4,13 @@ import { useId } from 'react';
 
 import type { PostResponse } from '../../../../api/types';
 import { Avatar } from '../../../../components/Avatar/Avatar';
+import { ResponsiveText } from '../../../../components/ResponsiveText/ResponsiveText';
 import { DEFAULT_TIME_ZONE } from '../../../../constants/locale';
+import { desktopOnly } from '../../../../styles/visibility.css';
 import { namePost } from '../../../../utils/posts';
 import { PENDING_TEXTS } from '../../constants/texts';
 import { useReviewDecision } from '../../hooks/useReviewDecision/useReviewDecision';
-import { formatPendingLine } from '../../utils/pending';
+import { formatCompactPendingLine, formatPendingLine } from '../../utils/pending';
 import { SUBSECTION_LEVEL } from './constants';
 import * as styles from './PendingPostCard.css';
 import type { PendingHeadingLevel } from './types';
@@ -51,6 +53,9 @@ export interface PendingPostCardProps {
  * which approves it without a comment, and « Relire », which opens its Review screen. Both name
  * the post to screen readers, since the list repeats them. Once approved, the card goes away
  * before the list is read again.
+ *
+ * On a tablet or a phone, the card leaves the initials out, writes a shorter line (« Hugo Martin ·
+ * 10 déc. · 3 comptes ») and spreads its buttons, as in the TabletHome and MobileHome mockups.
  */
 export function PendingPostCard({
   post,
@@ -66,18 +71,24 @@ export function PendingPostCard({
   if (isGone) {
     return null;
   }
-  const line = formatPendingLine({ post, timeZone, now: now ?? new Date().getTime() });
+  const lineParams = { post, timeZone, now: now ?? new Date().getTime() };
+  const line = formatPendingLine(lineParams);
+  const compactLine = formatCompactPendingLine(lineParams);
   const Heading = headingLevel === SUBSECTION_LEVEL ? 'h3' : 'h2';
 
   return (
     <article className={styles.card} aria-labelledby={titleId}>
       <div className={styles.head}>
-        <Avatar name={post.author?.name} size="sm" tone="tint" />
+        <Avatar name={post.author?.name} size="sm" tone="tint" className={desktopOnly} />
         <div className={styles.text}>
           <Heading id={titleId} className={styles.title}>
             {namePost(post)}
           </Heading>
-          {line !== '' && <p className={styles.line}>{line}</p>}
+          {line !== '' && (
+            <p className={styles.line}>
+              <ResponsiveText wide={line} compact={compactLine} />
+            </p>
+          )}
         </div>
       </div>
       <div className={styles.actions}>

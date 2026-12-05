@@ -4,6 +4,7 @@ import type { AccountResponse } from '../../../api/types';
 import { mockAccountOn } from '../../../test/accounts';
 import {
   formatReconnectAlert,
+  formatShortReconnectAlert,
   formatUpToDateLine,
   hasTikTokAccount,
   nameAccount,
@@ -118,5 +119,17 @@ describe('hasTikTokAccount', () => {
     ['a missing list', undefined],
   ])('finds none with %s', (_case, accounts) => {
     expect(hasTikTokAccount(accounts)).toBe(false);
+  });
+});
+
+describe('formatShortReconnectAlert', () => {
+  const tiktok = account({ handle: '@lumen.atelier' });
+
+  it.each([
+    [{ kind: 'expiring', days: 5 }, 'TikTok : la connexion expire dans 5 jours.'],
+    [{ kind: 'expiring', days: 0 }, 'TikTok : la connexion expire aujourd’hui.'],
+    [{ kind: 'expired' }, 'TikTok : la connexion a expiré.'],
+  ] as const)('writes %j as %s', (state, text) => {
+    expect(formatShortReconnectAlert({ account: tiktok, state })).toBe(text);
   });
 });

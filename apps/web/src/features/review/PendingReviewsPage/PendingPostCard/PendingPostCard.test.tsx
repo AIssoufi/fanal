@@ -10,6 +10,7 @@ import { MOCK_REVIEW_PROBLEMS } from '../../../../mocks/reviews/constants';
 import { server } from '../../../../mocks/server';
 import { apiUrl } from '../../../../mocks/utils';
 import { toMockPost } from '../../../../mocks/posts/utils';
+import { belowDesktopOnly, desktopOnly } from '../../../../styles/visibility.css';
 import { findAxeViolations } from '../../../../test/axe';
 import { renderWithRouter } from '../../../../test/router';
 import { openTestSession } from '../../../../test/session';
@@ -145,5 +146,13 @@ describe('PendingPostCard', () => {
     });
     expect(onApproved).not.toHaveBeenCalled();
     expect(screen.getByRole('article')).toBeInTheDocument();
+  });
+  it('leaves the initials to a desktop, with a shorter line below, for sight only', async () => {
+    await renderWithRouter({ ui: <PendingPostCard post={POST} now={NOW} canApprove /> });
+
+    expect(screen.getByText('HM')).toHaveClass(desktopOnly);
+    const compact = screen.getByText('Hugo Martin · 10 déc. · 3 comptes');
+    expect(compact).toHaveClass(belowDesktopOnly);
+    expect(compact).toHaveAttribute('aria-hidden', 'true');
   });
 });

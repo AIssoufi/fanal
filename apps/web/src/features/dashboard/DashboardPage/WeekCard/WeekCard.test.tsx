@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { desktopOnly } from '../../../../styles/visibility.css';
 import { findAxeViolations } from '../../../../test/axe';
 import { renderWithRouter } from '../../../../test/router';
 import { getSectionByHeading } from '../../../../test/sections';
@@ -71,5 +72,12 @@ describe('WeekCard', () => {
     expect(screen.getByText('Aucune publication cette semaine.')).toBeInTheDocument();
     expect(screen.queryByRole('list')).toBeNull();
     expect(screen.getByRole('link', { name: 'Tout le calendrier' })).toBeInTheDocument();
+  });
+  it('leaves « Tout le calendrier » to a desktop, and takes the class it is given', async () => {
+    await renderWithRouter({ ui: <WeekCard posts={POSTS} className="week" /> });
+
+    const card = getSectionByHeading({ name: 'Cette semaine' });
+    expect(card).toHaveClass('week');
+    expect(within(card).getByRole('link', { name: 'Tout le calendrier' })).toHaveClass(desktopOnly);
   });
 });

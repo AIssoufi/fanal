@@ -22,6 +22,20 @@ function hintFor({ count, text }: HintForParams): string | undefined {
   return hasSomething ? text() : undefined;
 }
 
+/** Rules of the plural in French, which writes 0 and 1 in the singular. */
+const pluralRules = new Intl.PluralRules('fr-FR');
+
+/**
+ * Writes the drafts with a date, under « Brouillons » on a tablet.
+ *
+ * @param dated Drafts with a planned date.
+ * @returns « 3 datés », « 1 daté ».
+ */
+function formatDated(dated: number): string {
+  const isSingular = pluralRules.select(dated) === 'one';
+  return `${formatCount(dated)} ${isSingular ? DASHBOARD_TEXTS.datedOne : DASHBOARD_TEXTS.dated}`;
+}
+
 /** Parameters of {@link buildDashboardFigures}. */
 export interface BuildDashboardFiguresParams {
   /** Name of the current month, « décembre ». */
@@ -40,7 +54,9 @@ export interface BuildDashboardFiguresParams {
 
 /**
  * Writes the four key figures of the Dashboard mockup. A line under a figure shows only when its
- * count is above zero: « dont 0 aujourd’hui » would say nothing.
+ * count is above zero: « dont 0 aujourd’hui » would say nothing. On a tablet, the labels and lines
+ * are shorter (« Programmées », « en décembre »), as in the TabletHome mockup; a phone shows the
+ * first two only, as the MobileHome mockup does.
  *
  * @param params The months and the counts.
  * @returns « Programmées en décembre », « Brouillons », « Publiées en novembre » and « Comptes
@@ -68,6 +84,8 @@ export function buildDashboardFigures({
         text: () =>
           `${DASHBOARD_TEXTS.including} ${formatCount(scheduled.today)} ${DASHBOARD_TEXTS.today}`,
       }),
+      compactLabel: DASHBOARD_TEXTS.scheduled,
+      compactHint: `${DASHBOARD_TEXTS.in} ${month}`,
     },
     {
       label: DASHBOARD_TEXTS.drafts,
@@ -76,6 +94,7 @@ export function buildDashboardFigures({
         count: drafts.dated,
         text: () => `${formatCount(drafts.dated)} ${DASHBOARD_TEXTS.withPlannedDate}`,
       }),
+      compactHint: hintFor({ count: drafts.dated, text: () => formatDated(drafts.dated) }) ?? '',
     },
     {
       label: `${DASHBOARD_TEXTS.publishedIn} ${previousMonth}`,
@@ -84,6 +103,9 @@ export function buildDashboardFigures({
         count: published.accounts,
         text: () => formatAccountsHint(published.accounts),
       }),
+      compactLabel: DASHBOARD_TEXTS.published,
+      compactHint: `${DASHBOARD_TEXTS.in} ${previousMonth}`,
+      isHiddenOnPhone: true,
     },
     {
       label: DASHBOARD_TEXTS.connectedAccounts,
@@ -92,6 +114,13 @@ export function buildDashboardFigures({
         count: accounts.expiring,
         text: () => `${formatCount(accounts.expiring)} ${DASHBOARD_TEXTS.toReconnectSoon}`,
       }),
+      compactLabel: DASHBOARD_TEXTS.accountsTitle,
+      compactHint:
+        hintFor({
+          count: accounts.expiring,
+          text: () => `${formatCount(accounts.expiring)} ${DASHBOARD_TEXTS.toReconnect}`,
+        }) ?? '',
+      isHiddenOnPhone: true,
     },
   ];
 }

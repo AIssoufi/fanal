@@ -22,4 +22,11 @@ describe('TipCard', () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+  it('keeps its own class beside the one it is given', () => {
+    const { container } = render(<TipCard text={TIP} className="desktop" />);
+
+    const card = container.querySelector('section');
+    expect(card).toHaveClass('desktop');
+    expect(card?.classList.length).toBeGreaterThan(2);
+  });
 });

@@ -5,11 +5,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
+import {
+  belowDesktopOnly,
+  desktopOnly,
+  hiddenOnPhone,
+  phoneOnly,
+} from '../../../styles/visibility.css';
 import { findAxeViolations } from '../../../test/axe';
+import { readWideText } from '../../../test/responsive';
 import { renderWithRouter } from '../../../test/router';
 import { getSectionByHeading } from '../../../test/sections';
 import { openTestSession, openViewerTestSession } from '../../../test/session';
 import { DashboardPage } from './DashboardPage';
+import * as layout from './layout.css';
 
 /** Thursday 3 December 2026, 09:00 in Paris, the day of the Dashboard mockup. */
 const NOW = new Date('2026-12-03T08:00:00Z');
@@ -26,12 +34,11 @@ const MOCKUP_TIP =
 function readFigures(): string[] {
   const figures = document.querySelectorAll('dl > div');
   return Array.from(figures, (figure) => {
-    const [value = '', hint] = Array.from(
-      figure.querySelectorAll('dd'),
-      (item) => item.textContent,
-    );
-    const label = figure.querySelector('dt')?.textContent ?? '';
-    return hint === undefined ? `${label}: ${value}` : `${label}: ${value} (${hint})`;
+    const [value = '', hint] = Array.from(figure.querySelectorAll('dd'), readWideText);
+    const label = readWideText(figure.querySelector('dt'));
+    return hint === undefined || hint === ''
+      ? `${label}: ${value}`
+      : `${label}: ${value} (${hint})`;
   });
 }
 
@@ -128,11 +135,7 @@ describe('DashboardPage', () => {
     await screen.findByRole('heading', { level: 2, name: 'Aujourd’hui' });
     const todayCard = getSectionByHeading({ name: 'Aujourd’hui' });
     expect(within(todayCard).getByText('2 publications programmées')).toBeInTheDocument();
-    expect(
-      within(todayCard)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual([
+    expect(within(todayCard).getAllByRole('listitem').map(readWideText)).toEqual([
       '12:00Portrait de verrierLinkedIn · ProgramméeModifier',
       '18:00Soufflage en directTikTok · ProgramméeModifier',
     ]);
@@ -154,6 +157,37 @@ describe('DashboardPage', () => {
     expect(await screen.findByText(MOCKUP_TIP)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Conseil' })).toBeInTheDocument();
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('gives a tablet and a phone their header, the banner and the cards of their mockups', async () => {
+    openTestSession();
+    await renderWithRouter({ ui: <DashboardPage /> });
+
+    const calendarLink = await screen.findByRole('link', { name: 'Voir le calendrier' });
+    expect(calendarLink).toHaveClass(hiddenOnPhone);
+    expect(within(calendarLink).getByText('Calendrier')).toHaveClass(belowDesktopOnly);
+    expect(screen.getByRole('link', { name: 'Nouvelle publication' })).toHaveClass(desktopOnly);
+    const menuLink = screen.getByRole('link', { name: 'Menu et profil' });
+    expect(menuLink).toHaveClass(phoneOnly);
+    expect(menuLink).toHaveAttribute('href', '/menu');
+    expect(menuLink).toHaveTextContent('CR');
+    expect(screen.getByText('Jeudi 3 décembre')).toHaveClass(phoneOnly);
+
+    const banner = await screen.findByRole('link', {
+      name: 'La connexion au compte TikTok lumen.atelier expire dans 5 jours. Reconnecter',
+    });
+    expect(banner).toHaveAttribute('href', '/comptes');
+    expect(banner.parentElement).toHaveClass(belowDesktopOnly);
+
+    await screen.findByRole('heading', { level: 2, name: 'À valider' });
+    expect(getSectionByHeading({ name: 'Aujourd’hui' })).toHaveClass(layout.today);
+    const pendingCard = getSectionByHeading({ name: 'À valider' });
+    expect(pendingCard).toHaveClass(layout.pending);
+    expect(within(pendingCard).getByText('· 2')).toHaveClass(belowDesktopOnly);
+    expect(getSectionByHeading({ name: 'Cette semaine' })).toHaveClass(hiddenOnPhone);
+    expect(getSectionByHeading({ name: 'Comptes' })).toHaveClass(desktopOnly);
+    expect(await screen.findByText(MOCKUP_TIP)).toBeInTheDocument();
+    expect(getSectionByHeading({ name: 'Conseil' })).toHaveClass(desktopOnly);
   });
 
   it('sends the focus to the title once an admin approves a post from « À valider »', async () => {

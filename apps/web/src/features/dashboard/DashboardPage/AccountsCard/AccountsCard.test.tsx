@@ -47,4 +47,11 @@ describe('AccountsCard', () => {
 
     expect(screen.getByText('Aucun compte connecté.')).toBeInTheDocument();
   });
+  it('takes the class it is given', async () => {
+    await renderWithRouter({ ui: <AccountsCard accounts={MOCK_ACCOUNTS} className="desktop" /> });
+
+    expect(screen.getByRole('heading', { name: 'Comptes' }).closest('section')).toHaveClass(
+      'desktop',
+    );
+  });
 });

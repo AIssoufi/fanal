@@ -74,3 +74,18 @@ export function formatPendingLine({ post, timeZone, now }: PendingLineParams): s
   const plan = [plannedOn, where].filter(Boolean).join(' ');
   return [author, plan].filter(Boolean).join(' · ');
 }
+
+/**
+ * Writes the line under the name of a post to review on a tablet or a phone, shorter than
+ * {@link formatPendingLine}, as the TabletHome and MobileHome mockups do.
+ *
+ * @param params The post, the time zone and the time.
+ * @returns « Hugo Martin · 10 déc. · 3 comptes », or what is known of it.
+ * @example formatCompactPendingLine({ post, timeZone: 'Europe/Paris', now: Date.now() })
+ */
+export function formatCompactPendingLine({ post, timeZone, now }: PendingLineParams): string {
+  const author = post?.author?.name.trim() ?? '';
+  const day = formatPlannedDay({ value: post?.scheduled_at, timeZone, now }) ?? '';
+  const accounts = formatPendingAccounts(post?.targets ?? []);
+  return [author, day, accounts].filter(Boolean).join(' · ');
+}

@@ -686,9 +686,38 @@ Maquette : Login (bouton absent de la maquette).
 - [ ] Bouton « Essayer la démo » sur la connexion, qui ouvre la session du T21b et mène au tableau de bord.
 
 ### T22 Tablette et mobile
-Statut : à faire
+Statut : en cours, découpé en quatre sous-étapes
 Maquettes : toutes les Tablet* et Mobile*, MobileMenu.
-- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés.
+- [ ] Mises en page tablette (768 à 1199 px) et mobile (moins de 768 px) pour les écrans maquettés. (Tableau de bord au T22a, calendrier au T22b, rédaction au T22c.)
+- [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR. (T22d.)
+- [ ] Tests Playwright sur les tailles 390×844 et 834×1194. (T22d.)
+
+#### T22a Tableau de bord sur tablette et téléphone
+Statut : fait
+Maquettes : TabletHome, MobileHome.
+- [x] Tableau de bord sur tablette et téléphone, comme les maquettes TabletHome et MobileHome. (Voir `docs/dashboard.md`, « Tablet and phone ».)
+
+À valider par Adam :
+- Textes absents des maquettes : « 1 daté », singulier de « 3 datés » sous « Brouillons » ; « TikTok : la connexion a expiré. », version courte d'un compte expiré sur téléphone ; « · 0 » après « À valider » quand rien n'attend, au-dessus de « Tout est validé. ».
+- Lecteurs d'écran : sur tablette et téléphone, ils lisent toujours le texte long (« Programmées en décembre », « Voir le calendrier », la date avec l'année, la ligne complète d'une publication à valider, l'alerte complète) ; le texte court n'est qu'à l'écran. Chaque texte court fait partie du long, ce que demande le critère « Label in Name » des WCAG.
+- Mise en page par le CSS seul : la page rend les mêmes éléments à toutes les largeurs et des media queries les cachent ou les replacent ; sous 1200 px, les deux colonnes perdent leur boîte (`display: contents`) pour suivre l'ordre de la maquette.
+- Un membre qui n'est pas admin voit le bandeau sans « Reconnecter » ni lien, comme la carte « Comptes » du bureau ; « À valider » reste réservé aux admins. Les maquettes montrent Camille, admin.
+- Écarts de taille : les chiffres gardent la taille du bureau (26 px sur la maquette tablette) et le titre d'une publication à valider ses 14 px (15 px sur la maquette tablette) ; l'avatar du téléphone s'aligne en bas de l'en-tête, la maquette le centre.
+- Les squelettes du chargement gardent leur mise en page, qui passe en une colonne : aucune maquette de chargement sur tablette ni téléphone.
+- Effets sur d'autres écrans : la carte d'une publication à valider est partagée avec `/validation`, qui la montre donc elle aussi sans initiales et avec la ligne courte sous 1200 px ; le titre de chaque page passe à 24 px sur téléphone, comme dans les maquettes MobileCalendar, MobileMenu et MobileStats.
+
+#### T22b Calendrier sur tablette et téléphone
+Statut : à faire
+Maquettes : TabletCalendar, MobileCalendar.
+- [ ] Calendrier sur tablette et téléphone, comme les maquettes.
+
+#### T22c Rédaction sur tablette et téléphone
+Statut : à faire
+Maquettes : TabletCompose, MobileCompose.
+- [ ] Écran de rédaction sur tablette et téléphone, comme les maquettes.
+
+#### T22d Autres écrans et tests aux deux tailles
+Statut : à faire
 - [ ] Écrans sans maquette mobile : adaptation simple en une colonne, signalée dans la PR.
 - [ ] Tests Playwright sur les tailles 390×844 et 834×1194.
 

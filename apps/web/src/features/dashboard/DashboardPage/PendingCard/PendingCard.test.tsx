@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PostResponse } from '../../../../api/types';
 import { MOCK_POST_SEEDS } from '../../../../mocks/posts/constants';
 import { toMockPost } from '../../../../mocks/posts/utils';
+import { belowDesktopOnly, desktopOnly } from '../../../../styles/visibility.css';
 import { findAxeViolations } from '../../../../test/axe';
 import { renderWithRouter } from '../../../../test/router';
 import { getSectionByHeading } from '../../../../test/sections';
@@ -72,5 +73,24 @@ describe('PendingCard', () => {
     expect(screen.getByText('Aucune')).toBeInTheDocument();
     expect(screen.getByText('Tout est validé. Rien en attente.')).toBeInTheDocument();
     expect(screen.queryByRole('list')).toBeNull();
+  });
+  it('writes « · 2 » after the title on a tablet or a phone, and takes the class it is given', async () => {
+    await renderWithRouter({
+      ui: <PendingCard posts={PENDING_POSTS} now={NOW} className="pending" />,
+    });
+
+    const card = getSectionByHeading({ name: 'À valider' });
+    expect(card).toHaveClass('pending');
+    expect(card.classList.length).toBeGreaterThan(2);
+    expect(within(card).getByText('2 publications')).toHaveClass(desktopOnly);
+    expect(within(card).getByText('· 2')).toHaveClass(belowDesktopOnly);
+  });
+
+  it('says « Tout est validé. » on a tablet or a phone without posts, and « · 0 »', async () => {
+    await renderWithRouter({ ui: <PendingCard posts={[]} /> });
+
+    expect(screen.getByText('Tout est validé.')).toHaveClass(belowDesktopOnly);
+    expect(screen.getByText('Tout est validé.')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('· 0')).toBeInTheDocument();
   });
 });

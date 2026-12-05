@@ -3,6 +3,7 @@ import { useCallback, useRef } from 'react';
 
 import { FigureCards } from '../../../components/FigureCards/FigureCards';
 import { PageHeader } from '../../../components/PageHeader/PageHeader';
+import { ResponsiveText } from '../../../components/ResponsiveText/ResponsiveText';
 import { useCanManageTeam } from '../../../hooks/useCanManageTeam/useCanManageTeam';
 import { useCanWritePosts } from '../../../hooks/useCanWritePosts/useCanWritePosts';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
@@ -10,11 +11,18 @@ import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
 import { useToast } from '../../../hooks/useToast/useToast';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
+import {
+  belowDesktopOnly,
+  desktopOnly,
+  hiddenOnPhone,
+  phoneOnly,
+} from '../../../styles/visibility.css';
 import { getToday } from '../../calendar/utils/days';
 import { PENDING_TEXTS } from '../../review/constants/texts';
 import { DASHBOARD_TEXTS } from '../constants/texts';
 import { useUserFirstName } from '../hooks/useUserFirstName/useUserFirstName';
-import { formatFullDate } from '../utils/dates';
+import { useUserName } from '../hooks/useUserName/useUserName';
+import { formatFullDate, formatShortDate } from '../utils/dates';
 import { formatGreeting } from '../utils/greeting';
 import { getTodayPosts } from '../utils/posts';
 import { AccountsCard } from './AccountsCard/AccountsCard';
@@ -27,7 +35,9 @@ import { useSlowLoading } from './hooks/useSlowLoading/useSlowLoading';
 import { useWeekPosts } from './hooks/useWeekPosts/useWeekPosts';
 import * as layout from './layout.css';
 import { LoadingStatus } from './LoadingStatus/LoadingStatus';
+import { MenuLink } from './MenuLink/MenuLink';
 import { PendingCard } from './PendingCard/PendingCard';
+import { ReconnectBanner } from './ReconnectBanner/ReconnectBanner';
 import { TipCard } from './TipCard/TipCard';
 import { TodayCard } from './TodayCard/TodayCard';
 import { WeekCard } from './WeekCard/WeekCard';
@@ -44,6 +54,12 @@ import { WeekCard } from './WeekCard/WeekCard';
  * Until the figures and the posts of the week arrive, skeletons stand in their place and
  * « Chargement des données… » in place of the links, from the DashboardLoading mockup; after 10
  * seconds, « Réessayer » reads the page again and sends the focus to the title.
+ *
+ * On a tablet (TabletHome mockup), the figures and the lines are shorter, « Calendrier » alone
+ * stands in the header, the accounts to reconnect go in a banner under the figures, and the page
+ * holds « Aujourd’hui », « À valider » and « Cette semaine », in that order. A phone (MobileHome
+ * mockup) shows the day without its year, the initials of the user leading to the menu, the first
+ * two figures, the banner, « Aujourd’hui » and « À valider ».
  */
 export function DashboardPage() {
   useDocumentTitle(PAGES.dashboard.documentTitle);
@@ -51,6 +67,7 @@ export function DashboardPage() {
   const now = new Date();
   const today = getToday({ now, timeZone });
   const firstName = useUserFirstName();
+  const userName = useUserName();
   const canWritePosts = useCanWritePosts();
   const figures = useDashboardFigures({ today, timeZone, now });
   const weekPosts = useWeekPosts({ today, timeZone });
@@ -73,7 +90,13 @@ export function DashboardPage() {
   return (
     <div className={styles.page} aria-busy={isLoading}>
       <PageHeader
-        eyebrow={formatFullDate(today)}
+        eyebrow={
+          <ResponsiveText
+            wide={formatFullDate(today)}
+            compact={formatShortDate(today)}
+            from="tablet"
+          />
+        }
         title={formatGreeting(firstName)}
         titleRef={titleRef}
         actions={
@@ -81,14 +104,18 @@ export function DashboardPage() {
             <LoadingStatus isSlow={isSlow} onRetry={handleRetry} />
           ) : (
             <>
-              <Link to="/calendrier" className={CALENDAR_LINK_CLASS_NAME}>
-                {DASHBOARD_TEXTS.seeCalendar}
+              <Link to="/calendrier" className={`${CALENDAR_LINK_CLASS_NAME} ${hiddenOnPhone}`}>
+                <ResponsiveText
+                  wide={DASHBOARD_TEXTS.seeCalendar}
+                  compact={DASHBOARD_TEXTS.calendar}
+                />
               </Link>
               {canWritePosts && (
-                <Link to="/publier" className={NEW_POST_LINK_CLASS_NAME}>
+                <Link to="/publier" className={`${NEW_POST_LINK_CLASS_NAME} ${desktopOnly}`}>
                   {DASHBOARD_TEXTS.newPost}
                 </Link>
               )}
+              <MenuLink name={userName} className={phoneOnly} />
             </>
           )
         }
@@ -97,15 +124,23 @@ export function DashboardPage() {
         <DashboardLoading />
       ) : (
         <>
-          <FigureCards figures={figures} />
+          <FigureCards figures={figures} className={layout.figures} />
+          <ReconnectBanner
+            accounts={aside.accounts}
+            now={now}
+            timeZone={timeZone}
+            canReconnect={canManageAccounts}
+            className={belowDesktopOnly}
+          />
           <div className={layout.columns}>
             {weekPosts && (
               <div className={layout.posts}>
                 <TodayCard
                   posts={getTodayPosts({ posts: weekPosts, today })}
                   canEdit={canWritePosts}
+                  className={layout.today}
                 />
-                <WeekCard posts={weekPosts} />
+                <WeekCard posts={weekPosts} className={layout.week} />
               </div>
             )}
             <div className={layout.aside}>
@@ -115,6 +150,7 @@ export function DashboardPage() {
                   timeZone={timeZone}
                   now={now.getTime()}
                   onApproved={handleApproved}
+                  className={layout.pending}
                 />
               )}
               {aside.accounts && (
@@ -123,9 +159,10 @@ export function DashboardPage() {
                   now={now}
                   timeZone={timeZone}
                   canReconnect={canManageAccounts}
+                  className={desktopOnly}
                 />
               )}
-              <TipCard text={aside.tip} />
+              <TipCard text={aside.tip} className={desktopOnly} />
             </div>
           </div>
         </>

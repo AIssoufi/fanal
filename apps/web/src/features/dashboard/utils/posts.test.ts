@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { PostResponse } from '../../../api/types';
 import { firstMockPost } from '../../../test/posts';
 import type { DashboardPost } from '../types';
-import { formatScheduledCount, formatTodayMeta, getTodayPosts, toDashboardPosts } from './posts';
+import {
+  formatNetworkNames,
+  formatScheduledCount,
+  formatTodayMeta,
+  getTodayPosts,
+  toDashboardPosts,
+} from './posts';
 
 /** Thursday 3 December 2026, 09:00 in Paris. */
 const NOW = new Date('2026-12-03T08:00:00Z');
@@ -131,5 +137,15 @@ describe('formatTodayMeta', () => {
     [[], 'scheduled', 'Programmée'],
   ] as const)('writes %j %s as %s', (networks, status, text) => {
     expect(formatTodayMeta({ networks: [...networks], status })).toBe(text);
+  });
+});
+
+describe('formatNetworkNames', () => {
+  it.each([
+    [['tiktok', 'x'], 'TikTok, X'],
+    [['linkedin'], 'LinkedIn'],
+    [[], ''],
+  ] as const)('writes %j as %j', (networks, names) => {
+    expect(formatNetworkNames({ networks: [...networks] })).toBe(names);
   });
 });

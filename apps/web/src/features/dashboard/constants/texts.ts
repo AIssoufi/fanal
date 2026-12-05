@@ -13,6 +13,17 @@ export const DASHBOARD_TEXTS = {
   withPlannedDate: 'avec une date prévue',
   publishedIn: 'Publiées en',
   connectedAccounts: 'Comptes connectés',
+  /** Shorter labels and lines of the figures on a tablet or a phone (TabletHome mockup). */
+  scheduled: 'Programmées',
+  published: 'Publiées',
+  /** « en décembre », under « Programmées » and « Publiées » on a tablet. */
+  in: 'en',
+  /** « 3 datés », under « Brouillons » on a tablet. */
+  dated: 'datés',
+  /** Not in the mockups: the singular of « datés ». */
+  datedOne: 'daté',
+  /** « 1 à reconnecter », under « Comptes » on a tablet. */
+  toReconnect: 'à reconnecter',
   toReconnectSoon: 'à reconnecter bientôt',
   todayTitle: 'Aujourd’hui',
   /** « 2 publications programmées », on the right of « Aujourd’hui ». */
@@ -58,4 +69,15 @@ export const DASHBOARD_TEXTS = {
   /** Not in the mockups, which only tell that a message offers to retry after 10 seconds. */
   slowLoading: 'Le chargement prend plus de temps que prévu.',
   retry: 'Réessayer',
+  /** The link to the calendar of a tablet, in the place of « Voir le calendrier ». */
+  calendar: 'Calendrier',
+  /** Name of the avatar of a phone, which opens the menu. */
+  menuAndProfile: 'Menu et profil',
+  /** « TikTok : la connexion expire dans 5 jours. », the alert of a phone. */
+  networkSeparator: ' : ',
+  connection: 'la connexion',
+  /** « À valider · 2 » on a tablet or a phone. */
+  countSeparator: '· ',
+  /** No post to review, on a tablet or a phone (TabletHome and MobileHome mockups). */
+  allApproved: 'Tout est validé.',
 } as const;
