@@ -1068,9 +1068,59 @@ describe('ComposePage on a phone', () => {
 
     expect(bottomButton('Programmer sur 1 compte')).toBeEnabled();
 
+    await user.click(screen.getByRole('button', { name: /^Programmation/u }));
     await user.click(modeButton('Brouillon'));
+    await user.click(screen.getByRole('button', { name: 'Valider l’horaire' }));
 
+    expect(screen.getByRole('button', { name: /^Programmation/u })).toHaveTextContent(
+      'Programmation Brouillon',
+    );
     expect(bottomButton('Enregistrer le brouillon')).toBeEnabled();
+  });
+
+  it('chooses the date in the « Quand publier ? » panel, as the MobileCompose mockup', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+    const scheduleButton = screen.getByRole('button', { name: /^Programmation/u });
+    expect(scheduleButton).toHaveTextContent('Programmation Jeudi 31 déc. à 16 h 00');
+    expect(screen.queryByRole('group', { name: 'Programmation' })).toBeNull();
+
+    await user.click(scheduleButton);
+
+    const panel = screen.getByRole('dialog', { name: 'Quand publier ?' });
+    fireEvent.change(within(panel).getByLabelText('Date'), { target: { value: '2027-01-08' } });
+    expect(within(panel).getByText(/^Créneaux habituels/u)).toBeInTheDocument();
+    expect(await findAxeViolations(panel)).toEqual([]);
+
+    await user.click(within(panel).getByRole('button', { name: 'Valider l’horaire' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(scheduleButton).toHaveTextContent('Programmation Vendredi 8 janv. à 16 h 00');
+  });
+
+  it('tells a missing date under the « Programmation » button, and focuses it', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await waitFor(() => {
+      expect(contentBox()).toHaveValue(NEW_YEAR?.body);
+    });
+    await user.click(screen.getByRole('button', { name: /^Programmation/u }));
+    const panel = screen.getByRole('dialog', { name: 'Quand publier ?' });
+    fireEvent.change(within(panel).getByLabelText('Date'), { target: { value: '' } });
+    await user.click(within(panel).getByRole('button', { name: 'Valider l’horaire' }));
+
+    await user.click(bottomButton('Programmer sur 4 comptes'));
+
+    const scheduleButton = screen.getByRole('button', { name: /^Programmation/u });
+    expect(scheduleButton).toHaveTextContent('Programmation Date à choisir');
+    expect(scheduleButton).toHaveAccessibleDescription('Choisissez une date et une heure.');
+    expect(scheduleButton).toHaveFocus();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows no bottom button to a viewer', async () => {
@@ -1083,9 +1133,7 @@ describe('ComposePage on a phone', () => {
       expect(contentBox()).toHaveValue(NEW_YEAR?.body);
     });
 
-    expect(screen.getAllByRole('button', { name: /^Programmer/u })).toEqual([
-      modeButton('Programmer'),
-    ]);
+    expect(screen.queryAllByRole('button', { name: /^Programmer/u })).toEqual([]);
     expect(screen.getByRole('button', { name: 'Aperçu' })).toBeEnabled();
   });
 });

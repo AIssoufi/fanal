@@ -46,8 +46,10 @@ import { useRequestedChanges } from './hooks/useRequestedChanges/useRequestedCha
 import { MediaPicker } from './MediaPicker/MediaPicker';
 import { PhoneActionBar } from './PhoneActionBar/PhoneActionBar';
 import { PhoneHeader } from './PhoneHeader/PhoneHeader';
+import { PhoneSchedule } from './PhoneSchedule/PhoneSchedule';
 import { PreviewCard } from './PreviewCard/PreviewCard';
 import { ScheduleCard } from './ScheduleCard/ScheduleCard';
+import type { ScheduleFieldsProps } from './ScheduleFields/ScheduleFields';
 import { SentDialog } from './SentDialog/SentDialog';
 import { ThreadCard } from './ThreadCard/ThreadCard';
 import { ThreadDialog } from './ThreadDialog/ThreadDialog';
@@ -86,7 +88,8 @@ const NO_ACCOUNTS: readonly AccountResponse[] = [];
  * « Aperçu » take the place of "Aperçu plein écran": the preview then shows in place of the text and
  * its thread, and the page has no column on the right. On a phone, from the MobileCompose mockup,
  * the header holds « Annuler » and the « Aperçu » switch, the accounts scroll on one row, and the
- * primary button, « Programmer sur 3 comptes », waits in a bar at the bottom.
+ * primary button, « Programmer sur 3 comptes », waits in a bar at the bottom. "Programmation" is
+ * a button there, which opens its fields in the « Quand publier ? » panel.
  *
  * The hashtags and mentions come with T10f, the import of media with T12d.
  */
@@ -102,22 +105,25 @@ export function ComposePage() {
   const threadId = useId();
   const dateId = useId();
   const mediaButtonId = useId();
+  const scheduleButtonId = useId();
+  const isTablet = useMediaQuery(TABLET_ONLY_MEDIA);
+  const isPhone = useMediaQuery(PHONE_MEDIA);
+  // On a phone, the date waits in a closed panel: its button takes the focus in its place.
+  const scheduleFieldId = isPhone ? scheduleButtonId : dateId;
   const fieldIds = useMemo(
     () => ({
       account_ids: accountsId,
       body: contentId,
       media: mediaButtonId,
       thread: threadId,
-      scheduled_at: dateId,
+      scheduled_at: scheduleFieldId,
     }),
-    [accountsId, contentId, mediaButtonId, threadId, dateId],
+    [accountsId, contentId, mediaButtonId, threadId, scheduleFieldId],
   );
   const [isLeaving, setIsLeaving] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isThreadOpen, setIsThreadOpen] = useState(false);
   const [isMediaOpen, setIsMediaOpen] = useState(false);
-  const isTablet = useMediaQuery(TABLET_ONLY_MEDIA);
-  const isPhone = useMediaQuery(PHONE_MEDIA);
   const [view, setView] = useState<ComposeView>('write');
   const { draft, isEditable, isMissing } = useComposeDraft({ postId });
   const { data: savedPost } = useQuery({
@@ -170,8 +176,24 @@ export function ComposePage() {
   const isBusy = draft === null || isLeaving || isPublishing;
   const isBelowDesktop = isTablet || isPhone;
   const isPreviewing = isBelowDesktop && view === 'preview';
-  const previewWhen = getPreviewWhen({ mode, date: scheduledDate, time: scheduledTime });
   const store = composeDraftStore.getState();
+  const scheduleFields = {
+    mode,
+    onModeChange: store.changeMode,
+    date: scheduledDate,
+    onDateChange: store.changeScheduledDate,
+    time: scheduledTime,
+    onTimeChange: store.changeScheduledTime,
+    repeat: draft?.repeat,
+    onRepeatChange: store.changeRepeat,
+    timeZone,
+    accountCount: chosenAccounts.length,
+    dateError: issues.scheduled_at,
+    disabled: isLocked,
+    requiresReview,
+    slots: usualSlots,
+  } satisfies ScheduleFieldsProps;
+  const previewWhen = getPreviewWhen({ mode, date: scheduledDate, time: scheduledTime });
 
   /** Saves the draft at once, then opens the drafts; a failure keeps the user here. */
   async function saveAndLeave() {
@@ -298,23 +320,11 @@ export function ComposePage() {
                 />
               </>
             )}
-            <ScheduleCard
-              mode={mode}
-              onModeChange={store.changeMode}
-              date={scheduledDate}
-              onDateChange={store.changeScheduledDate}
-              time={scheduledTime}
-              onTimeChange={store.changeScheduledTime}
-              repeat={draft?.repeat}
-              onRepeatChange={store.changeRepeat}
-              timeZone={timeZone}
-              accountCount={chosenAccounts.length}
-              dateId={dateId}
-              dateError={issues.scheduled_at}
-              disabled={isLocked}
-              requiresReview={requiresReview}
-              slots={usualSlots}
-            />
+            {isPhone ? (
+              <PhoneSchedule {...scheduleFields} buttonId={scheduleButtonId} />
+            ) : (
+              <ScheduleCard {...scheduleFields} dateId={dateId} />
+            )}
           </div>
           {!isBelowDesktop && (
             <aside className={styles.aside}>

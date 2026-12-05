@@ -754,9 +754,16 @@ Maquette : MobileCompose.
 - Écarts de taille : le fond de « Aperçu » enfoncé (#E6EEEC, sans jeton) prend le jeton le plus proche, la teinte claire de l'accent ; le bouton du bas garde la hauteur du kit, 44 px (52 px sur la maquette) ; ses 28 px sous le bouton prennent 24 px.
 
 #### T22f Programmation et fin de la rédaction sur téléphone
-Statut : à faire
+Statut : fait
 Maquette : MobileCompose.
-- [ ] « Programmation » sur téléphone, comme la maquette : un bouton qui donne la date choisie et ouvre le panneau « Quand publier ? », puis l'écran plein « Publication programmée ».
+- [x] « Programmation » sur téléphone, comme la maquette : un bouton qui donne la date choisie et ouvre le panneau « Quand publier ? », puis l'écran plein « Publication programmée ». (Voir `docs/posts.md`, « Editor ».)
+
+À valider par Adam :
+- Texte absent de la maquette : « Date à choisir », sous « Programmation » quand la date ou l'heure manque. En « Publier maintenant » et « Brouillon », le bouton donne le nom du mode.
+- Le panneau garde tous les champs de « Programmation » du bureau : les trois modes, le fuseau horaire, « Répéter cette publication chaque jour » et la phrase de ce qui se passera (la maquette n'a que la date, l'heure et les créneaux habituels). Il prend l'en-tête des dialogues du kit, avec « Fermer » (la maquette a une poignée et pas de bouton de fermeture) ; la date et l'heure passent l'une sous l'autre, faute de place pour deux colonnes.
+- Une date manquante se dit sous le bouton, qui prend le focus, et dans le panneau.
+- L'écran de fin est le dialogue du bureau, maquette Scheduled, sur tout l'écran : la carte de la publication, « Annuler la programmation », « Voir dans le calendrier » et « Nouvelle publication », en pleine largeur. La maquette MobileCompose montre un écran plus simple : « Jeudi 10 décembre à 09 h 30 sur 3 comptes. », « Voir dans le calendrier » et « Retour à l’accueil ». Les dialogues « Publication envoyée » et « Publication soumise » prennent aussi tout l'écran.
+- Écarts de taille : le bouton garde les 56 px de la maquette (constante nommée, sans jeton) ; les coins de 20 px du panneau prennent 18 px (`radius.2xl`).
 
 #### T22g Autres écrans et tests aux deux tailles
 Statut : à faire

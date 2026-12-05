@@ -2,7 +2,29 @@ import { vars } from '@fanal/tokens';
 import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
+import { PHONE_MEDIA } from '../../../../styles/media';
 import { TEXT_LINES } from './constants';
+
+/**
+ * The dialog, over the whole screen of a phone, as the final screen of the MobileCompose mockup.
+ * The doubled class beats the size of the dialog.
+ */
+export const dialog = style({
+  '@media': {
+    [PHONE_MEDIA]: {
+      selectors: {
+        '&&': {
+          width: '100%',
+          height: '100%',
+          maxWidth: '100%',
+          maxHeight: '100%',
+          margin: 0,
+          borderRadius: 0,
+        },
+      },
+    },
+  },
+});
 
 /**
  * Round mark of the clock or the check above the title, from the Scheduled and Published mockups. Its 64 px
@@ -137,18 +159,24 @@ export const online = style({
   color: vars.color.accentStrong,
 });
 
-/** Links of the actions, drawn as buttons, without the underline of a link. */
+/** Links of the actions, drawn as buttons, without the underline of a link; across a phone screen. */
 export const action = style({
   textDecoration: 'none',
+  '@media': {
+    [PHONE_MEDIA]: { width: '100%' },
+  },
 });
 
 /**
  * "Annuler la programmation" or "Reprogrammer", alone on the left of the actions, with the 12 px
- * of padding of the mockup.
+ * of padding of the mockup; on a phone, across the screen above the links.
  */
 export const switchButton = style({
   marginInlineEnd: 'auto',
   paddingInline: vars.space[3],
+  '@media': {
+    [PHONE_MEDIA]: { width: '100%', marginInlineEnd: 0 },
+  },
 });
 
 /** Failure of a switch, on the tint of the danger color. */

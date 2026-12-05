@@ -23,8 +23,18 @@ export function formatScheduleDay(date: string): string | undefined {
   if (!day) {
     return undefined;
   }
-  return new Intl.DateTimeFormat(APP_LOCALE, SCHEDULE_DAY_FORMAT)
-    .formatToParts(day)
+  return joinDayParts(new Intl.DateTimeFormat(APP_LOCALE, SCHEDULE_DAY_FORMAT).formatToParts(day));
+}
+
+/**
+ * Joins the parts of a formatted day, with the first of the month as an ordinal, « 1er ».
+ *
+ * @param parts Parts of the day, from `Intl.DateTimeFormat#formatToParts`.
+ * @returns The day, such as "vendredi 1er janvier".
+ * @example joinDayParts(new Intl.DateTimeFormat('fr-FR', { day: 'numeric' }).formatToParts(day))
+ */
+export function joinDayParts(parts: readonly Intl.DateTimeFormatPart[]): string {
+  return parts
     .map(({ type, value }) =>
       type === 'day' && value === FIRST_DAY_OF_MONTH ? FIRST_DAY_ORDINAL : value,
     )
