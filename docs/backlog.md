@@ -357,10 +357,10 @@ Maquette : aucune, la maquette Accounts ne montre que la pastille du rôle.
 - [ ] Changement de rôle d'un membre par un admin (`PATCH /members/{user_id}`, prêt au T15a) : liste déroulante à la place de la pastille, ou plus tard, à décider par Adam.
 
 ### T16 Validation des publications
-Statut : en cours, découpé en trois sous-étapes ; T16a et T16b faits
+Statut : en cours, découpé en cinq sous-étapes ; T16a, T16b et T16c faits
 Maquette : Review. Doc : `docs/posts.md`, « Reviews ».
-- [ ] Un editor avec validation requise soumet au lieu de programmer ; un admin approuve ou demande des modifications avec commentaire. (API au T16a, soumission dans l'éditeur au T16b, décision sur l'écran Review au T16c.)
-- [ ] Liste des publications à valider, badge dans la navigation, e-mail à l'auteur. (E-mails au T16a, liste et badge au T16c.)
+- [ ] Un editor avec validation requise soumet au lieu de programmer ; un admin approuve ou demande des modifications avec commentaire. (API au T16a, soumission dans l'éditeur au T16b, décision sur l'écran Review au T16c, « Annuler ma décision » au T16e.)
+- [ ] Liste des publications à valider, badge dans la navigation, e-mail à l'auteur. (E-mails au T16a, liste et badge au T16d.)
 
 #### T16a API de la validation
 Statut : fait
@@ -375,12 +375,21 @@ Maquette : aucune pour le bouton, l'éditeur de la maquette Main ne montrant que
 - [x] Une publication renvoyée par une relecture affiche le commentaire de l'admin dans l'éditeur, puis se soumet de nouveau. (Bandeau au-dessus des cartes, lu dans l'historique de la publication ; la publication renvoyée revient dans les brouillons et leur compteur, avec « Modifications demandées ». Pas de parcours e2e sur la vraie API : une session de rédacteur avec validation demande le jeton de l'e-mail d'invitation, le parcours est couvert avec les mocks.)
 - Choix à valider par Adam : « Publier maintenant » disparaît pour ce rédacteur ; le libellé « Soumettre pour validation » ; la confirmation reprend le dialogue de la maquette Scheduled, sous une horloge, sans « Annuler la programmation » (aucune route ne retire une soumission) ; le commentaire s'affiche dans le bandeau du kit (`Banner`), pour tous les rôles ; les publications renvoyées rejoignent les brouillons et leur compteur dans la barre latérale. Écart à valider par Adam : le fond ambré #FDF3DF et le texte #6B4A00 de « À valider » dans la maquette Review n'ont pas de jeton, la pastille prend `signal` et `onSignal`. Textes absents des maquettes, à valider par Adam : « Soumettre pour validation » ; « Publication soumise », « Un administrateur la relira. Une fois validée, elle partira à l’heure prévue. » et « Vous recevrez un e-mail dès sa décision. » ; « Camille Roux demande des modifications : « … » », « Un administrateur » quand l'admin a supprimé son compte.
 
-#### T16c Écran Review et publications à valider
+#### T16c Écran Review
+Statut : fait
+Maquette : Review (`/validation`).
+- [x] Écran `/validation` : publication soumise, aperçu par réseau, « Valider et programmer », « Demander des modifications » avec « Commentaire pour Hugo », historique (`GET /posts/{id}/history`). (Voir `docs/posts.md`, « Review screen ». L'écran d'une publication s'ouvre sur `/validation?publication=<id>`, comme `?publication=` du calendrier, sans toucher à la table des routes ; sans id, `/validation` reste la page des publications à valider du T16d. `approve` prend un commentaire facultatif, gardé dans l'historique et cité dans l'e-mail, car la maquette le dit « Facultatif pour valider ». Les mocks gagnent `approve` et `request-changes`. `NetworkList` et `PostPreview` passent dans `src/components`, partagés avec la semaine du calendrier. Choix à valider par Adam : l'adresse `/validation?publication=<id>` ; l'écran s'ouvre à tous les membres, la décision aux seuls admins sur une publication qui attend ; le commentaire de validation dans l'e-mail ; une décision refusée (publication déjà décidée, date passée, publication incomplète) relit l'API sous un message court. Écarts à valider par Adam : « À valider » prend `signal` et `onSignal`, comme au T16b ; les compteurs viennent du texte de la publication, 228 caractères pour celle des mocks là où la maquette en montre 236 ; « Hugo est prévenu » reste au masculin pour tous, comme « Administrateur ». Textes absents des maquettes, à valider par Adam : « Son commentaire : » dans l'e-mail ; « Retour à la validation » dans l'aperçu ; « aujourd’hui à 09 h 05 » et « aujourd’hui 09 h 05 », « le lundi 30 novembre à 17 h 42 » pour un jour plus ancien que la veille, l'année d'un autre jour ; « l’auteur » et « L’auteur » sans nom de membre, « Un ancien membre » pour un compte supprimé, « Soumise hier à … » sans nom ; « Elle partira à l’heure prévue. » sans date ; « Cette publication a déjà reçu une décision. », « Sa date prévue est passée : demandez des modifications pour la replanifier. », « Cette publication ne peut pas partir telle quelle : demandez des modifications. ».)
+
+#### T16d Publications à valider
 Statut : à faire
-Maquette : Review (`/validation`), Dashboard et navigation (« Publications à valider », « À valider »).
-- [ ] Écran `/validation` : publication soumise, aperçu par réseau, « Valider et programmer », « Demander des modifications » avec « Commentaire pour Hugo », historique (`GET /posts/{id}/history`).
-- [ ] Liste des publications à valider et badge dans la navigation, pour les admins (`GET /posts?status=pending_review`).
-- [ ] « Annuler ma décision » de la maquette : demande une route de l'API, à ajouter ici ou à retirer, à décider par Adam.
+Maquette : Dashboard (« À valider », « Valider », « Relire ») et MobileMenu (« Publications à valider »).
+- [ ] Page `/validation` sans publication : liste des publications à valider (`GET /posts?status=pending_review`), « Relire » ouvre l'écran du T16c ; état vide.
+- [ ] Badge du nombre de publications à valider dans la navigation, pour les admins. La barre latérale de la maquette n'a pas d'entrée pour la validation : son ajout est un écart à valider par Adam.
+
+#### T16e Annuler ma décision
+Statut : à décider par Adam
+Maquette : Review (« Annuler ma décision »).
+- [ ] « Annuler ma décision » de la maquette demande une route de l'API qui remet la publication en attente : à ajouter ou à retirer, à décider par Adam.
 
 ### T17 Comptes réseaux
 Statut : à faire
