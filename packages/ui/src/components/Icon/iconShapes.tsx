@@ -8,9 +8,10 @@ import type { ReactElement } from 'react';
  * "Se déconnecter" button of the Profile and MobileMenu mockups, `trash`, from the mark of the
  * DeleteDraft mockup, `upload`, from the drop zone of the MediaPicker mockup, and `lock`, from
  * the mark of the AccessDenied mockup, `alert`, from the account to reconnect of the
- * Dashboard mockup, `settings`, from « Réglages et notifications » of the MobileMenu mockup, and
- * `refresh`, from the mark of « La démo a été remise à zéro » of the DemoAccess mockup. The Icon
- * component wraps them in an SVG with the stroke settings shared by every icon.
+ * Dashboard mockup, `settings`, from « Réglages et notifications » of the MobileMenu mockup,
+ * `refresh`, from the mark of « La démo a été remise à zéro » of the DemoAccess mockup, and
+ * `chevronDown`, from the role menus of the TeamRoles mockup. The Icon component wraps them in
+ * an SVG with the stroke settings shared by every icon.
  */
 export const ICON_SHAPES = {
   alert: (
@@ -27,6 +28,7 @@ export const ICON_SHAPES = {
   ),
   chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  chevronDown: <path d="M7 10l5 5 5-5" />,
   chevronLeft: <path d="M15 6l-6 6 6 6" />,
   chevronRight: <path d="M9 6l6 6-6 6" />,
   clock: (

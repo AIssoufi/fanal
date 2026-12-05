@@ -9,6 +9,7 @@ describe('ICON_NAMES', () => {
       'calendar',
       'chart',
       'check',
+      'chevronDown',
       'chevronLeft',
       'chevronRight',
       'clock',
