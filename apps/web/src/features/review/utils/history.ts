@@ -36,17 +36,6 @@ export function getSubmitterName({ items, author }: GetSubmitterNameParams): str
   return name === '' ? undefined : name;
 }
 
-/**
- * Gives the first name of a member, as the Review mockup speaks of « Hugo ».
- *
- * @param name Full name, such as "Hugo Martin", possibly missing or blank.
- * @returns "Hugo", or `undefined` without a name.
- */
-export function getFirstName(name: string | undefined): string | undefined {
-  const [first = ''] = name?.trim().split(/\s+/u) ?? [];
-  return first === '' ? undefined : first;
-}
-
 /** Parameters of {@link formatSubmissionLine}. */
 export interface FormatSubmissionLineParams {
   /** Latest submission of the post, none when no submission was kept. */

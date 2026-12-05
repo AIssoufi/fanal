@@ -9,6 +9,7 @@ import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTit
 import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
+import { getFirstName } from '../../../utils/names';
 import { namePost } from '../../../utils/posts';
 import { toZonedDateTime } from '../../../utils/timeZones';
 import { REVIEW_TEXTS } from '../constants/texts';
@@ -16,7 +17,6 @@ import { formatPlannedOn } from '../utils/dates';
 import {
   findSubmission,
   formatSubmissionLine,
-  getFirstName,
   getSubmitterName,
   toHistoryLine,
 } from '../utils/history';

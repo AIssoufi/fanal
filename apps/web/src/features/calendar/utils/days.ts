@@ -103,7 +103,7 @@ export function getPeriod({ start, end, timeZone }: GetPeriodParams): CalendarPe
 }
 
 /** Parameters of {@link formatWithOrdinal}. */
-interface FormatWithOrdinalParams {
+export interface FormatWithOrdinalParams {
   /** Format of the day. */
   format: Intl.DateTimeFormat;
   /** The day, at midnight UTC. */
@@ -116,7 +116,7 @@ interface FormatWithOrdinalParams {
  * @param params The format and the day.
  * @returns The day written.
  */
-function formatWithOrdinal({ format, date }: FormatWithOrdinalParams): string {
+export function formatWithOrdinal({ format, date }: FormatWithOrdinalParams): string {
   return format
     .formatToParts(date)
     .map(({ type, value }) => {
