@@ -66,7 +66,11 @@ export function PendingPostCard({
   headingLevel = 2,
 }: PendingPostCardProps) {
   const titleId = useId();
-  const decision = useReviewDecision({ postId: post?.id ?? '', onDecided: onApproved });
+  const decision = useReviewDecision({
+    postId: post?.id ?? '',
+    submitterName: post?.author?.name,
+    onDecided: onApproved,
+  });
   const isGone = post === undefined || decision.verdict !== undefined;
   if (isGone) {
     return null;

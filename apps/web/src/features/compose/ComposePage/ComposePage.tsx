@@ -1,4 +1,4 @@
-import { Banner, Button, Card, SegmentedControl } from '@fanal/ui';
+import { Button, Card, SegmentedControl } from '@fanal/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { useId, useMemo, useState } from 'react';
@@ -24,12 +24,7 @@ import { getChosenAccounts, getNetworksOf } from '../utils/accounts';
 import { getNetworkSignatures } from '../utils/signature';
 import { getUsualSlots } from '../utils/slots';
 import { getDraftMedia } from '../utils/media';
-import {
-  formatRequestedChanges,
-  getAllowedMode,
-  getPhonePrimaryLabel,
-  getPrimaryLabel,
-} from '../utils/review';
+import { getAllowedMode, getPhonePrimaryLabel, getPrimaryLabel } from '../utils/review';
 import { getPreviewWhen } from '../utils/schedule';
 import { AccountsCard } from './AccountsCard/AccountsCard';
 import * as styles from './ComposePage.css';
@@ -48,6 +43,7 @@ import { PhoneActionBar } from './PhoneActionBar/PhoneActionBar';
 import { PhoneHeader } from './PhoneHeader/PhoneHeader';
 import { PhoneSchedule } from './PhoneSchedule/PhoneSchedule';
 import { PreviewCard } from './PreviewCard/PreviewCard';
+import { RequestedChangesNotice } from './RequestedChangesNotice/RequestedChangesNotice';
 import { ScheduleCard } from './ScheduleCard/ScheduleCard';
 import type { ScheduleFieldsProps } from './ScheduleFields/ScheduleFields';
 import { SentDialog } from './SentDialog/SentDialog';
@@ -268,9 +264,7 @@ export function ComposePage() {
         />
       )}
       <div className={styles.content}>
-        {requestedChanges && (
-          <Banner icon="edit" message={formatRequestedChanges(requestedChanges)} />
-        )}
+        <RequestedChangesNotice request={requestedChanges} />
         <div className={styles.columns}>
           <div className={styles.main}>
             <AccountsCard

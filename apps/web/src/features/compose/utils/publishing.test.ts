@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  formatTooLongMessage,
-  getPublishIssues,
-  hasPublishIssues,
-  readApiPublishIssues,
-} from './publishing';
+import { getPublishIssues, hasPublishIssues, readApiPublishIssues } from './publishing';
 
 /** Time of the checks. */
 const NOW = new Date('2026-12-03T08:00:00Z');
@@ -19,26 +14,6 @@ const READY = {
   now: NOW,
 } as const;
 
-describe('formatTooLongMessage', () => {
-  it('writes the field error of the SystemFeedback mockup, with its network', () => {
-    expect(formatTooLongMessage({ network: 'x', count: 292 })).toBe(
-      'Sur X, 292 / 280 : retirez 12 caractères ou découpez le texte en fil.',
-    );
-  });
-
-  it('writes one character in the singular', () => {
-    expect(formatTooLongMessage({ network: 'x', count: 281 })).toBe(
-      'Sur X, 281 / 280 : retirez 1 caractère ou découpez le texte en fil.',
-    );
-  });
-
-  it('writes the thousands as the counters do', () => {
-    expect(formatTooLongMessage({ network: 'linkedin', count: 3001 })).toMatch(
-      /^Sur LinkedIn, 3\s001 \/ 3\s000 : retirez 1 caractère/u,
-    );
-  });
-});
-
 describe('getPublishIssues', () => {
   it('finds nothing missing in a post that may go out', () => {
     expect(getPublishIssues(READY)).toEqual({});
@@ -51,17 +26,23 @@ describe('getPublishIssues', () => {
     });
   });
 
-  it('tells each network whose limit the text passes', () => {
+  it('tells the networks whose limit the text passes', () => {
     const issues = getPublishIssues({
       ...READY,
       body: 'a'.repeat(2201),
       networks: ['facebook', 'tiktok', 'x'],
     });
 
-    // The thousands take the narrow no-break space of French, read here as a space.
-    expect(issues.body?.replace(/\s/gu, ' ')).toBe(
-      'Sur TikTok, 2 201 / 2 200 : retirez 1 caractère ou découpez le texte en fil. ' +
-        'Sur X, 2 201 / 280 : retirez 1 921 caractères ou découpez le texte en fil.',
+    expect(issues.body).toBe(
+      'Texte trop long pour TikTok et X : raccourcissez-le ou découpez-le en fil.',
+    );
+  });
+
+  it('tells what to remove for a single network', () => {
+    const issues = getPublishIssues({ ...READY, body: 'a'.repeat(292) });
+
+    expect(issues.body).toBe(
+      'Texte trop long pour X : retirez 12 caractères ou découpez-le en fil.',
     );
   });
 
@@ -74,9 +55,9 @@ describe('getPublishIssues', () => {
     const body = 'a'.repeat(280 - 14);
 
     expect(getPublishIssues({ ...READY, body, signatures })).toEqual({});
-    expect(
-      getPublishIssues({ ...READY, body: `${body}a`, signatures }).body?.replace(/\s/gu, ' '),
-    ).toBe('Sur X, 281 / 280 : retirez 1 caractère ou découpez le texte en fil.');
+    expect(getPublishIssues({ ...READY, body: `${body}a`, signatures }).body).toBe(
+      'Texte trop long pour X : retirez 1 caractère ou découpez-le en fil.',
+    );
   });
 
   it('signs neither the thread nor a network without a signature', () => {
@@ -100,7 +81,7 @@ describe('getPublishIssues', () => {
       'Choisissez une date et une heure.',
     );
     expect(getPublishIssues({ ...READY, scheduledAt: NOW }).scheduled_at).toBe(
-      'Choisissez une date et une heure à venir.',
+      'Cette heure est passée. Choisissez une date et une heure à venir.',
     );
   });
 
@@ -158,8 +139,39 @@ describe('readApiPublishIssues', () => {
     ).toEqual({
       account_ids: 'Choisissez au moins un compte.',
       body: 'Écrivez le texte de la publication.',
-      scheduled_at: 'Choisissez une date et une heure à venir.',
+      scheduled_at: 'Cette heure est passée. Choisissez une date et une heure à venir.',
     });
+  });
+
+  it('names the networks of a too long text, as the editor does', () => {
+    expect(
+      readApiPublishIssues([
+        { field: 'body', code: 'too_long', network: 'x', excess: 2 },
+        { field: 'thread.1', code: 'too_long', network: 'tiktok', excess: 1 },
+        { field: 'thread.1', code: 'too_long', network: 'x', excess: 1921 },
+        { field: 'thread.0', code: 'too_long', network: 'x', excess: 4 },
+      ]),
+    ).toEqual({
+      body: 'Texte trop long pour X : retirez 2 caractères ou découpez-le en fil.',
+      thread: '1 message trop long pour TikTok, 2 messages trop longs pour X',
+    });
+    expect(
+      readApiPublishIssues([
+        { field: 'body', code: 'too_long', network: 'linkedin', excess: 1 },
+        { field: 'body', code: 'too_long', network: 'x', excess: 2721 },
+      ]),
+    ).toEqual({
+      body: 'Texte trop long pour LinkedIn et X : raccourcissez-le ou découpez-le en fil.',
+    });
+  });
+
+  it('keeps the first issue of the text before a too long one', () => {
+    expect(
+      readApiPublishIssues([
+        { field: 'body', code: 'no_text' },
+        { field: 'body', code: 'too_long', network: 'x', excess: 2 },
+      ]),
+    ).toEqual({ body: 'Écrivez le texte de la publication.' });
   });
 
   it('puts a too long message of the thread under the thread, once', () => {

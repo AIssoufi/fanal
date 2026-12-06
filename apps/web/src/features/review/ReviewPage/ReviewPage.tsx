@@ -60,13 +60,13 @@ export function ReviewPage({ postId = '' }: ReviewPageProps) {
     enabled: isReadable,
     throwOnError: false,
   });
-  const decision = useReviewDecision({ postId });
+  const items = history?.items;
+  const submitterName = getSubmitterName({ items, author: post?.author });
+  const decision = useReviewDecision({ postId, submitterName });
   const cancellation = useCancelDecision({ postId, onCancelled: decision.forget });
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const now = new Date().getTime();
 
-  const items = history?.items;
-  const submitterName = getSubmitterName({ items, author: post?.author });
   const firstName = getFirstName(submitterName);
   const isPending = post?.status === 'pending_review';
   const { verdict } = decision;

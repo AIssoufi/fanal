@@ -66,7 +66,7 @@ describe('HashtagPanel', () => {
 
     expect(
       await screen.findByText(
-        'Aucun hashtag pour l’instant : ceux de vos publications apparaîtront ici.',
+        'Aucun hashtag pour l’instant. Ceux de vos publications apparaîtront ici.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('list')).toBeNull();

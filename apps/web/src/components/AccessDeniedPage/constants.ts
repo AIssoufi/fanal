@@ -1,6 +1,6 @@
 /**
- * Texts of the access denied screen, from the AccessDenied mockup. The texts marked "Not in the
- * mockups" await Adam's approval.
+ * Texts of the access denied screen, from the AccessDenied mockup, and those validated in
+ * `docs/maquettes/textes.md`. The texts marked "Not in the mockups" await Adam's approval.
  */
 export const ACCESS_DENIED_TEXTS = {
   /** AccessDenied mockup. */
@@ -16,26 +16,23 @@ export const ACCESS_DENIED_TEXTS = {
   requestAccess: 'Demander l’accès rédacteur',
   /** AccessDenied mockup. */
   seeCalendar: 'Voir le calendrier',
-  /** AccessDenied mockup: start of the sent message, before the name of the admin. */
+  /** Start of the sent message, before the name of the admin: « Demande envoyée à Camille Roux. » */
   sentTo: 'Demande envoyée à',
-  /**
-   * Role of the admin after their name. The mockup writes « administratrice » for Camille Roux;
-   * the API does not tell the gender, so the role keeps the label of the team screen.
-   */
-  adminRole: 'administrateur',
-  /** Not in the mockups: the sent message when the API names no admin. */
+  /** The sent message when the API names no admin. */
   sentWithoutName: 'Demande envoyée.',
   /**
    * End of the sent message. The mockup writes « dès qu’elle aura répondu », which tells the
    * gender of the admin.
    */
   replyByEmail: 'Vous recevrez un e-mail dès sa réponse.',
-  /** Not in the mockups: an admin or an editor, whose session predates their new role. */
+  /** An admin or an editor, whose session predates their new role. */
   accessNotNeeded: 'Votre rôle vous permet déjà de créer des publications : rechargez la page.',
-  /** Not in the mockups: a workspace whose admins' accounts are all gone. */
-  noAdmin: 'Votre espace de travail n’a plus d’administrateur pour recevoir la demande.',
-  /** Not in the mockups: the fourth request of a day. */
-  tooManyRequests: 'Vous avez déjà envoyé plusieurs demandes aujourd’hui. Réessayez demain.',
+  /** A workspace whose admins' accounts are all gone. */
+  noAdmin:
+    'Votre espace de travail n’a plus d’administrateur pour recevoir la demande. Écrivez à fanal@issoufi.fr.',
+  /** The fourth request of a day: « Vous avez déjà envoyé 3 demandes aujourd’hui. … ». */
+  tooManyRequestsStart: 'Vous avez déjà envoyé',
+  tooManyRequestsEnd: 'demandes aujourd’hui. Réessayez demain.',
   /** Message of the drafts and the team screen, for a server that does not answer. */
   failed: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
 } as const;
@@ -57,3 +54,9 @@ export const ACCESS_REQUEST_PROBLEM_CODES = {
 
 /** Status of a request refused for too many attempts. */
 export const TOO_MANY_REQUESTS_STATUS = 429;
+
+/**
+ * Requests of the editor role that a member may send in a day, as the API counts them
+ * (`ACCESS_REQUEST_BY_USER` in `apps/api/src/fanal/domain/attempts.py`).
+ */
+export const ACCESS_REQUESTS_PER_DAY = 3;

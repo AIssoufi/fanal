@@ -1,10 +1,10 @@
 import type { PostEventKind } from '../../../api/types';
 
 /**
- * Texts of the Review screen, from the Review mockup. Those absent from it, to be validated by
- * Adam: the fallbacks without the name of the member who submitted (« l’auteur », « Un ancien
- * membre »), « aujourd’hui », the dates of another year, « Retour à la validation » and the
- * messages of a decision that fails.
+ * Texts of the Review screen, from the Review mockup, and those validated in
+ * `docs/maquettes/textes.md`. Those absent from both, to be validated by Adam: the fallback
+ * « l’auteur » without the name of the member who submitted, the dates of another year and the
+ * messages of a decision that fails but those of a decision taken or a past date.
  */
 export const REVIEW_TEXTS = {
   back: 'Tableau de bord',
@@ -12,7 +12,7 @@ export const REVIEW_TEXTS = {
   submitted: 'Soumise',
   planned: 'prévue',
   preview: 'Voir l’aperçu par réseau',
-  backToReview: 'Retour à la validation',
+  backToReview: 'Retour aux publications à valider',
   decision: 'Votre décision',
   commentFor: 'Commentaire pour',
   commentPlaceholder: 'Facultatif pour valider, nécessaire pour demander des modifications',
@@ -33,8 +33,10 @@ export const REVIEW_TEXTS = {
   formerMember: 'Un ancien membre',
   failed: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
   retry: 'Réessayer',
-  alreadyDecided: 'Cette publication a déjà reçu une décision.',
-  pastDate: 'Sa date prévue est passée : demandez des modifications pour la replanifier.',
+  alreadyDecided: 'Cette publication a déjà reçu une décision. Rechargez la page pour la voir.',
+  /** « Sa date prévue est passée. Demandez des modifications pour que Hugo Martin choisisse… ». */
+  pastDateStart: 'Sa date prévue est passée. Demandez des modifications pour que',
+  pastDateEnd: 'choisisse une nouvelle date.',
   notReady: 'Cette publication ne peut pas partir telle quelle : demandez des modifications.',
 } as const;
 

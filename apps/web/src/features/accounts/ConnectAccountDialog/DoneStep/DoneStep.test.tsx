@@ -10,7 +10,7 @@ describe('DoneStep', () => {
     const titleRef = createRef<HTMLParagraphElement>();
     const { container } = render(<DoneStep network="youtube" titleRef={titleRef} />);
 
-    const title = screen.getByText('Compte YouTube ajouté');
+    const title = screen.getByText('Compte YouTube connecté');
     expect(titleRef.current).toBe(title);
     expect(title).toHaveAttribute('tabindex', '-1');
     expect(
@@ -21,9 +21,9 @@ describe('DoneStep', () => {
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
-  it.each([undefined, '', 'myspace'])('says « Compte ajouté » for %j', (network) => {
+  it.each([undefined, '', 'myspace'])('says « Compte connecté » for %j', (network) => {
     render(<DoneStep network={network} />);
 
-    expect(screen.getByText('Compte ajouté')).toBeInTheDocument();
+    expect(screen.getByText('Compte connecté')).toBeInTheDocument();
   });
 });

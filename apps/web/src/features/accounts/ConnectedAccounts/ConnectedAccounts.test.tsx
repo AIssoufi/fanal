@@ -72,7 +72,7 @@ describe('ConnectedAccounts', () => {
 
     await renderSection();
 
-    expect(screen.getByText('5 comptes, tous à jour')).toBeInTheDocument();
+    expect(screen.getByText('5 comptes connectés')).toBeInTheDocument();
     expect(screen.getAllByText('Connecté')).toHaveLength(5);
     expect(screen.getAllByText('Publiées en nov.')).toHaveLength(5);
   });
@@ -84,7 +84,7 @@ describe('ConnectedAccounts', () => {
 
     await renderSection();
 
-    expect(screen.getByText('Connexion expire aujourd’hui')).toBeInTheDocument();
+    expect(screen.getByText('La connexion expire aujourd’hui')).toBeInTheDocument();
   });
 
   it('lets an admin reconnect the account that expires', async () => {
@@ -138,7 +138,7 @@ describe('ConnectedAccounts', () => {
 
     await renderSection({ canConnect: true });
 
-    expect(screen.getByText('Aucun compte')).toBeInTheDocument();
+    expect(screen.getByText('Aucun compte connecté')).toBeInTheDocument();
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
   });

@@ -86,11 +86,11 @@ describe('PendingCard', () => {
     expect(within(card).getByText('· 2')).toHaveClass(belowDesktopOnly);
   });
 
-  it('says « Tout est validé. » on a tablet or a phone without posts, and « · 0 »', async () => {
+  it('says « Tout est validé. » on a tablet or a phone without posts, without « · 0 »', async () => {
     await renderWithRouter({ ui: <PendingCard posts={[]} /> });
 
     expect(screen.getByText('Tout est validé.')).toHaveClass(belowDesktopOnly);
     expect(screen.getByText('Tout est validé.')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByText('· 0')).toBeInTheDocument();
+    expect(screen.queryByText(/·/u)).toBeNull();
   });
 });

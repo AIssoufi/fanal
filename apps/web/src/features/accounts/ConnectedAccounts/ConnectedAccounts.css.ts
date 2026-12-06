@@ -27,7 +27,7 @@ export const title = style({
   margin: 0,
 });
 
-/** « 5 comptes, tous à jour », 13 px muted. */
+/** « 5 comptes connectés », 13 px muted. */
 export const summary = style({
   ...vars.text.label,
   fontWeight: FONT_WEIGHT.regular,

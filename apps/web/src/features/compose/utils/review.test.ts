@@ -4,7 +4,8 @@ import type { PostEventResponse } from '../../../api/types';
 import type { ComposeMode } from '../store/types';
 import {
   findRequestedChanges,
-  formatRequestedChanges,
+  formatRequestedChangesTitle,
+  readRequestedChangesComment,
   getAllowedMode,
   getPhonePrimaryLabel,
   getPrimaryLabel,
@@ -92,28 +93,37 @@ describe('findRequestedChanges', () => {
   });
 });
 
-describe('formatRequestedChanges', () => {
-  it('quotes the comment after the name of the admin', () => {
-    expect(formatRequestedChanges(REQUEST)).toBe(
-      'Camille Roux demande des modifications : « Ajoutez le prix des suspensions. »',
-    );
+describe('formatRequestedChangesTitle', () => {
+  it('names the admin who asks for changes', () => {
+    expect(formatRequestedChangesTitle(REQUEST)).toBe('Modifications demandées par Camille Roux');
   });
 
-  it('trims the comment and keeps its lines', () => {
-    expect(formatRequestedChanges({ ...REQUEST, comment: '  Le prix.\nLa teinte.  ' })).toBe(
-      'Camille Roux demande des modifications : « Le prix.\nLa teinte. »',
-    );
-  });
-
-  it.each([null, '', '   '])('ends the sentence without a comment %j', (comment) => {
-    expect(formatRequestedChanges({ ...REQUEST, comment })).toBe(
-      'Camille Roux demande des modifications.',
+  it('trims the name of the admin', () => {
+    const member = { id: 'camille', name: '  Camille Roux ' };
+    expect(formatRequestedChangesTitle({ ...REQUEST, member })).toBe(
+      'Modifications demandées par Camille Roux',
     );
   });
 
   it.each([null, { id: 'gone', name: '  ' }])('names an admin without their name %j', (member) => {
-    expect(formatRequestedChanges({ ...REQUEST, member })).toBe(
-      'Un administrateur demande des modifications : « Ajoutez le prix des suspensions. »',
+    expect(formatRequestedChangesTitle({ ...REQUEST, member })).toBe(
+      'Modifications demandées par un administrateur',
     );
+  });
+});
+
+describe('readRequestedChangesComment', () => {
+  it('reads the comment as it was written', () => {
+    expect(readRequestedChangesComment(REQUEST)).toBe('Ajoutez le prix des suspensions.');
+  });
+
+  it('trims the comment and keeps its lines', () => {
+    expect(readRequestedChangesComment({ ...REQUEST, comment: '  Le prix.\nLa teinte.  ' })).toBe(
+      'Le prix.\nLa teinte.',
+    );
+  });
+
+  it.each([null, '', '   '])('reads no comment from %j', (comment) => {
+    expect(readRequestedChangesComment({ ...REQUEST, comment })).toBeUndefined();
   });
 });

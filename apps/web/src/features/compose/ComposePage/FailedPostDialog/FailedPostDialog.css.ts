@@ -78,7 +78,7 @@ export const targetName = style({
   color: vars.color.ink,
 });
 
-/** "Publiée à 10 h 00", or "5 tentatives, dernière à 10 h 21". */
+/** "Publiée à 10 h 00", or "5 tentatives, la dernière à 10 h 21". */
 export const targetMeta = style({
   ...vars.text.caption,
   color: vars.color.inkMuted,

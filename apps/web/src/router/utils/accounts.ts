@@ -1,3 +1,5 @@
+import { isNetwork } from '@fanal/ui';
+
 import { ACCOUNT_ID_PATTERN, CONNECTION_FAILURES } from '../constants';
 import type { AccountsSearch, ConnectionFailure } from '../types';
 
@@ -24,20 +26,25 @@ function isAccountId(value: unknown): value is string {
 /**
  * Reads the search parameters of the accounts page, where the network sends the browser back
  * after a connection: `?connecte=<id>` names the account connected, `?reconnecte=<id>` the
- * account renewed, `?echec=<reason>` tells why the connection failed. Anything else is left out;
- * an account connected wins over an account renewed, which wins over a reason.
+ * account renewed, `?echec=<reason>` tells why the connection failed, and `&reseau=<network>`
+ * the network that answered with the error. Anything else is left out; an account connected wins
+ * over an account renewed, which wins over a reason.
  *
  * @param search Search parameters of the address, as the router parses them.
- * @returns The account connected or renewed, or the reason of the failure, or nothing.
- * @example parseAccountsSearch({ echec: 'refus' }) // { echec: 'refus' }
+ * @returns The account connected or renewed, or the reason of the failure and its network, or
+ *   nothing.
+ * @example parseAccountsSearch({ echec: 'refus', reseau: 'linkedin' }) // { echec: 'refus', reseau: 'linkedin' }
  */
 export function parseAccountsSearch(search: Record<string, unknown>): AccountsSearch {
-  const { connecte, reconnecte, echec } = search;
+  const { connecte, reconnecte, echec, reseau } = search;
   if (isAccountId(connecte)) {
     return { connecte };
   }
   if (isAccountId(reconnecte)) {
     return { reconnecte };
   }
-  return isConnectionFailure(echec) ? { echec } : {};
+  if (!isConnectionFailure(echec)) {
+    return {};
+  }
+  return isNetwork(reseau) ? { echec, reseau } : { echec };
 }

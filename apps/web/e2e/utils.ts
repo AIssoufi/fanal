@@ -162,7 +162,7 @@ export async function connectLinkedInPage(page: Page) {
 
   await expect(page.getByRole('dialog', { name: 'C’est fait' })).toBeVisible();
   await page.getByRole('button', { name: 'Retour aux comptes' }).click();
-  await expect(main.getByText('1 compte, à jour')).toBeVisible();
+  await expect(main.getByText('1 compte connecté')).toBeVisible();
 }
 
 /** Parameters of {@link writePost}. */

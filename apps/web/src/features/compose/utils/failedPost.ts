@@ -135,7 +135,7 @@ export interface FormatTargetMetaParams {
  * Writes the line under the name of an account on the failure screen.
  *
  * @param params The account, whether it just went out, and the time zone.
- * @returns "Publiée à 10 h 00", "Publiée à l’instant", "5 tentatives, dernière à 10 h 21",
+ * @returns "Publiée à 10 h 00", "Publiée à l’instant", "5 tentatives, la dernière à 10 h 21",
  *   "Nouvel essai en cours", or `undefined` when nothing is known.
  */
 export function formatTargetMeta({

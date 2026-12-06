@@ -49,7 +49,9 @@ export function AccountsPage() {
     (state) => (state.session ?? state.expiredSession)?.workspace.name,
   );
   // The router keeps a parameter that its validation leaves out, so the search is checked again.
-  const { connecte, reconnecte, echec } = parseAccountsSearch(useSearch({ from: '/app/comptes' }));
+  const { connecte, reconnecte, echec, reseau } = parseAccountsSearch(
+    useSearch({ from: '/app/comptes' }),
+  );
   const navigate = useNavigate();
   const title = useFocusRequest<HTMLHeadingElement>();
   const canConnect = useCanManageTeam();
@@ -61,7 +63,7 @@ export function AccountsPage() {
   const [connectCount, setConnectCount] = useState(0);
   // Account whose « Reconnecter » the admin chose, as its card showed it.
   const [chosenAccount, setChosenAccount] = useState<AccountResponse>();
-  useFailedConnectionToast(echec);
+  useFailedConnectionToast({ failure: echec, network: reseau });
 
   const isDone = connecte !== undefined;
   const connectedNetwork = data?.items.find(({ id }) => id === connecte)?.network;

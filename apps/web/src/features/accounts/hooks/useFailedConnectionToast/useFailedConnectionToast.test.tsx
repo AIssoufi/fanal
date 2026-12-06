@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ToastContext } from '../../../../components/ToastProvider/context';
 import { ToastProvider } from '../../../../components/ToastProvider/ToastProvider';
+import type { Network } from '../../../../api/types';
 import type { ConnectionFailure } from '../../../../router/types';
 import { renderWithRouter } from '../../../../test/router';
 import { useFailedConnectionToast } from './useFailedConnectionToast';
@@ -18,6 +19,8 @@ import { useFailedConnectionToast } from './useFailedConnectionToast';
 interface FailureProbeProps {
   /** Reason of the failure in the address. */
   failure?: ConnectionFailure;
+  /** Network of the failure in the address. */
+  network?: Network;
 }
 
 /**
@@ -25,8 +28,8 @@ interface FailureProbeProps {
  *
  * @returns Nothing to see.
  */
-function FailureProbe({ failure }: FailureProbeProps) {
-  useFailedConnectionToast(failure);
+function FailureProbe({ failure, network }: FailureProbeProps) {
+  useFailedConnectionToast({ failure, network });
   return null;
 }
 
@@ -36,11 +39,11 @@ function FailureProbe({ failure }: FailureProbeProps) {
  * @param params The reason, and the address it came in.
  * @returns The render result, with the router.
  */
-async function renderProbe({ failure, path }: FailureProbeProps & { path: string }) {
+async function renderProbe({ failure, network, path }: FailureProbeProps & { path: string }) {
   return renderWithRouter({
     ui: (
       <ToastProvider>
-        <FailureProbe failure={failure} />
+        <FailureProbe failure={failure} network={network} />
       </ToastProvider>
     ),
     path,
@@ -70,6 +73,21 @@ describe('useFailedConnectionToast', () => {
     expect(router.state.location.pathname).toBe('/comptes');
     expect(within(toasts()).getAllByRole('status')).toHaveLength(1);
     expect(within(toasts()).getByRole('status')).toHaveTextContent(message);
+  });
+
+  it('names the network that refused, and drops it from the address', async () => {
+    const { router } = await renderProbe({
+      failure: 'refus',
+      network: 'linkedin',
+      path: '/comptes?echec=refus&reseau=linkedin',
+    });
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
+    expect(within(toasts()).getByRole('status')).toHaveTextContent(
+      'Connexion annulée : LinkedIn n’a pas autorisé Fanal.',
+    );
   });
 
   it('tells nothing without a reason, and keeps the address', async () => {

@@ -15,18 +15,21 @@ export const ACCOUNTS_TEXTS = {
   expired: 'Connexion expirée',
   /** Start of the state of an account that expires soon: « Connexion expire dans 5 jours ». */
   expiresSoon: 'Connexion expire',
+  /** Start of the state of an account that expires tomorrow or today (`textes.md`). */
+  expiresClose: 'La connexion expire',
   reconnect: 'Reconnecter',
   publishedIn: 'Publiées en',
   scheduled: 'Programmées',
   settings: 'Paramètres',
   account: 'compte',
   accounts: 'comptes',
-  allUpToDate: 'tous à jour',
-  /** Absent from the mockups, which show five accounts: the singular of « tous à jour ». */
-  upToDate: 'à jour',
+  /** « 1 compte connecté », validated in `docs/maquettes/textes.md`. */
+  connectedOne: 'connecté',
+  /** « 3 comptes connectés », which replaces « tous à jour » of the Accounts mockup. */
+  connectedMany: 'connectés',
   toReconnect: 'à reconnecter',
-  /** Absent from the mockups, which always show accounts. */
-  none: 'Aucun compte',
+  /** No account in the workspace, validated in `docs/maquettes/textes.md`. */
+  none: 'Aucun compte connecté',
   failed: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
   retry: 'Réessayer',
 } as const;
@@ -52,10 +55,11 @@ export const CONNECT_TEXTS = {
   back: 'Retour',
   backToAccounts: 'Retour aux comptes',
   compose: 'Créer une publication',
-  added: 'ajouté',
+  /** « Compte LinkedIn connecté », validated in `textes.md`; the mockup writes « ajouté ». */
+  added: 'connecté',
   accountOf: 'Compte',
   /** Absent from the mockup without a network: the account is gone meanwhile. */
-  addedAlone: 'Compte ajouté',
+  addedAlone: 'Compte connecté',
   /** The singular of the mockup's text, which tells several accounts added. */
   doneDescription:
     'Il apparaît maintenant dans la liste des comptes et dans le choix des comptes lors d’une nouvelle publication.',
@@ -83,14 +87,20 @@ export const NETWORK_KINDS: Readonly<Record<Network, string>> = {
 };
 
 /**
- * Messages of a connection that failed, by the reason that the API gives. Absent from the
- * mockups.
+ * Messages of a connection that failed, by the reason that the API gives, validated in
+ * `docs/maquettes/textes.md`. A refusal names its network when the API gives it.
  */
 export const FAILURE_MESSAGES: Readonly<Record<ConnectionFailure, string>> = {
   refus: 'Connexion annulée : le réseau n’a pas autorisé Fanal.',
   expire: 'La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ».',
   erreur: 'Le compte n’a pas pu être connecté. Réessayez.',
 };
+
+/** Refusal of a known network: « Connexion annulée : LinkedIn n’a pas autorisé Fanal. ». */
+export const REFUSAL_TEXTS = {
+  start: 'Connexion annulée :',
+  end: 'n’a pas autorisé Fanal.',
+} as const;
 
 /** When the token of an account ends, after « Connexion expire » or « Expire ». */
 export const EXPIRY_TEXTS = {

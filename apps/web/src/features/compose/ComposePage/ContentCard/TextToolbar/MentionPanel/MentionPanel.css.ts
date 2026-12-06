@@ -68,3 +68,39 @@ export const message = style({
   margin: 0,
   color: vars.color.inkMuted,
 });
+
+/**
+ * Failure to read the accounts, in the danger color, from the ScreenTexts mockup: the icon, the
+ * message, then « Réessayer » after it. The 6 px between them take `space[2]`.
+ */
+export const loadFailure = style({
+  ...vars.text.label,
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  columnGap: vars.space[2],
+  margin: 0,
+  color: vars.color.danger,
+});
+
+/** Icon before the failure: its 14 px take 16 (`space[4]`). */
+export const loadFailureIcon = style({
+  flex: 'none',
+  width: vars.space[4],
+  height: vars.space[4],
+});
+
+/** « Réessayer », a link in semibold of the danger color, 44 px high to be touched. */
+export const retry = style({
+  ...vars.text.label,
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: vars.size.controlLg,
+  padding: 0,
+  border: 'none',
+  background: 'none',
+  color: 'inherit',
+  fontWeight: FONT_WEIGHT.semibold,
+  textDecoration: 'underline',
+  cursor: 'pointer',
+});

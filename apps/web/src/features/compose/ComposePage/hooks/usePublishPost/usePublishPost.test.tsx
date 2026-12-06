@@ -181,7 +181,7 @@ describe('usePublishPost', () => {
     expect(result.current.issues).toEqual({
       account_ids: 'Choisissez au moins un compte.',
       body: 'Écrivez le texte de la publication.',
-      scheduled_at: 'Choisissez une date et une heure à venir.',
+      scheduled_at: 'Cette heure est passée. Choisissez une date et une heure à venir.',
     });
     expect(saveNow).not.toHaveBeenCalled();
     expect(sendingRequests).toEqual([]);
@@ -200,7 +200,7 @@ describe('usePublishPost', () => {
     );
 
     expect(result.current.issues.body?.replace(/\s/gu, ' ')).toBe(
-      'Sur X, 281 / 280 : retirez 1 caractère ou découpez le texte en fil.',
+      'Texte trop long pour X : retirez 1 caractère ou découpez-le en fil.',
     );
     expect(saveNow).not.toHaveBeenCalled();
     expect(sendingRequests).toEqual([]);

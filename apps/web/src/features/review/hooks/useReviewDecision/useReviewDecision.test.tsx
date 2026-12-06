@@ -24,13 +24,20 @@ const NOW = new Date('2026-12-04T09:00:00Z');
 /** Id of "Nouvelles suspensions", which Hugo Martin submitted. */
 const PENDING_ID = MOCK_POST_SEEDS.find(({ status }) => status === 'pending_review')?.id ?? '';
 
+/** Parameters of {@link renderDecision}. */
+interface RenderDecisionParams {
+  /** Called once the API took a decision. */
+  onDecided?: (verdict: ReviewVerdict) => void;
+  /** Name of the member who submitted the post. */
+  submitterName?: string;
+}
+
 /**
  * Renders the hook in a data layer of its own, with toasts that the test reads.
  *
- * @param onDecided Called once the API took a decision.
  * @returns The hook, the toasts it showed and the query client.
  */
-function renderDecision(onDecided?: (verdict: ReviewVerdict) => void) {
+function renderDecision({ onDecided, submitterName }: RenderDecisionParams = {}) {
   openTestSession();
   const queryClient = createTestQueryClient();
   const toasts: ToastRequest[] = [];
@@ -55,9 +62,12 @@ function renderDecision(onDecided?: (verdict: ReviewVerdict) => void) {
     );
   }
 
-  const view = renderHook(() => useReviewDecision({ postId: PENDING_ID, onDecided }), {
-    wrapper: Wrapper,
-  });
+  const view = renderHook(
+    () => useReviewDecision({ postId: PENDING_ID, submitterName, onDecided }),
+    {
+      wrapper: Wrapper,
+    },
+  );
   return { ...view, toasts, queryClient };
 }
 
@@ -99,8 +109,10 @@ describe('useReviewDecision', () => {
 
   it('tells the decision once the API took it, before the lists are read again', async () => {
     const heard: string[] = [];
-    const { result, queryClient } = renderDecision((verdict) => {
-      heard.push(`${verdict}:${String(queryClient.isFetching())}`);
+    const { result, queryClient } = renderDecision({
+      onDecided: (verdict) => {
+        heard.push(`${verdict}:${String(queryClient.isFetching())}`);
+      },
     });
 
     await act(() => result.current.decide({ verdict: 'approved', comment: '' }));
@@ -111,7 +123,7 @@ describe('useReviewDecision', () => {
 
   it('tells no decision that the API refused', async () => {
     const onDecided = vi.fn();
-    const { result } = renderDecision(onDecided);
+    const { result } = renderDecision({ onDecided });
 
     await act(() => result.current.decide({ verdict: 'changes_requested', comment: '  ' }));
 
@@ -173,12 +185,12 @@ describe('useReviewDecision', () => {
     [
       'decided by another admin',
       () => problemResponse({ problem: MOCK_REVIEW_PROBLEMS.postNotPendingReview }),
-      'Cette publication a déjà reçu une décision.',
+      'Cette publication a déjà reçu une décision. Rechargez la page pour la voir.',
     ],
     [
       'gone',
       () => problemResponse({ problem: MOCK_POST_PROBLEMS.postNotFound }),
-      'Cette publication a déjà reçu une décision.',
+      'Cette publication a déjà reçu une décision. Rechargez la page pour la voir.',
     ],
     [
       'past its date',
@@ -187,7 +199,7 @@ describe('useReviewDecision', () => {
           problem: MOCK_POST_PROBLEMS.invalidRequest,
           errors: [{ field: 'scheduled_at', code: 'past_date' }],
         }),
-      'Sa date prévue est passée : demandez des modifications pour la replanifier.',
+      'Sa date prévue est passée. Demandez des modifications pour que l’auteur choisisse une nouvelle date.',
     ],
     [
       'not ready to go out',
@@ -208,6 +220,27 @@ describe('useReviewDecision', () => {
     expect(result.current.verdict).toBeUndefined();
     expect(toasts).toEqual([{ message }]);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['posts'] });
+  });
+
+  it('names the member who submitted in the message of a past date', async () => {
+    server.use(
+      http.post(apiUrl('/posts/{post_id}/approve'), () =>
+        problemResponse({
+          problem: MOCK_POST_PROBLEMS.invalidRequest,
+          errors: [{ field: 'scheduled_at', code: 'past_date' }],
+        }),
+      ),
+    );
+    const { result, toasts } = renderDecision({ submitterName: 'Hugo Martin' });
+
+    await act(() => result.current.decide({ verdict: 'approved', comment: '' }));
+
+    expect(toasts).toEqual([
+      {
+        message:
+          'Sa date prévue est passée. Demandez des modifications pour que Hugo Martin choisisse une nouvelle date.',
+      },
+    ]);
   });
 
   it('offers to try again when the API cannot be reached, then decides', async () => {

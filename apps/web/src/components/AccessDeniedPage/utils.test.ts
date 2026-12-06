@@ -44,7 +44,7 @@ describe('formatAccessDeniedDescription', () => {
 describe('formatSentMessage', () => {
   it('names the admin who receives the request', () => {
     expect(formatSentMessage('Camille Roux ')).toBe(
-      'Demande envoyée à Camille Roux, administrateur. Vous recevrez un e-mail dès sa réponse.',
+      'Demande envoyée à Camille Roux. Vous recevrez un e-mail dès sa réponse.',
     );
   });
 
@@ -68,17 +68,17 @@ describe('getAccessRequestError', () => {
     [
       'a workspace without an admin',
       refusal({ status: 409, code: 'no-admin' }),
-      'Votre espace de travail n’a plus d’administrateur pour recevoir la demande.',
+      'Votre espace de travail n’a plus d’administrateur pour recevoir la demande. Écrivez à fanal@issoufi.fr.',
     ],
     [
       'too many requests',
       refusal({ status: 429, code: 'too-many-attempts' }),
-      'Vous avez déjà envoyé plusieurs demandes aujourd’hui. Réessayez demain.',
+      'Vous avez déjà envoyé 3 demandes aujourd’hui. Réessayez demain.',
     ],
     [
       'a 429 without a problem',
       refusal({ status: 429 }),
-      'Vous avez déjà envoyé plusieurs demandes aujourd’hui. Réessayez demain.',
+      'Vous avez déjà envoyé 3 demandes aujourd’hui. Réessayez demain.',
     ],
     ['a server error', refusal({ status: 503 }), FAILED],
     ['another conflict', refusal({ status: 409, code: 'last-admin' }), FAILED],

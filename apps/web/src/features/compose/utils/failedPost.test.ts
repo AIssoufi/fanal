@@ -111,8 +111,8 @@ describe('formatClockHour', () => {
 
 describe('formatTargetMeta', () => {
   it.each([
-    [target(), false, '5 tentatives, dernière à 10 h 21'],
-    [target({ attempts: 2 }), false, '2 tentatives, dernière à 10 h 21'],
+    [target(), false, '5 tentatives, la dernière à 10 h 21'],
+    [target({ attempts: 2 }), false, '2 tentatives, la dernière à 10 h 21'],
     [target({ attempts: 1 }), false, '1 tentative à 10 h 21'],
     [target({ attempts: 0 }), false, undefined],
     [target({ last_attempt_at: null }), false, undefined],

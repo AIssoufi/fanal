@@ -122,7 +122,7 @@ describe('ConnectAccountDialog', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'C’est fait' });
     expect(screen.getByText('TERMINÉ')).toBeInTheDocument();
-    expect(screen.getByText('Compte YouTube ajouté')).toHaveFocus();
+    expect(screen.getByText('Compte YouTube connecté')).toHaveFocus();
     expect(screen.getByRole('link', { name: 'Créer une publication' })).toHaveAttribute(
       'href',
       '/publier',
@@ -136,7 +136,7 @@ describe('ConnectAccountDialog', () => {
   it('tells an account added without its network', async () => {
     await renderDialog({ isDone: true });
 
-    expect(screen.getByText('Compte ajouté')).toBeInTheDocument();
+    expect(screen.getByText('Compte connecté')).toBeInTheDocument();
   });
 
   it('shows nothing while closed', async () => {

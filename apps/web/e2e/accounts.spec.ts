@@ -32,7 +32,7 @@ test('connects a LinkedIn page, changes its settings, then disconnects it', asyn
     await page.goto('/comptes');
 
     await expect(main.getByRole('heading', { level: 2, name: 'Comptes connectés' })).toBeVisible();
-    await expect(main.getByText('Aucun compte')).toBeVisible();
+    await expect(main.getByText('Aucun compte connecté')).toBeVisible();
     await expect(main.getByRole('article')).toHaveCount(0);
   });
 
@@ -64,7 +64,7 @@ test('connects a LinkedIn page, changes its settings, then disconnects it', asyn
     // The browser leaves for the Simulator, whose page sends it to the callback of the API.
     await expect(page).toHaveURL(CONNECTED_PAGE);
     const done = page.getByRole('dialog', { name: 'C’est fait' });
-    await expect(done.getByText('Compte LinkedIn ajouté')).toBeFocused();
+    await expect(done.getByText('Compte LinkedIn connecté')).toBeFocused();
     expect(await findAxeViolations(page)).toEqual([]);
   });
 
@@ -73,7 +73,7 @@ test('connects a LinkedIn page, changes its settings, then disconnects it', asyn
 
     await expect(page).toHaveURL(`${WEB_URL}/comptes`);
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(main.getByText('1 compte, à jour')).toBeVisible();
+    await expect(main.getByText('1 compte connecté')).toBeVisible();
     const card = main.getByRole('article', { name: ACCOUNTS_ACCOUNT.workspaceName });
     await expect(card.getByText('LinkedIn · Page entreprise')).toBeVisible();
     await expect(card.getByText('Connecté')).toBeVisible();
@@ -150,14 +150,14 @@ test('connects a LinkedIn page, changes its settings, then disconnects it', asyn
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(main.getByRole('heading', { level: 1, name: 'Comptes et équipe' })).toBeFocused();
     await expect(page.getByText('Compte déconnecté.')).toBeVisible();
-    await expect(main.getByText('Aucun compte')).toBeVisible();
+    await expect(main.getByText('Aucun compte connecté')).toBeVisible();
     await expect(main.getByRole('article')).toHaveCount(0);
   });
 
   await test.step('no longer finds the page once the list is read again', async () => {
     await page.goto('/comptes');
 
-    await expect(main.getByText('Aucun compte')).toBeVisible();
+    await expect(main.getByText('Aucun compte connecté')).toBeVisible();
     await expect(main.getByRole('article')).toHaveCount(0);
   });
 });

@@ -886,7 +886,7 @@ Statut : fait
 - Les parcours aux deux tailles tournent dans le Chromium du bureau avec une fenêtre de la taille du téléphone ou de la tablette, sans émuler le tactile.
 
 ### T23 Finitions
-Statut : en cours, découpé en huit sous-étapes ; T23a, T23b, T23d, T23e et T23f faits, T23c en partie, T23g et T23h à faire
+Statut : en cours, découpé en huit sous-étapes ; T23a, T23b, T23d, T23e, T23f et T23h faits, T23c en partie, T23g à faire
 - [x] Parcours Playwright complets avec axe ; aucune violation sérieuse. (T23a et T23b.)
 - [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. (T23c.)
 - [x] Mentions légales et politique de confidentialité courtes. (T23d.)
@@ -954,9 +954,17 @@ Maquettes : EmailTemplate, Emails.
 - [ ] Les sept e-mails dans le gabarit commun, en HTML et en texte brut, avec leurs variantes.
 
 #### T23h Textes validés
-Statut : à faire ; critères dans `docs/maquettes/complements-5-decembre.md`
+Statut : fait ; critères dans `docs/maquettes/complements-5-decembre.md`
 Maquette : ScreenTexts. Liste : `docs/maquettes/textes.md`.
-- [ ] Les 23 textes remplacés le 5 décembre 2026 reportés dans le code, avec leurs formes plurielles et variantes.
+- [x] Les 23 textes remplacés le 5 décembre 2026 reportés dans le code, avec leurs formes plurielles et variantes. (Les textes vivent dans les constantes de chaque fonctionnalité. Le message d'un texte trop long nomme le réseau et ce qu'il faut retirer, ou les réseaux et « raccourcissez-le » : le refus `too_long` de l'API porte désormais `network` et `excess` (`docs/posts.md`). Le bandeau de l'éditeur devient `RequestedChangesNotice`, titre puis commentaire cité, sur le fond rose de ScreenTexts. Un refus du réseau revient sur `/comptes?echec=refus&reseau=linkedin` pour nommer le réseau (`docs/accounts.md`). « Date passée » nomme l'auteur ; la limite de 3 demandes d'accès par jour suit celle de l'API ; « Réessayer » suit l'erreur de la liste des mentions, en lien. « Soumise hier à 17 h 42 », le 429 de la connexion avec Retry-After, « Tout est validé. » avec « Reconnecter » étaient déjà conformes. Les textes des nouveaux écrans (second tableau) sont faits au T15g ; ceux des e-mails attendent le T23g.)
+- À valider par Adam :
+  - « 3 comptes connectés » remplace aussi « 5 comptes, tous à jour » de la maquette Accounts, que `textes.md` range sous « Résumé par réseau » ;
+  - « Compte LinkedIn connecté » remplace aussi « Compte LinkedIn ajouté » de la maquette ConnectAccount, et « Compte connecté » le cas sans réseau connu ;
+  - « 5 tentatives, la dernière à 10 h 21 » suit `textes.md` plutôt que « dernière à » de PublishFailed ;
+  - « Demande envoyée à Camille Roux. » perd « , administrateur » ;
+  - textes absents de `textes.md` : « Modifications demandées par un administrateur » quand l'admin a supprimé son compte ; « pour que l’auteur choisisse une nouvelle date » sans nom ; « Ce texte est trop long pour un des réseaux choisis. » gardé pour un refus de l'API qui ne nommerait pas son réseau ;
+  - valeurs sans jeton, prises au plus proche : marges du bandeau 14 × 16 px en `space[4]`, icône de 18 px en 20, icône de 14 px de l'erreur des mentions en 16, écart de 6 px en `space[2]` ;
+  - le rôle `status` du bandeau, comme ScreenTexts, plutôt que le rôle `alert` des encarts d'erreur du kit.
 
 ## Optionnels
 

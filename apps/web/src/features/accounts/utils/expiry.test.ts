@@ -184,7 +184,7 @@ describe('formatCardState', () => {
   it.each<[ConnectionState, string]>([
     [{ kind: 'connected' }, 'Connecté'],
     [{ kind: 'expiring', days: 5 }, 'Connexion expire dans 5 jours'],
-    [{ kind: 'expiring', days: 1 }, 'Connexion expire demain'],
+    [{ kind: 'expiring', days: 1 }, 'La connexion expire demain'],
     [{ kind: 'expired' }, 'Connexion expirée'],
   ])('tells %o on the card', (state, label) => {
     expect(formatCardState(state)).toBe(label);

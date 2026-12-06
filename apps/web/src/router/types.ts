@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
+import type { Network } from '../api/types';
 import type { CALENDAR_VIEWS, CONNECTION_FAILURES } from './constants';
 
 /** View of the calendar, one of {@link CALENDAR_VIEWS}. */
@@ -26,6 +27,8 @@ export interface AccountsSearch {
   reconnecte?: string;
   /** Why a connection failed. */
   echec?: ConnectionFailure;
+  /** Network that answered with the error, such as `linkedin`, beside `echec` only. */
+  reseau?: Network;
 }
 
 /** Search parameters of the review page. */

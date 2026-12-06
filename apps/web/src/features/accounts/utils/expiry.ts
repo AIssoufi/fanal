@@ -166,11 +166,14 @@ export function formatExpiryDelay(days: number): string {
  * Tells the state of an account on its card.
  *
  * @param state How its connection stands.
- * @returns « Connecté », « Connexion expire dans 5 jours » or « Connexion expirée ».
+ * @returns « Connecté », « Connexion expire dans 5 jours », « La connexion expire demain » or
+ *   « Connexion expirée ».
  */
 export function formatCardState(state: ConnectionState): string {
   if (state.kind === 'expiring') {
-    return `${ACCOUNTS_TEXTS.expiresSoon} ${formatExpiryDelay(state.days)}`;
+    const isClose = state.days <= TOMORROW;
+    const start = isClose ? ACCOUNTS_TEXTS.expiresClose : ACCOUNTS_TEXTS.expiresSoon;
+    return `${start} ${formatExpiryDelay(state.days)}`;
   }
   return state.kind === 'expired' ? ACCOUNTS_TEXTS.expired : ACCOUNTS_TEXTS.connected;
 }

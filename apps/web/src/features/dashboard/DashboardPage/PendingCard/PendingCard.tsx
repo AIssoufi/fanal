@@ -35,7 +35,8 @@ export interface PendingCardProps {
  * « Relire », which opens its Review screen; « Tout est validé. Rien en attente. » without any.
  *
  * On a tablet or a phone, a section without the frame of a card, « À valider · 2 », whose posts go
- * two by two on a tablet, and « Tout est validé. » without any (TabletHome and MobileHome mockups).
+ * two by two on a tablet, and « À valider » alone above « Tout est validé. » without any
+ * (TabletHome and MobileHome mockups, `docs/maquettes/textes.md`).
  */
 export function PendingCard({
   posts = [],
@@ -44,6 +45,9 @@ export function PendingCard({
   onApproved,
   className,
 }: PendingCardProps) {
+  // « À valider » alone on a tablet or a phone without posts: « Tout est validé. » says it.
+  const hasPosts = posts.length > 0;
+
   return (
     <Card
       title={DASHBOARD_TEXTS.pendingTitle}
@@ -51,13 +55,15 @@ export function PendingCard({
       meta={
         <>
           <span className={desktopOnly}>{formatPendingCount(posts.length)}</span>
-          <span className={`${styles.compactCount} ${belowDesktopOnly}`}>
-            {`${DASHBOARD_TEXTS.countSeparator}${formatCount(posts.length)}`}
-          </span>
+          {hasPosts && (
+            <span className={`${styles.compactCount} ${belowDesktopOnly}`}>
+              {`${DASHBOARD_TEXTS.countSeparator}${formatCount(posts.length)}`}
+            </span>
+          )}
         </>
       }
     >
-      {posts.length === 0 ? (
+      {!hasPosts ? (
         <p className={styles.empty}>
           <ResponsiveText wide={PENDING_TEXTS.empty} compact={DASHBOARD_TEXTS.allApproved} />
         </p>

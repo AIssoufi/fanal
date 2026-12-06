@@ -95,6 +95,7 @@ export const INVITE_TEXTS = {
 export const INVITE_ISSUE_MESSAGES = {
   invalidEmail: 'Saisissez une adresse e-mail complète, par exemple lea@maisonlumen.fr.',
   alreadyMember: 'Cette personne fait déjà partie de l’équipe.',
-  memberElsewhere: 'Cette adresse a déjà un compte dans un autre espace de travail.',
+  memberElsewhere:
+    'Cette adresse a déjà un compte dans un autre espace de travail. Fanal ne permet qu’un espace par compte.',
   failed: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
 } as const;
