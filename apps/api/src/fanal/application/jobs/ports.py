@@ -81,3 +81,18 @@ class JobStore(JobQueue, Protocol):
     async def retry(self, *, job_id: uuid.UUID, run_at: datetime, error: str) -> None:
         """Record that a try of a job failed, with the reason, and queue it again for `run_at`."""
         ...
+
+    async def due_times_until(self, *, kinds: Collection[str], until: datetime) -> list[datetime]:
+        """Return the due times of the queued jobs of the given kinds due by `until`, those
+        already past included."""
+        ...
+
+
+class DispatchAlarm(Protocol):
+    """Wakes the dispatcher at the time of jobs, so that each one runs on time without a call
+    every minute (ADR 0009): Cloud Tasks in production, nothing on a developer's machine."""
+
+    async def wake_at(self, due_times: Collection[datetime]) -> None:
+        """Have the dispatcher run once each due time has come. Never raises: a wake-up that
+        cannot be set leaves its job to the next pass of Cloud Scheduler."""
+        ...

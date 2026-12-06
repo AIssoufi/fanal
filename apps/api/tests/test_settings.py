@@ -21,6 +21,8 @@ VARIABLES = (
     "TOKEN_ENCRYPTION_KEY",
     "SIGNUPS_PER_HOUR",
     "RESEND_API_KEY",
+    "CLOUD_TASKS_QUEUE",
+    "DISPATCH_URL",
 )
 """Environment variables that the settings read."""
 
@@ -203,6 +205,45 @@ def test_refuses_half_of_cloud_scheduler(monkeypatch: pytest.MonkeyPatch, variab
     monkeypatch.setenv(variable, SCHEDULER_AUDIENCE)
 
     with pytest.raises(ValidationError, match="together"):
+        Settings(_env_file=None)
+
+
+CLOUD_TASKS_QUEUE = "projects/fanal-demo/locations/europe-west1/queues/fanal-dispatch"
+"""Queue of Cloud Tasks of production."""
+
+RUN_APP_DISPATCH_URL = "https://fanal-api-973626744826.europe-west1.run.app/internal/dispatch"
+"""Address of the dispatcher on the Cloud Run service."""
+
+
+def test_reads_the_queue_of_cloud_tasks(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CLOUD_TASKS_QUEUE", CLOUD_TASKS_QUEUE)
+    monkeypatch.setenv("SCHEDULER_AUDIENCE", SCHEDULER_AUDIENCE)
+    monkeypatch.setenv("SCHEDULER_SERVICE_ACCOUNT", SCHEDULER_SERVICE_ACCOUNT)
+
+    assert Settings(_env_file=None).cloud_tasks_queue == CLOUD_TASKS_QUEUE
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_reads_a_blank_queue_as_none(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("CLOUD_TASKS_QUEUE", value)
+    monkeypatch.setenv("DISPATCH_URL", value)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.cloud_tasks_queue is None
+    assert settings.dispatch_url is None
+
+
+def test_reads_the_address_that_the_tasks_call(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DISPATCH_URL", RUN_APP_DISPATCH_URL)
+
+    assert Settings(_env_file=None).dispatch_url == RUN_APP_DISPATCH_URL
+
+
+def test_refuses_a_queue_without_cloud_scheduler(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CLOUD_TASKS_QUEUE", CLOUD_TASKS_QUEUE)
+
+    with pytest.raises(ValidationError, match="CLOUD_TASKS_QUEUE"):
         Settings(_env_file=None)
 
 

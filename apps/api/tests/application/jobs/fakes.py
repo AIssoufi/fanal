@@ -1,8 +1,9 @@
-"""Doubles of the dispatcher: an e-mail sender that records, and the services of the dispatcher
-built on in-memory doubles, with helpers to queue e-mails and posts."""
+"""Doubles of the dispatcher: an e-mail sender and an alarm that record, and the services of
+the dispatcher built on in-memory doubles, with helpers to queue e-mails and posts."""
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fanal.application.emails.messages import EmailMessage, password_reset_payload
 from fanal.application.jobs.dispatch import DispatchReport, dispatch_due_jobs
@@ -40,6 +41,21 @@ class RecordingSender:
         if message.to in self.failing:
             raise ConnectionError(f"No answer for {message.to}")
         self.sent.append(message)
+
+
+@dataclass
+class RecordingAlarm:
+    """Alarm that keeps the due times it is asked to wake for, call by call."""
+
+    calls: list[list[datetime]] = field(default_factory=list)
+
+    async def wake_at(self, due_times: Collection[datetime]) -> None:
+        self.calls.append(sorted(due_times))
+
+    @property
+    def due_times(self) -> list[datetime]:
+        """Due times of all the calls, sorted."""
+        return sorted(due_time for call in self.calls for due_time in call)
 
 
 @dataclass

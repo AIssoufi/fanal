@@ -440,6 +440,15 @@ class InMemoryJobs:
         job = self.by_id(job_id)
         job.attempts, job.run_at, job.last_error = job.attempts + 1, run_at, error
 
+    async def due_times_until(self, *, kinds: Collection[str], until: datetime) -> list[datetime]:
+        return sorted(
+            {
+                job.run_at
+                for job in self.jobs
+                if job.status == JobStatus.QUEUED and job.kind in kinds and job.run_at <= until
+            }
+        )
+
     def by_id(self, job_id: uuid.UUID) -> FakeJob:
         """Return the job of an id."""
         return next(job for job in self.jobs if job.id == job_id)

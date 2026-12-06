@@ -38,7 +38,12 @@ from fanal.api.simulator.router import router as simulator_router
 from fanal.api.stats.router import router as stats_router
 from fanal.api.team.errors import install_team_error_handler
 from fanal.api.team.router import access_requests_router, invitations_router, members_router
-from fanal.composition import email_sender_of, internal_callers_of, simulator_of
+from fanal.composition import (
+    dispatch_alarm_of,
+    email_sender_of,
+    internal_callers_of,
+    simulator_of,
+)
 from fanal.domain.attempts import attempt_limits
 from fanal.settings import JWT_SECRET_MIN_LENGTH, Settings
 
@@ -109,11 +114,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     secret = read_jwt_secret(settings)
     simulator = simulator_of(settings)
+    clock = SystemClock()
     app.state.resources = AppResources(
         database_sessions=create_session_factory(engine) if engine is not None else None,
         passwords=Argon2PasswordHasher(),
         access_tokens=JwtAccessTokens(secret=secret),
-        clock=SystemClock(),
+        clock=clock,
         media_files=LocalMediaFiles(folder=settings.media_folder, secret=secret),
         internal_callers=internal_callers_of(settings),
         publisher=simulator,
@@ -123,6 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         token_cipher=FernetTokenCipher(read_token_key(settings)),
         oauth_secret=secret,
         attempt_limits=attempt_limits(signups_per_hour=settings.signups_per_hour),
+        dispatch_alarm=dispatch_alarm_of(settings=settings, clock=clock),
     )
     # The web app calls the API from another origin: only the listed origins may read its answers.
     # It reads `Retry-After` to tell how long to wait after a 429, a header browsers hide unless

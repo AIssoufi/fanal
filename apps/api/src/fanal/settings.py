@@ -162,6 +162,24 @@ class Settings(BaseSettings):
         ),
     )
 
+    cloud_tasks_queue: str | None = Field(
+        default=None,
+        description=(
+            "Queue of Cloud Tasks that wakes the dispatcher at the time of each job, such as "
+            "`projects/fanal-demo/locations/europe-west1/queues/fanal-dispatch`. Its tasks call "
+            "`DISPATCH_URL` as `SCHEDULER_SERVICE_ACCOUNT`, for `SCHEDULER_AUDIENCE`, so both "
+            "must be set. Unset on a developer's machine: nothing wakes the dispatcher."
+        ),
+    )
+
+    dispatch_url: str | None = Field(
+        default=None,
+        description=(
+            "Address of `POST /internal/dispatch` that the tasks of Cloud Tasks call, such as "
+            "that of the Cloud Run service. Unset: `<SCHEDULER_AUDIENCE>/internal/dispatch`."
+        ),
+    )
+
     resend_api_key: SecretStr | None = Field(
         default=None,
         description=(
@@ -180,6 +198,8 @@ class Settings(BaseSettings):
         "scheduler_audience",
         "scheduler_service_account",
         "resend_api_key",
+        "cloud_tasks_queue",
+        "dispatch_url",
         mode="before",
     )
     @classmethod
@@ -222,13 +242,19 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def check_scheduler(self) -> Self:
         """Refuse an audience without its service account, or the reverse: any Google account
-        can get a token for any audience, so the account alone tells Cloud Scheduler apart.
+        can get a token for any audience, so the account alone tells Cloud Scheduler apart. A
+        queue of Cloud Tasks needs both, since its tasks call as that account.
 
         Raises:
-            ValueError: When only one of the two is set.
+            ValueError: When only one of the two is set, or a queue without them.
         """
         has_audience = self.scheduler_audience is not None
         has_account = self.scheduler_service_account is not None
         if has_audience != has_account:
             raise ValueError("Set SCHEDULER_AUDIENCE and SCHEDULER_SERVICE_ACCOUNT together.")
+        has_queue = self.cloud_tasks_queue is not None
+        if has_queue and not has_audience:
+            raise ValueError(
+                "Set SCHEDULER_AUDIENCE and SCHEDULER_SERVICE_ACCOUNT with CLOUD_TASKS_QUEUE."
+            )
         return self

@@ -9,12 +9,15 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from fanal.adapters.alarm.silent import SilentAlarm
+from fanal.adapters.database.due_times import take_committed_due_times
 from fanal.adapters.security.internal_callers import InternalCallers
 from fanal.adapters.storage.local import LocalMediaFiles
 from fanal.api.problems import ProblemError
 from fanal.application.accounts.ports import TokenCipher
 from fanal.application.auth.ports import AccessTokens, Clock, PasswordHasher
 from fanal.application.emails.ports import EmailSender
+from fanal.application.jobs.ports import DispatchAlarm
 from fanal.application.publishing.ports import Publisher
 from fanal.application.stats.ports import StatsSource
 from fanal.domain.attempts import ATTEMPT_LIMITS, AttemptKind, AttemptLimit
@@ -49,6 +52,9 @@ class AppResources:
         default_factory=lambda: ATTEMPT_LIMITS
     )
     """Limit of each kind of attempt, with the sign-ups per hour of the settings."""
+    dispatch_alarm: DispatchAlarm = field(default_factory=SilentAlarm)
+    """Wakes the dispatcher at the time of the jobs that a request commits: Cloud Tasks in
+    production, nothing elsewhere."""
 
 
 def get_resources(request: Request) -> AppResources:
@@ -64,9 +70,11 @@ Resources = Annotated[AppResources, Depends(get_resources)]
 
 
 async def get_database_session(resources: Resources) -> AsyncIterator[AsyncSession]:
-    """Open a database session for the request, closed at its end.
+    """Open a database session for the request, closed once its route returns, before the
+    answer leaves: Cloud Run gives a request its CPU only until then.
 
-    What the use case did not commit is rolled back.
+    What the use case did not commit is rolled back. The jobs that it committed get their
+    wake-ups of the dispatcher, even when the route fails afterwards.
 
     Raises:
         ProblemError: 503 when the API has no database.
@@ -79,8 +87,11 @@ async def get_database_session(resources: Resources) -> AsyncIterator[AsyncSessi
             detail="The API has no database: set DATABASE_URL.",
         )
     async with resources.database_sessions() as session:
-        yield session
+        try:
+            yield session
+        finally:
+            await resources.dispatch_alarm.wake_at(take_committed_due_times(session))
 
 
-DatabaseSession = Annotated[AsyncSession, Depends(get_database_session)]
+DatabaseSession = Annotated[AsyncSession, Depends(get_database_session, scope="function")]
 """Database session of the request."""

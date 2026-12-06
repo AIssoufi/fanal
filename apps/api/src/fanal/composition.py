@@ -1,8 +1,11 @@
 """What the API and the command line build alike from the settings: the Simulator, the
-delivery of the e-mails, and the check of the callers of the `/internal` routes."""
+delivery of the e-mails, the alarm of the dispatcher, and the check of the callers of the
+`/internal` routes."""
 
 from datetime import timedelta
 
+from fanal.adapters.alarm.cloud_tasks import CloudTasksAlarm
+from fanal.adapters.alarm.silent import SilentAlarm
 from fanal.adapters.email.demo_filter import DemoAddressFilter
 from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.email.resend_sender import ResendEmailSender
@@ -12,7 +15,9 @@ from fanal.adapters.security.internal_callers import (
     InternalCallers,
     SchedulerTokens,
 )
+from fanal.application.auth.ports import Clock
 from fanal.application.emails.ports import EmailSender
+from fanal.application.jobs.ports import DispatchAlarm
 from fanal.settings import Settings
 
 
@@ -31,6 +36,34 @@ def email_sender_of(settings: Settings) -> EmailSender:
     if api_key is None:
         return LoggingEmailSender()
     return DemoAddressFilter(ResendEmailSender(api_key=api_key.get_secret_value()))
+
+
+DISPATCH_ROUTE = "/internal/dispatch"
+"""Route of the dispatcher, which the tasks of Cloud Tasks call."""
+
+
+def dispatch_url_of(audience: str) -> str:
+    """Return the address of the dispatcher on the API whose address is `audience`, with or
+    without a trailing slash."""
+    return f"{audience.rstrip('/')}{DISPATCH_ROUTE}"
+
+
+def dispatch_alarm_of(*, settings: Settings, clock: Clock) -> DispatchAlarm:
+    """Return the alarm of the dispatcher: Cloud Tasks once `CLOUD_TASKS_QUEUE` is set, calling
+    `DISPATCH_URL`, or the address of `SCHEDULER_AUDIENCE`, as `SCHEDULER_SERVICE_ACCOUNT`;
+    nothing without it."""
+    queue = settings.cloud_tasks_queue
+    audience = settings.scheduler_audience
+    service_account = settings.scheduler_service_account
+    if queue is None or audience is None or service_account is None:
+        return SilentAlarm()
+    return CloudTasksAlarm(
+        queue=queue,
+        dispatch_url=settings.dispatch_url or dispatch_url_of(audience),
+        service_account=service_account,
+        audience=audience,
+        clock=clock,
+    )
 
 
 def scheduler_tokens_of(settings: Settings) -> SchedulerTokens | None:
