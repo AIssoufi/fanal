@@ -2,14 +2,14 @@ import { vars } from '@fanal/tokens';
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
-import type { PostStatus } from '../../constants/postStatuses';
+import type { EventStatus } from '../../constants/postStatuses';
 import { BORDER_WIDTH, FONT_WEIGHT } from '../../styles/constants';
 
 /**
  * Frame of a calendar event, by `status`.
  *
  * The `fn-status` class of the reference CSS, without its 180 px maximum width, which has no
- * token: the calendar cell sets the width.
+ * token: the calendar cell sets the width. « À valider » takes the warning tint of the status pill.
  */
 export const eventRecipe = recipe({
   base: {
@@ -38,7 +38,11 @@ export const eventRecipe = recipe({
         borderColor: vars.color.dangerTint,
         background: vars.color.dangerTint,
       },
-    } satisfies Record<PostStatus, object>,
+      pending_review: {
+        borderColor: vars.color.warningTint,
+        background: vars.color.warningTint,
+      },
+    } satisfies Record<EventStatus, object>,
     /**
      * The short form of the week, from the CalendarWeek mockup: 5 px by 7 px of padding and 2 px
      * between the time and the title take `space[1]` and `space[2]`, the nearest tokens.
@@ -65,7 +69,8 @@ export const metaRecipe = recipe({
       scheduled: { color: vars.color.onAccentTint },
       draft: {},
       failed: { color: vars.color.danger },
-    } satisfies Record<PostStatus, object>,
+      pending_review: { color: vars.color.onWarningTint },
+    } satisfies Record<EventStatus, object>,
   },
 });
 

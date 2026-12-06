@@ -1,10 +1,10 @@
 import type { Network } from '../../constants/networks';
-import { POST_STATUS_LABELS, type PostStatus } from '../../constants/postStatuses';
+import { EVENT_STATUS_LABELS, type EventStatus } from '../../constants/postStatuses';
 import { META_SEPARATOR } from '../../constants/separators';
 import { visuallyHidden } from '../../styles/visuallyHidden.css';
 import { joinClassNames } from '../../utils/classNames';
 import { getUniqueNetworks } from '../../utils/networks';
-import { isPostStatus } from '../../utils/postStatuses';
+import { isEventStatus } from '../../utils/postStatuses';
 import { NetworkBadge } from '../NetworkBadge/NetworkBadge';
 import * as styles from './CalendarEvent.css';
 import { formatEventMeta } from './utils';
@@ -12,10 +12,10 @@ import { formatEventMeta } from './utils';
 /** Props of {@link CalendarEvent}. */
 export interface CalendarEventProps {
   /**
-   * State of the post. An unknown state, such as one the design system does not draw, renders
-   * nothing.
+   * State of the post: a drawn state, or « À valider » for a post that waits for its review. An
+   * unknown state, such as one the design system does not draw, renders nothing.
    */
-  status?: PostStatus;
+  status?: EventStatus;
   /** Time of publication, already formatted in the user's time zone, such as "09:30". */
   time?: string;
   /** Title of the post. */
@@ -47,7 +47,7 @@ export function CalendarEvent({
   compact = false,
   className,
 }: CalendarEventProps) {
-  if (!isPostStatus(status)) {
+  if (!isEventStatus(status)) {
     return null;
   }
   const uniqueNetworks = compact ? [] : getUniqueNetworks(networks);
@@ -62,8 +62,8 @@ export function CalendarEvent({
           {hasTime && time.trim()}
           <span className={visuallyHidden}>
             {hasTime
-              ? `${META_SEPARATOR}${POST_STATUS_LABELS[status]}`
-              : POST_STATUS_LABELS[status]}
+              ? `${META_SEPARATOR}${EVENT_STATUS_LABELS[status]}`
+              : EVENT_STATUS_LABELS[status]}
           </span>
         </span>
       ) : (

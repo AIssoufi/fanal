@@ -8,6 +8,7 @@ import {
   DISABLED_OPACITY,
   FONT_WEIGHT,
 } from '../../styles/constants';
+import { PHONE_MEDIA } from '../../styles/media';
 import type { ButtonVariant } from './types';
 
 /** A button whose action runs: `aria-busy` from the `isLoading` prop. */
@@ -17,7 +18,8 @@ const LOADING_SELECTOR = '[aria-busy="true"]';
  * Class of a text button, by `variant`; give it to a link that must look like a button.
  *
  * The base holds the secondary look, so an unknown variant still renders a plain button. A
- * loading button of any variant takes the grey of the DemoAccess mockup, without a border.
+ * loading button of any variant takes the grey of the DemoAccess mockup, without a border. On a
+ * phone, it grows from `control-lg` to `control-xl` ("Règles de conception" of the design system).
  */
 export const buttonRecipe = recipe({
   base: {
@@ -36,6 +38,9 @@ export const buttonRecipe = recipe({
     color: vars.color.ink,
     cursor: 'pointer',
     textDecoration: 'none',
+    '@media': {
+      [PHONE_MEDIA]: { height: vars.size.controlXl },
+    },
     selectors: {
       '&:disabled': { opacity: DISABLED_OPACITY, cursor: 'not-allowed' },
       [`&${LOADING_SELECTOR}`]: {

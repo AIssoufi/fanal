@@ -56,6 +56,9 @@ export { COUNT_LEVELS, type CountLevel, NEAR_LIMIT_RATIO } from './constants/cha
 export { type Network, NETWORK_IDS, NETWORKS } from './constants/networks';
 export { visuallyHidden } from './styles/visuallyHidden.css';
 export {
+  EVENT_STATUS_LABELS,
+  EVENT_STATUSES,
+  type EventStatus,
   PILL_STATUS_LABELS,
   PILL_STATUSES,
   type PillStatus,
@@ -72,4 +75,4 @@ export {
   getFillPercent,
   getOverLimitSentence,
 } from './utils/characterCount';
-export { isPillStatus, isPostStatus } from './utils/postStatuses';
+export { isEventStatus, isPillStatus, isPostStatus } from './utils/postStatuses';
