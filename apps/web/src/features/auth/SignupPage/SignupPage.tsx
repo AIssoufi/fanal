@@ -14,6 +14,7 @@ import type { SignupField } from '../types';
 import { SIGNUP_TEXTS } from './constants';
 import { useSignupForm } from './hooks/useSignupForm/useSignupForm';
 import { NewPasswordField } from '../NewPasswordField/NewPasswordField';
+import { TERMS_CHECKBOX_NAME } from '../TermsLabel/constants';
 import { TermsLabel } from '../TermsLabel/TermsLabel';
 import * as styles from './SignupPage.css';
 
@@ -80,7 +81,7 @@ export function SignupPage() {
           hint={SIGNUP_TEXTS.workspaceHint}
           error={serverError('workspaceName')}
         />
-        <CheckboxField {...form.register('terms')} size="small">
+        <CheckboxField {...form.register('terms')} aria-label={TERMS_CHECKBOX_NAME} size="small">
           <TermsLabel />
         </CheckboxField>
         <div className={styles.actions}>

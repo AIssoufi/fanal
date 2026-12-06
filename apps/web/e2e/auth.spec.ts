@@ -29,13 +29,22 @@ test.describe('Sign-up and sign-in', () => {
     page,
     browser,
   }) => {
-    await test.step('signs up and lands on the accounts page with the session', async () => {
+    await test.step('signs up, the terms in a new tab, then lands on the accounts page', async () => {
       await page.goto('/inscription');
       await page.getByLabel('Prénom et nom').fill(NEW_ACCOUNT.name);
       await page.getByLabel('E-mail professionnel').fill(NEW_ACCOUNT.email);
       await page.getByLabel('Mot de passe', { exact: true }).fill(NEW_ACCOUNT.password);
       await page.getByLabel('Nom de votre marque ou entreprise').fill(NEW_ACCOUNT.workspaceName);
-      await page.getByRole('checkbox', { name: /^J’accepte les conditions/ }).check();
+      const termsBox = page.getByRole('checkbox', { name: /^J’accepte les conditions/ });
+      const [legalNotice] = await Promise.all([
+        page.waitForEvent('popup'),
+        page.getByRole('link', { name: 'conditions d’utilisation (nouvel onglet)' }).click(),
+      ]);
+      await expect(legalNotice).toHaveURL(/\/mentions-legales#conditions$/u);
+      await legalNotice.close();
+      await expect(termsBox).not.toBeChecked();
+      await expect(page.getByLabel('Prénom et nom')).toHaveValue(NEW_ACCOUNT.name);
+      await termsBox.check();
       await page.getByRole('button', { name: 'Créer mon compte' }).click();
 
       await expectPageShown({ page, destination: ACCOUNTS_PAGE });

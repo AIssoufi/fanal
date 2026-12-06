@@ -93,14 +93,12 @@ describe('SignupPage', () => {
   it('links to the legal pages from the terms and under the card', async () => {
     await renderApp({ path: '/inscription' });
 
-    expect(screen.getByRole('link', { name: 'conditions d’utilisation' })).toHaveAttribute(
-      'href',
-      '/mentions-legales#conditions',
-    );
-    expect(screen.getByRole('link', { name: 'politique de confidentialité' })).toHaveAttribute(
-      'href',
-      '/confidentialite',
-    );
+    expect(
+      screen.getByRole('link', { name: 'conditions d’utilisation (nouvel onglet)' }),
+    ).toHaveAttribute('href', '/mentions-legales#conditions');
+    expect(
+      screen.getByRole('link', { name: 'politique de confidentialité (nouvel onglet)' }),
+    ).toHaveAttribute('href', '/confidentialite');
     const legalLinks = within(screen.getByRole('navigation', { name: 'Informations légales' }));
     expect(legalLinks.getByRole('link', { name: 'Mentions légales' })).toHaveAttribute(
       'href',
