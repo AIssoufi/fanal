@@ -55,12 +55,13 @@ flowchart LR
   WEB["React app<br/>Cloudflare Pages"] -- REST --> API["FastAPI API<br/>Google Cloud Run"]
   API -- SQL --> DB[("Postgres, Neon<br/>data and job queue")]
   WEB -- "direct upload, signed URL" --> R2["Cloudflare R2<br/>images and videos"]
-  SCHED["Cloud Scheduler<br/>every 15 minutes"] -- "POST /internal/dispatch" --> API
+  TASKS["Cloud Tasks<br/>at the time of each job"] -- "POST /internal/dispatch" --> API
+  SCHED["Cloud Scheduler<br/>each hour"] -- "POST /internal/dispatch" --> API
   API -- publishes --> NETWORKS["Networks<br/>Simulator, then LinkedIn"]
   API -- e-mails --> MAIL["Resend"]
 ```
 
-The browser talks to the API only, the one part that reaches the database. Media go straight to R2 through a URL that the API signs. Every 15 minutes, Cloud Scheduler calls the dispatcher of the API, which publishes the due posts and sends the e-mails; Cloud Tasks will soon call it at the time of each job ([ADR 0009](docs/adr/0009-repartiteur-reveille-a-l-heure.md)). The [architecture](docs/architecture.md) (French) gives the details, and the [decisions](docs/adr/README.md) their reasons.
+The browser talks to the API only, the one part that reaches the database. Media go straight to R2 through a URL that the API signs. At the time of each job, Cloud Tasks wakes the dispatcher of the API, which publishes the due posts and sends the e-mails; Cloud Scheduler calls it each hour as a safety net ([ADR 0009](docs/adr/0009-repartiteur-reveille-a-l-heure.md)). The [architecture](docs/architecture.md) (French) gives the details, and the [decisions](docs/adr/README.md) their reasons.
 
 ## Tech stack
 
