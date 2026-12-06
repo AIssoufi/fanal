@@ -91,6 +91,60 @@ describe('WeekGrid', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('soufflage');
   });
 
+  it('lists the posts out of the hours above and under them, with their real time', async () => {
+    const early = { ...PORTRAIT, id: 'early', time: '06:30', title: 'Atelier' };
+    const late = { ...PORTRAIT, id: 'late', time: '21:45', title: 'Nocturne' };
+    const evening = { ...PORTRAIT, id: 'evening', time: '19:01', title: 'Soirée' };
+    const { container } = render(
+      <WeekGrid
+        days={WEEK}
+        entriesByDay={
+          new Map([
+            ['2026-12-03', [early, PORTRAIT, late]],
+            ['2026-12-05', [evening, { ...late, id: 'late-saturday' }]],
+          ])
+        }
+      />,
+    );
+
+    const thursday = dayColumn('jeudi 3 décembre');
+    expect(
+      within(thursday)
+        .getAllByRole('button')
+        .map((post) => post.textContent),
+    ).toEqual([
+      '06:30 · ProgramméeAtelier',
+      '12:00 · ProgramméePortrait de verrier',
+      '21:45 · ProgramméeNocturne',
+    ]);
+    expect(within(thursday).getByRole('list', { name: /^Avant 8\sh$/u })).toBeInTheDocument();
+    expect(within(thursday).getByRole('list', { name: /^Après 19\sh$/u })).toBeInTheDocument();
+    const saturday = dayColumn('samedi 5 décembre');
+    const after = within(saturday).getByRole('list', { name: /^Après 19\sh$/u });
+    expect(within(after).getAllByRole('button')).toHaveLength(2);
+    // Each row takes the height of the day that has the most, in every day and on the left.
+    expect(within(saturday).queryByRole('list', { name: /^Avant/u })).toBeNull();
+    expect(after.parentElement).toHaveStyle({ height: '112px' });
+    expect(screen.getByText(/^Avant 8\sh$/u)).toHaveStyle({ height: '56px' });
+    expect(screen.getByText(/^Après 19\sh$/u)).toHaveStyle({ height: '112px' });
+    expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('shows no row out of the hours for a week without such posts', () => {
+    render(
+      <WeekGrid
+        days={WEEK}
+        entriesByDay={
+          new Map([['2026-12-03', [PORTRAIT, { ...PORTRAIT, id: 'last', time: '19:00' }]]])
+        }
+      />,
+    );
+
+    expect(screen.queryByText(/^Avant/u)).toBeNull();
+    expect(screen.queryByText(/^Après/u)).toBeNull();
+    expect(screen.getAllByRole('list')).toHaveLength(2);
+  });
+
   it('draws the time it is in the day of today only', () => {
     render(<WeekGrid days={WEEK} today="2026-12-03" nowLine={{ date: '2026-12-03', top: 56 }} />);
 

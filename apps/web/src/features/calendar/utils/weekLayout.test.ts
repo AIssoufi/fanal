@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CalendarEntry } from '../types';
-import { getNowLine, getPlacementStyle, placeDayEntries } from './weekLayout';
+import {
+  countOffHours,
+  getNowLine,
+  getOffHoursHeight,
+  getOffHoursRow,
+  getOffHoursStyle,
+  getPlacementStyle,
+  placeDayEntries,
+  placeOffHoursEntries,
+} from './weekLayout';
 import { getWeekDays } from './week';
 
 /** Days of the week of the CalendarWeek mockup. */
@@ -41,13 +50,19 @@ describe('placeDayEntries', () => {
     ]);
   });
 
-  it('keeps the posts out of the hours inside the grid', () => {
+  it('leaves out the posts out of the hours, and keeps those from 08:00 to 19:00', () => {
     expect(
-      placesOf([entry('late', '22:15'), entry('early', '06:00'), entry('last', '19:00')]),
+      placesOf([
+        entry('late', '22:15'),
+        entry('early', '06:00'),
+        entry('last', '19:00'),
+        entry('after', '19:01'),
+        entry('first', '08:00'),
+        entry('before', '07:59'),
+      ]),
     ).toEqual([
-      ['early', 2, 0, 1],
-      ['late', 618, 0, 2],
-      ['last', 618, 1, 2],
+      ['first', 2, 0, 1],
+      ['last', 618, 0, 1],
     ]);
   });
 
@@ -75,6 +90,98 @@ describe('placeDayEntries', () => {
 
   it('places nothing without posts', () => {
     expect(placeDayEntries([])).toEqual([]);
+  });
+});
+
+describe('getOffHoursRow', () => {
+  it.each([
+    ['00:00', 'before'],
+    ['07:59', 'before'],
+    ['08:00', undefined],
+    ['12:30', undefined],
+    ['19:00', undefined],
+    ['19:01', 'after'],
+    ['23:59', 'after'],
+  ] as const)('puts a post at %s in %j', (time, row) => {
+    expect(getOffHoursRow(time)).toBe(row);
+  });
+
+  it.each(['', 'midi', '25:00', '7:5'])('keeps a malformed time %j in the hours', (time) => {
+    expect(getOffHoursRow(time)).toBeUndefined();
+  });
+});
+
+describe('placeOffHoursEntries', () => {
+  /** Posts of a day, in no order, some of them in the hours. */
+  const DAY = [
+    entry('night', '22:15'),
+    entry('dawn', '07:15'),
+    entry('noon', '12:00'),
+    entry('evening', '19:30'),
+    entry('early', '06:30'),
+  ];
+
+  it('stacks the posts of a row, the earliest first, an hour apart', () => {
+    const places = placeOffHoursEntries({ entries: DAY, row: 'before' });
+
+    expect(places.map(({ entry: { id }, top, lane, lanes }) => [id, top, lane, lanes])).toEqual([
+      ['early', 2, 0, 1],
+      ['dawn', 58, 0, 1],
+    ]);
+    expect(
+      placeOffHoursEntries({ entries: DAY, row: 'after' }).map(({ entry: { id } }) => id),
+    ).toEqual(['evening', 'night']);
+  });
+
+  it('places nothing without a post in the row', () => {
+    expect(placeOffHoursEntries({ entries: [entry('noon', '12:00')], row: 'after' })).toEqual([]);
+    expect(placeOffHoursEntries({ entries: [], row: 'before' })).toEqual([]);
+  });
+});
+
+describe('countOffHours', () => {
+  it('counts the posts of each row in the day that has the most', () => {
+    const entriesByDay = new Map([
+      ['2026-12-01', [entry('a', '06:00'), entry('b', '07:00'), entry('c', '21:00')]],
+      ['2026-12-03', [entry('d', '07:30'), entry('e', '20:00'), entry('f', '23:00')]],
+      ['2026-12-05', [entry('g', '10:00')]],
+    ]);
+
+    expect(countOffHours({ days: WEEK, entriesByDay })).toEqual({ before: 2, after: 2 });
+  });
+
+  it('counts only the days shown', () => {
+    const entriesByDay = new Map([['2026-12-12', [entry('a', '06:00')]]]);
+
+    expect(countOffHours({ days: WEEK, entriesByDay })).toEqual({ before: 0, after: 0 });
+  });
+
+  it('counts nothing without days or posts', () => {
+    expect(countOffHours({ days: [], entriesByDay: new Map() })).toEqual({ before: 0, after: 0 });
+    expect(countOffHours({ days: WEEK, entriesByDay: new Map() })).toEqual({ before: 0, after: 0 });
+  });
+});
+
+describe('getOffHoursHeight', () => {
+  it.each([
+    [1, 56],
+    [3, 168],
+  ])('gives %j posts an hour each, %j px', (count, height) => {
+    expect(getOffHoursHeight(count)).toBe(height);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])('gives %j no height', (count) => {
+    expect(getOffHoursHeight(count)).toBe(0);
+  });
+});
+
+describe('getOffHoursStyle', () => {
+  it('gives the cells of a row its height', () => {
+    expect(getOffHoursStyle(2)).toEqual({ height: '112px' });
+  });
+
+  it.each([0, -2, Number.NaN])('leaves out a row of %j posts', (count) => {
+    expect(getOffHoursStyle(count)).toBeUndefined();
   });
 });
 

@@ -1,11 +1,21 @@
-import { CalendarEvent, visuallyHidden } from '@fanal/ui';
+import { visuallyHidden } from '@fanal/ui';
 
 import { CALENDAR_TEXTS } from '../../constants/texts';
 import type { CalendarEntry, WeekDay } from '../../types';
 import { formatDayLabel, formatShortWeekday } from '../../utils/days';
 import { listHourLabels } from '../../utils/week';
-import { getPlacementStyle, type NowLine, placeDayEntries } from '../../utils/weekLayout';
+import {
+  countOffHours,
+  getOffHoursStyle,
+  type NowLine,
+  type OffHoursCounts,
+  placeDayEntries,
+} from '../../utils/weekLayout';
+import { OFF_HOURS_LABELS } from './constants';
+import { OffHoursCell } from './OffHoursCell/OffHoursCell';
+import { rowLine } from './OffHoursCell/OffHoursCell.css';
 import * as styles from './WeekGrid.css';
+import { WeekGridEvents } from './WeekGridEvents/WeekGridEvents';
 
 /** Hours of the week, « 08:00 » to « 19:00 ». */
 const HOUR_LABELS = listHourLabels();
@@ -39,8 +49,10 @@ export interface WeekGridProps {
  * Week of the calendar, from the CalendarWeek mockup: the hours from 08:00 to 20:00 on the left,
  * then each day under its short weekday and its number, with its posts at their time, side by
  * side when they would cover each other. Each post is a button that details it, pressed and
- * outlined while it is detailed. Today shows its number on the accent color and the line of the
- * time it is, and is the current date for assistive technologies, which read each day in full.
+ * outlined while it is detailed. A post before 08:00 or after 19:00 keeps its time in a row above
+ * or under the hours, « Avant 8 h » or « Après 19 h », shown only when the week has one. Today
+ * shows its number on the accent color and the line of the time it is, and is the current date
+ * for assistive technologies, which read each day in full, its rows out of the hours included.
  * The week takes the focus, so that the keyboard scrolls it on a narrow screen.
  */
 export function WeekGrid({
@@ -52,6 +64,9 @@ export function WeekGrid({
   nowLine,
   isUpdating = false,
 }: WeekGridProps) {
+  const offHours = countOffHours({ days, entriesByDay });
+  const beforeStyle = getOffHoursStyle(offHours.before);
+  const afterStyle = getOffHoursStyle(offHours.after);
   return (
     // The week scrolls on a narrow screen: it takes the focus, so that the keyboard scrolls it.
     <section
@@ -81,11 +96,21 @@ export function WeekGrid({
         </div>
         <div className={styles.body}>
           <div aria-hidden="true" className={styles.hours}>
+            {beforeStyle !== undefined && (
+              <span className={`${styles.offHoursLabel} ${rowLine.before}`} style={beforeStyle}>
+                {OFF_HOURS_LABELS.before}
+              </span>
+            )}
             {HOUR_LABELS.map((label) => (
               <span key={label} className={styles.hour}>
                 {label}
               </span>
             ))}
+            {afterStyle !== undefined && (
+              <span className={`${styles.offHoursLabel} ${rowLine.after}`} style={afterStyle}>
+                {OFF_HOURS_LABELS.after}
+              </span>
+            )}
           </div>
           <ol className={styles.days}>
             {days.map(({ date }) => (
@@ -97,6 +122,7 @@ export function WeekGrid({
                 selectedId={selectedId}
                 onSelect={onSelect}
                 nowTop={nowLine?.date === date ? nowLine.top : undefined}
+                offHours={offHours}
               />
             ))}
           </ol>
@@ -120,9 +146,14 @@ interface WeekGridDayProps {
   onSelect: ((id: string) => void) | undefined;
   /** Distance of the line of the time it is from the top of the day, in pixels, today only. */
   nowTop: number | undefined;
+  /** Posts that the rows out of the hours stack, the same for every day of the week. */
+  offHours: OffHoursCounts;
 }
 
-/** A day of the week: its name for assistive technologies, its posts, and the time it is today. */
+/**
+ * A day of the week: its name for assistive technologies, its posts before 08:00, its hours with
+ * their posts and the time it is today, then its posts after 19:00.
+ */
 function WeekGridDay({
   date,
   entries = [],
@@ -130,45 +161,28 @@ function WeekGridDay({
   selectedId,
   onSelect,
   nowTop,
+  offHours,
 }: WeekGridDayProps) {
-  const placed = placeDayEntries(entries);
+  const eventProps = { entries, selectedId, onSelect };
   return (
     <li aria-current={isToday ? 'date' : undefined} className={styles.day}>
       <span className={visuallyHidden}>{formatDayLabel(date)}</span>
-      {placed.length > 0 && (
-        <ul className={styles.events}>
-          {placed.map(({ entry, ...placement }) => {
-            const isSelected = entry.id === selectedId;
-            return (
-              <li key={entry.id} className={styles.eventItem} style={getPlacementStyle(placement)}>
-                <button
-                  type="button"
-                  aria-pressed={isSelected}
-                  className={styles.eventButton}
-                  onClick={() => onSelect?.(entry.id)}
-                >
-                  <CalendarEvent
-                    status={entry.status}
-                    time={entry.time}
-                    title={entry.title}
-                    compact
-                    className={
-                      isSelected ? `${styles.event} ${styles.selectedEvent}` : styles.event
-                    }
-                  />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {nowTop !== undefined && (
-        <span
-          aria-hidden="true"
-          className={styles.nowLine}
-          style={{ top: `${String(nowTop)}px` }}
+      <OffHoursCell row="before" count={offHours.before} {...eventProps} />
+      <div className={styles.dayHours}>
+        <WeekGridEvents
+          placed={placeDayEntries(entries)}
+          selectedId={selectedId}
+          onSelect={onSelect}
         />
-      )}
+        {nowTop !== undefined && (
+          <span
+            aria-hidden="true"
+            className={styles.nowLine}
+            style={{ top: `${String(nowTop)}px` }}
+          />
+        )}
+      </div>
+      <OffHoursCell row="after" count={offHours.after} {...eventProps} />
     </li>
   );
 }
