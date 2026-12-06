@@ -15,6 +15,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 
+from fanal.domain.social_accounts import Network
+
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 """Media type of an error body."""
 
@@ -63,6 +65,16 @@ class ValidationIssue(BaseModel):
     field: str = Field(description="Field of the body, such as `password`, or other location.")
     code: str = Field(description="Rule broken, such as `string_too_short` or `password_rules`.")
     message: str = Field(description="Explanation, in English, for the developers.")
+    network: Network | None = Field(
+        default=None,
+        description="Network whose limit a text passes, for `too_long` only.",
+        examples=[Network.X],
+    )
+    excess: int | None = Field(
+        default=None,
+        description="Characters beyond the limit of that network, for `too_long` only.",
+        examples=[12],
+    )
 
 
 class ValidationProblem(Problem):

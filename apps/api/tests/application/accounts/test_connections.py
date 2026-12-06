@@ -417,7 +417,7 @@ async def test_an_error_of_the_network_ends_the_connection(
 
     outcome = await finish(fakes, state=state, error=error)
 
-    assert outcome == failed(failure)
+    assert outcome == ConnectionOutcome(failure=failure, network=Network.LINKEDIN)
     assert fakes.network.exchanges == []
     assert fakes.posts.posts.accounts == []
     assert fakes.connections.by_hash == {}

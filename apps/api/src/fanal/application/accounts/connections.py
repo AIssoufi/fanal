@@ -48,6 +48,8 @@ class ConnectionOutcome:
     is_reconnection: bool = False
     """Whether it renewed the account that the admin chose to reconnect; false when that account
     was gone and the grant connected another."""
+    network: Network | None = None
+    """Network that answered with an error, such as a refusal, which the web app names."""
 
 
 async def begin_connection(
@@ -201,7 +203,7 @@ async def settle_connection(
     if error is not None:
         is_refusal = error == ACCESS_DENIED
         failure = ConnectionFailure.REFUSED if is_refusal else ConnectionFailure.FAILED
-        return ConnectionOutcome(failure=failure)
+        return ConnectionOutcome(failure=failure, network=network)
     if not code or not await is_still_admin(connection=connection, services=services):
         return ConnectionOutcome(failure=ConnectionFailure.FAILED)
     try:

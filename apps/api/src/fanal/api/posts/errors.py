@@ -91,8 +91,16 @@ def issue_message(issue: PublishingIssue) -> str:
 
 def validation_issue(issue: PublishingIssue) -> ValidationIssue:
     """Return an issue of a post that cannot go out, as an issue of a problem."""
+    if issue.network is None:
+        return ValidationIssue(
+            field=issue_field(issue), code=issue.code.value, message=issue_message(issue)
+        )
     return ValidationIssue(
-        field=issue_field(issue), code=issue.code.value, message=issue_message(issue)
+        field=issue_field(issue),
+        code=issue.code.value,
+        message=issue_message(issue),
+        network=issue.network,
+        excess=issue.excess,
     )
 
 

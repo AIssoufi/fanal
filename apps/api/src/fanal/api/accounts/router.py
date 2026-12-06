@@ -228,7 +228,8 @@ async def reconnect_account(
         "the web app: `/comptes?connecte=<id of the account>`, `/comptes?reconnecte=<id>` when "
         "it renewed the account chosen for a reconnection, or `/comptes?echec=refus` when "
         "the admin refused, `expire` when the state is unknown, served already or ten minutes "
-        "old, `erreur` otherwise. A state serves once. Needs no access token: the state stands "
+        "old, `erreur` otherwise; an error of the network adds it, `&reseau=linkedin`. A state "
+        "serves once. Needs no access token: the state stands "
         "for the admin who started the connection, who must still be one."
     ),
     response_class=RedirectResponse,
