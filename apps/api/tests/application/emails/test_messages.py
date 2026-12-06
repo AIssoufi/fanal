@@ -25,6 +25,7 @@ from fanal.application.emails.messages import (
 )
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
+from tests.application.emails.html_reading import read_html
 
 WEB_APP_URL = "https://fanal.issoufi.fr"
 """Address of the web app in production."""
@@ -65,13 +66,26 @@ def footer(reason: str) -> str:
     )
 
 
-def assert_html_tells(message: EmailMessage, *parts: str) -> None:
-    """Check that the HTML of an e-mail holds each part, in order."""
-    position = 0
-    for part in parts:
-        found = message.html.find(part, position)
-        assert found >= 0, f"{part!r} is missing from the HTML, or out of order."
-        position = found + len(part)
+PRIVACY_LINK = ("Confidentialité", "https://fanal.issoufi.fr/confidentialite")
+"""Link of the footer of the HTML."""
+
+SIGNATURE_BLOCK = ("p", "Fanal, démo technique d’Adam Issoufi · Confidentialité")
+"""Last block of the HTML."""
+
+
+def fallback(link: str) -> tuple[str, str]:
+    """Return the block of the HTML that writes the link of the button in clear."""
+    return ("p", f"Le bouton ne s’ouvre pas ? Copiez ce lien dans votre navigateur :\n{link}")
+
+
+def html_links(*, label: str, link: str) -> list[tuple[str, str]]:
+    """Return the links of the HTML: the button, the link in clear, then the privacy policy."""
+    return [(label, link), (link, link), PRIVACY_LINK]
+
+
+def html_blocks(message: EmailMessage) -> list[tuple[str, str]]:
+    """Return the tag and the visible text of each block of the HTML of an e-mail."""
+    return read_html(message.html).blocks
 
 
 def test_writes_the_e_mail_of_a_password_reset_link() -> None:
@@ -98,20 +112,26 @@ def test_writes_the_e_mail_of_a_password_reset_link() -> None:
             "camille@maisonlumen.fr."
         )
     )
-    assert_html_tells(
-        message,
-        "<title>Choisir un nouveau mot de passe Fanal</title>",
-        "<p>Bonjour Camille Roux,</p>",
-        "<h1>Choisissez un nouveau mot de passe</h1>",
-        f'<a href="{link}">Choisir un mot de passe</a>',
-        "Le bouton ne s’ouvre pas ? Copiez ce lien dans votre navigateur :",
-        f'<a href="{link}">{link}</a>',
-        "Ce lien reste valable une heure",
-        "<hr>",
-        "Vous recevez cet e-mail parce qu’un nouveau mot de passe a été demandé",
-        'Fanal, démo technique d’Adam Issoufi · <a href="https://fanal.issoufi.fr/confidentialite">'
-        "Confidentialité</a>",
-    )
+    email = read_html(message.html)
+    assert email.title == "Choisir un nouveau mot de passe Fanal"
+    assert email.blocks == [
+        ("p", "Bonjour Camille Roux,"),
+        ("h1", "Choisissez un nouveau mot de passe"),
+        ("p", "Vous avez demandé à changer le mot de passe de votre compte Fanal."),
+        fallback(link),
+        (
+            "p",
+            "Ce lien reste valable une heure et ne sert qu’une fois. Si vous n’avez rien demandé, "
+            "ignorez cet e-mail : votre mot de passe ne change pas.",
+        ),
+        (
+            "p",
+            "Vous recevez cet e-mail parce qu’un nouveau mot de passe a été demandé pour "
+            "camille@maisonlumen.fr.",
+        ),
+        SIGNATURE_BLOCK,
+    ]
+    assert email.links == html_links(label="Choisir un mot de passe", link=link)
 
 
 def test_escapes_the_token_in_the_link() -> None:
@@ -164,12 +184,30 @@ def test_writes_the_e_mail_of_a_failed_post() -> None:
             "l’espace Maison Lumen."
         )
     )
-    assert_html_tells(
-        message,
-        "<h1>Publication non envoyée sur Facebook et X</h1>",
-        "<p>Fanal n’a pas pu publier « Nouvelles suspensions »",
-        "<p>La réponse de chaque réseau",
-        "Voir l’erreur et réessayer</a>",
+    link = f"https://fanal.issoufi.fr/publier/{POST_ID}"
+    assert html_blocks(message) == [
+        ("p", "Bonjour Hugo Martin,"),
+        ("h1", "Publication non envoyée sur Facebook et X"),
+        (
+            "p",
+            "Fanal n’a pas pu publier « Nouvelles suspensions » sur Facebook et X, malgré 5 "
+            "tentatives.",
+        ),
+        (
+            "p",
+            "La réponse de chaque réseau est sur la page de la publication. Vous pouvez réessayer "
+            "depuis cette page.",
+        ),
+        fallback(link),
+        (
+            "p",
+            "Vous recevez cet e-mail parce que vous êtes l’auteur de cette publication dans "
+            "l’espace Maison Lumen.",
+        ),
+        SIGNATURE_BLOCK,
+    ]
+    assert read_html(message.html).links == html_links(
+        label="Voir l’erreur et réessayer", link=link
     )
     assert sent_payload(FAILED_PAYLOAD) == {"template": "publish_failed"}
 
@@ -195,7 +233,7 @@ def test_names_the_networks_of_a_failed_post(networks: list[str], subject: str, 
 
     assert message.subject == subject
     assert f"\n\n{title}\n\n" in message.text
-    assert f"<h1>{title}</h1>" in message.html
+    assert ("h1", title) in html_blocks(message)
 
 
 @pytest.mark.parametrize(
@@ -309,12 +347,24 @@ def test_writes_the_e_mail_of_an_invitation() -> None:
         "\n"
         + footer("Vous recevez cet e-mail parce que Camille Roux a saisi votre adresse dans Fanal.")
     )
-    assert_html_tells(
-        message,
-        "<p>Bonjour,</p>",
-        "<h1>Rejoignez Maison Lumen sur Fanal</h1>",
-        f'<a href="{link}">Accepter l’invitation</a>',
-    )
+    assert html_blocks(message) == [
+        ("p", "Bonjour,"),
+        ("h1", "Rejoignez Maison Lumen sur Fanal"),
+        (
+            "p",
+            "Camille Roux vous invite à rejoindre l’espace Maison Lumen, avec le rôle rédacteur : "
+            "vous écrirez et programmerez des publications.",
+        ),
+        fallback(link),
+        (
+            "p",
+            "Ce lien reste valable 7 jours et ne sert qu’une fois. Si vous n’attendiez pas cette "
+            "invitation, ignorez cet e-mail.",
+        ),
+        ("p", "Vous recevez cet e-mail parce que Camille Roux a saisi votre adresse dans Fanal."),
+        SIGNATURE_BLOCK,
+    ]
+    assert read_html(message.html).links == html_links(label="Accepter l’invitation", link=link)
     assert INVITATION_PAYLOAD["requires_review"] is False
 
 
@@ -329,7 +379,7 @@ def test_tells_an_editor_invited_with_a_review_that_an_admin_reads_their_posts()
         "publications avant leur envoi."
     )
     assert f"\n\n{sentences}\n\n" in message.text
-    assert f"<p>{sentences}</p>" in message.html
+    assert ("p", sentences) in html_blocks(message)
 
 
 @pytest.mark.parametrize("requires_review", [None, "true", 1], ids=["missing", "text", "number"])
@@ -422,12 +472,28 @@ def test_writes_the_e_mail_of_a_request_of_the_editor_role() -> None:
             "Vous recevez cet e-mail parce que vous êtes administrateur de l’espace Maison Lumen."
         )
     )
-    assert_html_tells(
-        message,
-        "<h1>Paul Garnier demande l’accès rédacteur</h1>",
-        '<a href="https://fanal.issoufi.fr/comptes">Ouvrir l’équipe</a>',
-        "<p>Pour accepter, choisissez « Rédacteur »",
-    )
+    link = "https://fanal.issoufi.fr/comptes"
+    assert html_blocks(message) == [
+        ("p", "Bonjour Camille Roux,"),
+        ("h1", "Paul Garnier demande l’accès rédacteur"),
+        (
+            "p",
+            "Paul Garnier (paul@maisonlumen.fr) lit les publications de l’espace Maison Lumen et "
+            "demande l’accès rédacteur, pour en créer.",
+        ),
+        fallback(link),
+        (
+            "p",
+            "Pour accepter, choisissez « Rédacteur » dans la liste de son rôle. Sans réponse de "
+            "votre part, rien ne change.",
+        ),
+        (
+            "p",
+            "Vous recevez cet e-mail parce que vous êtes administrateur de l’espace Maison Lumen.",
+        ),
+        SIGNATURE_BLOCK,
+    ]
+    assert read_html(message.html).links == html_links(label="Ouvrir l’équipe", link=link)
 
 
 @pytest.mark.parametrize("key", ["to", "admin", "requester", "requester_email", "workspace"])
@@ -470,11 +536,20 @@ def test_writes_the_e_mail_of_a_changed_role() -> None:
         "\n"
         + footer("Vous recevez cet e-mail parce que vous êtes membre de l’espace Maison Lumen.")
     )
-    assert_html_tells(
-        message,
-        "<h1>Vous êtes maintenant rédacteur</h1>",
-        '<a href="https://fanal.issoufi.fr/">Ouvrir Fanal</a>',
-    )
+    link = "https://fanal.issoufi.fr/"
+    assert html_blocks(message) == [
+        ("p", "Bonjour Paul Garnier,"),
+        ("h1", "Vous êtes maintenant rédacteur"),
+        (
+            "p",
+            "Camille Roux a changé votre rôle dans l’espace Maison Lumen. Vous pouvez désormais "
+            "écrire et programmer des publications.",
+        ),
+        fallback(link),
+        ("p", "Vous recevez cet e-mail parce que vous êtes membre de l’espace Maison Lumen."),
+        SIGNATURE_BLOCK,
+    ]
+    assert read_html(message.html).links == html_links(label="Ouvrir Fanal", link=link)
 
 
 @pytest.mark.parametrize(
@@ -505,7 +580,7 @@ def test_tells_the_new_role_and_what_it_allows(role: Role, title: str, abilities
 
     assert f"\n\n{title}\n\n" in message.text
     assert f"Maison Lumen. {abilities}\n" in message.text
-    assert f"<h1>{title}</h1>" in message.html
+    assert ("h1", title) in html_blocks(message)
 
 
 @pytest.mark.parametrize(
@@ -582,13 +657,22 @@ def test_writes_the_e_mail_of_an_approved_post_with_its_comment() -> None:
         f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}\n"
         "\n" + footer(SUBMITTER_REASON)
     )
-    assert_html_tells(
-        message,
-        "<h1>Publication validée</h1>",
-        "<p>Son commentaire :</p>",
-        "<blockquote>Parfait, merci pour la photo de l’atelier.</blockquote>",
-        "Voir la publication</a>",
-    )
+    link = f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}"
+    assert html_blocks(message) == [
+        ("p", "Bonjour Hugo Martin,"),
+        ("h1", "Publication validée"),
+        (
+            "p",
+            "Camille Roux a validé « Nouvelles suspensions ». Elle est programmée et partira à la "
+            "date prévue.",
+        ),
+        ("p", "Son commentaire :"),
+        ("blockquote", "Parfait, merci pour la photo de l’atelier."),
+        fallback(link),
+        ("p", SUBMITTER_REASON),
+        SIGNATURE_BLOCK,
+    ]
+    assert read_html(message.html).links == html_links(label="Voir la publication", link=link)
 
 
 def test_leaves_out_the_comment_block_of_an_approval_without_one() -> None:
@@ -606,8 +690,18 @@ def test_leaves_out_the_comment_block_of_an_approval_without_one() -> None:
         f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}\n"
         "\n" + footer(SUBMITTER_REASON)
     )
-    assert "Son commentaire" not in message.html
-    assert "<blockquote>" not in message.html
+    assert html_blocks(message) == [
+        ("p", "Bonjour Hugo Martin,"),
+        ("h1", "Publication validée"),
+        (
+            "p",
+            "Camille Roux a validé « Nouvelles suspensions ». Elle est programmée et partira à la "
+            "date prévue.",
+        ),
+        fallback(f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}"),
+        ("p", SUBMITTER_REASON),
+        SIGNATURE_BLOCK,
+    ]
 
 
 def test_leaves_the_comment_out_of_the_payload_of_an_approval_without_one() -> None:
@@ -647,15 +741,25 @@ def test_writes_the_e_mail_of_a_request_of_changes() -> None:
         f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}\n"
         "\n" + footer(SUBMITTER_REASON)
     )
-    assert_html_tells(
-        message,
-        "<h1>Modifications demandées</h1>",
-        "<p>Camille Roux demande des modifications sur « Nouvelles suspensions » :</p>",
-        "<blockquote>Peux-tu préciser les horaires du dimanche et retirer le lien du texte X ?"
-        "</blockquote>",
-        "<p>La publication revient dans vos brouillons.",
-        "Modifier la publication</a>",
-    )
+    link = f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}"
+    assert html_blocks(message) == [
+        ("p", "Bonjour Hugo Martin,"),
+        ("h1", "Modifications demandées"),
+        ("p", "Camille Roux demande des modifications sur « Nouvelles suspensions » :"),
+        (
+            "blockquote",
+            "Peux-tu préciser les horaires du dimanche et retirer le lien du texte X ?",
+        ),
+        (
+            "p",
+            "La publication revient dans vos brouillons. Modifiez-la, puis soumettez-la de "
+            "nouveau.",
+        ),
+        fallback(link),
+        ("p", SUBMITTER_REASON),
+        SIGNATURE_BLOCK,
+    ]
+    assert read_html(message.html).links == html_links(label="Modifier la publication", link=link)
 
 
 def test_quotes_a_comment_as_written_and_escapes_it_in_the_html() -> None:
@@ -665,9 +769,9 @@ def test_quotes_a_comment_as_written_and_escapes_it_in_the_html() -> None:
     message = write_email(payload=payload, web_app_url=WEB_APP_URL)
 
     assert "\n\n« Le prix <b>exact</b> & la teinte.\nÀ jeudi. »\n\n" in message.text
-    assert (
-        "<blockquote>Le prix &lt;b&gt;exact&lt;/b&gt; &amp; la teinte.<br>À jeudi.</blockquote>"
-        in message.html
+    assert ("blockquote", comment) in html_blocks(message)
+    assert "Le prix &lt;b&gt;exact&lt;/b&gt; &amp; la teinte.<br>À jeudi.</blockquote>" in (
+        message.html
     )
     assert "<b>exact</b>" not in message.html
 
@@ -731,6 +835,17 @@ def test_writes_every_e_mail_as_a_whole_html_document(payload: dict[str, object]
         '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">'
     )
     assert message.html.endswith("</body>\n</html>\n")
-    assert message.html.count("<h1>") == 1
-    assert '<a href="http://localhost:5173/confidentialite">Confidentialité</a>' in message.html
+    email = read_html(message.html)
+    assert email.title == message.subject
+    assert [tag for tag, _ in email.blocks].count("h1") == 1
+    assert email.links[-1] == ("Confidentialité", "http://localhost:5173/confidentialite")
+    assert email.images == [
+        {
+            "src": "http://localhost:5173/email-logo.png",
+            "width": "28",
+            "height": "28",
+            "alt": "Fanal",
+            "style": "display:block;border:0;outline:none",
+        }
+    ]
     assert message.text.endswith("Confidentialité : http://localhost:5173/confidentialite\n")
