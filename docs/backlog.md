@@ -978,7 +978,7 @@ Maquette : ScreenTexts. Liste : `docs/maquettes/textes.md`.
   - le rôle `status` du bandeau, comme ScreenTexts, plutôt que le rôle `alert` des encarts d'erreur du kit.
 
 ### T27 Décisions de design du 6 décembre
-Statut : en cours, découpé en six sous-étapes (une par session) ; T27a, T27b et T27f faits
+Statut : en cours, découpé en six sous-étapes (une par session) ; T27a, T27b, T27c et T27f faits
 Source : `docs/maquettes/decisions-6-decembre.md` (réponse au rapport d'écarts du 6 décembre). Les maquettes, `tokens.json` et les règles de `docs/design-system/README.md` sont déjà à jour ; le code suit.
 
 #### T27a Nouveaux jetons et règles du kit
@@ -1019,8 +1019,14 @@ Statut : fait
 - Écarts notés dans `docs/maquettes/ecarts.md` : 7 lignes.
 
 #### T27c Semaine du calendrier hors des heures affichées
-Statut : à faire
-- [ ] Les publications avant 8 h ou après 19 h ne sont plus déplacées : une ligne « Avant 8 h » en haut et une ligne « Après 19 h » en bas de la grille les listent avec leur vraie heure, sur ordinateur et tablette.
+Statut : fait
+- [x] Les publications avant 8 h ou après 19 h ne sont plus déplacées : une ligne « Avant 8 h » en haut et une ligne « Après 19 h » en bas de la grille les listent avec leur vraie heure, sur ordinateur et tablette.
+- Fait :
+  - `utils/weekLayout.ts` : `getOffHoursRow` range une heure avant 08:00 ou après 19:00 ; `placeDayEntries` ne place plus que les publications des heures ; `placeOffHoursEntries`, `countOffHours` et `getOffHoursStyle` empilent les publications d'une ligne et lui donnent la hauteur du jour qui en a le plus ;
+  - la liste des publications d'un jour devient `WeekGridEvents`, partagée par les heures et les deux lignes (`OffHoursCell`) ; chaque ligne est une liste nommée « Avant 8 h » ou « Après 19 h », lue dans le jour, avant ou après ses heures ;
+  - une heure mal formée reste à 08:00 ; le téléphone, qui liste la semaine par jour, ne change pas ;
+  - `docs/posts.md` suit ; vérifié à l'écran avec les mocks, deux publications passées à 6 h 30 et 21 h 30, à 1440 et 834 px.
+- Écarts notés dans `docs/maquettes/ecarts.md` : 2 lignes.
 
 #### T27d Raccourcis manquants
 Statut : à faire
