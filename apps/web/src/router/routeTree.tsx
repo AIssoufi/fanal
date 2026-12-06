@@ -17,7 +17,6 @@ import { InvitationPage } from '../features/auth/InvitationPage/InvitationPage';
 import { LoginPage } from '../features/auth/LoginPage/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage/SignupPage';
 import { CalendarRoute } from '../features/calendar/CalendarRoute/CalendarRoute';
-import { ComposePage } from '../features/compose/ComposePage/ComposePage';
 import { ComposeRoute } from '../features/compose/ComposeRoute/ComposeRoute';
 import { DashboardPage } from '../features/dashboard/DashboardPage/DashboardPage';
 import { DraftsPage } from '../features/drafts/DraftsPage/DraftsPage';
@@ -102,7 +101,8 @@ const dashboardRoute = createRoute({
 
 /**
  * Editor of a new post: the route loads the accounts of the workspace before it shows. A viewer
- * sees the access denied screen instead (ticket T15f).
+ * sees the access denied screen instead (ticket T15f). It renders the component of the saved post,
+ * so the editor stays mounted when the autosave gives the draft its address (ticket T05e).
  */
 const composeRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
@@ -130,7 +130,7 @@ const composePostRoute = createRoute({
       }),
     ]);
   },
-  component: ComposePage,
+  component: ComposeRoute,
 });
 
 /** Calendar, by month or by week with `?vue=semaine` (ticket T14). */

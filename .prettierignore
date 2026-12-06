@@ -23,3 +23,6 @@ packages/tokens/src/generated
 
 # Generated from apps/api/openapi.json by `pnpm api:types`
 apps/web/src/api/schema.d.ts
+
+# Written by release-please in its release pull request, which Prettier would reformat
+CHANGELOG.md

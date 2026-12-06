@@ -40,7 +40,8 @@ Two more workflows deploy Fanal ([Deployment](deployment.md#workflows)):
 - After each push to `main`, it opens or updates one release pull request with the new versions and changelogs.
 - Merging that pull request creates the tags and the GitHub releases. Nothing is published to npm or PyPI.
 - Versions follow the commit types: `fix` bumps the patch, `feat` the minor; before 1.0, a breaking change bumps the minor.
-- The API version is also written to `apps/api/uv.lock`, so `uv sync --locked` keeps passing, and to `apps/api/openapi.json`, so its pytest check keeps passing.
+- The API version is also written to `apps/api/uv.lock`, so `uv sync --locked` keeps passing, and to `apps/api/openapi.json`, so its pytest check keeps passing. release-please rewrites that document with `JSON.stringify`, which writes `0.0` as `0`: the API writes its whole numbers the same way (`as_javascript_numbers` in `fanal/openapi.py`), so the version is the only change.
+- The changelogs that release-please writes, `CHANGELOG.md` in each folder, are left out of Prettier (`.prettierignore`): their format is release-please's.
 - Configuration: `release-please-config.json` and `.release-please-manifest.json`.
 
 ### Token

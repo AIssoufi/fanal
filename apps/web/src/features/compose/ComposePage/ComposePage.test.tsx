@@ -203,6 +203,30 @@ describe('ComposePage', () => {
     });
   });
 
+  it('keeps the editor on screen, focus included, as the new draft takes its address', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    const { history } = await renderApp({ path: '/publier' });
+    await findAccountChips();
+    await user.click(chipOf('LinkedIn'));
+    await user.type(contentBox(), 'Atelier ouvert samedi.');
+    const box = contentBox();
+
+    await waitFor(
+      () => {
+        expect(history.location.pathname).toMatch(/^\/publier\/[\w-]+$/u);
+      },
+      { timeout: AUTOSAVE_WAIT_MS },
+    );
+
+    await waitFor(() => {
+      expect(document.title).toBe('Fanal, modifier le brouillon');
+    });
+    expect(contentBox()).toBe(box);
+    expect(box).toHaveFocus();
+    expect(box).toHaveValue('Atelier ouvert samedi.');
+  });
+
   it('resumes a saved draft with its text and its accounts', async () => {
     openTestSession();
 
@@ -419,6 +443,49 @@ describe('ComposePage', () => {
       expect(contentBox()).toHaveValue(SCHEDULED?.body);
     });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens the dialog of a post scheduled while the autosave writes it and gives its address', async () => {
+    const savingGate: { release?: () => void } = {};
+    const savingHeld = new Promise<void>((resolve) => {
+      savingGate.release = resolve;
+    });
+    let isSavingStarted = false;
+    // The first writing of the draft waits for the test, then goes on to the handler of the mocks.
+    server.use(
+      http.post(
+        apiUrl('/posts'),
+        async () => {
+          isSavingStarted = true;
+          await savingHeld;
+        },
+        { once: true },
+      ),
+    );
+    const user = userEvent.setup();
+    openTestSession();
+    const { history } = await renderApp({ path: '/publier' });
+    await findAccountChips();
+    await user.click(chipOf('LinkedIn'));
+    await user.type(contentBox(), 'Atelier ouvert samedi.');
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2030-12-10' } });
+    fireEvent.change(screen.getByLabelText('Heure'), { target: { value: '09:30' } });
+    await waitFor(
+      () => {
+        expect(isSavingStarted).toBe(true);
+      },
+      { timeout: AUTOSAVE_WAIT_MS },
+    );
+
+    await user.click(primaryButton('Programmer'));
+    savingGate.release?.();
+
+    const dialog = await screen.findByRole('dialog', { name: 'Publication programmée' });
+    expect(within(dialog).getByText('Atelier ouvert samedi.')).toBeInTheDocument();
+    expect([...mockPostsState.savedPosts.values()]).toMatchObject([
+      { body: 'Atelier ouvert samedi.', status: 'scheduled' },
+    ]);
+    expect(history.location.pathname).toMatch(/^\/publier\/[\w-]+$/u);
   });
 
   it('schedules a post, then opens the dialog of the Scheduled mockup', async () => {
