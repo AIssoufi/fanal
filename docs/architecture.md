@@ -63,7 +63,7 @@ Les dates sont stockées en UTC côté API et affichées dans le fuseau de l’u
 ### Design system et Storybook
 
 - Les composants vivent dans le paquet `@fanal/ui`, importé par l’app comme une dépendance.
-- Storybook est configuré dans ce paquet : stories par état (normal, survol, désactivé, erreur), contrôles, addon a11y.
+- Storybook est configuré dans ce paquet : stories par état (normal, survol, désactivé, erreur), contrôles, addon a11y. Son interface prend les couleurs de Fanal et sa navigation est en français, dans l’ordre de `docs/maquettes/storybook.md`.
 - Publié sur Cloudflare Pages (storybook.fanal.issoufi.fr), avec prévisualisation par pull request.
 - Les jetons sont générés depuis `docs/design-system/tokens.json` (paquet `@fanal/tokens` ou directement dans `@fanal/ui`).
 - Aucun registre privé. Publication publique sur npm possible en fin de projet, avec Changesets.

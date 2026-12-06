@@ -4,7 +4,7 @@ import { TextArea } from './TextArea';
 
 /** Stories of the TextArea component, one per state. */
 const meta = {
-  title: 'Components/TextArea',
+  title: 'Composants/Formulaires/TextArea',
   component: TextArea,
   args: {
     label: 'Message principal',
@@ -20,11 +20,13 @@ type Story = StoryObj<typeof meta>;
 
 /** A message with its character count as hint. */
 export const WithHint: Story = {
+  name: 'Avec aide',
   args: { hint: '43 / 280 caractères sur X' },
 };
 
 /** Over the limit of X: the error replaces the hint and outlines the field in danger. */
 export const Invalid: Story = {
+  name: 'En erreur',
   args: {
     label: 'Message principal (X)',
     error: '292 / 280 : retirez 12 caractères ou découpez le texte en fil.',
@@ -33,5 +35,6 @@ export const Invalid: Story = {
 
 /** A disabled field is dimmed and leaves the tab order. */
 export const Disabled: Story = {
+  name: 'Désactivé',
   args: { disabled: true },
 };

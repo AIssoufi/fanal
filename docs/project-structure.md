@@ -41,7 +41,7 @@ fanal/
 │   │   ├── scripts/         generator: reads tokens.json, writes src/generated/
 │   │   └── src/             theme contract, light and dark themes, fonts
 │   └── ui/                  @fanal/ui: base components and Storybook
-│       ├── .storybook/      Storybook settings: themes toolbar, a11y addon
+│       ├── .storybook/      Storybook settings: interface theme, tab titles, sidebar order, themes toolbar, a11y addon
 │       └── src/
 │           ├── components/  one folder per component, with its test and stories
 │           ├── constants/   networks, character limits and post states shared by components

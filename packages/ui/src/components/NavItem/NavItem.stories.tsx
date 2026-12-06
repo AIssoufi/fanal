@@ -9,7 +9,7 @@ import * as styles from './NavItem.stories.css';
 
 /** Stories of the NavItem component, in the dark sidebar it belongs to. */
 const meta = {
-  title: 'Components/NavItem',
+  title: 'Composants/Navigation/NavItem',
   component: NavItem,
   args: { href: '#', children: 'Tableau de bord' },
   decorators: [
@@ -27,20 +27,25 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** A link to another page. */
-export const Default: Story = {};
+export const Default: Story = {
+  name: 'Principal',
+};
 
 /** The current page, with its signal dot. */
 export const Current: Story = {
+  name: 'Page courante',
   args: { current: true, children: 'Calendrier' },
 };
 
 /** With the number of items behind it. */
 export const WithCount: Story = {
+  name: 'Avec compteur',
   args: { count: 4, children: 'Brouillons' },
 };
 
 /** The sidebar of the design system, under its "Nouvelle publication" link styled as a button. */
 export const Sidebar: Story = {
+  name: 'Barre latérale',
   render: () => (
     <>
       <a href="#" className={joinClassNames([buttonRecipe({ variant: 'signal' }), styles.newPost])}>

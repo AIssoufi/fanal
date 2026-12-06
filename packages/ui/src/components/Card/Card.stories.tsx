@@ -7,7 +7,7 @@ import { CARD_TONES } from './constants';
 
 /** Stories of the Card component, with the content of the design system preview. */
 const meta = {
-  title: 'Components/Card',
+  title: 'Composants/Données/Card',
   component: Card,
   argTypes: {
     tone: { control: 'inline-radio', options: CARD_TONES },
@@ -21,6 +21,7 @@ type Story = StoryObj<typeof meta>;
 
 /** A page section with its title and meta. */
 export const Section: Story = {
+  name: 'Section',
   args: {
     title: 'Programmation',
     meta: 'Europe/Paris',
@@ -32,6 +33,7 @@ export const Section: Story = {
 
 /** A key figure of a summary. */
 export const Stat: Story = {
+  name: 'Chiffre clé',
   args: {
     className: styles.statCard,
     children: <CardStat value={12} label="Programmées ce mois" />,
@@ -40,6 +42,7 @@ export const Stat: Story = {
 
 /** The dark inset of a tip. */
 export const Nav: Story = {
+  name: 'Encart sombre',
   args: {
     tone: 'nav',
     children: <p className={styles.navText}>Sur X, un texte long passe mieux découpé en fil.</p>,

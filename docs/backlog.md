@@ -1093,13 +1093,15 @@ Source : `docs/maquettes/decisions-6-decembre.md`, partie 7.
 - Écarts notés dans `docs/maquettes/ecarts.md` : aucun (les trois titres viennent de la décision).
 
 ### T29 Refonte du Storybook
-Statut : à faire, en trois sous-étapes (une par session)
+Statut : en cours, en trois sous-étapes (une par session) ; T29a fait
 Maquettes : SbWelcome, SbColors, SbTypography, SbButtonDocs, SbStory, SbBrand. Spécification : `docs/maquettes/storybook.md`. Ressources : `docs/design-system/assets/storybook/`.
 
 #### T29a Interface et navigation
-Statut : à faire
-- [ ] Thème de l'interface (`manager.ts`), icônes, logo, balises d'aperçu et titres d'onglet (`manager-head.html`), ressources servies par `staticDirs`.
-- [ ] Navigation en français et dans l'ordre de la spécification : titres des stories, noms des stories, `storySort`.
+Statut : fait
+- [x] Thème de l'interface (`manager.ts`), icônes, logo, balises d'aperçu et titres d'onglet (`manager-head.html`), ressources servies par `staticDirs`.
+- [x] Navigation en français et dans l'ordre de la spécification : titres des stories, noms des stories, `storySort` (dans Storybook 11 : `storySorts` de `main.ts`).
+
+Écarts notés dans docs/maquettes/ecarts.md : 7 lignes.
 
 #### T29b Accueil et fondations
 Statut : à faire

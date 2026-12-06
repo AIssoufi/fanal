@@ -5,7 +5,7 @@ import { Toast } from './Toast';
 
 /** Stories of the Toast component, with the notifications of the SystemFeedback mockup. */
 const meta = {
-  title: 'Components/Toast',
+  title: 'Composants/Retours/Toast',
   component: Toast,
   args: { message: 'Brouillon enregistré', actionLabel: 'Annuler' },
   argTypes: {
@@ -19,10 +19,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** An action confirmed, which the user can undo. */
-export const Default: Story = {};
+export const Default: Story = {
+  name: 'Principal',
+};
 
 /** A confirmation that leads to its result. */
 export const WithLink: Story = {
+  name: 'Avec lien',
   args: {
     message: 'Publication programmée pour le jeudi 10 décembre à 09 h 30',
     actionLabel: 'Voir',
@@ -31,6 +34,7 @@ export const WithLink: Story = {
 
 /** A welcome with its title, as the Invitation mockup shows it once the invitation is accepted. */
 export const WithTitle: Story = {
+  name: 'Avec titre',
   args: {
     title: 'Bienvenue dans Maison Lumen',
     message: 'Vous avez rejoint l’espace avec le rôle rédacteur.',
@@ -40,6 +44,7 @@ export const WithTitle: Story = {
 
 /** A failure, announced at once, which the user can retry. */
 export const Failure: Story = {
+  name: 'Échec',
   args: {
     tone: 'error',
     message: 'Impossible d’enregistrer le brouillon.',

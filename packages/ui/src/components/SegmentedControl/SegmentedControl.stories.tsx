@@ -18,7 +18,7 @@ const MODES = [NOW, SCHEDULE, DRAFT];
 
 /** Stories of the SegmentedControl component, with the publishing modes of the composer. */
 const meta = {
-  title: 'Components/SegmentedControl',
+  title: 'Composants/Actions/SegmentedControl',
   component: SegmentedControl,
   args: { label: 'Programmation', options: MODES, value: 'schedule' },
 } satisfies Meta<typeof SegmentedControl>;
@@ -30,6 +30,7 @@ type Story = StoryObj<typeof meta>;
 
 /** One option selected; press another to choose it. */
 export const Default: Story = {
+  name: 'Principal',
   render: function DefaultStory(args) {
     const [value, setValue] = useState(args.value);
     return <SegmentedControl {...args} value={value} onChange={setValue} />;
@@ -38,6 +39,7 @@ export const Default: Story = {
 
 /** An option that cannot be chosen. */
 export const DisabledOption: Story = {
+  name: 'Option désactivée',
   args: {
     options: [NOW, { ...SCHEDULE, disabled: true }, DRAFT],
     value: 'now',
@@ -46,5 +48,6 @@ export const DisabledOption: Story = {
 
 /** The whole control disabled. */
 export const Disabled: Story = {
+  name: 'Désactivé',
   args: { disabled: true },
 };

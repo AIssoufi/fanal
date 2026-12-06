@@ -8,7 +8,7 @@ import * as styles from './NetworkBadge.stories.css';
 
 /** Stories of the NetworkBadge component, one per network and size. */
 const meta = {
-  title: 'Components/NetworkBadge',
+  title: 'Composants/Données/NetworkBadge',
   component: NetworkBadge,
   args: { network: 'facebook' },
   argTypes: {
@@ -24,6 +24,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Each network, its name written next to the decorative badge. */
 export const Networks: Story = {
+  name: 'Réseaux',
   render: (args) => (
     <ul className={styles.list}>
       {NETWORK_IDS.map((network) => (
@@ -38,6 +39,7 @@ export const Networks: Story = {
 
 /** The three sizes: 32, 24 and 18 px. */
 export const Sizes: Story = {
+  name: 'Tailles',
   render: (args) => (
     <div className={row}>
       {NETWORK_BADGE_SIZES.map((size) => (
@@ -49,5 +51,6 @@ export const Sizes: Story = {
 
 /** No room for the name, as in the calendar: the badge names the network itself. */
 export const Labelled: Story = {
+  name: 'Avec libellé',
   args: { network: 'linkedin', size: 'xs', labelled: true },
 };
