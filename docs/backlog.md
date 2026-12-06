@@ -74,7 +74,7 @@ Statut : fait
 - [x] Test Playwright : navigation entre toutes les entrées de la barre latérale. (Chromium en taille ordinateur, sur le build de production servi par `vite preview`, avec axe sur chaque page et un job E2E dans la CI. Le lien du profil de la carte se nomme « Camille Roux, Mon profil », dans l'ordre affiché, au lieu du « Mon profil, Camille Roux » de la maquette (WCAG 2.5.3), avec l'accord d'Adam. La marque des pages d'erreur passe dans un repère `banner`.)
 
 ### T05 Premier déploiement
-Statut : en cours, découpé en quatre sous-étapes : les deux premières se font sans compte en ligne, les deux dernières attendent `docs/setup-comptes.md`
+Statut : en cours, découpé en cinq sous-étapes : les deux premières se font sans compte en ligne, les suivantes attendent `docs/setup-comptes.md`
 Architecture : « Hébergement et coûts ».
 
 #### T05a Image de l'API et scripts d'infrastructure
@@ -104,6 +104,13 @@ Architecture : ADR 0009. Prérequis : T05c.
 - [x] File Cloud Tasks et droits du compte `fanal-api-runtime` (`roles/cloudtasks.enqueuer`, agir en tant que `fanal-scheduler`) dans les scripts de `infra/`.
 - [x] Passage de secours de Cloud Scheduler toutes les heures au lieu de toutes les 15 minutes.
 - [x] Aucune commande cloud lancée sans accord d'Adam dans la session.
+
+#### T05e Fiabilité de la CI, des releases et des logs
+Statut : à faire
+Prérequis : T05d. Trois problèmes antérieurs relevés au T05d, le 6 décembre 2026.
+- [ ] Le parcours E2E `apps/web/e2e/publishing.spec.ts` ne casse plus par intermittence : il a échoué sur 4 pushes de `main` depuis le 5 décembre (dialogue « Publication programmée » absent, alors que l'API répond 201 puis 200), et chaque échec bloque le déploiement.
+- [ ] La pull request de release-please passe la CI : `apps/api/openapi.json` reste celui de `pnpm api:types` après la montée de version (release-please réécrit `0.0` en `0`), et les `CHANGELOG.md` générés passent `prettier --check`.
+- [ ] L'API publie ses logs INFO en production, dont les e-mails de la démo écartés (`adapters/email/demo_filter.py`) : aujourd'hui seuls les avertissements et les erreurs sortent.
 
 ### T06 Base de données, migrations et données de démo
 Statut : en cours, découpé en trois sous-étapes : les deux premières se font sans compte en ligne, la dernière attend le compte Neon de `docs/setup-comptes.md`
