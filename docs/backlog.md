@@ -903,7 +903,7 @@ Statut : fait
 - Les parcours aux deux tailles tournent dans le Chromium du bureau avec une fenêtre de la taille du téléphone ou de la tablette, sans émuler le tactile.
 
 ### T23 Finitions
-Statut : en cours, découpé en huit sous-étapes ; T23a, T23b, T23d, T23e, T23f, T23g et T23h faits, T23c en partie
+Statut : fait, découpé en huit sous-étapes
 - [x] Parcours Playwright complets avec axe ; aucune violation sérieuse. (T23a et T23b.)
 - [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. (T23c.)
 - [x] Mentions légales et politique de confidentialité courtes. (T23d.)
@@ -929,8 +929,9 @@ Décision d'Adam du 5 décembre 2026 : la limite d'inscriptions devient réglabl
 - Le réglage accepte de 1 à 1000 inscriptions par heure ; une autre valeur empêche l'API de démarrer.
 
 #### T23c README complet
-Statut : en partie fait ; les liens en ligne attendent le déploiement (T05c)
-- [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. Les liens en ligne attendent le déploiement (comptes de `docs/setup-comptes.md`). (Fait : état du projet, mise en page tablette et mobile dans les fonctionnalités, quatre captures dans `docs/screenshots/`, schéma de l'architecture en Mermaid, compte de démo des mocks au démarrage local. Reste : les liens de l'app, du Storybook et de la doc de l'API en ligne.)
+Statut : fait
+- [x] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. Les liens en ligne attendent le déploiement (comptes de `docs/setup-comptes.md`). (Fait : état du projet, mise en page tablette et mobile dans les fonctionnalités, quatre captures dans `docs/screenshots/`, schéma de l'architecture en Mermaid, compte de démo des mocks au démarrage local. Puis, une fois T05c fait : les liens de l'app, du Storybook et de la doc de l'API en ligne sous le titre, et une section « Try it online » qui dit ce que chacun montre, « Essayer la démo » compris ; vérifiés le 6 décembre 2026, la démo ouvrant le tableau de bord de Maison Lumen servi par la vraie API.)
+- Écarts notés dans `docs/maquettes/ecarts.md` : aucun (pas d'écran touché).
 
 À valider par Adam :
 - Captures prises sur les mocks, à la date des maquettes (3 décembre 2026) : tableau de bord, éditeur, calendrier du mois, tableau de bord sur téléphone. Le texte de l'éditeur reprend une publication des mocks. Elles sont réduites à 256 couleurs (environ 60 ko chacune, sans perte visible) ; à reprendre sur l'app en ligne si tu préfères.

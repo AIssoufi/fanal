@@ -7,6 +7,12 @@
 <p align="center">Write a post once, pick your accounts, check the preview, schedule it.</p>
 
 <p align="center">
+  <a href="https://fanal.issoufi.fr">Live app</a> ·
+  <a href="https://storybook.issoufi.fr">Storybook</a> ·
+  <a href="https://api.fanal.issoufi.fr/docs">API documentation</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/AIssoufi/fanal/actions/workflows/ci.yml"><img src="https://github.com/AIssoufi/fanal/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
 </p>
 
@@ -76,6 +82,12 @@ The browser talks to the API only, the one part that reaches the database. Media
 
 The hosting row is where Fanal runs: see [Deployment](docs/deployment.md).
 
+## Try it online
+
+- [fanal.issoufi.fr](https://fanal.issoufi.fr): « Essayer la démo » opens Visiteur Démo, an editor of the Maison Lumen workspace, without an account. Visitors share it, and it comes back each night ([Demo](docs/demo.md)).
+- [storybook.issoufi.fr](https://storybook.issoufi.fr): the components of `@fanal/ui`, with their variants.
+- [api.fanal.issoufi.fr/docs](https://api.fanal.issoufi.fr/docs): every route of the API, its examples and its errors, in Swagger.
+
 ## Quick start
 
 ```bash
@@ -86,8 +98,6 @@ pnpm api:dev                 # API on http://localhost:8000, Swagger on /docs (n
 ```
 
 In development, the web app answers its API requests with mocks: sign in with `camille@maisonlumen.fr` and `Lanterne2026`, the demo account. See [Getting started](docs/getting-started.md) for the prerequisites, the configuration and the real API.
-
-The links to the online app, its Storybook and its API documentation will come with the deployment.
 
 ## Documentation
 
