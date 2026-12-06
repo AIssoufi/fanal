@@ -74,7 +74,7 @@ Statut : fait
 - [x] Test Playwright : navigation entre toutes les entrées de la barre latérale. (Chromium en taille ordinateur, sur le build de production servi par `vite preview`, avec axe sur chaque page et un job E2E dans la CI. Le lien du profil de la carte se nomme « Camille Roux, Mon profil », dans l'ordre affiché, au lieu du « Mon profil, Camille Roux » de la maquette (WCAG 2.5.3), avec l'accord d'Adam. La marque des pages d'erreur passe dans un repère `banner`.)
 
 ### T05 Premier déploiement
-Statut : en cours, découpé en cinq sous-étapes : les deux premières se font sans compte en ligne, les suivantes attendent `docs/setup-comptes.md`
+Statut : fait, découpé en cinq sous-étapes : les deux premières se font sans compte en ligne, les suivantes attendent `docs/setup-comptes.md`
 Architecture : « Hébergement et coûts ».
 
 #### T05a Image de l'API et scripts d'infrastructure
@@ -87,15 +87,16 @@ Statut : fait
 - [x] Le front affiche la réponse de `GET /health` dans la console de développement. (Le CORS de l'API, prévu au T07, arrive ici : sans lui, le navigateur ne laisse pas le front lire la réponse en production. `CORS_ORIGINS` liste les origines permises, aucune par défaut.)
 
 #### T05c Déploiements
-Statut : à faire
+Statut : fait
 Prérequis : `docs/setup-comptes.md` fait par Adam, `infra/setup-wif.sh` lancé par Adam.
-- [ ] Front et Storybook déployés sur Cloudflare Pages, sous domaines fanal et storybook.
-- [ ] Workflow de déploiement sur `main` avec Workload Identity Federation ; prévisualisations par PR.
-- [ ] `GET /health` répond en production.
-- [ ] E-mails envoyés par Resend (clé dans Secret Manager) au lieu d'être écrits dans les logs (T08a). Aucun e-mail aux adresses de la démo (`@maisonlumen.fr`) : voir `docs/demo.md`, « No real delivery » (T21a).
-- [ ] Tâche Cloud Scheduler chaque minute sur `POST /internal/dispatch`, avec un jeton OIDC d'un compte de service dédié ; `SCHEDULER_AUDIENCE` et `SCHEDULER_SERVICE_ACCOUNT` sur Cloud Run (ajouté au T13b, voir `docs/deployment.md`, à valider par Adam).
-- [ ] Tâches Cloud Scheduler chaque matin sur `POST /internal/collect-stats` (T19a) et chaque nuit sur `POST /internal/demo-reset` (T21a), avec le même compte de service ; trois tâches en tout, la limite de l'offre gratuite.
-- [ ] Aucune commande cloud lancée sans accord d'Adam dans la session.
+- [x] Front et Storybook déployés sur Cloudflare Pages, sous domaines fanal et storybook. (PR #110 ; fanal.issoufi.fr et storybook.issoufi.fr répondent.)
+- [x] Workflow de déploiement sur `main` avec Workload Identity Federation ; prévisualisations par PR. (`deploy.yml` après une CI verte de `main`, `preview.yml` sur chaque PR, vérifiés sur les PR #112 et #114.)
+- [x] `GET /health` répond en production. (Sur l'adresse Cloud Run, vérifiée par `infra/deploy-api.sh` à chaque déploiement, et sur api.fanal.issoufi.fr depuis le 6 décembre 2026 : `infra/map-api-domain.sh` a demandé issoufi.fr vérifié pour le compte Google de gcloud, puis un CNAME `api.fanal` vers `ghs.googlehosted.com` sur Cloudflare.)
+- [x] E-mails envoyés par Resend (clé dans Secret Manager) au lieu d'être écrits dans les logs (T08a). Aucun e-mail aux adresses de la démo (`@maisonlumen.fr`) : voir `docs/demo.md`, « No real delivery » (T21a).
+- [x] Tâche Cloud Scheduler chaque minute sur `POST /internal/dispatch`, avec un jeton OIDC d'un compte de service dédié ; `SCHEDULER_AUDIENCE` et `SCHEDULER_SERVICE_ACCOUNT` sur Cloud Run (ajouté au T13b, voir `docs/deployment.md`, à valider par Adam). (Avec l'accord d'Adam, toutes les 15 minutes puis toutes les heures depuis le T05d, Cloud Tasks réveillant le répartiteur à l'heure de chaque tâche : ADR 0009. Compte `fanal-scheduler`.)
+- [x] Tâches Cloud Scheduler chaque matin sur `POST /internal/collect-stats` (T19a) et chaque nuit sur `POST /internal/demo-reset` (T21a), avec le même compte de service ; trois tâches en tout, la limite de l'offre gratuite. (`fanal-collect-stats` à 6 h et `fanal-demo-reset` à 3 h, heure de Paris.)
+- [x] Aucune commande cloud lancée sans accord d'Adam dans la session.
+- Écarts notés dans `docs/maquettes/ecarts.md` : aucun (pas d'écran touché).
 
 #### T05d Réveil du répartiteur par Cloud Tasks
 Statut : fait
