@@ -15,7 +15,6 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery/useMediaQuery';
 import { useRequiresReview } from '../../../hooks/useRequiresReview/useRequiresReview';
 import { useToast } from '../../../hooks/useToast/useToast';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
-import { PAGES } from '../../../router/constants';
 import { PHONE_MEDIA, TABLET_ONLY_MEDIA } from '../../../styles/media';
 import { COMPOSE_TEXTS, DRAFT_TOASTS, FULL_PREVIEW_TEXTS } from '../constants/texts';
 import { composeDraftStore } from '../store/composeDraftStore';
@@ -31,7 +30,7 @@ import {
   getSubmissionNote,
 } from '../utils/review';
 import { getPreviewWhen } from '../utils/schedule';
-import { formatComposeEyebrow, getComposeTitle } from '../utils/title';
+import { formatComposeEyebrow, getComposeDocumentTitle, getComposeTitle } from '../utils/title';
 import { AccountsCard } from './AccountsCard/AccountsCard';
 import * as styles from './ComposePage.css';
 import { COMPOSE_VIEWS } from './constants';
@@ -81,7 +80,8 @@ const NO_ACCOUNTS: readonly AccountResponse[] = [];
  * media of the post follow its text; the "Ajouter un média" dialog chooses them in the library and
  * describes its images. Viewers, and a post that left the drafts, read it without changing it.
  * The title says which: « Nouvelle publication », « Modifier le brouillon » for a saved post that
- * may change, « Publication » for one read without changing it.
+ * may change, « Publication » for one read without changing it; the browser tab follows it,
+ * « Fanal, nouvelle publication », « Fanal, modifier le brouillon » or « Fanal, publication ».
  *
  * An editor whose posts go through a review, who picks an account that asks one of the editors,
  * or whose post a review sent back, has no "Publier maintenant": "Soumettre pour validation", with
@@ -99,7 +99,6 @@ const NO_ACCOUNTS: readonly AccountResponse[] = [];
  * The hashtags and mentions come with T10f, the import of media with T12d.
  */
 export function ComposePage() {
-  useDocumentTitle(PAGES.compose.documentTitle);
   const { postId } = useParams({ strict: false });
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -132,6 +131,8 @@ export function ComposePage() {
   const [isMediaOpen, setIsMediaOpen] = useState(false);
   const [view, setView] = useState<ComposeView>('write');
   const { draft, isEditable, isMissing } = useComposeDraft({ postId });
+  const titleParams = { isSavedPost: postId !== undefined, isEditable };
+  useDocumentTitle(getComposeDocumentTitle(titleParams));
   const { data: savedPost } = useQuery({
     ...postQueryOptions(postId ?? ''),
     enabled: postId !== undefined && hasSession,
@@ -179,7 +180,7 @@ export function ComposePage() {
   const submissionNote = isEditable ? getSubmissionNote({ mode, requiresReview }) : undefined;
   const scheduledDate = draft?.scheduledDate ?? '';
   const scheduledTime = draft?.scheduledTime ?? '';
-  const title = getComposeTitle({ isSavedPost: postId !== undefined, isEditable });
+  const title = getComposeTitle(titleParams);
   const isLocked = !isEditable || draft === null;
   const isBusy = draft === null || isLeaving || isPublishing;
   const isBelowDesktop = isTablet || isPhone;

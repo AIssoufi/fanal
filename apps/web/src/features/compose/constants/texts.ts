@@ -8,6 +8,10 @@ export const COMPOSE_TEXTS = {
   editDraftTitle: 'Modifier le brouillon',
   /** Title of a post read without changing it (same decision). */
   readOnlyTitle: 'Publication',
+  /** Title of the browser tab of a draft taken up again (`decisions-6-decembre.md`, part 7). */
+  editDraftDocumentTitle: 'Fanal, modifier le brouillon',
+  /** Title of the browser tab of a post read without changing it (same decision). */
+  readOnlyDocumentTitle: 'Fanal, publication',
   saveDraft: 'Enregistrer le brouillon',
   accountsTitle: 'Publier sur',
   contentLabel: 'Contenu',

@@ -188,6 +188,9 @@ describe('ComposePage', () => {
       },
       { timeout: AUTOSAVE_WAIT_MS },
     );
+    await waitFor(() => {
+      expect(document.title).toBe('Fanal, modifier le brouillon');
+    });
     const postId = history.location.pathname.split('/').at(-1) ?? '';
     expect(mockPostsState.savedPosts.get(postId)).toMatchObject({
       body: 'Nos suspensions arrivent jeudi.',
@@ -210,6 +213,7 @@ describe('ComposePage', () => {
     });
     expect(screen.getByRole('heading', { level: 1, name: 'Modifier le brouillon' })).toBeVisible();
     expect(screen.getByText('Publications / Modifier le brouillon')).toBeInTheDocument();
+    expect(document.title).toBe('Fanal, modifier le brouillon');
     expect(screen.getByText('4 comptes sélectionnés')).toBeInTheDocument();
     expect(chipOf('YouTube')).toHaveAttribute('aria-pressed', 'false');
     expect(chipOf('TikTok')).toHaveAttribute('aria-pressed', 'true');
@@ -259,6 +263,23 @@ describe('ComposePage', () => {
     expect(contentBox()).toHaveValue('Pas encore parti');
   });
 
+  it('titles the tab after the page, from a draft to a new post', async () => {
+    const user = userEvent.setup();
+    openTestSession();
+    await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await screen.findByRole('heading', { level: 1, name: 'Modifier le brouillon' });
+    expect(document.title).toBe('Fanal, modifier le brouillon');
+
+    const [composeLink] = screen.getAllByRole('link', { name: 'Nouvelle publication' });
+    if (!composeLink) {
+      throw new Error('The link « Nouvelle publication » is missing.');
+    }
+    await user.click(composeLink);
+
+    await screen.findByRole('heading', { level: 1, name: 'Nouvelle publication' });
+    expect(document.title).toBe('Fanal, nouvelle publication');
+  });
+
   it('shows the not found page for a post that does not exist', async () => {
     openTestSession();
 
@@ -267,6 +288,22 @@ describe('ComposePage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Cette page n’existe pas' }),
     ).toBeVisible();
+    expect(document.title).toBe('Fanal, page introuvable');
+  });
+
+  it('leaves the tab to the not found page, from a draft to a post that does not exist', async () => {
+    openTestSession();
+    const { history } = await renderApp({ path: `/publier/${NEW_YEAR?.id ?? ''}` });
+    await screen.findByRole('heading', { level: 1, name: 'Modifier le brouillon' });
+
+    act(() => {
+      history.push('/publier/inconnu');
+    });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Cette page n’existe pas' }),
+    ).toBeVisible();
+    expect(document.title).toBe('Fanal, page introuvable');
   });
 
   it('shows the not found page for an id that is no post id', async () => {
@@ -298,6 +335,7 @@ describe('ComposePage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Publication' })).toBeVisible();
     expect(contentBox()).toHaveAttribute('readonly');
     expect(chipOf('TikTok')).toBeDisabled();
+    expect(document.title).toBe('Fanal, publication');
     expect(modeButton('Programmer')).toBeDisabled();
     expect(screen.getByLabelText('Date')).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Enregistrer le brouillon' })).toBeNull();
@@ -315,6 +353,7 @@ describe('ComposePage', () => {
     expect(contentBox()).toHaveAttribute('readonly');
     expect(screen.getByRole('heading', { level: 1, name: 'Publication' })).toBeVisible();
     expect(screen.getByText('Publications / Publication')).toBeInTheDocument();
+    expect(document.title).toBe('Fanal, publication');
     expect(screen.queryByRole('button', { name: 'Enregistrer le brouillon' })).toBeNull();
   });
 
