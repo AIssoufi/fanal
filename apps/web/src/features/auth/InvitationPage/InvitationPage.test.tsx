@@ -24,10 +24,8 @@ describe('InvitationPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Bonjour Léa' })).toBeVisible();
     expect(history.location.pathname).toBe('/');
-    expect(await screen.findByText('Bienvenue, Léa')).toBeVisible();
-    expect(
-      screen.getByText('Vous avez rejoint Maison Lumen avec le rôle rédacteur.'),
-    ).toBeVisible();
+    expect(await screen.findByText('Bienvenue dans Maison Lumen')).toBeVisible();
+    expect(screen.getByText('Vous avez rejoint l’espace avec le rôle rédacteur.')).toBeVisible();
   });
 
   it('links to the legal pages from the terms and under the card', async () => {

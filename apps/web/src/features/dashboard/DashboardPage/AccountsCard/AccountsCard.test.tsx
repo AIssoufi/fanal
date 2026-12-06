@@ -23,7 +23,7 @@ describe('AccountsCard', () => {
       'La connexion au compte TikTok lumen.atelier expire dans 5 jours. Reconnecter',
     );
     expect(screen.getByRole('link', { name: 'Reconnecter' })).toHaveAttribute('href', '/comptes');
-    expect(screen.getByText('4 autres comptes connectés et à jour.')).toBeInTheDocument();
+    expect(screen.getByText('4 autres comptes connectés.')).toBeInTheDocument();
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
@@ -39,7 +39,7 @@ describe('AccountsCard', () => {
       ui: <AccountsCard accounts={[mockAccountOn('facebook'), mockAccountOn('x')]} now={NOW} />,
     });
 
-    expect(screen.getByText('2 comptes connectés et à jour.')).toBeInTheDocument();
+    expect(screen.getByText('2 comptes connectés.')).toBeInTheDocument();
   });
 
   it('says that no account is connected without accounts', async () => {

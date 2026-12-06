@@ -141,8 +141,8 @@ describe('InvitationForm', () => {
     await waitFor(() => {
       expect(toasts).toEqual([
         {
-          title: 'Bienvenue, Léa',
-          message: 'Vous avez rejoint Maison Lumen avec le rôle rédacteur.',
+          title: 'Bienvenue dans Maison Lumen',
+          message: 'Vous avez rejoint l’espace avec le rôle rédacteur.',
         },
       ]);
     });

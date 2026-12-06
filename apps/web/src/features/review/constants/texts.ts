@@ -23,7 +23,8 @@ export const REVIEW_TEXTS = {
   approvedTitle: 'Publication validée',
   goesOut: 'Elle partira',
   goesOutAtPlannedTime: 'Elle partira à l’heure prévue.',
-  isWarned: 'est prévenu.',
+  /** « Un e-mail prévient Hugo. », decision 1.9 of `docs/maquettes/decisions-6-decembre.md`. */
+  emailWarns: 'Un e-mail prévient',
   changesTitle: 'Modifications demandées',
   receivesComment: 'reçoit votre commentaire.',
   backToDrafts: 'La publication revient dans ses brouillons jusqu’à sa nouvelle soumission.',

@@ -117,7 +117,7 @@ export interface FormatUpToDateLineParams {
  * Writes the line under the accounts to reconnect, or in their place.
  *
  * @param params The number of accounts up to date and whether accounts ask to be reconnected.
- * @returns « 4 autres comptes connectés et à jour. », « 5 comptes connectés et à jour. », « Aucun
+ * @returns « 4 autres comptes connectés. », « 5 comptes connectés. », « Aucun
  *   compte connecté. », or an empty text when every account asks to be reconnected.
  */
 export function formatUpToDateLine({ upToDate, hasAlerts }: FormatUpToDateLineParams): string {
@@ -127,9 +127,9 @@ export function formatUpToDateLine({ upToDate, hasAlerts }: FormatUpToDateLinePa
   }
   const isSingular = pluralRules.select(upToDate) === 'one';
   const others = isSingular
-    ? DASHBOARD_TEXTS.otherAccountUpToDate
-    : DASHBOARD_TEXTS.otherAccountsUpToDate;
-  const all = isSingular ? DASHBOARD_TEXTS.accountUpToDate : DASHBOARD_TEXTS.accountsUpToDate;
+    ? DASHBOARD_TEXTS.otherAccountConnected
+    : DASHBOARD_TEXTS.otherAccountsConnected;
+  const all = isSingular ? DASHBOARD_TEXTS.accountConnected : DASHBOARD_TEXTS.accountsConnected;
   return `${formatCount(upToDate)} ${hasAlerts ? others : all}`;
 }
 

@@ -88,10 +88,10 @@ describe('formatReconnectAlert', () => {
 
 describe('formatUpToDateLine', () => {
   it.each([
-    [4, true, '4 autres comptes connectés et à jour.'],
-    [1, true, '1 autre compte connecté et à jour.'],
-    [5, false, '5 comptes connectés et à jour.'],
-    [1, false, '1 compte connecté et à jour.'],
+    [4, true, '4 autres comptes connectés.'],
+    [1, true, '1 autre compte connecté.'],
+    [5, false, '5 comptes connectés.'],
+    [1, false, '1 compte connecté.'],
     [0, false, 'Aucun compte connecté.'],
     [0, true, ''],
   ])('writes %d accounts up to date, alerts %s, as %j', (upToDate, hasAlerts, line) => {

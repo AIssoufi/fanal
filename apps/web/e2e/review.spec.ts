@@ -92,11 +92,11 @@ test('invites an editor whose posts go through a review, who submits a post that
 
     await expect(editorPage).toHaveURL('/');
     await expect(editorPage).toHaveTitle('Fanal, tableau de bord');
-    await expect(editorPage.getByText(`Bienvenue, ${EDITOR.firstName}`)).toBeVisible();
     await expect(
-      editorPage.getByText(
-        `Vous avez rejoint ${ADMIN_ACCOUNT.workspaceName} avec le rôle rédacteur.`,
-      ),
+      editorPage.getByText(`Bienvenue dans ${ADMIN_ACCOUNT.workspaceName}`),
+    ).toBeVisible();
+    await expect(
+      editorPage.getByText('Vous avez rejoint l’espace avec le rôle rédacteur.'),
     ).toBeVisible();
   });
 
@@ -141,7 +141,7 @@ test('invites an editor whose posts go through a review, who submits a post that
       main.getByRole('heading', { level: 2, name: 'Publication validée' }),
     ).toBeFocused();
     await expect(
-      main.getByText(new RegExp(`à 10 h 15\\. ${EDITOR.firstName} est prévenu\\.$`, 'u')),
+      main.getByText(new RegExp(`à 10 h 15\\. Un e-mail prévient ${EDITOR.firstName}\\.$`, 'u')),
     ).toBeVisible();
     await expect(main.getByText(`${ADMIN_ACCOUNT.name} a validé · à l’instant`)).toBeVisible();
     expect(await findAxeViolations(page)).toEqual([]);

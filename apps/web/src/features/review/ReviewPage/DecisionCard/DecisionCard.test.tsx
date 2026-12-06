@@ -128,7 +128,7 @@ describe('DecisionCard', () => {
     const title = screen.getByRole('heading', { level: 2, name: 'Publication validée' });
     expect(title).toHaveFocus();
     expect(
-      screen.getByText('Elle partira le jeudi 10 décembre à 09 h 30. Hugo est prévenu.'),
+      screen.getByText('Elle partira le jeudi 10 décembre à 09 h 30. Un e-mail prévient Hugo.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Retour au tableau de bord' })).toHaveAttribute(
       'href',
