@@ -1093,13 +1093,21 @@ Source : `docs/maquettes/decisions-6-decembre.md`, partie 7.
 - Écarts notés dans `docs/maquettes/ecarts.md` : aucun (les trois titres viennent de la décision).
 
 ### T29 Refonte du Storybook
-Statut : à faire, en trois sous-étapes (une par session)
+Statut : en cours, en trois sous-étapes (une par session) ; T29a fait
 Maquettes : SbWelcome, SbColors, SbTypography, SbButtonDocs, SbStory, SbBrand. Spécification : `docs/maquettes/storybook.md`. Ressources : `docs/design-system/assets/storybook/`.
 
 #### T29a Interface et navigation
-Statut : à faire
-- [ ] Thème de l'interface (`manager.ts`), icônes, logo, balises d'aperçu et titres d'onglet (`manager-head.html`), ressources servies par `staticDirs`.
-- [ ] Navigation en français et dans l'ordre de la spécification : titres des stories, noms des stories, `storySort`.
+Statut : fait
+- [x] Thème de l'interface (`manager.ts`), icônes, logo, balises d'aperçu et titres d'onglet (`manager-head.html`), ressources servies par `staticDirs`.
+- [x] Navigation en français et dans l'ordre de la spécification : titres des stories, noms des stories, `storySort` (dans Storybook 11 : `storySorts` de `main.ts`).
+
+Écarts notés dans docs/maquettes/ecarts.md : 7 lignes.
+
+Reprise après le tri du 6 décembre (partie 9 de `decisions-6-decembre.md`), sur la même branche, avant la fusion :
+- [x] Menu des thèmes : « Clair » ou « Sombre », sans « theme » (voir « Story seule » de `docs/maquettes/storybook.md`).
+- [x] Story « Pointillés » renommée « Pointillé ».
+- [x] `favicon.ico` (fourni) servi à la racine et déclaré dans `manager-head.html`.
+- [ ] Après déploiement de l'aperçu de la PR, puis de storybook.issoufi.fr : l'onglet montre l'icône Fanal ; `/favicon.svg`, `/favicon-32.png`, `/favicon.ico` et `/apple-touch-icon.png` renvoient les fichiers de `docs/design-system/assets/storybook/`.
 
 #### T29b Accueil et fondations
 Statut : à faire
@@ -1108,6 +1116,16 @@ Statut : à faire
 #### T29c Pages des composants
 Statut : à faire
 - [ ] Modèle de page commun (SbButtonDocs) pour les 19 composants ; textes de Button repris de la maquette, ceux des autres rédigés depuis leur fiche et listés dans la PR.
+- [ ] Tableau « Propriétés » en français, écrit par nous à partir des `argTypes` (pas le bloc `ArgTypes` de Storybook).
+
+### T30 Boutons de danger
+Statut : à faire
+Décision : partie 9 de `docs/maquettes/decisions-6-decembre.md`. Règle « Danger » de `docs/design-system/README.md`, fiche `components/Button/README.md`. Maquettes : SbButtonDocs (variantes), DeleteDraft, AccountSettings, TeamRoles, MobileTeamRoles, Profile, MobileMenu, DemoProfile, SystemFeedback.
+- [ ] Jeton `on-danger-strong` (#FFFFFF en clair, #15181C en sombre) : `tokens.json` est déjà à jour, régénérer `packages/tokens`.
+- [ ] Button : variante `danger` (fond `danger-strong`, texte `on-danger-strong`, fond `danger` au survol) et variante `dangerOutline` (texte `danger`, bordure `danger-border`, fond `surface`, `danger-tint` au survol). Chargement et désactivé comme les autres variantes.
+- [ ] Stories « Danger » (« Supprimer ») et « Danger contour » (« Déconnecter »), placées après « Pointillé » ; test axe des deux thèmes.
+- [ ] Remplacer les styles faits à la main par ces variantes : Danger pour « Supprimer » (DeleteDraftDialog), « Oui, déconnecter » (AccountSettings), « Devenir rédacteur » (confirmation de TeamRoles, qui passe du contour au plein) ; Danger contour pour « Déconnecter » (DisconnectZone), « Se déconnecter » (SessionCard, MenuPage), AccountCard, FailedPostDialog, « Quitter la démo » (DemoProfile) et « Quitter » de la fenêtre « Quitter sans enregistrer ? » (SystemFeedback). Chercher `dangerBorder` et `dangerStrong` dans `apps/web` pour n'en oublier aucun ; ceux qui ne sont pas des boutons (encadrés, jauges, contours de champ) restent tels quels.
+- [ ] Tests existants mis à jour ; aucun changement de texte.
 
 ## Optionnels
 

@@ -11,7 +11,7 @@ import * as styles from './Dialog.stories.css';
 
 /** Stories of the Dialog component, with the dialogs of the mockups. */
 const meta = {
-  title: 'Components/Dialog',
+  title: 'Composants/Retours/Dialog',
   component: Dialog,
   args: { open: true, title: 'Inviter un membre' },
   argTypes: {
@@ -27,6 +27,7 @@ type Story = StoryObj<typeof meta>;
 
 /** A form in a dialog, closed by its button, Escape or "Annuler", and opened again. */
 export const Default: Story = {
+  name: 'Principal',
   args: { description: 'Espace de travail Maison Lumen' },
   render: function DefaultStory(args) {
     const [open, setOpen] = useState(args.open);
@@ -73,6 +74,7 @@ export const Default: Story = {
 /** An alert dialog that waits for one of its actions: no close button, Escape ignored. A mark sits
  * above its title. */
 export const Alert: Story = {
+  name: 'Alerte',
   args: {
     alert: true,
     size: 'sm',
@@ -105,6 +107,7 @@ export const Alert: Story = {
  * opens, as « La démo a été remise à zéro » of the DemoAccess mockup.
  */
 export const FocusedTitle: Story = {
+  name: 'Focus sur le titre',
   args: {
     alert: true,
     focusTitle: true,
@@ -129,6 +132,7 @@ export const FocusedTitle: Story = {
 
 /** The badge of a network beside the title and the description, as in "Paramètres du compte". */
 export const IconAtStart: Story = {
+  name: 'Icône à côté du titre',
   args: {
     size: 'lg',
     title: 'Paramètres du compte',

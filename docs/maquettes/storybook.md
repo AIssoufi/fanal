@@ -25,17 +25,20 @@ Dans `docs/design-system/assets/storybook/`, servies à la racine du site par `s
 | --- | --- |
 | `favicon.svg` | Icône d’onglet (navigateurs récents) |
 | `favicon-32.png` | Icône d’onglet de repli |
+| `favicon.ico` | 16, 32 et 48 px, pour les clients qui demandent `/favicon.ico` sans lire la page |
 | `apple-touch-icon.png` | Écran d’accueil iOS, 180 × 180 |
-| `brand-on-dark.svg` | Logo de la barre latérale (`brandImage`), texte vectorisé |
+| `brand-on-dark.svg` | Logo de la barre latérale, dans le `brandTitle` en HTML, texte vectorisé |
 | `brand-on-light.svg` | Logo sur fond clair (pages de documentation si besoin) |
 | `og-image.png` | Aperçu des liens partagés, 1200 × 630 |
 
 ## Interface (manager)
 
-`packages/ui/.storybook/manager.ts` : un thème `create()` de `storybook/theming`, appliqué avec `addons.setConfig({ theme })`. Valeurs : tableau « Thème de l’interface Storybook » de SbBrand. Base sombre, barre latérale `nav`, élément choisi en `accent`, onglet actif souligné en `signal`, polices Inter et monospace système.
+`packages/ui/.storybook/manager.ts` : un thème `create()` de `storybook/theming`, appliqué avec `addons.setConfig({ theme })`. Valeurs : tableau « Thème de l’interface Storybook » de SbBrand. Base sombre, barre latérale `nav`, élément choisi en `accent`, onglet actif souligné en `signal`, polices Inter et monospace système. Le logo et la version passent par un `brandTitle` en HTML, sans `brandImage`. La barre latérale n’a pas de pied ; le lien « Application » est dans la barre d’outils, à droite, et s’ouvre dans un nouvel onglet.
+
+Textes de l’interface : ce que Storybook dessine lui-même reste en anglais (recherche, onglets du panneau, colonnes des contrôles, infobulles) ; Storybook 11 n’a pas de traduction. Tout ce que nous écrivons est en français.
 
 `packages/ui/.storybook/manager-head.html` :
-- icônes : `favicon.svg` (type `image/svg+xml`), `favicon-32.png`, `apple-touch-icon.png` ;
+- icônes : `favicon.svg` (type `image/svg+xml`), `favicon-32.png`, `favicon.ico`, `apple-touch-icon.png`. L’icône par défaut de Storybook ne doit apparaître nulle part, ni dans l’onglet, ni à `/favicon.svg`, ni à `/favicon.ico` ;
 - `meta name="description"` : « Le kit d’interface de Fanal : jetons, composants React et règles de conception, en thème clair et sombre. » ;
 - `og:title` « Fanal UI », `og:description` (même texte), `og:image` en adresse absolue `https://storybook.issoufi.fr/og-image.png`, `og:type` website, `twitter:card` summary_large_image ;
 - `meta name="theme-color"` `#15181C` ;
@@ -59,7 +62,7 @@ Composants
 ```
 
 - `Fondations/Tokens`, `Fondations/Icon` et `Fondations/LogoMark` deviennent les pages Couleurs, Typographie, Espacements et rayons, Icônes et Logo.
-- Chaque composant : `title: 'Composants/<Groupe>/<Nom>'`, tag `autodocs` (entrée « Documentation »), stories nommées en français avec `name` (« Principal », « Secondaire », « Discret », « Danger », « Chargement », « Désactivé »…). Les noms d’export restent en anglais.
+- Chaque composant : `title: 'Composants/<Groupe>/<Nom>'`, tag `autodocs` (entrée « Documentation »), stories nommées en français avec `name`. Button : « Principal », « Secondaire », « Discret », « Téléphone », « Signal », « Pointillé », « Danger », « Danger contour », « Chargement », « Désactivé ». Les noms des autres composants sont ceux validés en partie 9 de `decisions-6-decembre.md`. Les noms d’export restent en anglais.
 - Un composant sans story aujourd’hui (Field) en reçoit une, ou sort de la liste ; le nombre de composants affiché sur l’accueil est calculé, pas écrit à la main.
 
 ## Pages
@@ -87,19 +90,19 @@ Modèle commun (SbButtonDocs), par une page de documentation partagée (`paramet
 6. « Variantes » : toutes les stories en grille ;
 7. « Usage » : deux encadrés « À faire » (fond `accent-tint`) et « À éviter » (fond `danger-tint`), tirés de `parameters.docs.usage` ;
 8. « Accessibilité » : liste tirée de `parameters.docs.a11y` ;
-9. « Propriétés » : tableau des propriétés (ArgTypes) ;
+9. « Propriétés » : tableau des propriétés en français (colonnes « Nom », « Type », « Par défaut », « Description »), écrit par nous à partir des `argTypes` du composant ; pas le bloc `ArgTypes` de Storybook, dont les colonnes sont en anglais ;
 10. « Jetons utilisés » : liste tirée de `parameters.docs.tokens`.
 
 Textes de Button : ceux de la maquette. Pour les autres composants, les textes d’usage et d’accessibilité se rédigent à partir de leur fiche (`docs/design-system/components/*/README.md`) et des maquettes de l’app ; ils sont listés dans la PR pour relecture.
 
 ## Story seule
 
-SbStory : fond du canevas `ground`, composant centré par défaut (`layout: 'centered'`), panneau en bas avec « Contrôles », « Accessibilité » (nombre de violations) et « Interactions ». Le choix Clair / Sombre de la barre d’outils reste celui de `addon-themes`, avec ces libellés.
+SbStory : fond du canevas `ground`, composant centré par défaut (`layout: 'centered'`), panneau en bas avec les onglets de Storybook (« Controls », « Actions », « Interactions », « Accessibility » avec le nombre de violations). Le menu des thèmes de la barre d’outils affiche « Clair » ou « Sombre », avec une icône soleil ou lune, et rien d’autre : pas de « Clair theme ». Si `addon-themes` ne le permet pas, un `globalTypes.theme` de la barre d’outils (deux éléments titrés, `dynamicTitle`) et un décorateur qui pose la classe du thème le remplacent.
 
 ## Critères d’acceptation
 
 - `pnpm --filter @fanal/ui build` produit le site ; aucune story ne casse le test axe.
-- L’onglet montre l’icône Fanal et « … – Fanal UI » ; un lien partagé montre `og-image.png`.
+- L’onglet montre l’icône Fanal et « … – Fanal UI » ; un lien partagé montre `og-image.png`. Vérifié sur le site déployé (aperçu de la PR, puis storybook.issoufi.fr) : `/favicon.svg`, `/favicon-32.png` et `/favicon.ico` renvoient l’icône Fanal, jamais celle de Storybook.
 - La navigation suit l’ordre ci-dessus, en français ; l’accueil s’ouvre par défaut.
 - Couleurs, typographie, espacements et rayons changent seuls quand `tokens.json` change.
 - Chaque composant a sa page « Documentation » complète selon le modèle.

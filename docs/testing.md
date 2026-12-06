@@ -13,7 +13,9 @@
 
 The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config.
 
-Every Storybook story is rendered and checked with axe: a new story is covered without any extra test. jsdom computes no colors, so contrast is checked in Storybook's accessibility panel and in the user journeys, which run in a real browser.
+Every Storybook story is rendered and checked with axe, in the light and the dark theme, through the decorators of `packages/ui/.storybook/preview.tsx`: a new story is covered without any extra test. jsdom computes no colors, so contrast is checked in Storybook's accessibility panel and in the user journeys, which run in a real browser.
+
+The title of every story file must appear in the sidebar order of `packages/ui/.storybook/constants.ts` (`storyOrder.test.ts`): a component added without its place in the order fails the tests.
 
 ## Writing tests
 

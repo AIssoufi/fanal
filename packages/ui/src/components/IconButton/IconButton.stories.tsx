@@ -6,7 +6,7 @@ import { IconButton } from './IconButton';
 
 /** Stories of the IconButton component, one per look and state. */
 const meta = {
-  title: 'Components/IconButton',
+  title: 'Composants/Actions/IconButton',
   component: IconButton,
   args: { label: 'Fermer', icon: 'close' },
   argTypes: {
@@ -20,10 +20,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** In toolbars and to close a dialog. */
-export const Plain: Story = {};
+export const Plain: Story = {
+  name: 'Simple',
+};
 
 /** Calendar navigation. */
 export const Outlined: Story = {
+  name: 'Contour',
   args: { variant: 'outlined' },
   render: (args) => (
     <div className={row}>
@@ -35,6 +38,7 @@ export const Outlined: Story = {
 
 /** The editor toolbar, where each button names its action. */
 export const Toolbar: Story = {
+  name: 'Barre d’outils',
   render: () => (
     <div className={row}>
       <IconButton label="Insérer un lien" icon="link" />
@@ -45,6 +49,7 @@ export const Toolbar: Story = {
 
 /** A disabled button is dimmed and leaves the tab order. */
 export const Disabled: Story = {
+  name: 'Désactivé',
   args: { disabled: true },
 };
 
@@ -53,6 +58,7 @@ export const Disabled: Story = {
  * order and tells why through its `title`.
  */
 export const Unavailable: Story = {
+  name: 'Indisponible',
   args: {
     'aria-disabled': true,
     title: 'Les réseaux ne publient que du texte brut : la mise en forme n’est pas disponible.',

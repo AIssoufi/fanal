@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./fonts": "./src/fonts.ts"
+    "./fonts": "./src/fonts.ts",
+    "./values": "./src/generated/tokens.ts"
   },
   "scripts": {
     "generate": "node scripts/generate-tokens.ts",

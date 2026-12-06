@@ -5,7 +5,7 @@ import { CALLOUT_TONES } from './constants';
 
 /** Stories of the Callout component, with the states of the DemoAccess and MobileDemo mockups. */
 const meta = {
-  title: 'Components/Callout',
+  title: 'Composants/Retours/Callout',
   component: Callout,
   args: {
     message: 'La démo ne répond pas pour le moment. Réessayez dans un instant.',
@@ -21,10 +21,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** A failure the user must notice, announced at once. */
-export const Danger: Story = {};
+export const Danger: Story = {
+  name: 'Danger',
+};
 
 /** A state to wait out, announced politely. */
 export const Neutral: Story = {
+  name: 'Neutre',
   args: {
     tone: 'neutral',
     message: 'La démo n’est pas prête pour le moment. Réessayez dans quelques minutes.',
@@ -33,6 +36,7 @@ export const Neutral: Story = {
 
 /** A lasting fact with its title, as « Démo partagée » in the phone menu of the demo. */
 export const Info: Story = {
+  name: 'Information',
   args: {
     tone: 'info',
     title: 'Démo partagée',

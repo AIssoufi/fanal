@@ -7,4 +7,4 @@ Références : les maquettes (`*.dc.html`), `docs/design-system/tokens.json` et 
 | Date | Écran | Maquette | Codé | Raison |
 | --- | --- | --- | --- | --- |
 
-Dernier tri : 6 décembre 2026, 1 ligne du correctif de focus de l’éditeur, décision dans `decisions-6-decembre.md` (partie 8).
+Dernier tri : 6 décembre 2026, 7 lignes du T29a, décisions dans `decisions-6-decembre.md` (partie 9).

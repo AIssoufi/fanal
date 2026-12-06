@@ -166,3 +166,19 @@ Les 13 lignes notées dans `ecarts.md` pendant les T27b à T27e, tranchées le 6
 | --- | --- | --- |
 | Anneau de focus autour de tout le cadre de l’éditeur (barre d’outils et médias compris), 2 px `accent` décalé de 2 px, au lieu du contour de la seule zone du texte | Validé : c’est le focus d’un champ, appliqué au cadre qui contient la zone du texte. | Rien à changer |
 
+
+## 9. Écarts relevés au T29a (Storybook)
+
+Les 7 lignes notées dans `ecarts.md` pendant le T29a, tranchées le 6 décembre. SbWelcome, SbStory, SbButtonDocs et SbBrand sont corrigées ; `ecarts.md` est vidé.
+
+| Écart | Décision | Code |
+| --- | --- | --- |
+| Pied de la barre latérale (« Fanal · Maison Lumen », « Application ») | Validé : pas de pied. Le lien « Application » vit dans la barre d’outils, à droite, et s’ouvre dans un nouvel onglet. Maison Lumen reste présentée sur l’Accueil. Maquettes redessinées. | Rien à changer |
+| Logo par `brandTitle` en HTML (logo 128 × 32 puis « v0.1.0 ») au lieu de `brandImage` | Validé : c’est le seul moyen de garder la version à côté du logo. Tableau du thème de SbBrand corrigé. | Rien à changer |
+| `appContentBg` en `nav` | Validé : le panneau des contrôles doit rester lisible. Les pages de documentation gardent leur fond `surface`, posé par le T29b. Tableau corrigé. | Rien à changer |
+| Textes anglais de l’interface Storybook | Validé pour ce que Storybook dessine lui-même : recherche « Find components », onglets « Controls », « Actions », « Interactions », « Accessibility », colonnes du panneau, infobulles. Maquettes redessinées avec ces textes. Deux limites : le menu des thèmes affiche « Clair » ou « Sombre », **sans « theme »** ; et tout ce que nous écrivons reste en français, y compris le tableau des propriétés des pages de composant (T29c), qui ne reprend pas le bloc anglais `ArgTypes` de Storybook. | À faire (T29a, reprise ; T29c) |
+| Story « Danger » de Button absente | **Button reçoit deux variantes de danger.** Les maquettes en dessinent déjà dix exemplaires, codés un par un dans l’app. « Danger contour » (`dangerOutline`) ouvre une action destructrice depuis une page : « Se déconnecter », « Déconnecter », « Quitter la démo », « Quitter ». « Danger » (`danger`) la confirme, à droite du pied d’une fenêtre de confirmation : « Supprimer », « Oui, déconnecter », « Devenir rédacteur ». Nouveau jeton `on-danger-strong` (#FFFFFF en clair, #15181C en sombre). Règle « Danger » du README et fiche Button mises à jour. TeamRoles et MobileTeamRoles passent « Devenir rédacteur » en Danger, DemoProfile prend la bordure `danger-border`. | À faire (T30) |
+| Noms des stories choisis en codant | Validés, sauf « Pointillés » qui devient « Pointillé », comme dans la fiche Button. La navigation de SbStory et SbButtonDocs montre maintenant la liste réelle de Button, avec Danger et Danger contour. | À faire (T29a, reprise) |
+| Story « Principal » de Field : menu « Fuseau horaire » du Profil | Validé. | Rien à changer |
+
+Ajout hors écarts : le site garde l’icône de Fanal partout. `favicon.ico` (16, 32 et 48 px, tiré de `favicon.svg`) rejoint les ressources, pour les anciens navigateurs, les favoris et les lecteurs de flux qui demandent `/favicon.ico` sans lire la page. Le site en ligne montre encore l’ancien Storybook : l’icône n’y apparaîtra qu’une fois le T29a fusionné et déployé, et cette vérification fait partie de la reprise.

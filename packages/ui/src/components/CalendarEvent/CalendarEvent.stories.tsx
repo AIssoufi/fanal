@@ -5,7 +5,7 @@ import { CalendarEvent } from './CalendarEvent';
 
 /** Stories of the CalendarEvent component, one per state, with the posts of the design system. */
 const meta = {
-  title: 'Components/CalendarEvent',
+  title: 'Composants/Données/CalendarEvent',
   component: CalendarEvent,
   argTypes: {
     status: { control: 'inline-radio', options: EVENT_STATUSES },
@@ -19,6 +19,7 @@ type Story = StoryObj<typeof meta>;
 
 /** A published post. */
 export const Published: Story = {
+  name: 'Publiée',
   args: {
     status: 'published',
     time: '09:30',
@@ -29,6 +30,7 @@ export const Published: Story = {
 
 /** A post waiting for its time. */
 export const Scheduled: Story = {
+  name: 'Programmée',
   args: {
     status: 'scheduled',
     time: '12:00',
@@ -39,16 +41,19 @@ export const Scheduled: Story = {
 
 /** A draft, with its dashed outline. */
 export const Draft: Story = {
+  name: 'Brouillon',
   args: { status: 'draft', time: '17:30', title: 'Live depuis l’atelier', networks: ['tiktok'] },
 };
 
 /** A post that a network refused. */
 export const Failed: Story = {
+  name: 'Échec',
   args: { status: 'failed', time: '10:00', title: 'Ouverture du week-end', networks: ['x'] },
 };
 
 /** A dated post that waits for the review of an admin, on the warning tint. */
 export const PendingReview: Story = {
+  name: 'À valider',
   args: {
     status: 'pending_review',
     time: '09:30',
@@ -59,6 +64,7 @@ export const PendingReview: Story = {
 
 /** The short form of the week, from the CalendarWeek mockup, in a slot of an hour. */
 export const Compact: Story = {
+  name: 'Compact',
   args: {
     status: 'scheduled',
     time: '12:00',

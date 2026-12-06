@@ -6,7 +6,7 @@ import { BANNER_TONES } from './constants';
 
 /** Stories of the Banner component, with the network banners of the SystemFeedback mockup. */
 const meta = {
-  title: 'Components/Banner',
+  title: 'Composants/Retours/Banner',
   component: Banner,
   args: {
     message:
@@ -26,10 +26,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** A lasting state the user should know about, with a way out. */
-export const Notice: Story = {};
+export const Notice: Story = {
+  name: 'Information',
+};
 
 /** A state that is over. */
 export const Success: Story = {
+  name: 'Succès',
   args: {
     tone: 'success',
     icon: 'check',
