@@ -6,7 +6,7 @@ from fanal.application.emails.messages import EmailMessage
 
 
 class EmailSender(Protocol):
-    """Delivers the e-mails: Resend in production (T05c), the logs on a developer's machine."""
+    """Delivers the e-mails: Resend in production, the logs on a developer's machine."""
 
     async def send(self, message: EmailMessage) -> None:
         """Deliver one e-mail, its plain text and its HTML together (multipart/alternative, as

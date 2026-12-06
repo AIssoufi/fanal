@@ -84,4 +84,13 @@ Confidentialité : https://fanal.issoufi.fr/confidentialite
 
 ## Sending
 
-Each e-mail leaves as one MIME message with both versions, plain text then HTML (multipart/alternative, `adapters/email/mime.py`), from `Fanal <fanal@mail.issoufi.fr>` with the answers to `fanal@issoufi.fr`, the addresses of the mockup, to confirm with the setup of Resend. Until Resend is plugged in (T05c), the dispatcher writes the plain text of each e-mail in the logs, link included (`adapters/email/logging_sender.py`). Once it is, no e-mail may go to the demo addresses, `@maisonlumen.fr` ([Demo](demo.md)).
+Each e-mail leaves with both versions, plain text and HTML, which the client chooses from (multipart/alternative), from `Fanal <fanal@mail.issoufi.fr>` with the answers to `fanal@issoufi.fr`, the addresses of the mockup. The delivery depends on `RESEND_API_KEY` (`fanal/composition.py`):
+
+| Setting                                | Delivery                                                                                                                                                                                        |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RESEND_API_KEY` set, as in production | The Resend API (`adapters/email/resend_sender.py`), from `mail.issoufi.fr`, the domain verified on Resend. An answer of error, or no answer within 10 seconds, fails the job, which tries again |
+| No key, as on a developer's machine    | The logs: the plain text of each e-mail, link included (`adapters/email/logging_sender.py`)                                                                                                     |
+
+With Resend, no e-mail goes to the addresses of the demo, `@maisonlumen.fr`, which nobody reads ([Demo](demo.md#no-real-delivery)): `adapters/email/demo_filter.py` counts it as sent and logs its address and subject only, never its links. The logs keep the full e-mails only on a developer's machine, where a password reset link is read there.
+
+`adapters/email/mime.py` writes the same message as a MIME file for the previews (`.eml`).

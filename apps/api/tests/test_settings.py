@@ -20,6 +20,7 @@ VARIABLES = (
     "SCHEDULER_SERVICE_ACCOUNT",
     "TOKEN_ENCRYPTION_KEY",
     "SIGNUPS_PER_HOUR",
+    "RESEND_API_KEY",
 )
 """Environment variables that the settings read."""
 
@@ -49,6 +50,7 @@ def test_defaults_without_any_variable() -> None:
     assert settings.web_app_url == "http://localhost:5173"
     assert settings.media_folder == Path("uploads")
     assert settings.signups_per_hour == 5
+    assert settings.resend_api_key is None
 
 
 def test_reads_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -221,6 +223,23 @@ def test_reads_a_blank_key_of_the_tokens_as_none(
     monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", value)
 
     assert Settings(_env_file=None).token_encryption_key is None
+
+
+def test_reads_the_key_of_resend_without_showing_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_key")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.resend_api_key is not None
+    assert settings.resend_api_key.get_secret_value() == "re_test_key"
+    assert "re_test_key" not in repr(settings)
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_reads_a_blank_key_of_resend_as_none(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("RESEND_API_KEY", value)
+
+    assert Settings(_env_file=None).resend_api_key is None
 
 
 @pytest.mark.parametrize("value", ["short", TOKEN_KEY[:-2], TOKEN_KEY + "AAAA", "é" * 44])

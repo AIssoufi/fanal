@@ -1,6 +1,6 @@
 # Queue of jobs
 
-The work that waits for its time, publishing a scheduled post on each of its accounts or sending an e-mail, goes through a queue of jobs in Postgres, the `jobs` table. A dispatcher runs the jobs whose time has come: Cloud Scheduler calls `POST /internal/dispatch` each minute in production, and a developer runs `uv run fanal dispatch` or calls the route with a shared secret.
+The work that waits for its time, publishing a scheduled post on each of its accounts or sending an e-mail, goes through a queue of jobs in Postgres, the `jobs` table. A dispatcher runs the jobs whose time has come: Cloud Scheduler calls `POST /internal/dispatch` every 15 minutes in production ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md): Cloud Tasks will wake it at the time of each job, T05d), and a developer runs `uv run fanal dispatch` or calls the route with a shared secret.
 
 ## Jobs
 
@@ -30,7 +30,7 @@ The dispatcher locks the post, then the target, so that the jobs of the targets 
 
 ## Failed posts
 
-- **E-mail**: the transaction that fails a post queues a `send_email` job for its author, due at once, so the author gets one e-mail per failure (`application/publishing/failure_notice.py`). It names the post by its title, or else by the first 50 characters of its text, cut between two words, and the networks that refused it, then links to the page of the post, `<WEB_APP_URL>/publier/<id>`, where the failure screen shows the answer of each network (T13f). An author who deleted their account gets none. The text is in `application/emails/messages.py` ([E-mails](emails.md)); until Resend is plugged in (T05c), the dispatcher writes it in the logs.
+- **E-mail**: the transaction that fails a post queues a `send_email` job for its author, due at once, so the author gets one e-mail per failure (`application/publishing/failure_notice.py`). It names the post by its title, or else by the first 50 characters of its text, cut between two words, and the networks that refused it, then links to the page of the post, `<WEB_APP_URL>/publier/<id>`, where the failure screen shows the answer of each network (T13f). An author who deleted their account gets none. The text is in `application/emails/messages.py` ([E-mails](emails.md)); Resend delivers it in production, and the logs hold it on a developer's machine.
 - **Sending again**: `POST /posts/{id}/retry` makes the failed targets pending again, keeping the answer of their network until they are published, and queues one job per target, due at once, for 5 new tries, which the targets count from 0. The published targets are never sent again ([Posts](posts.md#rules)).
 - **Back to the drafts**: `POST /posts/{id}/unschedule`, on a scheduled or a failed post, removes its queued `publish_target` jobs, and the targets not yet published count their tries from 0 again. A job that a dispatcher holds is skipped rather than waited for (`SKIP LOCKED`): the dispatcher locks the job before the post, and the route holds the post, so waiting could lock both. That job then finds a draft and skips it.
 
@@ -65,7 +65,7 @@ A refused try keeps the answer « Refus simulé : le réseau n’a pas accepté 
 
 - **Token of Cloud Scheduler**: signed in RS256 by a public key of Google (fetched from `https://www.googleapis.com/oauth2/v3/certs` and kept an hour), issued by `accounts.google.com`, for the audience, not expired at the clock of the API, and naming the service account with a verified e-mail. Any Google account can get a token for any audience, so the service account is what tells Cloud Scheduler apart: the API refuses to start with one of the two settings without the other.
 - **Answers**: 401 `invalid-internal-token` with `WWW-Authenticate: Bearer` for any other caller, before any access to the database; 503 `scheduler-keys-unavailable` when the keys of Google cannot be fetched, which the next minute tries again. With neither setting, nobody gets in.
-- **Production**: the job of Cloud Scheduler and the settings of Cloud Run come with the deployments ([Deployment](deployment.md#queue-of-jobs), T05c).
+- **Production**: the job `fanal-dispatch` of Cloud Scheduler calls it every 15 minutes, with the settings of Cloud Run that check its token ([Deployment](deployment.md#queue-of-jobs)).
 
 ## Locally
 
@@ -73,7 +73,7 @@ A refused try keeps the answer « Refus simulé : le réseau n’a pas accepté 
 cd apps/api && uv run fanal dispatch
 ```
 
-It runs the jobs that are due in the database of `DATABASE_URL`, prints `Ran 3 jobs: 2 done, 0 skipped, 1 to try again, 0 failed.`, and exits with 1 when a job failed for good. Run it again after a minute to see a refused target tried again. The e-mails are written in the logs until Resend is plugged in (T05c).
+It runs the jobs that are due in the database of `DATABASE_URL`, prints `Ran 3 jobs: 2 done, 0 skipped, 1 to try again, 0 failed.`, and exits with 1 when a job failed for good. Run it again after a minute to see a refused target tried again. Without `RESEND_API_KEY`, the e-mails are written in the logs.
 
 To try the route as Cloud Scheduler calls it, set `INTERNAL_SECRET` in `apps/api/.env` (`openssl rand -hex 32`), start `pnpm api:dev`, then:
 
@@ -83,5 +83,4 @@ curl -X POST -H "Authorization: Bearer <INTERNAL_SECRET>" http://localhost:8000/
 
 ## Still to come
 
-- T13f: the screen of a failed post, with the answer of the network, the tries, « Réessayer tel quel » and « Modifier pour X ».
-- T05c: Resend sends the e-mails, instead of the logs.
+- T05d: Cloud Tasks wakes the dispatcher at the time of each job, so that the posts leave on the minute, and the job of Cloud Scheduler becomes a safety net once an hour ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md)).

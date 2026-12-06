@@ -3,7 +3,8 @@
 # project exists (docs/setup-comptes.md, step 7). It creates, when missing:
 #   - the Docker repository of Artifact Registry, which keeps the last images only;
 #   - fanal-api-runtime, the identity of the Cloud Run service, which reads Secret Manager;
-#   - fanal-deployer, the identity of the deployment workflow, which deploys the service only;
+#   - fanal-deployer, the identity of the deployment workflow, which deploys the service and
+#     reads the address of the database to migrate it;
 #   - the Workload Identity Federation pool and provider that let GitHub Actions of the
 #     repository act as fanal-deployer, with no key stored anywhere.
 # It ends with the values of the GCP_WIF_PROVIDER and GCP_SERVICE_ACCOUNT secrets of GitHub. A
@@ -34,6 +35,8 @@ readonly RUNTIME_NAME=fanal-api-runtime
 readonly DEPLOYER_NAME=fanal-deployer
 readonly RUNTIME_ACCOUNT="${RUNTIME_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 readonly DEPLOYER_ACCOUNT="${DEPLOYER_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+# Secret of Secret Manager that holds the address of the database (docs/setup-comptes.md).
+readonly DATABASE_URL_SECRET=DATABASE_URL
 # Images kept in Artifact Registry: its free tier holds 0.5 GB, a few images of the API.
 readonly KEPT_IMAGE_COUNT=5
 
@@ -102,6 +105,12 @@ run gcloud artifacts repositories add-iam-policy-binding "$REPOSITORY" \
 run gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_ACCOUNT" \
   --project "$PROJECT_ID" \
   --member "serviceAccount:${DEPLOYER_ACCOUNT}" --role roles/iam.serviceAccountUser --quiet
+# The workflow migrates the database before each deployment: it reads the address of the
+# database, and no other secret. It could already run any code as fanal-api-runtime, which reads
+# them all, so this grants nothing new.
+run gcloud secrets add-iam-policy-binding "$DATABASE_URL_SECRET" \
+  --project "$PROJECT_ID" \
+  --member "serviceAccount:${DEPLOYER_ACCOUNT}" --role roles/secretmanager.secretAccessor --quiet
 
 echo "Workload Identity Federation"
 exists gcloud iam workload-identity-pools describe "$POOL" \

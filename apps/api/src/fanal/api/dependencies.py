@@ -38,7 +38,7 @@ class AppResources:
     stats_source: StatsSource
     """Connector of the networks that gives the daily figures of their posts."""
     email_sender: EmailSender
-    """Delivers the e-mails of the queue: the logs until Resend comes (T05c)."""
+    """Delivers the e-mails of the queue: Resend with `RESEND_API_KEY`, the logs without it."""
     web_app_url: str
     """Address of the web app, where the links of the e-mails lead, without a trailing slash."""
     token_cipher: TokenCipher

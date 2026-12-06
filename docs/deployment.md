@@ -1,8 +1,68 @@
 # Deployment
 
-The API runs on Google Cloud Run in europe-west1, from a Docker image stored in Artifact Registry. The web app and Storybook will go to Cloudflare Pages. Every service stays in its free tier: see "Hébergement et coûts" in the [architecture](architecture.md) (French).
+Each push to `main` deploys Fanal once its CI passed, and each pull request gets a preview. Every service stays in its free tier: see "Hébergement et coûts" in the [architecture](architecture.md) (French). No script of `infra/` runs a cloud command without Adam's agreement.
 
-Nothing is deployed yet: the deployment workflow comes with ticket T05c, once the online accounts of [docs/setup-comptes.md](setup-comptes.md) exist. No script of `infra/` runs a cloud command without Adam's agreement.
+| Part      | Where                                               | Address                      |
+| --------- | --------------------------------------------------- | ---------------------------- |
+| Web app   | Cloudflare Pages, project `fanal-web`               | https://fanal.issoufi.fr     |
+| Storybook | Cloudflare Pages, project `fanal-storybook`         | https://storybook.issoufi.fr |
+| API       | Google Cloud Run, service `fanal-api`, europe-west1 | https://api.fanal.issoufi.fr |
+| Database  | Neon, project `fanal`, branch `main`, Frankfurt     |                              |
+| Scheduled | Google Cloud Scheduler, three jobs, europe-west1    |                              |
+| E-mails   | Resend, from the domain `mail.issoufi.fr`           |                              |
+| Errors    | Sentry, projects `fanal-web` and `fanal-api`        |                              |
+
+## Workflows
+
+| Workflow                        | Runs                                                         | Does                                                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/deploy.yml`  | Once the CI of a push to `main` passed, or by hand on `main` | API job: migrations on Neon, then `infra/deploy-api.sh`, which ends on `/health`. Pages job: builds the web app and Storybook, then `infra/deploy-pages.sh` for each |
+| `.github/workflows/preview.yml` | On each pull request of the repository                       | Builds the web app in the `mocks` mode and Storybook, deploys both as previews of Pages, and writes their addresses in a comment of the pull request                 |
+
+- **Order**: the deployment starts from a green CI of `main` only, at the commit that CI tested. A push to `main` cancels the CI of the one before, so an older commit never deploys after a newer one. Deployments run one at a time and are never stopped halfway.
+- **Migrations**: they run from the runner, before the new API, with the address of the database that the workflow reads from Secret Manager and masks in its logs. Each migration must keep the running API working, since the previous version serves the requests until the new one is up.
+- **Google Cloud**: the workflow acts as `fanal-deployer` through Workload Identity Federation: no Google key is stored ([Identities and rights](#identities-and-rights)).
+- **Cloudflare Pages**: `infra/deploy-pages.sh` uploads a built folder with Wrangler, pinned in the script. The branch `main` is the production branch of both projects, so its deployments replace the sites of their domains; it fails if a project has another production branch. Without a `404.html`, Pages serves `index.html` for any address, as the routes of the web app need.
+- **By hand**: Actions, Deploy, Run workflow, on `main`, deploys `main` again, such as after a change of a GitHub variable.
+
+### Pull request previews
+
+Each pull request opened from a branch of the repository deploys to `https://<branch>.fanal-web.pages.dev` and `https://<branch>.fanal-storybook.pages.dev`, which a comment of the pull request links, rewritten at each push. The pull requests of a fork get no secrets, so no preview.
+
+The preview of the web app answers the API with the mocks of `apps/web/src/mocks`, as `pnpm dev` does: `pnpm --filter @fanal/web build:mocks` builds it in the `mocks` mode of Vite, which keeps the mocks and their service worker, and points it to `https://api.fanal.invalid`, an address that never resolves. So a preview shows the screens of its branch, even when they need a change of the API not yet deployed, and never reaches the data of production. As with `pnpm dev`, « Essayer la démo » opens the demo, and a reload signs out ([Authentication](authentication.md#web-app)). The production build holds neither the mocks nor their worker, which the Web job of the CI checks.
+
+## Settings of production
+
+`infra/deploy-api.sh` gives the Cloud Run service all its settings at each deployment, so the script is their only source:
+
+| Variable                    | Value                                                          | From                             |
+| --------------------------- | -------------------------------------------------------------- | -------------------------------- |
+| `DATABASE_URL`              | Address of the `main` branch of Neon, `postgresql+psycopg://…` | Secret Manager                   |
+| `JWT_SECRET`                | Signing key of the access tokens                               | Secret Manager                   |
+| `TOKEN_ENCRYPTION_KEY`      | Key of the tokens of the networks                              | Secret Manager                   |
+| `RESEND_API_KEY`            | Key of the Resend API                                          | Secret Manager                   |
+| `SENTRY_DSN`                | DSN of the Sentry project `fanal-api`                          | GitHub variable `SENTRY_DSN_API` |
+| `SENTRY_ENVIRONMENT`        | `production`                                                   | The script                       |
+| `WEB_APP_URL`               | `https://fanal.issoufi.fr`                                     | The script                       |
+| `CORS_ORIGINS`              | `https://fanal.issoufi.fr`                                     | The script                       |
+| `SCHEDULER_AUDIENCE`        | `https://api.fanal.issoufi.fr`                                 | The script                       |
+| `SCHEDULER_SERVICE_ACCOUNT` | `fanal-scheduler@<project>.iam.gserviceaccount.com`            | The script                       |
+
+`INTERNAL_SECRET` stays unset: only Cloud Scheduler calls the `/internal` routes. The web app gets its settings when it is built, in the Pages job: `VITE_API_URL=https://api.fanal.issoufi.fr`, `VITE_SENTRY_ENVIRONMENT=production` and `VITE_SENTRY_DSN` from the GitHub variable `SENTRY_DSN_WEB`.
+
+A DSN of Sentry is no secret, since the one of the web app is written in its JavaScript: both are GitHub variables, in plain text, rather than secrets of Secret Manager, whose free tier holds 6 versions per billing account. The other values of GitHub are secrets: `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` ([docs/setup-comptes.md](setup-comptes.md)).
+
+## First deployment
+
+Once, after the accounts of [docs/setup-comptes.md](setup-comptes.md), with the gcloud CLI signed in as an owner of the project:
+
+1. `GCP_PROJECT_ID=fanal-demo infra/setup-wif.sh`, which lets `fanal-deployer` read the address of the database, to migrate it. A second run changes nothing else.
+2. The GitHub variables `SENTRY_DSN_WEB` and `SENTRY_DSN_API`, the DSNs of the two Sentry projects: `gh variable set SENTRY_DSN_WEB`.
+3. A merge to `main`, or Deploy run by hand: the database gets its tables, the API answers on its address of Cloud Run, the web app and Storybook on their domains.
+4. `GCP_PROJECT_ID=fanal-demo infra/setup-scheduler.sh`: the service account of Cloud Scheduler and its three jobs. Then `gcloud scheduler jobs run fanal-demo-reset --project fanal-demo --location europe-west1` writes the demo at once, rather than the next night.
+5. The domain of the API: `gcloud domains verify issoufi.fr` (a TXT record on Cloudflare) if the domain is not verified yet, `gcloud components install beta`, then `GCP_PROJECT_ID=fanal-demo infra/map-api-domain.sh`, which prints the record to add on Cloudflare: `api.fanal` as a CNAME of `ghs.googlehosted.com`, DNS only (grey cloud), so that Google can issue its certificate, within minutes to a day.
+
+Until step 5 ends, the web app cannot reach the API: it calls `https://api.fanal.issoufi.fr`.
 
 ## API image
 
@@ -15,7 +75,7 @@ Nothing is deployed yet: the deployment workflow comes with ticket T05c, once th
 
 - It runs as `fanal` (uid 10001), a user without a login shell nor rights on the image files.
 - Uvicorn listens on the port of `PORT`, which Cloud Run sets (8080 by default), and trusts the `X-Forwarded` headers of the Cloud Run front end.
-- `apps/api/.dockerignore` lets in `pyproject.toml`, `uv.lock` and `src/` only, so no `.env` file can reach the image.
+- `apps/api/.dockerignore` lets in `pyproject.toml`, `uv.lock` and `src/` only, so no `.env` file can reach the image. The migrations stay out of it: the deployment workflow runs them.
 
 On each pull request, the API job of the CI builds the image, then `infra/check-api-image.sh` starts it with another `PORT` and checks that it answers `/health`, not as root. Locally, with Docker:
 
@@ -26,43 +86,53 @@ infra/check-api-image.sh fanal-api
 
 ## Scripts
 
-| Script                     | Who runs it                                     | Purpose                                                                                                                          |
-| -------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `infra/setup-wif.sh`       | Adam, once, after reading it                    | Enable the APIs, create the Artifact Registry repository, the two service accounts, their roles and Workload Identity Federation |
-| `infra/deploy-api.sh`      | The deployment workflow (T05c), or Adam by hand | Build and push the image, deploy the Cloud Run service                                                                           |
-| `infra/check-api-image.sh` | The CI, or anyone with Docker                   | Start the image and check `/health`                                                                                              |
+| Script                     | Who runs it                              | Purpose                                                                                                                          |
+| -------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `infra/setup-wif.sh`       | Adam, once, after reading it             | Enable the APIs, create the Artifact Registry repository, the two service accounts, their roles and Workload Identity Federation |
+| `infra/deploy-api.sh`      | The deployment workflow, or Adam by hand | Build and push the image, deploy the Cloud Run service with the settings of production, check `/health`                          |
+| `infra/deploy-pages.sh`    | The deployment and preview workflows     | Upload a built site to a project of Cloudflare Pages, on its production branch or as a preview                                   |
+| `infra/setup-scheduler.sh` | Adam, after the first deployment         | Create or update the service account of Cloud Scheduler and its three jobs                                                       |
+| `infra/map-api-domain.sh`  | Adam, once, after the first deployment   | Map `api.fanal.issoufi.fr` to the Cloud Run service and print its DNS record                                                     |
+| `infra/check-api-image.sh` | The CI, or anyone with Docker            | Start the image and check `/health`                                                                                              |
 
-Each script takes `--help`, and `--dry-run`, which prints the commands without running them:
+Each script but the last takes `--help`, and `--dry-run`, which prints the commands without running them:
 
 ```bash
 GCP_PROJECT_ID=fanal-demo infra/setup-wif.sh --dry-run
 GCP_PROJECT_ID=fanal-demo infra/deploy-api.sh --dry-run
+GCP_PROJECT_ID=fanal-demo infra/setup-scheduler.sh --dry-run
+GCP_PROJECT_ID=fanal-demo infra/map-api-domain.sh --dry-run
+PAGES_PROJECT=fanal-web PAGES_DIRECTORY=apps/web/dist infra/deploy-pages.sh --dry-run
 ```
 
-The CI checks them with ShellCheck.
+The addresses of production that several scripts share sit in `infra/lib.sh`. The CI checks the scripts with ShellCheck.
 
 ### Identities and rights
 
-| Identity            | Used by                     | Rights                                                                                     |
-| ------------------- | --------------------------- | ------------------------------------------------------------------------------------------ |
-| `fanal-api-runtime` | The Cloud Run service       | Read the secrets of Secret Manager                                                         |
-| `fanal-deployer`    | GitHub Actions, through WIF | Deploy Cloud Run services, push to the `fanal` repository, act as `fanal-api-runtime` only |
+| Identity            | Used by                     | Rights                                                                                                                                              |
+| ------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fanal-api-runtime` | The Cloud Run service       | Read the secrets of Secret Manager                                                                                                                  |
+| `fanal-deployer`    | GitHub Actions, through WIF | Deploy Cloud Run services, push to the `fanal` repository, act as `fanal-api-runtime` only, read the `DATABASE_URL` secret only, for the migrations |
+| `fanal-scheduler`   | The jobs of Cloud Scheduler | None: the API checks its OpenID Connect tokens itself                                                                                               |
 
-Workload Identity Federation lets the workflows of `AIssoufi/fanal`, and of no other repository, act as `fanal-deployer`: no Google key is stored. `infra/setup-wif.sh` ends with the values of the `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER` and `GCP_SERVICE_ACCOUNT` secrets of GitHub.
+Workload Identity Federation lets the workflows of `AIssoufi/fanal`, and of no other repository, act as `fanal-deployer`: no Google key is stored. `infra/setup-wif.sh` ends with the values of the `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER` and `GCP_SERVICE_ACCOUNT` secrets of GitHub. Reading `DATABASE_URL` grants `fanal-deployer` nothing new: it could already deploy code that runs as `fanal-api-runtime`, which reads every secret.
 
 ### Free tier limits
 
 - Cloud Run: no instance while idle (the first request after a quiet period is slower), two at most, 1 vCPU and 512 MiB, CPU billed only while a request runs.
 - Artifact Registry: its free tier holds 0.5 GB, so the repository keeps the last 5 images and deletes the older ones.
+- Cloud Scheduler: 3 jobs per billing account, all used by Fanal. The billing account is shared with other projects: a job of theirs would cost $0.10 a month.
+- Secret Manager: 6 secret versions per billing account, all used by Fanal: a new secret, or a new version of one, costs $0.06 a month while it lives.
+- Neon: 100 CU-hours of compute per month, and the database stays awake 5 minutes after each query. A call to the dispatcher each minute would keep it awake for good and run out of it in the middle of the month, hence a call every 15 minutes ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md)).
 
 ## Error tracking
 
-Sentry receives the errors of the web app and of the API, each in its own project, once a DSN is set. Without a DSN, as on a developer's machine, in the tests and in the CI, nothing starts and nothing is sent.
+Sentry receives the errors of the web app and of the API, each in its own project, once a DSN is set. Without a DSN, as on a developer's machine, in the tests, in the CI and in the previews, nothing starts and nothing is sent.
 
-| App | Variables                                                               | Set where                                                                                |
-| --- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Web | `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT` (the Vite mode when empty) | At build time: `apps/web/.env.local`, or the deployment workflow (T05c)                  |
-| API | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` (`development` when missing)         | `apps/api/.env`, or Cloud Run, from the `SENTRY_DSN_API` secret of Secret Manager (T05c) |
+| App | Variables                                                               | Set where                                                                                                                    |
+| --- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Web | `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT` (the Vite mode when empty) | At build time: `apps/web/.env.local`, or the deployment workflow, from the GitHub variable `SENTRY_DSN_WEB`                  |
+| API | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` (`development` when missing)         | `apps/api/.env`, or Cloud Run, from the GitHub variable `SENTRY_DSN_API` ([Settings of production](#settings-of-production)) |
 
 - Neither SDK sends personal data or performance traces, which keeps both projects within the free Developer plan.
 - The web app loads the Sentry SDK only when a DSN is set, in its own file of about 31 kB compressed: without a DSN, the app downloads none of it.
@@ -71,19 +141,27 @@ Sentry receives the errors of the web app and of the API, each in its own projec
 
 ## Sessions
 
-The API signs the access tokens with `JWT_SECRET`, which Cloud Run reads from the secret of the same name in Secret Manager (T05c): every instance must share it, or a token issued by one is refused by the other. The refresh cookie needs the API on the same site as the web app, which `api.fanal.issoufi.fr` is; a pull request preview on another domain receives no cookie. See [Authentication](authentication.md).
+The API signs the access tokens with `JWT_SECRET`, which Cloud Run reads from the secret of the same name in Secret Manager: every instance must share it, or a token issued by one is refused by the other. The refresh cookie needs the API on the same site as the web app, which `api.fanal.issoufi.fr` is; the previews of the pull requests answer with the mocks and need no cookie. See [Authentication](authentication.md).
 
-The API encrypts the tokens of the social networks with `TOKEN_ENCRYPTION_KEY`, from the secret of the same name in Secret Manager (T05c): every instance must share it, and it must never change, or the accounts connected before need to be reconnected. See [Social accounts](accounts.md#encryption-of-the-tokens).
+The API encrypts the tokens of the social networks with `TOKEN_ENCRYPTION_KEY`, from the secret of the same name in Secret Manager: every instance must share it, and it must never change, or the accounts connected before need to be reconnected. See [Social accounts](accounts.md#encryption-of-the-tokens).
 
 ## E-mails
 
-The links of the e-mails, such as a password reset link, lead to `WEB_APP_URL`, which production sets to `https://fanal.issoufi.fr` (T05c); it is `http://localhost:5173` by default. The e-mails leave through the queue of jobs ([Queue of jobs](queue.md)), which `uv run fanal dispatch` empties. For now it writes them in the logs, links included: production must not send any before Resend is plugged in (T05c), or its logs would hold the links of the users.
+The links of the e-mails, such as a password reset link, lead to `WEB_APP_URL`, which production sets to `https://fanal.issoufi.fr`; it is `http://localhost:5173` by default. The e-mails leave through the queue of jobs ([Queue of jobs](queue.md)). With `RESEND_API_KEY`, as in production, Resend delivers them from `Fanal <fanal@mail.issoufi.fr>`, a domain verified on Resend; without it, as on a developer's machine, they are written in the logs, links included ([E-mails](emails.md#sending)).
+
+No e-mail goes to the addresses of the demo, `@maisonlumen.fr`, which nobody reads ([Demo](demo.md#no-real-delivery)): the delivery leaves them out and logs their address and subject only, never their links. Resend's free tier sends 100 e-mails a day and 3,000 a month.
 
 ## Queue of jobs
 
-Cloud Scheduler calls `POST /internal/dispatch` each minute, which runs the jobs that are due ([Queue of jobs](queue.md#route)). Its job, created with the deployments (T05c), calls as a service account of its own with an OpenID Connect token: `--oidc-service-account-email` names that account and `--oidc-token-audience` the address of the API, such as `https://api.fanal.issoufi.fr`. Cloud Run then reads the same two values in `SCHEDULER_SERVICE_ACCOUNT` and `SCHEDULER_AUDIENCE`. `INTERNAL_SECRET` stays unset in production: only Cloud Scheduler gets in.
+Cloud Scheduler calls `POST /internal/dispatch` every 15 minutes, which runs the jobs that are due ([Queue of jobs](queue.md#route)): a scheduled post or an e-mail may wait that long, until the ticket T05d wakes the dispatcher at the time of each job with Cloud Tasks ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md)). Its job calls as the `fanal-scheduler` service account, with an OpenID Connect token: `--oidc-service-account-email` names that account and `--oidc-token-audience` the address of the API, `https://api.fanal.issoufi.fr`. Cloud Run then reads the same two values in `SCHEDULER_SERVICE_ACCOUNT` and `SCHEDULER_AUDIENCE`.
 
-Two more jobs of Cloud Scheduler, created with it and calling as the same service account, call `POST /internal/collect-stats` each morning ([Statistics](stats.md)) and `POST /internal/demo-reset` each night ([Demo](demo.md#nightly-reset)).
+| Job                   | Schedule (Paris time) | Route                          |
+| --------------------- | --------------------- | ------------------------------ |
+| `fanal-dispatch`      | Every 15 minutes      | `POST /internal/dispatch`      |
+| `fanal-collect-stats` | Each day at 6:00      | `POST /internal/collect-stats` |
+| `fanal-demo-reset`    | Each night at 3:00    | `POST /internal/demo-reset`    |
+
+The jobs call the address of the service on Cloud Run, which works before the domain of the API: the audience of their tokens is a name that the API expects, not the address they call. `infra/setup-scheduler.sh` creates them, or brings them up to date after a change of a schedule.
 
 ## Cross-origin requests
 

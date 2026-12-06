@@ -12,7 +12,6 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from fanal.adapters.clock import SystemClock
 from fanal.adapters.database.engine import create_database_engine, create_session_factory
-from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.error_tracking import start_error_tracking
 from fanal.adapters.security.access_tokens import JwtAccessTokens
 from fanal.adapters.security.passwords import Argon2PasswordHasher
@@ -39,7 +38,7 @@ from fanal.api.simulator.router import router as simulator_router
 from fanal.api.stats.router import router as stats_router
 from fanal.api.team.errors import install_team_error_handler
 from fanal.api.team.router import access_requests_router, invitations_router, members_router
-from fanal.composition import internal_callers_of, simulator_of
+from fanal.composition import email_sender_of, internal_callers_of, simulator_of
 from fanal.domain.attempts import attempt_limits
 from fanal.settings import JWT_SECRET_MIN_LENGTH, Settings
 
@@ -119,7 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         internal_callers=internal_callers_of(settings),
         publisher=simulator,
         stats_source=simulator,
-        email_sender=LoggingEmailSender(),
+        email_sender=email_sender_of(settings),
         web_app_url=settings.web_app_url,
         token_cipher=FernetTokenCipher(read_token_key(settings)),
         oauth_secret=secret,

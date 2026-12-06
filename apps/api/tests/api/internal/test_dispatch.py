@@ -34,7 +34,7 @@ from tests.api.utils import BASE_URL, assert_problem
 from tests.application.jobs.fakes import Doubles
 
 DISPATCH_PATH = "/internal/dispatch"
-"""Route that Cloud Scheduler calls each minute."""
+"""Route that Cloud Scheduler calls every 15 minutes."""
 
 
 def with_secret(settings: Settings) -> Settings:

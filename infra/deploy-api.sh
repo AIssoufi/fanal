@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Builds the image of the API, pushes it to Artifact Registry and deploys it on Cloud Run, in
-# europe-west1. The deployment workflow runs it (ticket T05c); it also runs by hand, with Docker
-# and the gcloud CLI signed in. infra/setup-wif.sh creates what it needs, once.
+# europe-west1, then checks that it answers /health. The deployment workflow runs it after the
+# migrations (.github/workflows/deploy.yml); it also runs by hand, with Docker and the gcloud CLI
+# signed in. infra/setup-wif.sh creates what it needs, once.
 #
-# Every deployment stays in the free tier: no instance while idle, two at most, CPU only while a
-# request runs.
+# The service reads its secrets from Secret Manager and gets the other settings of production as
+# plain variables. Every deployment stays in the free tier: no instance while idle, two at most,
+# CPU only while a request runs.
 set -euo pipefail
 
 readonly USAGE="Usage: GCP_PROJECT_ID=<project> infra/deploy-api.sh [--dry-run]
@@ -16,6 +18,13 @@ Environment:
   ARTIFACT_REPOSITORY        Docker repository of Artifact Registry (default: fanal)
   IMAGE_TAG                  Tag of the image (default: the short SHA of HEAD)
   CLOUD_RUN_SERVICE_ACCOUNT  Identity of the service (default: fanal-api-runtime@<project>)
+  API_URL                    Public address of the API, the audience of the tokens of Cloud
+                             Scheduler (default: https://api.fanal.issoufi.fr)
+  WEB_APP_URL                Address of the web app, its only CORS origin and where the links
+                             of the e-mails lead (default: https://fanal.issoufi.fr)
+  SCHEDULER_SERVICE_ACCOUNT  Account that Cloud Scheduler calls as (default:
+                             fanal-scheduler@<project>)
+  SENTRY_DSN                 DSN of the Sentry project of the API (default: none, no tracking)
 
 --dry-run prints the commands without running them."
 
@@ -31,6 +40,9 @@ readonly TAG="${IMAGE_TAG:-$(git rev-parse --short HEAD)}"
 readonly RUNTIME_ACCOUNT="${CLOUD_RUN_SERVICE_ACCOUNT:-fanal-api-runtime@${PROJECT_ID}.iam.gserviceaccount.com}"
 readonly REGISTRY="${REGION}-docker.pkg.dev"
 readonly IMAGE="${REGISTRY}/${PROJECT_ID}/${REPOSITORY}/${SERVICE}:${TAG}"
+readonly API_URL="${API_URL:-$PRODUCTION_API_URL}"
+readonly WEB_APP_URL="${WEB_APP_URL:-$PRODUCTION_WEB_APP_URL}"
+readonly SCHEDULER_ACCOUNT="${SCHEDULER_SERVICE_ACCOUNT:-${SCHEDULER_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com}"
 API_DIR="$(cd "$(dirname "$0")/../apps/api" && pwd)"
 readonly API_DIR
 
@@ -41,6 +53,25 @@ readonly MEMORY=512Mi
 readonly CPU=1
 readonly CONCURRENCY=80
 readonly REQUEST_TIMEOUT=60s
+# Tries of /health after the deployment, a few seconds apart, while the first instance starts.
+readonly HEALTH_ATTEMPTS=10
+
+# Secrets of Secret Manager that the service reads, each as the variable of the same name.
+readonly SECRETS=(DATABASE_URL JWT_SECRET TOKEN_ENCRYPTION_KEY RESEND_API_KEY)
+secret_bindings=""
+for secret in "${SECRETS[@]}"; do
+  secret_bindings="${secret_bindings:+${secret_bindings},}${secret}=${secret}:latest"
+done
+readonly SECRET_BINDINGS="$secret_bindings"
+
+# Other settings of production. `^;^` makes `;` their separator, since CORS_ORIGINS may hold
+# commas. INTERNAL_SECRET stays unset: only Cloud Scheduler calls the /internal routes.
+environment="^;^SENTRY_ENVIRONMENT=production;WEB_APP_URL=${WEB_APP_URL};CORS_ORIGINS=${WEB_APP_URL}"
+environment="${environment};SCHEDULER_AUDIENCE=${API_URL};SCHEDULER_SERVICE_ACCOUNT=${SCHEDULER_ACCOUNT}"
+if [ -n "${SENTRY_DSN:-}" ]; then
+  environment="${environment};SENTRY_DSN=${SENTRY_DSN}"
+fi
+readonly ENVIRONMENT="$environment"
 
 run docker build --tag "$IMAGE" "$API_DIR"
 run gcloud auth configure-docker "$REGISTRY" --quiet
@@ -58,10 +89,15 @@ run gcloud run deploy "$SERVICE" \
   --cpu-throttling \
   --concurrency "$CONCURRENCY" \
   --timeout "$REQUEST_TIMEOUT" \
+  --set-secrets "$SECRET_BINDINGS" \
+  --set-env-vars "$ENVIRONMENT" \
   --quiet
 
 if [ "$DRY_RUN" = false ]; then
   url="$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" \
     --format 'value(status.url)')"
-  echo "Deployed $IMAGE: $url/health"
+  curl --fail --silent --show-error --retry "$HEALTH_ATTEMPTS" --retry-all-errors \
+    --retry-delay 3 --max-time 10 "$url/health"
+  echo
+  echo "Deployed $IMAGE: $url/health answers."
 fi

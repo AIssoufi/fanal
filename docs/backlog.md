@@ -74,7 +74,7 @@ Statut : fait
 - [x] Test Playwright : navigation entre toutes les entrées de la barre latérale. (Chromium en taille ordinateur, sur le build de production servi par `vite preview`, avec axe sur chaque page et un job E2E dans la CI. Le lien du profil de la carte se nomme « Camille Roux, Mon profil », dans l'ordre affiché, au lieu du « Mon profil, Camille Roux » de la maquette (WCAG 2.5.3), avec l'accord d'Adam. La marque des pages d'erreur passe dans un repère `banner`.)
 
 ### T05 Premier déploiement
-Statut : en cours, découpé en trois sous-étapes : les deux premières se font sans compte en ligne, la dernière attend `docs/setup-comptes.md`
+Statut : en cours, découpé en quatre sous-étapes : les deux premières se font sans compte en ligne, les deux dernières attendent `docs/setup-comptes.md`
 Architecture : « Hébergement et coûts ».
 
 #### T05a Image de l'API et scripts d'infrastructure
@@ -95,6 +95,14 @@ Prérequis : `docs/setup-comptes.md` fait par Adam, `infra/setup-wif.sh` lancé 
 - [ ] E-mails envoyés par Resend (clé dans Secret Manager) au lieu d'être écrits dans les logs (T08a). Aucun e-mail aux adresses de la démo (`@maisonlumen.fr`) : voir `docs/demo.md`, « No real delivery » (T21a).
 - [ ] Tâche Cloud Scheduler chaque minute sur `POST /internal/dispatch`, avec un jeton OIDC d'un compte de service dédié ; `SCHEDULER_AUDIENCE` et `SCHEDULER_SERVICE_ACCOUNT` sur Cloud Run (ajouté au T13b, voir `docs/deployment.md`, à valider par Adam).
 - [ ] Tâches Cloud Scheduler chaque matin sur `POST /internal/collect-stats` (T19a) et chaque nuit sur `POST /internal/demo-reset` (T21a), avec le même compte de service ; trois tâches en tout, la limite de l'offre gratuite.
+- [ ] Aucune commande cloud lancée sans accord d'Adam dans la session.
+
+#### T05d Réveil du répartiteur par Cloud Tasks
+Statut : à faire
+Architecture : ADR 0009. Prérequis : T05c.
+- [ ] Quand une tâche entre dans la file (programmation, publication immédiate, nouvelle tentative, e-mail, publication quotidienne, démo de la nuit), l'API demande à Cloud Tasks un appel de `POST /internal/dispatch` à son heure, avec le jeton OIDC de `fanal-scheduler`. Une tâche Cloud Tasks par minute due, nommée d'après elle, pour écarter les doublons ; un échec de Cloud Tasks laisse la tâche au passage de secours. Aucun réveil en local ni en CI.
+- [ ] File Cloud Tasks et droits du compte `fanal-api-runtime` (`roles/cloudtasks.enqueuer`, agir en tant que `fanal-scheduler`) dans les scripts de `infra/`.
+- [ ] Passage de secours de Cloud Scheduler toutes les heures au lieu de toutes les 15 minutes.
 - [ ] Aucune commande cloud lancée sans accord d'Adam dans la session.
 
 ### T06 Base de données, migrations et données de démo
