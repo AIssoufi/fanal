@@ -19,16 +19,16 @@ button,input{font:inherit}
 <div style="flex:1 1 220px;background:#15181C">
 <dc-import name="Sidebar" active="accounts" hint-size="100%,900px"></dc-import>
 </div>
-<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 48px;display:flex;flex-direction:column;gap:24px">
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 40px;display:flex;flex-direction:column;gap:24px">
 <header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
-<div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;flex-direction:column;gap:8px">
 <p style="margin:0;font-size:13px;color:#5B6168">Espace de travail Maison Lumen</p>
 <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:600;letter-spacing:-0.01em">Comptes et équipe</h1>
 </div>
 <a href="ConnectAccount.dc.html" style="display:inline-flex;align-items:center;text-decoration:none;height:44px;padding:0 20px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600">Connecter un compte</a>
 </header>
 
-<section style="display:flex;flex-direction:column;gap:14px">
+<section style="display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px">
 <h2 style="margin:0;font-size:16px;font-weight:600">Comptes connectés</h2>
 <span style="font-size:13px;color:#5B6168">{{connectedLabel}}</span>
@@ -37,15 +37,15 @@ button,input{font:inherit}
 <sc-for list="{{accounts}}" as="a" hint-placeholder-count="5">
 <article style="background:#FFFFFF;border:1px solid {{a.border}};border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;align-items:center;gap:12px">
-<span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:11px;background:{{a.badge}};color:#FFFFFF;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">{{a.abbr}}</span>
+<span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:12px;background:{{a.badge}};color:#FFFFFF;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">{{a.abbr}}</span>
 <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{a.name}}</span><span style="font-size:12px;color:#5B6168">{{a.net}} · {{a.handle}}</span></div>
 </div>
 <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:{{a.stateColor}}">
 <span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:{{a.dot}}"></span>{{a.state}}
 </div>
 <dl style="margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
-<div style="display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:#F4F5F3"><dt style="font-size:12px;color:#5B6168">Publiées en nov.</dt><dd style="margin:0;font-size:16px;font-weight:700">{{a.posts}}</dd></div>
-<div style="display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:#F4F5F3"><dt style="font-size:12px;color:#5B6168">Programmées</dt><dd style="margin:0;font-size:16px;font-weight:700">{{a.scheduled}}</dd></div>
+<div style="display:flex;flex-direction:column;gap:2px;padding:12px 12px;border-radius:10px;background:#F4F5F3"><dt style="font-size:12px;color:#5B6168">Publiées en nov.</dt><dd style="margin:0;font-size:16px;font-weight:700">{{a.posts}}</dd></div>
+<div style="display:flex;flex-direction:column;gap:2px;padding:12px 12px;border-radius:10px;background:#F4F5F3"><dt style="font-size:12px;color:#5B6168">Programmées</dt><dd style="margin:0;font-size:16px;font-weight:700">{{a.scheduled}}</dd></div>
 </dl>
 <div style="display:flex;gap:8px">
 <sc-if value="{{a.needsAction}}" hint-placeholder-val="{{false}}">
@@ -55,11 +55,11 @@ button,input{font:inherit}
 </div>
 </article>
 </sc-for>
-<a href="ConnectAccount.dc.html" style="min-height:220px;border-radius:14px;border:1.5px dashed #C4C8C2;background:transparent;color:#3E444A;font-size:14px;font-weight:600;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Ajouter un compte<span style="font-size:12px;font-weight:400;color:#5B6168">Facebook, LinkedIn, YouTube, TikTok ou X</span></a>
+<a href="ConnectAccount.dc.html" style="min-height:220px;border-radius:14px;border:1.5px dashed #D5D8D3;background:transparent;color:#3E444A;font-size:14px;font-weight:600;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Ajouter un compte<span style="font-size:12px;font-weight:400;color:#5B6168">Facebook, LinkedIn, YouTube, TikTok ou X</span></a>
 </div>
 </section>
 
-<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:14px">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:24px 24px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
 <div style="display:flex;flex-direction:column;gap:4px">
 <h2 style="margin:0;font-size:16px;font-weight:600">Équipe</h2>
@@ -68,17 +68,17 @@ button,input{font:inherit}
 <a href="InviteMember.dc.html" style="display:inline-flex;align-items:center;text-decoration:none;height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600">Inviter un membre</a>
 </div>
 <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
-<li style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 0;border-top:1px solid #EEEFEC">
+<li style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:16px 0;border-top:1px solid #EEEFEC">
 <span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:#F0B13B;color:#15181C;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">CR</span>
 <div style="flex:1 1 200px;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">Camille Roux</span><span style="font-size:12px;color:#5B6168">camille@maisonlumen.fr</span></div>
-<span style="display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#E8F2EF;color:#0B4F47;font-size:12px;font-weight:600">Administratrice</span>
+<span style="display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#E8F2EF;color:#0B4F47;font-size:12px;font-weight:600">Administrateur</span>
 <span style="font-size:13px;color:#5B6168;min-width:220px">Publie sans validation</span>
 </li>
-<li style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 0;border-top:1px solid #EEEFEC">
-<span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:#E6EEEC;color:#15181C;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">HM</span>
+<li style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:16px 0;border-top:1px solid #EEEFEC">
+<span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:#E8F2EF;color:#15181C;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">HM</span>
 <div style="flex:1 1 200px;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">Hugo Martin</span><span style="font-size:12px;color:#5B6168">hugo@maisonlumen.fr</span></div>
 <span style="display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#EEEFEC;color:#3E444A;font-size:12px;font-weight:600">Rédacteur</span>
-<label style="display:flex;align-items:center;gap:10px;min-height:44px;min-width:220px;font-size:13px;color:#15181C;cursor:pointer"><input type="checkbox" checked="{{review}}" onChange="{{onReview}}" style="width:18px;height:18px;margin:0;accent-color:{{accent}}">Validation requise avant publication</label>
+<label style="display:flex;align-items:center;gap:12px;min-height:44px;min-width:220px;font-size:13px;color:#15181C;cursor:pointer"><input type="checkbox" checked="{{review}}" onChange="{{onReview}}" style="width:18px;height:18px;margin:0;accent-color:{{accent}}">Validation requise avant publication</label>
 </li>
 </ul>
 </section>
@@ -114,7 +114,7 @@ class Component extends DCLogic {
     });
     return {
       accent, accounts,
-      connectedLabel: fixed ? "5 comptes, tous à jour" : "5 comptes, 1 à reconnecter",
+      connectedLabel: fixed ? "5 comptes connectés" : "5 comptes, 1 à reconnecter",
       review: this.state.review,
       onReview: (e) => this.setState({ review: e.target.checked })
     };

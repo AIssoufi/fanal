@@ -16,8 +16,8 @@ button,input{font:inherit}
 </style>
 </helmet>
 <div style="display:flex;flex-wrap:wrap;min-height:100vh;font-family:Inter,system-ui,sans-serif;color:#15181C;background:#FFFFFF">
-<section aria-label="Fanal" style="flex:1 1 420px;min-width:0;box-sizing:border-box;padding:48px;background:#15181C;color:#FFFFFF;display:flex;flex-direction:column;justify-content:space-between;gap:48px;overflow:hidden">
-<div style="display:flex;align-items:center;gap:10px">
+<section aria-label="Fanal" style="flex:1 1 420px;min-width:0;box-sizing:border-box;padding:40px;background:#15181C;color:#FFFFFF;display:flex;flex-direction:column;justify-content:space-between;gap:40px;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px">
 <svg aria-hidden="true" width="34" height="34" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h10M13 6V4h6v2" stroke="#E4E6E2" stroke-width="1.8"></path><path d="M10 6h12l-1 4H11z" stroke="#E4E6E2" stroke-width="1.8"></path><rect x="11" y="10" width="10" height="11" rx="2" fill="#F0B13B" stroke="#F0B13B" stroke-width="1.8"></rect><path d="M10 21h12v3a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" stroke="#E4E6E2" stroke-width="1.8"></path><path d="M3 14h4M25 14h4M5 8l3 2M27 8l-3 2" stroke="#F0B13B" stroke-width="1.8"></path></svg>
 <span style="font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;letter-spacing:-0.01em">Fanal</span>
 </div>
@@ -36,37 +36,37 @@ button,input{font:inherit}
 </div>
 </section>
 
-<main style="flex:1 1 420px;min-width:0;box-sizing:border-box;padding:48px 32px;display:flex;align-items:center;justify-content:center">
+<main style="flex:1 1 420px;min-width:0;box-sizing:border-box;padding:40px 32px;display:flex;align-items:center;justify-content:center">
 <div style="width:100%;max-width:400px;display:flex;flex-direction:column;gap:24px">
 <div style="display:flex;flex-direction:column;gap:8px">
 <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:600;letter-spacing:-0.01em">Se connecter</h1>
 <p style="margin:0;font-size:14px;color:#5B6168">Content de vous revoir.</p>
 </div>
 
-<a href="Dashboard.dc.html" style="display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border-radius:10px;border:1px solid #D5D8D3;color:#15181C;font-size:14px;font-weight:600;text-decoration:none"><span aria-hidden="true" style="width:22px;height:22px;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>Continuer avec Google</a>
+<a href="Dashboard.dc.html" style="display:flex;align-items:center;justify-content:center;gap:12px;height:48px;border-radius:10px;border:1px solid #D5D8D3;color:#15181C;font-size:14px;font-weight:600;text-decoration:none"><span aria-hidden="true" style="width:22px;height:22px;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>Continuer avec Google</a>
 
 <div aria-hidden="true" style="display:flex;align-items:center;gap:12px;font-size:12px;color:#5B6168"><span style="flex:1;height:1px;background:#E3E5E1"></span>ou avec votre e-mail<span style="flex:1;height:1px;background:#E3E5E1"></span></div>
 
 <div style="display:flex;flex-direction:column;gap:16px">
-<div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;flex-direction:column;gap:8px">
 <label for="login-mail" style="font-size:13px;font-weight:600;color:#3E444A">Adresse e-mail</label>
-<input id="login-mail" type="email" autocomplete="email" value="{{email}}" onChange="{{onEmail}}" style="height:48px;box-sizing:border-box;padding:0 14px;border:1px solid #D5D8D3;border-radius:10px;font-size:15px;color:#15181C">
+<input id="login-mail" type="email" autocomplete="email" value="{{email}}" onChange="{{onEmail}}" style="height:48px;box-sizing:border-box;padding:0 16px;border:1px solid #D5D8D3;border-radius:10px;font-size:15px;color:#15181C">
 </div>
-<div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;flex-direction:column;gap:8px">
 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
 <label for="login-pass" style="font-size:13px;font-weight:600;color:#3E444A">Mot de passe</label>
 <a href="ForgotPassword.dc.html" style="font-size:13px;font-weight:600">Mot de passe oublié ?</a>
 </div>
 <div style="position:relative">
-<input id="login-pass" type="{{passType}}" autocomplete="current-password" value="{{password}}" onChange="{{onPassword}}" style="width:100%;height:48px;box-sizing:border-box;padding:0 56px 0 14px;border:1px solid #D5D8D3;border-radius:10px;font-size:15px;color:#15181C">
+<input id="login-pass" type="{{passType}}" autocomplete="current-password" value="{{password}}" onChange="{{onPassword}}" style="width:100%;height:48px;box-sizing:border-box;padding:0 40px 0 16px;border:1px solid #D5D8D3;border-radius:10px;font-size:15px;color:#15181C">
 <button type="button" onClick="{{toggleShow}}" aria-label="{{showLabel}}" aria-pressed="{{show}}" style="position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;border-radius:8px;background:transparent;color:#3E444A;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
 </div>
 </div>
-<label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer"><input type="checkbox" checked="{{remember}}" onChange="{{onRemember}}" style="width:18px;height:18px;margin:0;accent-color:{{accent}}">Rester connecté sur cet ordinateur</label>
+<label style="display:flex;align-items:center;gap:12px;min-height:44px;font-size:14px;cursor:pointer"><input type="checkbox" checked="{{remember}}" onChange="{{onRemember}}" style="width:18px;height:18px;margin:0;accent-color:{{accent}}">Rester connecté sur cet ordinateur</label>
 <a href="Dashboard.dc.html" style="display:flex;align-items:center;justify-content:center;height:48px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:15px;font-weight:600;text-decoration:none">Se connecter</a>
 </div>
 
-<section aria-labelledby="demo-title" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:12px;background:#F4F5F3"><div style="display:flex;flex-direction:column;gap:4px"><h2 id="demo-title" style="margin:0;font-size:14px;font-weight:600">Découvrir sans compte</h2><p style="margin:0;font-size:13px;line-height:1.5;color:#3E444A;">Entrez dans l’espace Maison Lumen avec le compte de démonstration. Il est partagé entre les visiteurs et revient à zéro chaque nuit.</p></div><a href="Dashboard.dc.html" style="display:flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none;box-sizing:border-box;cursor:pointer;width:100%;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C">Essayer la démo</a></section>
+<section aria-labelledby="demo-title" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:12px;background:#F4F5F3"><div style="display:flex;flex-direction:column;gap:4px"><h2 id="demo-title" style="margin:0;font-size:14px;font-weight:600">Découvrir sans compte</h2><p style="margin:0;font-size:13px;line-height:1.5;color:#3E444A;">Entrez dans l’espace Maison Lumen avec le compte de démonstration. Il est partagé entre les visiteurs et revient à zéro chaque nuit.</p></div><a href="Dashboard.dc.html" style="display:flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;box-sizing:border-box;cursor:pointer;width:100%;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C">Essayer la démo</a></section>
 <p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Pas encore de compte ? <a href="Signup.dc.html" style="font-weight:600">Créer un compte</a></p>
 <nav aria-label="Informations légales" style="display:flex;justify-content:center;gap:20px;font-size:13px"><a href="LegalNotice.dc.html" style="color:#3E444A;display:inline-flex;align-items:center;min-height:44px">Mentions légales</a><a href="Privacy.dc.html" style="color:#3E444A;display:inline-flex;align-items:center;min-height:44px">Confidentialité</a></nav>
 </div>

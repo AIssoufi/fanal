@@ -29,7 +29,10 @@ export const themeValues = {
       "danger": "#8A2B0C",
       "dangerTint": "#FCEBE4",
       "dangerStrong": "#B4441C",
+      "dangerBorder": "#E3A58C",
       "warning": "#C98A12",
+      "warningTint": "#FDF3DF",
+      "onWarningTint": "#6B4A00",
       "draftBorder": "#B9BEB7",
       "netFacebook": "#1F55C9",
       "netLinkedin": "#0A5AA8",
@@ -68,6 +71,13 @@ export const themeValues = {
         "fontWeight": "600",
         "letterSpacing": "normal"
       },
+      "displaySm": {
+        "fontFamily": "\"Space Grotesk\", system-ui, sans-serif",
+        "fontSize": "20px",
+        "lineHeight": "26px",
+        "fontWeight": "600",
+        "letterSpacing": "normal"
+      },
       "wordmark": {
         "fontFamily": "\"Space Grotesk\", system-ui, sans-serif",
         "fontSize": "22px",
@@ -93,6 +103,13 @@ export const themeValues = {
         "fontFamily": "Inter, system-ui, sans-serif",
         "fontSize": "14px",
         "lineHeight": "21px",
+        "fontWeight": "400",
+        "letterSpacing": "normal"
+      },
+      "fieldTouch": {
+        "fontFamily": "Inter, system-ui, sans-serif",
+        "fontSize": "16px",
+        "lineHeight": "24px",
         "fontWeight": "400",
         "letterSpacing": "normal"
       },
@@ -138,6 +155,7 @@ export const themeValues = {
       "full": "999px"
     },
     "size": {
+      "controlXl": "48px",
       "controlLg": "44px",
       "controlMd": "40px",
       "controlSm": "36px",
@@ -173,7 +191,10 @@ export const themeValues = {
       "danger": "#F4A487",
       "dangerTint": "#3A1D13",
       "dangerStrong": "#E0714B",
+      "dangerBorder": "#7A3A22",
       "warning": "#E0A73A",
+      "warningTint": "#3A2E12",
+      "onWarningTint": "#F0C46A",
       "draftBorder": "#5B6168",
       "netFacebook": "#3B6FE0",
       "netLinkedin": "#2C7BD0",
@@ -212,6 +233,13 @@ export const themeValues = {
         "fontWeight": "600",
         "letterSpacing": "normal"
       },
+      "displaySm": {
+        "fontFamily": "\"Space Grotesk\", system-ui, sans-serif",
+        "fontSize": "20px",
+        "lineHeight": "26px",
+        "fontWeight": "600",
+        "letterSpacing": "normal"
+      },
       "wordmark": {
         "fontFamily": "\"Space Grotesk\", system-ui, sans-serif",
         "fontSize": "22px",
@@ -237,6 +265,13 @@ export const themeValues = {
         "fontFamily": "Inter, system-ui, sans-serif",
         "fontSize": "14px",
         "lineHeight": "21px",
+        "fontWeight": "400",
+        "letterSpacing": "normal"
+      },
+      "fieldTouch": {
+        "fontFamily": "Inter, system-ui, sans-serif",
+        "fontSize": "16px",
+        "lineHeight": "24px",
         "fontWeight": "400",
         "letterSpacing": "normal"
       },
@@ -282,6 +317,7 @@ export const themeValues = {
       "full": "999px"
     },
     "size": {
+      "controlXl": "48px",
       "controlLg": "44px",
       "controlMd": "40px",
       "controlSm": "36px",

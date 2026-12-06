@@ -16,8 +16,8 @@ button,input{font:inherit}
 </helmet>
 <div style="width:720px;height:960px;box-sizing:border-box;padding:40px;background:#3A3F45;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;align-items:center;justify-content:center">
 <div role="dialog" aria-labelledby="inv-title" style="width:600px;box-sizing:border-box;background:#FFFFFF;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,0.28);display:flex;flex-direction:column">
-<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 28px 8px">
-<div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 24px 8px">
+<div style="display:flex;flex-direction:column;gap:8px">
 <h2 id="inv-title" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600">{{title}}</h2>
 <p style="margin:0;font-size:14px;color:#5B6168">Espace de travail Maison Lumen</p>
 </div>
@@ -25,8 +25,8 @@ button,input{font:inherit}
 </div>
 
 <sc-if value="{{editing}}" hint-placeholder-val="{{true}}">
-<div style="padding:16px 28px 20px;display:flex;flex-direction:column;gap:18px">
-<div style="display:flex;flex-direction:column;gap:6px">
+<div style="padding:16px 24px 20px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
 <label for="inv-mail" style="font-size:13px;font-weight:600;color:#3E444A">Adresse e-mail</label>
 <input id="inv-mail" type="email" value="{{email}}" onChange="{{onEmail}}" placeholder="prenom@maisonlumen.fr" aria-invalid="{{invalid}}" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid {{emailBorder}};border-radius:10px;font-size:14px;color:#15181C">
 <sc-if value="{{invalid}}" hint-placeholder-val="{{false}}"><span style="font-size:12px;color:#8A2B0C">Saisissez une adresse e-mail complète, par exemple lea@maisonlumen.fr.</span></sc-if>
@@ -34,37 +34,37 @@ button,input{font:inherit}
 <fieldset style="margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px">
 <legend style="padding:0;margin-bottom:8px;font-size:13px;font-weight:600;color:#3E444A">Rôle</legend>
 <sc-for list="{{roles}}" as="r" hint-placeholder-count="3">
-<label style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:12px;border:1.5px solid {{r.border}};background:{{r.bg}};cursor:pointer">
+<label style="display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-radius:12px;border:1.5px solid {{r.border}};background:{{r.bg}};cursor:pointer">
 <input type="radio" name="role" checked="{{r.on}}" onChange="{{r.pick}}" style="width:18px;height:18px;margin:2px 0 0;accent-color:{{accent}}">
 <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">{{r.label}}</span><span style="font-size:13px;line-height:1.45;color:#5B6168">{{r.desc}}</span></span>
 </label>
 </sc-for>
 </fieldset>
 <sc-if value="{{isEditor}}" hint-placeholder-val="{{true}}">
-<label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer"><input type="checkbox" checked="{{review}}" onChange="{{onReview}}" style="width:18px;height:18px;margin:0;accent-color:{{accent}}">Faire valider ses publications avant envoi</label>
+<label style="display:flex;align-items:center;gap:12px;min-height:44px;font-size:14px;cursor:pointer"><input type="checkbox" checked="{{review}}" onChange="{{onReview}}" style="width:18px;height:18px;margin:0;accent-color:{{accent}}">Faire valider ses publications avant envoi</label>
 </sc-if>
 </div>
 </sc-if>
 
 <sc-if value="{{sent}}" hint-placeholder-val="{{false}}">
-<div style="padding:24px 28px 28px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px">
+<div style="padding:24px 24px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px">
 <span aria-hidden="true" style="width:64px;height:64px;border-radius:50%;background:#E8F2EF;display:flex;align-items:center;justify-content:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0F6B60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"></path><path d="M4 7l8 6 8-6"></path></svg></span>
 <p style="margin:0;font-size:16px;font-weight:600">Invitation envoyée à {{email}}</p>
 <p style="margin:0;max-width:420px;font-size:14px;line-height:1.5;color:#3E444A">Rôle {{roleLabel}}. Le lien d’invitation reste valable 7 jours. Le nouveau membre apparaîtra dans l’équipe dès qu’il l’aura accepté.</p>
 </div>
 </sc-if>
 
-<div style="display:flex;justify-content:flex-end;gap:10px;padding:16px 28px;border-top:1px solid #EEEFEC">
+<div style="display:flex;justify-content:flex-end;gap:12px;padding:16px 24px;border-top:1px solid #EEEFEC">
 <sc-if value="{{editing}}" hint-placeholder-val="{{true}}">
-<div style="display:flex;gap:10px">
+<div style="display:flex;gap:12px">
 <a href="Accounts.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;color:#15181C;font-size:14px;font-weight:600;text-decoration:none">Annuler</a>
-<button type="button" onClick="{{send}}" style="height:44px;padding:0 18px;border-radius:10px;border:0;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer">Envoyer l’invitation</button>
+<button type="button" onClick="{{send}}" style="height:44px;padding:0 20px;border-radius:10px;border:0;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer">Envoyer l’invitation</button>
 </div>
 </sc-if>
 <sc-if value="{{sent}}" hint-placeholder-val="{{false}}">
-<div style="display:flex;gap:10px">
+<div style="display:flex;gap:12px">
 <button type="button" onClick="{{again}}" style="height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer">Inviter quelqu’un d’autre</button>
-<a href="Accounts.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Terminer</a>
+<a href="Accounts.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Terminer</a>
 </div>
 </sc-if>
 </div>
@@ -89,7 +89,7 @@ class Component extends DCLogic {
     ];
     const roles = ROLES.map((r) => {
       const on = s.role === r.id;
-      return Object.assign({}, r, { on, border: on ? accent : "#E3E5E1", bg: on ? "#F7F8F6" : "#FFFFFF", pick: () => this.setState({ role: r.id }) });
+      return Object.assign({}, r, { on, border: on ? accent : "#E3E5E1", bg: on ? "#FAFAF8" : "#FFFFFF", pick: () => this.setState({ role: r.id }) });
     });
     return {
       accent, roles,

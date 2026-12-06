@@ -19,66 +19,66 @@ button,input,textarea{font:inherit}
 <header style="flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 8px;background:#FFFFFF;border-bottom:1px solid #E3E5E1">
 <a href="MobileHome.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 8px;font-size:15px;font-weight:600;text-decoration:none">Annuler</a>
 <h1 style="margin:0;font-size:16px;font-weight:600">Nouvelle publication</h1>
-<button type="button" onClick="{{togglePreview}}" aria-pressed="{{preview}}" style="height:44px;padding:0 10px;border:0;border-radius:10px;background:{{previewBg}};color:#15181C;font-size:15px;font-weight:600;cursor:pointer">Aperçu</button>
+<button type="button" onClick="{{togglePreview}}" aria-pressed="{{preview}}" style="height:44px;padding:0 12px;border:0;border-radius:10px;background:{{previewBg}};color:#15181C;font-size:15px;font-weight:600;cursor:pointer">Aperçu</button>
 </header>
-<main style="flex:1;min-height:0;overflow-y:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px">
+<main style="flex:1;min-height:0;overflow-y:auto;padding:16px 16px 20px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:2px">
 <sc-for list="{{accounts}}" as="a" hint-placeholder-count="5">
-<button type="button" onClick="{{a.toggle}}" aria-pressed="{{a.on}}" style="flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 6px;border-radius:999px;border:1.5px solid {{a.border}};background:#FFFFFF;color:#15181C;font-size:13px;font-weight:600;cursor:pointer"><span aria-hidden="true" style="width:28px;height:28px;border-radius:8px;background:{{a.badge}};color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;opacity:{{a.opacity}}">{{a.abbr}}</span>{{a.net}}</button>
+<button type="button" onClick="{{a.toggle}}" aria-pressed="{{a.on}}" style="flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 8px;border-radius:999px;border:1.5px solid {{a.border}};background:#FFFFFF;color:#15181C;font-size:13px;font-weight:600;cursor:pointer"><span aria-hidden="true" style="width:28px;height:28px;border-radius:8px;background:{{a.badge}};color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;opacity:{{a.opacity}}">{{a.abbr}}</span>{{a.net}}</button>
 </sc-for>
 </div>
 <sc-if value="{{editing}}" hint-placeholder-val="{{true}}">
-<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-direction:column;gap:16px">
 <div style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;overflow:hidden">
 <label for="mc-text" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Texte de la publication</label>
-<textarea id="mc-text" rows="8" value="{{text}}" onChange="{{onText}}" style="display:block;width:100%;box-sizing:border-box;border:0;padding:14px;font-size:16px;line-height:1.5;color:#15181C;resize:none"></textarea>
-<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid #EEEFEC">
+<textarea id="mc-text" rows="8" value="{{text}}" onChange="{{onText}}" style="display:block;width:100%;box-sizing:border-box;border:0;padding:16px;font-size:16px;line-height:1.5;color:#15181C;resize:none"></textarea>
+<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid #EEEFEC">
 <a href="MediaPicker.dc.html" aria-label="Ajouter une image ou une vidéo" style="width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#3E444A"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="M20.5 16l-5-5-8 8"></path></svg></a>
-<a href="Thread.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 10px;font-size:14px;font-weight:600;text-decoration:none">Créer un fil</a>
+<a href="Thread.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 12px;font-size:14px;font-weight:600;text-decoration:none">Créer un fil</a>
 <span style="margin-left:auto;font-size:13px;font-weight:600;color:{{xColor}}">X {{len}} / 280</span>
 </div>
 </div>
-<div style="width:96px;height:96px;box-sizing:border-box;border-radius:10px;background:repeating-linear-gradient(135deg,#EEEFEC 0 8px,#E4E6E2 8px 16px);display:flex;align-items:flex-end;padding:6px;font-size:10px;font-weight:600;color:#4A5057">[VOTRE PHOTO]</div>
+<div style="width:96px;height:96px;box-sizing:border-box;border-radius:10px;background:repeating-linear-gradient(135deg,#EEEFEC 0 8px,#E3E5E1 8px 16px);display:flex;align-items:flex-end;padding:8px;font-size:10px;font-weight:600;color:#4A5057">[VOTRE PHOTO]</div>
 </div>
 </sc-if>
 <sc-if value="{{preview}}" hint-placeholder-val="{{false}}">
-<article style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
-<div style="display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="width:36px;height:36px;border-radius:50%;background:#F0B13B;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center">ML</span><div style="display:flex;flex-direction:column"><span style="font-size:14px;font-weight:600">Maison Lumen</span><span style="font-size:12px;color:#5B6168">Aperçu Facebook · 10 déc.</span></div></div>
+<article style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="width:36px;height:36px;border-radius:50%;background:#F0B13B;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center">ML</span><div style="display:flex;flex-direction:column"><span style="font-size:14px;font-weight:600">Maison Lumen</span><span style="font-size:12px;color:#5B6168">Aperçu Facebook · 10 déc.</span></div></div>
 <p style="margin:0;font-size:15px;line-height:1.5;white-space:pre-wrap">{{text}}</p>
-<div style="height:180px;border-radius:10px;background:repeating-linear-gradient(135deg,#EEEFEC 0 10px,#E4E6E2 10px 20px)"></div>
+<div style="height:180px;border-radius:10px;background:repeating-linear-gradient(135deg,#EEEFEC 0 10px,#E3E5E1 10px 20px)"></div>
 </article>
 </sc-if>
-<button type="button" onClick="{{openSheet}}" style="display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border-radius:14px;border:1px solid #E3E5E1;background:#FFFFFF;color:#15181C;text-align:left;cursor:pointer">
+<button type="button" onClick="{{openSheet}}" style="display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 16px;border-radius:14px;border:1px solid #E3E5E1;background:#FFFFFF;color:#15181C;text-align:left;cursor:pointer">
 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F6B60" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5V12l3 2"></path></svg>
 <span style="flex:1;display:flex;flex-direction:column"><span style="font-size:12px;color:#5B6168">Programmation</span><span style="font-size:15px;font-weight:600">{{whenLabel}}</span></span>
 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6168" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
 </button>
 </main>
-<div style="flex:none;padding:12px 16px 28px;background:#FFFFFF;border-top:1px solid #E3E5E1">
-<button type="button" onClick="{{submit}}" style="width:100%;height:52px;border-radius:12px;border:0;background:#0F6B60;color:#FFFFFF;font-size:16px;font-weight:600;cursor:pointer">Programmer sur {{count}} comptes</button>
+<div style="flex:none;padding:12px 16px 24px;background:#FFFFFF;border-top:1px solid #E3E5E1">
+<button type="button" onClick="{{submit}}" style="width:100%;height:48px;border-radius:12px;border:0;background:#0F6B60;color:#FFFFFF;font-size:16px;font-weight:600;cursor:pointer">Programmer sur {{count}} comptes</button>
 </div>
 
 <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{false}}">
 <div style="position:absolute;inset:0;background:rgba(21,24,28,0.45);display:flex;align-items:flex-end">
-<div role="dialog" aria-labelledby="mc-sheet" style="width:100%;box-sizing:border-box;background:#FFFFFF;border-radius:20px 20px 0 0;padding:10px 16px 28px;display:flex;flex-direction:column;gap:14px">
+<div role="dialog" aria-labelledby="mc-sheet" style="width:100%;box-sizing:border-box;background:#FFFFFF;border-radius:18px 18px 0 0;padding:12px 16px 24px;display:flex;flex-direction:column;gap:16px">
 <span aria-hidden="true" style="align-self:center;width:40px;height:4px;border-radius:2px;background:#D5D8D3"></span>
-<h2 id="mc-sheet" style="margin:0;font-size:18px;font-weight:600">Quand publier ?</h2>
-<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
-<div style="display:flex;flex-direction:column;gap:6px"><label for="mc-date" style="font-size:13px;font-weight:600;color:#3E444A">Date</label><input id="mc-date" type="date" value="2026-12-10" style="height:48px;box-sizing:border-box;padding:0 10px;border:1px solid #D5D8D3;border-radius:10px;font-size:16px"></div>
-<div style="display:flex;flex-direction:column;gap:6px"><label for="mc-time" style="font-size:13px;font-weight:600;color:#3E444A">Heure</label><input id="mc-time" type="time" value="09:30" style="height:48px;box-sizing:border-box;padding:0 10px;border:1px solid #D5D8D3;border-radius:10px;font-size:16px"></div>
+<h2 id="mc-sheet" style="margin:0;font-size:16px;font-weight:600">Quand publier ?</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<div style="display:flex;flex-direction:column;gap:8px"><label for="mc-date" style="font-size:13px;font-weight:600;color:#3E444A">Date</label><input id="mc-date" type="date" value="2026-12-10" style="height:48px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:16px"></div>
+<div style="display:flex;flex-direction:column;gap:8px"><label for="mc-time" style="font-size:13px;font-weight:600;color:#3E444A">Heure</label><input id="mc-time" type="time" value="09:30" style="height:48px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:16px"></div>
 </div>
 <span style="font-size:13px;color:#5B6168">Créneaux habituels : 09 h 30, 12 h 00, 18 h 00</span>
-<button type="button" onClick="{{closeSheet}}" style="height:52px;border-radius:12px;border:0;background:#0F6B60;color:#FFFFFF;font-size:16px;font-weight:600;cursor:pointer">Valider l’horaire</button>
+<button type="button" onClick="{{closeSheet}}" style="height:48px;border-radius:12px;border:0;background:#0F6B60;color:#FFFFFF;font-size:16px;font-weight:600;cursor:pointer">Valider l’horaire</button>
 </div>
 </div>
 </sc-if>
 
 <sc-if value="{{done}}" hint-placeholder-val="{{false}}">
-<div style="position:absolute;inset:0;background:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center">
+<div style="position:absolute;inset:0;background:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center">
 <span aria-hidden="true" style="width:72px;height:72px;border-radius:50%;background:#E8F2EF;display:flex;align-items:center;justify-content:center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0F6B60" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
 <h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600">Publication programmée</h2>
 <p style="margin:0;font-size:15px;line-height:1.5;color:#3E444A">Jeudi 10 décembre à 09 h 30 sur {{count}} comptes.</p>
-<a href="MobileCalendar.dc.html" style="display:flex;align-items:center;justify-content:center;width:100%;height:52px;border-radius:12px;background:#0F6B60;color:#FFFFFF;font-size:16px;font-weight:600;text-decoration:none">Voir dans le calendrier</a>
+<a href="MobileCalendar.dc.html" style="display:flex;align-items:center;justify-content:center;width:100%;height:48px;border-radius:12px;background:#0F6B60;color:#FFFFFF;font-size:16px;font-weight:600;text-decoration:none">Voir dans le calendrier</a>
 <a href="MobileHome.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600">Retour à l’accueil</a>
 </div>
 </sc-if>
@@ -106,7 +106,7 @@ class Component extends DCLogic {
     return {
       accounts, text: s.text, onText: (e) => this.setState({ text: e.target.value }),
       len: String(len), xColor: len > 280 ? "#8A2B0C" : "#3E444A",
-      preview: s.preview, editing: !s.preview, previewBg: s.preview ? "#E6EEEC" : "transparent",
+      preview: s.preview, editing: !s.preview, previewBg: s.preview ? "#E8F2EF" : "transparent",
       togglePreview: () => this.setState({ preview: !this.state.preview }),
       whenLabel: "Jeudi 10 déc. à 09 h 30",
       sheetOpen: s.sheet, openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false }),

@@ -16,26 +16,26 @@ button,input{font:inherit}
 </helmet>
 <div style="width:960px;height:1080px;box-sizing:border-box;padding:40px;background:#3A3F45;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;align-items:center;justify-content:center">
 <div role="dialog" aria-labelledby="media-title" style="width:860px;box-sizing:border-box;background:#FFFFFF;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,0.28);display:flex;flex-direction:column">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 28px 12px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 24px 12px">
 <h2 id="media-title" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600">Ajouter un média</h2>
 <a href="Main.dc.html" aria-label="Fermer" style="flex:none;width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#3E444A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
 </div>
-<div style="padding:0 28px">
+<div style="padding:0 24px">
 <div style="display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#EEEFEC">
 <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
-<button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:{{t.bg}};color:{{t.color}};box-shadow:{{t.shadow}};font-size:14px;font-weight:600;cursor:pointer">{{t.label}}</button>
+<button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="height:40px;padding:0 16px;border:0;border-radius:10px;background:{{t.bg}};color:{{t.color}};box-shadow:{{t.shadow}};font-size:14px;font-weight:600;cursor:pointer">{{t.label}}</button>
 </sc-for>
 </div>
 </div>
 
-<div style="padding:16px 28px 20px;min-height:520px;box-sizing:border-box">
+<div style="padding:16px 24px 20px;min-height:520px;box-sizing:border-box">
 <sc-if value="{{isLibrary}}" hint-placeholder-val="{{true}}">
-<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-direction:column;gap:16px">
 <p style="margin:0;font-size:13px;color:#5B6168">Images et vidéos déjà utilisées par l’équipe. Choisissez jusqu’à 4 médias.</p>
 <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
 <sc-for list="{{items}}" as="m" hint-placeholder-count="8">
-<button type="button" onClick="{{m.toggle}}" aria-pressed="{{m.on}}" style="position:relative;display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:12px;border:2px solid {{m.border}};background:#FFFFFF;text-align:left;cursor:pointer;color:#15181C">
-<span style="height:120px;border-radius:8px;background:repeating-linear-gradient(135deg,#EEEFEC 0 8px,#E4E6E2 8px 16px);display:flex;align-items:flex-end;padding:8px;box-sizing:border-box;font-size:11px;font-weight:600;color:#4A5057">{{m.slot}}</span>
+<button type="button" onClick="{{m.toggle}}" aria-pressed="{{m.on}}" style="position:relative;display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:12px;border:2px solid {{m.border}};background:#FFFFFF;text-align:left;cursor:pointer;color:#15181C">
+<span style="height:120px;border-radius:8px;background:repeating-linear-gradient(135deg,#EEEFEC 0 8px,#E3E5E1 8px 16px);display:flex;align-items:flex-end;padding:8px;box-sizing:border-box;font-size:11px;font-weight:600;color:#4A5057">{{m.slot}}</span>
 <span style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px">{{m.name}}</span>
 <span style="font-size:12px;color:#5B6168;padding:0 2px 2px">{{m.meta}}</span>
 <span aria-hidden="true" style="position:absolute;top:12px;right:12px;width:26px;height:26px;border-radius:50%;background:{{m.badgeBg}};border:2px solid #FFFFFF;color:#FFFFFF;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">{{m.order}}</span>
@@ -45,28 +45,28 @@ button,input{font:inherit}
 </div>
 </sc-if>
 <sc-if value="{{isUpload}}" hint-placeholder-val="{{false}}">
-<div style="height:480px;box-sizing:border-box;border-radius:14px;border:2px dashed #C4C8C2;background:#FAFAF8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px">
+<div style="height:480px;box-sizing:border-box;border-radius:14px;border:2px dashed #D5D8D3;background:#FAFAF8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px">
 <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3E444A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>
 <p style="margin:0;font-size:16px;font-weight:600">Déposez vos fichiers ici</p>
 <p style="margin:0;font-size:14px;color:#5B6168">Images ou vidéos depuis votre ordinateur</p>
-<button type="button" style="height:44px;padding:0 18px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer">Parcourir les fichiers</button>
+<button type="button" style="height:44px;padding:0 20px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer">Parcourir les fichiers</button>
 </div>
 </sc-if>
 </div>
 
 <sc-if value="{{hasSelection}}" hint-placeholder-val="{{true}}">
-<div style="margin:0 28px 16px;display:flex;flex-direction:column;gap:6px">
+<div style="margin:0 24px 16px;display:flex;flex-direction:column;gap:8px">
 <label for="alt-text" style="font-size:13px;font-weight:600;color:#3E444A">Description de l’image pour les personnes malvoyantes</label>
 <input id="alt-text" value="{{alt}}" onChange="{{onAlt}}" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C">
 <span style="font-size:12px;color:#5B6168">Lue par les lecteurs d’écran sur les réseaux qui le permettent.</span>
 </div>
 </sc-if>
 
-<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 28px;border-top:1px solid #EEEFEC">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;border-top:1px solid #EEEFEC">
 <span style="font-size:13px;color:#5B6168">{{countLabel}}</span>
-<div style="display:flex;gap:10px">
+<div style="display:flex;gap:12px">
 <a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;color:#15181C;font-size:14px;font-weight:600;text-decoration:none">Annuler</a>
-<a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">{{addLabel}}</a>
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">{{addLabel}}</a>
 </div>
 </div>
 </div>

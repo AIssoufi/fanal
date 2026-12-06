@@ -40,9 +40,9 @@ Textes absents des maquettes, écrits pendant le développement puis validés ou
 | Équipe et accès | Sous les boutons, 429 | « Vous avez déjà envoyé plusieurs demandes aujourd’hui. Réessayez demain. » | « Vous avez déjà envoyé 3 demandes aujourd’hui. Réessayez demain. » |  |
 | Comptes réseaux | État d’un compte | « Connexion expirée » | gardé |  |
 | Comptes réseaux | État d’un compte | « Connexion expire demain » | « La connexion expire demain » | Et « La connexion expire aujourd’hui ». |
-| Comptes réseaux | Résumé par réseau | « 1 compte, à jour » | « 1 compte connecté » | Pluriel : « 3 comptes connectés ». |
-| Comptes réseaux | Résumé par réseau | « 1 compte, 1 à reconnecter » | gardé | Pluriel : « 3 comptes, 1 à reconnecter ». |
-| Comptes réseaux | Résumé par réseau | « Aucun compte » | « Aucun compte connecté » |  |
+| Comptes réseaux | Résumé du haut de la page Comptes | « 1 compte, à jour » | « 1 compte connecté » | Pluriel : « 3 comptes connectés ». |
+| Comptes réseaux | Résumé du haut de la page Comptes | « 1 compte, 1 à reconnecter » | gardé | Pluriel : « 3 comptes, 1 à reconnecter ». |
+| Comptes réseaux | Résumé du haut de la page Comptes | « Aucun compte » | « Aucun compte connecté » |  |
 | Comptes réseaux | Retour du réseau, refus | « Connexion annulée : le réseau n’a pas autorisé Fanal. » | « Connexion annulée : LinkedIn n’a pas autorisé Fanal. » | Nom du réseau à la place de « le réseau ». |
 | Comptes réseaux | Retour du réseau, délai dépassé | « La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ». » | gardé |  |
 | Comptes réseaux | Retour du réseau, autre erreur | « Le compte n’a pas pu être connecté. Réessayez. » | gardé |  |
