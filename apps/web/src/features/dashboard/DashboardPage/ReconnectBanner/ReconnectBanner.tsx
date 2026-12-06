@@ -70,7 +70,12 @@ export function ReconnectBanner({
           </>
         );
         return canReconnect ? (
-          <Link key={alert.account.id} to="/comptes" className={styles.banner}>
+          <Link
+            key={alert.account.id}
+            to="/comptes"
+            search={{ reconnecter: alert.account.id }}
+            className={styles.banner}
+          >
             {content}
           </Link>
         ) : (

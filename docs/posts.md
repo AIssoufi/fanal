@@ -387,9 +387,10 @@ found page, and anything but a post id the list of the posts to review (T16d).
   and the history read the API again. A post decided meanwhile by another admin, one whose date
   passed or that cannot go out as it is reads the API again under a toast that tells why; when the
   API cannot be reached, a toast offers « Réessayer ».
-- **Cancelling** (`DecisionCard`, `useCancelDecision`, ReviewUndo mockup): once decided on the
-  screen, the admin reads « Annuler ma décision » under the link to the dashboard while the history
-  says `can_cancel_decision`. It sends `POST /posts/{post_id}/cancel-decision` and reads
+- **Cancelling** (`DecisionCard`, `useCancelDecision`, ReviewUndo mockup): once decided, the
+  admin reads « Annuler ma décision » under the link to the dashboard while the history says
+  `can_cancel_decision`, right after the decision or on a screen opened again later, which then
+  shows the decision of the history (`getCancellableVerdict`) unless the post waits again. It sends `POST /posts/{post_id}/cancel-decision` and reads
   « Annulation… » meanwhile. Once cancelled, the post of the cache is the one the API answers, the
   status reads « À valider », the toast « Décision annulée : la publication est de nouveau à
   valider. » shows, a new card « Votre décision » comes back empty with its title focused, and the

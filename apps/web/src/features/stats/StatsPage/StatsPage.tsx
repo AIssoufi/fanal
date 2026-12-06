@@ -1,13 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { statsQueryOptions } from '../../../api/stats';
-import type { StatsPeriod } from '../../../api/types';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
 import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
-import { DEFAULT_STATS_PERIOD } from '../constants/periods';
+import { parseStatsSearch, toStatsPeriod, toStatsSearch } from '../../../router/utils/stats';
 import { getStatsPeriodOption } from '../utils/periods';
 import { InteractionsChart } from './InteractionsChart/InteractionsChart';
 import { KeyFigures } from './KeyFigures/KeyFigures';
@@ -24,13 +23,18 @@ import { TopPosts } from './TopPosts/TopPosts';
  * On a phone, the layout of the MobileStats mockup: smaller figures, a smaller chart, no most
  * engaging posts, and a list of the networks in place of the table.
  *
- * The route loads the 30 days before the page shows. A read that fails on a server error shows
- * the server error page, whose "Réessayer" reads the figures again; while the session expired
- * dialog is open, the page waits without figures, then reads them once the user signs in again.
+ * The period lives in the address, `?periode=7j`, `30j` or `90j`, 30 days without it: a picked
+ * period stays on a reload or a shared link, and replaces the address without a new step of the
+ * history. The route loads the period of the address before the page shows. A read that fails on
+ * a server error shows the server error page, whose "Réessayer" reads the figures again; while
+ * the session expired dialog is open, the page waits without figures, then reads them once the
+ * user signs in again.
  */
 export function StatsPage() {
   useDocumentTitle(PAGES.stats.documentTitle);
-  const [period, setPeriod] = useState<StatsPeriod>(DEFAULT_STATS_PERIOD);
+  // The router keeps a parameter that its validation leaves out, so the period is checked again.
+  const period = toStatsPeriod(parseStatsSearch(useSearch({ from: '/app/statistiques' })));
+  const navigate = useNavigate();
   const hasSession = useHasSession();
   const { data, isPlaceholderData } = useQuery({
     ...statsQueryOptions(period),
@@ -42,7 +46,12 @@ export function StatsPage() {
 
   return (
     <div className={styles.page}>
-      <StatsHeader period={period} onPeriodChange={setPeriod} />
+      <StatsHeader
+        period={period}
+        onPeriodChange={(next) => {
+          void navigate({ to: '/statistiques', search: toStatsSearch(next), replace: true });
+        }}
+      />
       {data && (
         <div className={styles.figures} aria-busy={isPlaceholderData}>
           <KeyFigures

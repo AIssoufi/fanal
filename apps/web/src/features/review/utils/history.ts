@@ -1,5 +1,6 @@
 import type { PostEventResponse, PostResponse } from '../../../api/types';
 import { EVENT_TEXTS, REVIEW_TEXTS } from '../constants/texts';
+import type { ReviewVerdict } from '../types';
 import { formatEventAt, formatPlannedOn, formatSubmittedAt } from './dates';
 
 /**
@@ -12,6 +13,49 @@ export function findSubmission(
   items: readonly PostEventResponse[] | undefined,
 ): PostEventResponse | undefined {
   return items?.find(({ kind }) => kind === 'submitted');
+}
+
+/** Parameters of {@link getCancellableVerdict}. */
+export interface GetCancellableVerdictParams {
+  /** History of the post, the latest event first, as the API answers it. */
+  items: readonly PostEventResponse[] | undefined;
+  /** Whether the admin connected may cancel the last decision, `can_cancel_decision`. */
+  canCancel: boolean | undefined;
+  /** State of the post: a post that waits again for a review has no decision to show. */
+  status: PostResponse['status'] | undefined;
+}
+
+/**
+ * Gives the decision that the admin connected may still cancel, so that the Review screen shows
+ * it with « Annuler ma décision » each time it opens, not only right after the decision: the
+ * latest event of the history, when the API allows the cancellation and the post did not go back
+ * to its review meanwhile.
+ *
+ * @param params The history, what the API allows and the state of the post.
+ * @returns The verdict of that decision, or `undefined` when none can be cancelled.
+ * @example getCancellableVerdict({ items, canCancel: true, status: 'scheduled' }) // 'approved'
+ */
+export function getCancellableVerdict({
+  items,
+  canCancel,
+  status,
+}: GetCancellableVerdictParams): ReviewVerdict | undefined {
+  const latest = items?.[0];
+  const isWaitingAgain = status === 'pending_review';
+  if (canCancel !== true || isWaitingAgain || latest === undefined) {
+    return undefined;
+  }
+  return isReviewVerdict(latest.kind) ? latest.kind : undefined;
+}
+
+/**
+ * Tells whether an event of the history is a decision of an admin.
+ *
+ * @param kind Kind of the event.
+ * @returns Whether it approved the post or asked for changes.
+ */
+function isReviewVerdict(kind: PostEventResponse['kind']): kind is ReviewVerdict {
+  return kind === 'approved' || kind === 'changes_requested';
 }
 
 /** Parameters of {@link getSubmitterName}. */

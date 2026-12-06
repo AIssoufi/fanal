@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PostEventResponse, PostEventKind } from '../../../api/types';
-import { findSubmission, formatSubmissionLine, getSubmitterName, toHistoryLine } from './history';
+import {
+  findSubmission,
+  formatSubmissionLine,
+  getCancellableVerdict,
+  getSubmitterName,
+  toHistoryLine,
+} from './history';
 
 /** Time of the display: Thursday 3 December 2026, 9:00 in Paris, as in the mockups. */
 const NOW = Date.parse('2026-12-03T08:00:00Z');
@@ -40,6 +46,50 @@ describe('findSubmission', () => {
 
   it.each([[undefined], [[]], [[eventOf({ kind: 'created' })]]])('finds none in %j', (items) => {
     expect(findSubmission(items)).toBeUndefined();
+  });
+});
+
+describe('getCancellableVerdict', () => {
+  /** History of a post that Camille approved after Hugo submitted it. */
+  const APPROVED = [
+    eventOf({ kind: 'approved', member: CAMILLE }),
+    eventOf(),
+    eventOf({ kind: 'created' }),
+  ];
+
+  it.each(['approved', 'changes_requested'] as const)(
+    'gives the latest decision, %s, that the admin may cancel',
+    (kind) => {
+      const items = [eventOf({ kind, member: CAMILLE }), eventOf()];
+
+      expect(getCancellableVerdict({ items, canCancel: true, status: 'draft' })).toBe(kind);
+    },
+  );
+
+  it.each([false, undefined])('gives nothing when the API says %j', (canCancel) => {
+    expect(getCancellableVerdict({ items: APPROVED, canCancel, status: 'scheduled' })).toBe(
+      undefined,
+    );
+  });
+
+  it('gives nothing for a post that waits again for its review', () => {
+    expect(
+      getCancellableVerdict({ items: APPROVED, canCancel: true, status: 'pending_review' }),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    ['a submission', [eventOf(), eventOf({ kind: 'created' })]],
+    ['an empty history', []],
+    ['no history', undefined],
+  ])('gives nothing when the latest event is %s', (_label, items) => {
+    expect(getCancellableVerdict({ items, canCancel: true, status: 'scheduled' })).toBeUndefined();
+  });
+
+  it('trusts the API when the state of the post is unknown', () => {
+    expect(getCancellableVerdict({ items: APPROVED, canCancel: true, status: undefined })).toBe(
+      'approved',
+    );
   });
 });
 

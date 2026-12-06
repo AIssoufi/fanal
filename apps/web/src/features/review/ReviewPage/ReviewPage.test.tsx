@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -139,6 +139,37 @@ describe('ReviewPage', () => {
       ]);
     });
     expect(await findAxeViolations(screen.getByRole('main'))).toEqual([]);
+  });
+
+  it('offers to cancel the decision again when the screen opens anew', async () => {
+    openTestSession();
+    const { history } = await renderApp({ path: PENDING_PATH });
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Commentaire pour Hugo' }),
+      'Parfait.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Valider et programmer' }));
+    await screen.findByRole('button', { name: 'Annuler ma décision' });
+
+    act(() => {
+      history.push('/brouillons');
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Brouillons' });
+    act(() => {
+      history.push(PENDING_PATH);
+    });
+
+    const cancel = await screen.findByRole('button', { name: 'Annuler ma décision' });
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Publication validée' }),
+    ).not.toHaveFocus();
+    await user.click(cancel);
+
+    expect(
+      await screen.findByText('Décision annulée : la publication est de nouveau à valider.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Commentaire pour Hugo' })).toHaveValue('');
   });
 
   it('tells that it is too late once the author took the post back', async () => {

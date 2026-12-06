@@ -54,7 +54,11 @@ export function AccountsCard({
             {canReconnect && (
               <>
                 {' '}
-                <Link to="/comptes" className={styles.reconnect}>
+                <Link
+                  to="/comptes"
+                  search={{ reconnecter: alert.account.id }}
+                  className={styles.reconnect}
+                >
                   {DASHBOARD_TEXTS.reconnect}
                 </Link>
               </>

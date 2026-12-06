@@ -1,3 +1,5 @@
+import type { StatsPeriod } from '../api/types';
+
 /** Title of a page and of its browser tab. */
 export interface PageTitles {
   /** Title of the page, such as "Brouillons". */
@@ -35,6 +37,16 @@ export const PAGES = {
 
 /** Views of the calendar, the value of its `vue` search parameter. */
 export const CALENDAR_VIEWS = ['mois', 'semaine'] as const;
+
+/**
+ * Periods of the Stats screen in the address, the value of its `periode` search parameter, by
+ * period of the API: `?periode=7j`, `30j` or `90j`.
+ */
+export const STATS_PERIOD_SLUGS = {
+  '7d': '7j',
+  '30d': '30j',
+  '90d': '90j',
+} as const satisfies Record<StatsPeriod, string>;
 
 /** Form of the id of a post in an address, a UUID, as the API writes it. */
 export const POST_ID_PATTERN = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;

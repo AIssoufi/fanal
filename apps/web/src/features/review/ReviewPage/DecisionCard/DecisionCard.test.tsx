@@ -114,6 +114,17 @@ describe('DecisionCard', () => {
     expect(screen.getByRole('button', { name: 'Demander des modifications' })).toBeDisabled();
   });
 
+  it('tells a decision taken before the screen opened without moving the focus', async () => {
+    await renderWithRouter({
+      ui: <DecisionCard firstName="Hugo" verdict="approved" isSaved canCancel />,
+    });
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Publication validée' }),
+    ).not.toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Annuler ma décision' })).toBeInTheDocument();
+  });
+
   it('tells an approval, then leads back to the dashboard, its title focused', async () => {
     const { container } = await renderWithRouter({
       ui: (
