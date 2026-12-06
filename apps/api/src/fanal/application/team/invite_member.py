@@ -83,6 +83,7 @@ async def invite_member(
             workspace=admin.workspace_name,
             role=command.role,
             token=token,
+            requires_review=requires_review,
         ),
         run_at=now,
         workspace_id=admin.workspace_id,

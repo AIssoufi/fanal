@@ -15,6 +15,7 @@ from fanal.adapters.database.models import (
     SocialAccount,
     ThreadItem,
     User,
+    Workspace,
 )
 from fanal.application.publishing.ports import (
     FailureNotice,
@@ -153,8 +154,16 @@ class SqlPublishing:
         targets in their order, or none once the author deleted their account."""
         post = (
             await self._session.execute(
-                select(Post.workspace_id, Post.title, Post.body, User.email, User.name)
+                select(
+                    Post.workspace_id,
+                    Workspace.name.label("workspace_name"),
+                    Post.title,
+                    Post.body,
+                    User.email,
+                    User.name,
+                )
                 .join(User, User.id == Post.author_id)
+                .join(Workspace, Workspace.id == Post.workspace_id)
                 .where(Post.id == post_id)
             )
         ).one_or_none()
@@ -167,6 +176,7 @@ class SqlPublishing:
         )
         return FailureNotice(
             workspace_id=post.workspace_id,
+            workspace_name=post.workspace_name,
             email=post.email,
             name=post.name,
             title=post.title,

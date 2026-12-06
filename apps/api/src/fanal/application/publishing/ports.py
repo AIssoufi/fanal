@@ -120,6 +120,8 @@ class FailureNotice:
     """What the author of a failed post is told, and where."""
 
     workspace_id: uuid.UUID
+    workspace_name: str
+    """Name of the workspace of the post, which the reason of the e-mail names."""
     email: str
     """Address of the author."""
     name: str

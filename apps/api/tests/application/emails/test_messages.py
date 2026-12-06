@@ -1,4 +1,5 @@
-"""Tests of the e-mails written from the payloads of their jobs."""
+"""Tests of the e-mails written from the payloads of their jobs, word for word from the Emails
+mockup, in plain text and in HTML."""
 
 import uuid
 
@@ -6,6 +7,7 @@ import pytest
 
 from fanal.application.emails.messages import (
     POST_START_LENGTH,
+    EmailMessage,
     InvalidEmailPayloadError,
     access_request_payload,
     changes_requested_payload,
@@ -40,30 +42,74 @@ POST_ID = uuid.UUID("6f1c2b9e-3d4a-4f5b-8c7d-9e0a1b2c3d4e")
 """Id of the failed post of the tests."""
 
 FAILED_PAYLOAD = publish_failed_payload(
-    to="camille@maisonlumen.fr",
-    name="Camille Roux",
+    to="hugo@maisonlumen.fr",
+    name="Hugo Martin",
+    workspace="Maison Lumen",
     post_id=POST_ID,
-    post_name="Arrivage du jeudi",
+    post_name="Nouvelles suspensions",
     networks=[Network.FACEBOOK, Network.X],
 )
 """Payload of the e-mail of a post that failed on Facebook and X."""
 
 
+def footer(reason: str) -> str:
+    """Return the end of the plain text of an e-mail: the signature, then the footer with the
+    reason of the e-mail."""
+    return (
+        "Fanal\n"
+        "--\n"
+        f"{reason}\n"
+        "Fanal, démo technique d’Adam Issoufi\n"
+        "Confidentialité : https://fanal.issoufi.fr/confidentialite\n"
+    )
+
+
+def assert_html_tells(message: EmailMessage, *parts: str) -> None:
+    """Check that the HTML of an e-mail holds each part, in order."""
+    position = 0
+    for part in parts:
+        found = message.html.find(part, position)
+        assert found >= 0, f"{part!r} is missing from the HTML, or out of order."
+        position = found + len(part)
+
+
 def test_writes_the_e_mail_of_a_password_reset_link() -> None:
     message = write_email(payload=PAYLOAD, web_app_url=WEB_APP_URL)
 
+    link = f"https://fanal.issoufi.fr/mot-de-passe-oublie?jeton={TOKEN}"
     assert message.to == "camille@maisonlumen.fr"
     assert message.subject == "Choisir un nouveau mot de passe Fanal"
     assert message.text == (
         "Bonjour Camille Roux,\n"
         "\n"
-        "Pour choisir un nouveau mot de passe, ouvrez ce lien :\n"
-        f"https://fanal.issoufi.fr/mot-de-passe-oublie?jeton={TOKEN}\n"
+        "Choisissez un nouveau mot de passe\n"
         "\n"
-        "Il reste valable une heure et ne sert qu’une fois. Si vous n’avez rien demandé, "
-        "ignorez ce message : votre mot de passe ne change pas.\n"
+        "Vous avez demandé à changer le mot de passe de votre compte Fanal.\n"
         "\n"
-        "Fanal\n"
+        "Choisir un mot de passe :\n"
+        f"{link}\n"
+        "\n"
+        "Ce lien reste valable une heure et ne sert qu’une fois. Si vous n’avez rien demandé, "
+        "ignorez cet e-mail : votre mot de passe ne change pas.\n"
+        "\n"
+        + footer(
+            "Vous recevez cet e-mail parce qu’un nouveau mot de passe a été demandé pour "
+            "camille@maisonlumen.fr."
+        )
+    )
+    assert_html_tells(
+        message,
+        "<title>Choisir un nouveau mot de passe Fanal</title>",
+        "<p>Bonjour Camille Roux,</p>",
+        "<h1>Choisissez un nouveau mot de passe</h1>",
+        f'<a href="{link}">Choisir un mot de passe</a>',
+        "Le bouton ne s’ouvre pas ? Copiez ce lien dans votre navigateur :",
+        f'<a href="{link}">{link}</a>',
+        "Ce lien reste valable une heure",
+        "<hr>",
+        "Vous recevez cet e-mail parce qu’un nouveau mot de passe a été demandé",
+        'Fanal, démo technique d’Adam Issoufi · <a href="https://fanal.issoufi.fr/confidentialite">'
+        "Confidentialité</a>",
     )
 
 
@@ -96,20 +142,59 @@ def test_keeps_only_the_template_once_sent() -> None:
 def test_writes_the_e_mail_of_a_failed_post() -> None:
     message = write_email(payload=FAILED_PAYLOAD, web_app_url=WEB_APP_URL)
 
-    assert message.to == "camille@maisonlumen.fr"
+    assert message.to == "hugo@maisonlumen.fr"
     assert message.subject == "Votre publication n’est pas partie sur Facebook et X"
     assert message.text == (
-        "Bonjour Camille Roux,\n"
+        "Bonjour Hugo Martin,\n"
         "\n"
-        "Fanal n’a pas pu publier « Arrivage du jeudi » sur Facebook et X, malgré 5 "
+        "Publication non envoyée sur Facebook et X\n"
+        "\n"
+        "Fanal n’a pas pu publier « Nouvelles suspensions » sur Facebook et X, malgré 5 "
         "tentatives.\n"
         "\n"
-        "Pour lire la réponse du réseau et réessayer, ouvrez ce lien :\n"
+        "La réponse de chaque réseau est sur la page de la publication. Vous pouvez réessayer "
+        "depuis cette page.\n"
+        "\n"
+        "Voir l’erreur et réessayer :\n"
         f"https://fanal.issoufi.fr/publier/{POST_ID}\n"
         "\n"
-        "Fanal\n"
+        + footer(
+            "Vous recevez cet e-mail parce que vous êtes l’auteur de cette publication dans "
+            "l’espace Maison Lumen."
+        )
+    )
+    assert_html_tells(
+        message,
+        "<h1>Publication non envoyée sur Facebook et X</h1>",
+        "<p>Fanal n’a pas pu publier « Nouvelles suspensions »",
+        "<p>La réponse de chaque réseau",
+        "Voir l’erreur et réessayer</a>",
     )
     assert sent_payload(FAILED_PAYLOAD) == {"template": "publish_failed"}
+
+
+@pytest.mark.parametrize(
+    ("networks", "subject", "title"),
+    [
+        (
+            ["x"],
+            "Votre publication n’est pas partie sur X",
+            "Publication non envoyée sur X",
+        ),
+        (
+            ["facebook", "linkedin", "x"],
+            "Votre publication n’est pas partie sur Facebook, LinkedIn et X",
+            "Publication non envoyée sur Facebook, LinkedIn et X",
+        ),
+    ],
+    ids=["one network", "three networks"],
+)
+def test_names_the_networks_of_a_failed_post(networks: list[str], subject: str, title: str) -> None:
+    message = write_email(payload={**FAILED_PAYLOAD, "networks": networks}, web_app_url=WEB_APP_URL)
+
+    assert message.subject == subject
+    assert f"\n\n{title}\n\n" in message.text
+    assert f"<h1>{title}</h1>" in message.html
 
 
 @pytest.mark.parametrize(
@@ -121,8 +206,17 @@ def test_writes_the_e_mail_of_a_failed_post() -> None:
         {**FAILED_PAYLOAD, "post_id": "demain"},
         {key: value for key, value in FAILED_PAYLOAD.items() if key != "post_id"},
         {key: value for key, value in FAILED_PAYLOAD.items() if key != "post_name"},
+        {key: value for key, value in FAILED_PAYLOAD.items() if key != "workspace"},
     ],
-    ids=["no network", "networks not a list", "unknown network", "bad id", "no id", "no name"],
+    ids=[
+        "no network",
+        "networks not a list",
+        "unknown network",
+        "bad id",
+        "no id",
+        "no name",
+        "no workspace",
+    ],
 )
 def test_refuses_a_failure_payload_without_a_value(payload: dict[str, object]) -> None:
     with pytest.raises(InvalidEmailPayloadError):
@@ -189,40 +283,84 @@ INVITATION_PAYLOAD = invitation_payload(
     role=Role.EDITOR,
     token=TOKEN,
 )
-"""Payload of the e-mail of the invitation of the InviteMember mockup."""
+"""Payload of the e-mail of the invitation of the Emails mockup."""
 
 
 def test_writes_the_e_mail_of_an_invitation() -> None:
     message = write_email(payload=INVITATION_PAYLOAD, web_app_url=WEB_APP_URL)
 
+    link = f"https://fanal.issoufi.fr/invitation?jeton={TOKEN}"
     assert message.to == "lea@maisonlumen.fr"
     assert message.subject == "Camille Roux vous invite sur Fanal"
     assert message.text == (
         "Bonjour,\n"
         "\n"
-        "Camille Roux vous invite à rejoindre l’espace Maison Lumen sur Fanal, avec le rôle "
-        "rédacteur.\n"
+        "Rejoignez Maison Lumen sur Fanal\n"
         "\n"
-        "Pour accepter l’invitation, ouvrez ce lien :\n"
-        f"https://fanal.issoufi.fr/invitation?jeton={TOKEN}\n"
+        "Camille Roux vous invite à rejoindre l’espace Maison Lumen, avec le rôle rédacteur : "
+        "vous écrirez et programmerez des publications.\n"
         "\n"
-        "Il reste valable 7 jours et ne sert qu’une fois. Si vous n’attendiez pas cette "
-        "invitation, ignorez ce message.\n"
+        "Accepter l’invitation :\n"
+        f"{link}\n"
         "\n"
-        "Fanal\n"
+        "Ce lien reste valable 7 jours et ne sert qu’une fois. Si vous n’attendiez pas cette "
+        "invitation, ignorez cet e-mail.\n"
+        "\n"
+        + footer("Vous recevez cet e-mail parce que Camille Roux a saisi votre adresse dans Fanal.")
     )
+    assert_html_tells(
+        message,
+        "<p>Bonjour,</p>",
+        "<h1>Rejoignez Maison Lumen sur Fanal</h1>",
+        f'<a href="{link}">Accepter l’invitation</a>',
+    )
+    assert INVITATION_PAYLOAD["requires_review"] is False
+
+
+def test_tells_an_editor_invited_with_a_review_that_an_admin_reads_their_posts() -> None:
+    payload = {**INVITATION_PAYLOAD, "requires_review": True}
+
+    message = write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+    sentences = (
+        "Camille Roux vous invite à rejoindre l’espace Maison Lumen, avec le rôle rédacteur : "
+        "vous écrirez et programmerez des publications. Un administrateur relira vos "
+        "publications avant leur envoi."
+    )
+    assert f"\n\n{sentences}\n\n" in message.text
+    assert f"<p>{sentences}</p>" in message.html
+
+
+@pytest.mark.parametrize("requires_review", [None, "true", 1], ids=["missing", "text", "number"])
+def test_tells_no_review_without_a_true_flag(requires_review: object) -> None:
+    payload = {**INVITATION_PAYLOAD, "requires_review": requires_review}
+
+    message = write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+    assert "Un administrateur relira" not in message.text
 
 
 @pytest.mark.parametrize(
-    ("role", "name"),
-    [(Role.ADMIN, "administrateur"), (Role.EDITOR, "rédacteur"), (Role.VIEWER, "lecteur")],
+    ("role", "sentence"),
+    [
+        (
+            Role.ADMIN,
+            "avec le rôle administrateur : vous inviterez des membres, gérerez les comptes et "
+            "validerez les publications.",
+        ),
+        (Role.EDITOR, "avec le rôle rédacteur : vous écrirez et programmerez des publications."),
+        (
+            Role.VIEWER,
+            "avec le rôle lecteur : vous lirez les publications de l’espace, sans en créer.",
+        ),
+    ],
 )
-def test_names_the_role_of_the_invitation(role: Role, name: str) -> None:
+def test_tells_what_the_role_of_the_invitation_allows(role: Role, sentence: str) -> None:
     payload = {**INVITATION_PAYLOAD, "role": role.value}
 
     message = write_email(payload=payload, web_app_url=WEB_APP_URL)
 
-    assert f"avec le rôle {name}." in message.text
+    assert sentence in message.text
 
 
 def test_escapes_the_token_of_an_invitation() -> None:
@@ -253,28 +391,41 @@ def test_keeps_only_the_template_of_an_invitation_once_sent() -> None:
 ACCESS_REQUEST_PAYLOAD = access_request_payload(
     to="camille@maisonlumen.fr",
     admin="Camille Roux",
-    requester="Inès Leroy",
-    requester_email="ines@maisonlumen.fr",
+    requester="Paul Garnier",
+    requester_email="paul@maisonlumen.fr",
     workspace="Maison Lumen",
 )
-"""Payload of the e-mail of the request of the AccessDenied mockup."""
+"""Payload of the e-mail of the request of the Emails mockup."""
 
 
 def test_writes_the_e_mail_of_a_request_of_the_editor_role() -> None:
     message = write_email(payload=ACCESS_REQUEST_PAYLOAD, web_app_url=WEB_APP_URL)
 
     assert message.to == "camille@maisonlumen.fr"
-    assert message.subject == "Inès Leroy demande l’accès rédacteur sur Fanal"
+    assert message.subject == "Paul Garnier demande l’accès rédacteur sur Fanal"
     assert message.text == (
         "Bonjour Camille Roux,\n"
         "\n"
-        "Inès Leroy (ines@maisonlumen.fr) a un accès en lecture à l’espace Maison Lumen et "
-        "demande l’accès rédacteur, pour créer des publications.\n"
+        "Paul Garnier demande l’accès rédacteur\n"
         "\n"
-        "Pour lui répondre, ouvrez l’équipe :\n"
+        "Paul Garnier (paul@maisonlumen.fr) lit les publications de l’espace Maison Lumen et "
+        "demande l’accès rédacteur, pour en créer.\n"
+        "\n"
+        "Ouvrir l’équipe :\n"
         "https://fanal.issoufi.fr/comptes\n"
         "\n"
-        "Fanal\n"
+        "Pour accepter, choisissez « Rédacteur » dans la liste de son rôle. Sans réponse de "
+        "votre part, rien ne change.\n"
+        "\n"
+        + footer(
+            "Vous recevez cet e-mail parce que vous êtes administrateur de l’espace Maison Lumen."
+        )
+    )
+    assert_html_tells(
+        message,
+        "<h1>Paul Garnier demande l’accès rédacteur</h1>",
+        '<a href="https://fanal.issoufi.fr/comptes">Ouvrir l’équipe</a>',
+        "<p>Pour accepter, choisissez « Rédacteur »",
     )
 
 
@@ -291,43 +442,69 @@ def test_keeps_only_the_template_of_a_request_once_sent() -> None:
 
 
 ROLE_CHANGED_PAYLOAD = role_changed_payload(
-    to="ines@maisonlumen.fr",
-    name="Inès Leroy",
+    to="paul@maisonlumen.fr",
+    name="Paul Garnier",
     admin="Camille Roux",
     workspace="Maison Lumen",
     role=Role.EDITOR,
 )
-"""Payload of the e-mail to Inès once Camille made her an editor."""
+"""Payload of the e-mail to Paul once Camille made him an editor."""
 
 
 def test_writes_the_e_mail_of_a_changed_role() -> None:
     message = write_email(payload=ROLE_CHANGED_PAYLOAD, web_app_url=WEB_APP_URL)
 
-    assert message.to == "ines@maisonlumen.fr"
+    assert message.to == "paul@maisonlumen.fr"
     assert message.subject == "Votre rôle sur Fanal a changé"
     assert message.text == (
-        "Bonjour Inès Leroy,\n"
+        "Bonjour Paul Garnier,\n"
         "\n"
-        "Camille Roux a changé votre rôle dans l’espace Maison Lumen : vous êtes maintenant "
-        "rédacteur.\n"
+        "Vous êtes maintenant rédacteur\n"
         "\n"
-        "Pour ouvrir Fanal :\n"
+        "Camille Roux a changé votre rôle dans l’espace Maison Lumen. Vous pouvez désormais "
+        "écrire et programmer des publications.\n"
+        "\n"
+        "Ouvrir Fanal :\n"
         "https://fanal.issoufi.fr/\n"
         "\n"
-        "Fanal\n"
+        + footer("Vous recevez cet e-mail parce que vous êtes membre de l’espace Maison Lumen.")
+    )
+    assert_html_tells(
+        message,
+        "<h1>Vous êtes maintenant rédacteur</h1>",
+        '<a href="https://fanal.issoufi.fr/">Ouvrir Fanal</a>',
     )
 
 
 @pytest.mark.parametrize(
-    ("role", "name"),
-    [(Role.ADMIN, "administrateur"), (Role.EDITOR, "rédacteur"), (Role.VIEWER, "lecteur")],
+    ("role", "title", "abilities"),
+    [
+        (
+            Role.ADMIN,
+            "Vous êtes maintenant administrateur",
+            "Vous pouvez désormais inviter des membres, gérer les comptes et valider les "
+            "publications.",
+        ),
+        (
+            Role.EDITOR,
+            "Vous êtes maintenant rédacteur",
+            "Vous pouvez désormais écrire et programmer des publications.",
+        ),
+        (
+            Role.VIEWER,
+            "Vous êtes maintenant lecteur",
+            "Vous pouvez lire les publications de l’espace, sans en créer.",
+        ),
+    ],
 )
-def test_names_the_new_role(role: Role, name: str) -> None:
+def test_tells_the_new_role_and_what_it_allows(role: Role, title: str, abilities: str) -> None:
     payload = {**ROLE_CHANGED_PAYLOAD, "role": role.value}
 
     message = write_email(payload=payload, web_app_url=WEB_APP_URL)
 
-    assert f"vous êtes maintenant {name}." in message.text
+    assert f"\n\n{title}\n\n" in message.text
+    assert f"Maison Lumen. {abilities}\n" in message.text
+    assert f"<h1>{title}</h1>" in message.html
 
 
 @pytest.mark.parametrize(
@@ -357,61 +534,78 @@ POST_APPROVED_PAYLOAD = post_approved_payload(
     to="hugo@maisonlumen.fr",
     name="Hugo Martin",
     reviewer="Camille Roux",
+    workspace="Maison Lumen",
     post_id=REVIEWED_POST_ID,
     post_name="Nouvelles suspensions",
 )
-"""Payload of the e-mail to Hugo once Camille approved his post."""
+"""Payload of the e-mail to Hugo once Camille approved his post, without a comment."""
 
 CHANGES_REQUESTED_PAYLOAD = changes_requested_payload(
     to="hugo@maisonlumen.fr",
     name="Hugo Martin",
     reviewer="Camille Roux",
+    workspace="Maison Lumen",
     post_id=REVIEWED_POST_ID,
     post_name="Nouvelles suspensions",
-    comment="Ajoutez le prix des suspensions.\nEt la teinte de la photo.",
+    comment="Peux-tu préciser les horaires du dimanche et retirer le lien du texte X ?",
 )
 """Payload of the e-mail to Hugo once Camille asked for changes on his post."""
 
+SUBMITTER_REASON = (
+    "Vous recevez cet e-mail parce que vous avez soumis cette publication dans l’espace "
+    "Maison Lumen."
+)
+"""Reason of the e-mails of a decision."""
 
-def test_writes_the_e_mail_of_an_approved_post() -> None:
-    message = write_email(payload=POST_APPROVED_PAYLOAD, web_app_url=WEB_APP_URL)
+
+def test_writes_the_e_mail_of_an_approved_post_with_its_comment() -> None:
+    payload = {**POST_APPROVED_PAYLOAD, "comment": "Parfait, merci pour la photo de l’atelier."}
+
+    message = write_email(payload=payload, web_app_url=WEB_APP_URL)
 
     assert message.to == "hugo@maisonlumen.fr"
     assert message.subject == "Votre publication est validée"
     assert message.text == (
         "Bonjour Hugo Martin,\n"
         "\n"
-        "Camille Roux a validé « Nouvelles suspensions ». Elle est programmée et partira à la "
-        "date prévue.\n"
-        "\n"
-        "Pour la retrouver :\n"
-        f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}\n"
-        "\n"
-        "Fanal\n"
-    )
-
-
-def test_quotes_the_comment_of_an_approval() -> None:
-    payload = {**POST_APPROVED_PAYLOAD, "comment": "Parfait, merci Hugo.\nÀ jeudi."}
-
-    message = write_email(payload=payload, web_app_url=WEB_APP_URL)
-
-    assert message.text == (
-        "Bonjour Hugo Martin,\n"
+        "Publication validée\n"
         "\n"
         "Camille Roux a validé « Nouvelles suspensions ». Elle est programmée et partira à la "
         "date prévue.\n"
         "\n"
         "Son commentaire :\n"
+        "« Parfait, merci pour la photo de l’atelier. »\n"
         "\n"
-        "Parfait, merci Hugo.\n"
-        "À jeudi.\n"
-        "\n"
-        "Pour la retrouver :\n"
+        "Voir la publication :\n"
         f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}\n"
-        "\n"
-        "Fanal\n"
+        "\n" + footer(SUBMITTER_REASON)
     )
+    assert_html_tells(
+        message,
+        "<h1>Publication validée</h1>",
+        "<p>Son commentaire :</p>",
+        "<blockquote>Parfait, merci pour la photo de l’atelier.</blockquote>",
+        "Voir la publication</a>",
+    )
+
+
+def test_leaves_out_the_comment_block_of_an_approval_without_one() -> None:
+    message = write_email(payload=POST_APPROVED_PAYLOAD, web_app_url=WEB_APP_URL)
+
+    assert message.text == (
+        "Bonjour Hugo Martin,\n"
+        "\n"
+        "Publication validée\n"
+        "\n"
+        "Camille Roux a validé « Nouvelles suspensions ». Elle est programmée et partira à la "
+        "date prévue.\n"
+        "\n"
+        "Voir la publication :\n"
+        f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}\n"
+        "\n" + footer(SUBMITTER_REASON)
+    )
+    assert "Son commentaire" not in message.html
+    assert "<blockquote>" not in message.html
 
 
 def test_leaves_the_comment_out_of_the_payload_of_an_approval_without_one() -> None:
@@ -421,6 +615,7 @@ def test_leaves_the_comment_out_of_the_payload_of_an_approval_without_one() -> N
             to="hugo@maisonlumen.fr",
             name="Hugo Martin",
             reviewer="Camille Roux",
+            workspace="Maison Lumen",
             post_id=REVIEWED_POST_ID,
             post_name="Nouvelles suspensions",
             comment="Parfait.",
@@ -437,16 +632,42 @@ def test_writes_the_e_mail_of_a_request_of_changes() -> None:
     assert message.text == (
         "Bonjour Hugo Martin,\n"
         "\n"
+        "Modifications demandées\n"
+        "\n"
         "Camille Roux demande des modifications sur « Nouvelles suspensions » :\n"
         "\n"
-        "Ajoutez le prix des suspensions.\n"
-        "Et la teinte de la photo.\n"
+        "« Peux-tu préciser les horaires du dimanche et retirer le lien du texte X ? »\n"
         "\n"
-        "La publication revient dans vos brouillons. Modifiez-la puis soumettez-la de nouveau :\n"
+        "La publication revient dans vos brouillons. Modifiez-la, puis soumettez-la de "
+        "nouveau.\n"
+        "\n"
+        "Modifier la publication :\n"
         f"https://fanal.issoufi.fr/publier/{REVIEWED_POST_ID}\n"
-        "\n"
-        "Fanal\n"
+        "\n" + footer(SUBMITTER_REASON)
     )
+    assert_html_tells(
+        message,
+        "<h1>Modifications demandées</h1>",
+        "<p>Camille Roux demande des modifications sur « Nouvelles suspensions » :</p>",
+        "<blockquote>Peux-tu préciser les horaires du dimanche et retirer le lien du texte X ?"
+        "</blockquote>",
+        "<p>La publication revient dans vos brouillons.",
+        "Modifier la publication</a>",
+    )
+
+
+def test_quotes_a_comment_as_written_and_escapes_it_in_the_html() -> None:
+    comment = "Le prix <b>exact</b> & la teinte.\nÀ jeudi."
+    payload = {**CHANGES_REQUESTED_PAYLOAD, "comment": comment}
+
+    message = write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+    assert "\n\n« Le prix <b>exact</b> & la teinte.\nÀ jeudi. »\n\n" in message.text
+    assert (
+        "<blockquote>Le prix &lt;b&gt;exact&lt;/b&gt; &amp; la teinte.<br>À jeudi.</blockquote>"
+        in message.html
+    )
+    assert "<b>exact</b>" not in message.html
 
 
 @pytest.mark.parametrize(
@@ -454,11 +675,19 @@ def test_writes_the_e_mail_of_a_request_of_changes() -> None:
     [
         *(
             {key: value for key, value in POST_APPROVED_PAYLOAD.items() if key != missing}
-            for missing in ("to", "name", "reviewer", "post_id", "post_name")
+            for missing in ("to", "name", "reviewer", "workspace", "post_id", "post_name")
         ),
         *(
             {key: value for key, value in CHANGES_REQUESTED_PAYLOAD.items() if key != missing}
-            for missing in ("to", "name", "reviewer", "post_id", "post_name", "comment")
+            for missing in (
+                "to",
+                "name",
+                "reviewer",
+                "workspace",
+                "post_id",
+                "post_name",
+                "comment",
+            )
         ),
         {**CHANGES_REQUESTED_PAYLOAD, "comment": None},
         {**POST_APPROVED_PAYLOAD, "post_id": "pas-un-uuid"},
@@ -478,3 +707,28 @@ def test_keeps_only_the_template_of_a_review_once_sent(
     payload: dict[str, object], template: str
 ) -> None:
     assert sent_payload(payload) == {"template": template}
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        PAYLOAD,
+        FAILED_PAYLOAD,
+        INVITATION_PAYLOAD,
+        ACCESS_REQUEST_PAYLOAD,
+        ROLE_CHANGED_PAYLOAD,
+        POST_APPROVED_PAYLOAD,
+        CHANGES_REQUESTED_PAYLOAD,
+    ],
+    ids=lambda payload: str(payload["template"]),
+)
+def test_writes_every_e_mail_as_a_whole_html_document(payload: dict[str, object]) -> None:
+    message = write_email(payload=payload, web_app_url="http://localhost:5173")
+
+    assert message.html.startswith(
+        '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">'
+    )
+    assert message.html.endswith("</body>\n</html>\n")
+    assert message.html.count("<h1>") == 1
+    assert '<a href="http://localhost:5173/confidentialite">Confidentialité</a>' in message.html
+    assert message.text.endswith("Confidentialité : http://localhost:5173/confidentialite\n")

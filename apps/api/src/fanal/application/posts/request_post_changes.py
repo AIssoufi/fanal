@@ -66,6 +66,7 @@ async def request_post_changes(
                 to=submitter.email,
                 name=submitter.name,
                 reviewer=reviewer.name,
+                workspace=reviewer.workspace_name,
                 post_id=post_id,
                 post_name=name_post(title=post.title, body=post.body),
                 comment=text,
