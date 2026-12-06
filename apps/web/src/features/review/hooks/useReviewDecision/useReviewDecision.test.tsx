@@ -30,6 +30,8 @@ interface RenderDecisionParams {
   onDecided?: (verdict: ReviewVerdict) => void;
   /** Name of the member who submitted the post. */
   submitterName?: string;
+  /** Decision of the history that the admin may still cancel. */
+  savedVerdict?: ReviewVerdict;
 }
 
 /**
@@ -37,7 +39,7 @@ interface RenderDecisionParams {
  *
  * @returns The hook, the toasts it showed and the query client.
  */
-function renderDecision({ onDecided, submitterName }: RenderDecisionParams = {}) {
+function renderDecision({ onDecided, submitterName, savedVerdict }: RenderDecisionParams = {}) {
   openTestSession();
   const queryClient = createTestQueryClient();
   const toasts: ToastRequest[] = [];
@@ -63,7 +65,7 @@ function renderDecision({ onDecided, submitterName }: RenderDecisionParams = {})
   }
 
   const view = renderHook(
-    () => useReviewDecision({ postId: PENDING_ID, submitterName, onDecided }),
+    () => useReviewDecision({ postId: PENDING_ID, submitterName, onDecided, savedVerdict }),
     {
       wrapper: Wrapper,
     },
@@ -85,9 +87,30 @@ describe('useReviewDecision', () => {
 
     expect(result.current).toMatchObject({
       verdict: undefined,
+      isSaved: false,
       isDeciding: false,
       isCommentRefused: false,
     });
+  });
+
+  it('starts from the decision of the history, until it is forgotten', () => {
+    const { result } = renderDecision({ savedVerdict: 'changes_requested' });
+
+    expect(result.current).toMatchObject({ verdict: 'changes_requested', isSaved: true });
+
+    act(() => {
+      result.current.forget();
+    });
+
+    expect(result.current).toMatchObject({ verdict: undefined, isSaved: false });
+  });
+
+  it('tells a new decision apart from the one of the history', async () => {
+    const { result } = renderDecision({ savedVerdict: 'approved' });
+
+    await act(() => result.current.decide({ verdict: 'approved', comment: '' }));
+
+    expect(result.current).toMatchObject({ verdict: 'approved', isSaved: false });
   });
 
   it('approves the post with the comment, keeps it in the cache and reads the lists again', async () => {

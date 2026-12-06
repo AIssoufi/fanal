@@ -26,6 +26,11 @@ export interface UseReviewDecisionParams {
    * the list of the posts to review tells it and moves the focus, since the post leaves it.
    */
   onDecided?: (verdict: ReviewVerdict) => void;
+  /**
+   * Decision taken earlier that the admin may still cancel, from the history: the screen shows it
+   * from the start, until « Annuler ma décision » forgets it. None by default.
+   */
+  savedVerdict?: ReviewVerdict;
 }
 
 /** Decision to send: approve the post or ask for changes, with the comment of the admin. */
@@ -38,8 +43,10 @@ export interface DecisionRequest {
 
 /** What {@link useReviewDecision} gives to the Review screen and to the posts to review. */
 export interface ReviewDecision {
-  /** Decision that the API took on this screen, or `undefined` until one. */
+  /** Decision that the API took on this screen or earlier, or `undefined` until one. */
   verdict: ReviewVerdict | undefined;
+  /** Whether that decision is the one of the history, taken before the screen opened. */
+  isSaved: boolean;
   /** Whether a decision is on its way, to disable the buttons that send it. */
   isDeciding: boolean;
   /** Whether the API refused the comment of the last decision, which the card asks again. */
@@ -66,10 +73,13 @@ export function useReviewDecision({
   postId,
   submitterName,
   onDecided,
+  savedVerdict,
 }: UseReviewDecisionParams): ReviewDecision {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const [verdict, setVerdict] = useState<ReviewVerdict>();
+  // Read once: a cancelled decision leaves the history later, and must not come back meanwhile.
+  const [verdict, setVerdict] = useState<ReviewVerdict | undefined>(savedVerdict);
+  const [isSaved, setIsSaved] = useState(savedVerdict !== undefined);
   const [isDeciding, setIsDeciding] = useState(false);
   const [isCommentRefused, setIsCommentRefused] = useState(false);
 
@@ -89,6 +99,7 @@ export function useReviewDecision({
       if (post) {
         queryClient.setQueryData(postQueryOptions(postId).queryKey, post);
         setVerdict(request.verdict);
+        setIsSaved(false);
         onDecided?.(request.verdict);
         await queryClient.invalidateQueries({ queryKey: [POSTS_QUERY_KEY] });
         return;
@@ -117,7 +128,8 @@ export function useReviewDecision({
 
   const forget = useCallback(() => {
     setVerdict(undefined);
+    setIsSaved(false);
   }, []);
 
-  return { verdict, isDeciding, isCommentRefused, decide, forget };
+  return { verdict, isSaved, isDeciding, isCommentRefused, decide, forget };
 }

@@ -18,6 +18,7 @@ import { formatPlannedOn } from '../utils/dates';
 import {
   findSubmission,
   formatSubmissionLine,
+  getCancellableVerdict,
   getSubmitterName,
   toHistoryLine,
 } from '../utils/history';
@@ -40,9 +41,9 @@ export interface ReviewPageProps {
  * who submitted it and when it goes out, its history, and for an admin the decision on a post
  * that waits: « Valider et programmer » or « Demander des modifications » with a comment for its
  * author. Once decided, the card tells what happens next, and the admin who decided may
- * « Annuler ma décision » (ReviewUndo mockup) while the history allows it: the post waits again,
- * under an empty form. « Voir l’aperçu par réseau » opens the full preview, « Retour à la
- * validation » closes it.
+ * « Annuler ma décision » (ReviewUndo mockup) while the history allows it, also on a screen opened
+ * again later: the post waits again, under an empty form. « Voir l’aperçu par réseau » opens the
+ * full preview, « Retour à la validation » closes it.
  *
  * Every member reads the screen, the decision aside: a post that waits for no review, or a
  * member who is not an admin, sees the post and its history alone. The route reads the post and
@@ -62,7 +63,12 @@ export function ReviewPage({ postId = '' }: ReviewPageProps) {
   });
   const items = history?.items;
   const submitterName = getSubmitterName({ items, author: post?.author });
-  const decision = useReviewDecision({ postId, submitterName });
+  const savedVerdict = getCancellableVerdict({
+    items,
+    canCancel: history?.can_cancel_decision,
+    status: post?.status,
+  });
+  const decision = useReviewDecision({ postId, submitterName, savedVerdict });
   const cancellation = useCancelDecision({ postId, onCancelled: decision.forget });
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const now = new Date().getTime();
@@ -118,6 +124,7 @@ export function ReviewPage({ postId = '' }: ReviewPageProps) {
               refusal={refusal}
               postId={postId}
               isReopened={cancellation.cancelCount > 0}
+              isSaved={decision.isSaved}
               onCancel={() => {
                 void cancellation.cancel();
               }}

@@ -60,6 +60,13 @@ export interface DecisionCardProps {
    * @default false
    */
   isReopened?: boolean;
+  /**
+   * Whether the decision told was taken before the screen opened, as the history gives it: the
+   * card tells it without moving the focus, which stays where the page put it.
+   *
+   * @default false
+   */
+  isSaved?: boolean;
   /** Called by « Annuler ma décision ». */
   onCancel?: () => void;
 }
@@ -107,7 +114,7 @@ function CancelRefusalBox({ refusal, postId }: CancelRefusalBoxProps) {
  * décision » with a comment for the member who submitted it, « Valider et programmer » and
  * « Demander des modifications », which asks a comment first and puts the focus on it. Once the
  * API took the decision, the card tells it, then leads back to the dashboard; the focus moves to
- * its title.
+ * its title, unless the decision was taken before the screen opened.
  *
  * From the ReviewUndo mockup, the admin who decided may then « Annuler ma décision », which reads
  * « Annulation… » while it waits; once cancelled, the parent gives a new card, empty, whose title
@@ -126,13 +133,14 @@ export function DecisionCard({
   refusal,
   postId = '',
   isReopened = false,
+  isSaved = false,
   onCancel,
 }: DecisionCardProps) {
   const [comment, setComment] = useState('');
   const [isCommentAsked, setIsCommentAsked] = useState(false);
   const commentRef = useRef<HTMLTextAreaElement>(null);
   const isDecided = verdict !== undefined;
-  const titleRef = useFocusWhen<HTMLHeadingElement>(isDecided);
+  const titleRef = useFocusWhen<HTMLHeadingElement>(isDecided && !isSaved);
   const formTitleRef = useFocusWhen<HTMLHeadingElement>(isReopened && !isDecided);
 
   if (isDecided) {
