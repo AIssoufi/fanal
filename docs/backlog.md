@@ -98,12 +98,12 @@ Prérequis : `docs/setup-comptes.md` fait par Adam, `infra/setup-wif.sh` lancé 
 - [ ] Aucune commande cloud lancée sans accord d'Adam dans la session.
 
 #### T05d Réveil du répartiteur par Cloud Tasks
-Statut : à faire
+Statut : fait
 Architecture : ADR 0009. Prérequis : T05c.
-- [ ] Quand une tâche entre dans la file (programmation, publication immédiate, nouvelle tentative, e-mail, publication quotidienne, démo de la nuit), l'API demande à Cloud Tasks un appel de `POST /internal/dispatch` à son heure, avec le jeton OIDC de `fanal-scheduler`. Une tâche Cloud Tasks par minute due, nommée d'après elle, pour écarter les doublons ; un échec de Cloud Tasks laisse la tâche au passage de secours. Aucun réveil en local ni en CI.
-- [ ] File Cloud Tasks et droits du compte `fanal-api-runtime` (`roles/cloudtasks.enqueuer`, agir en tant que `fanal-scheduler`) dans les scripts de `infra/`.
-- [ ] Passage de secours de Cloud Scheduler toutes les heures au lieu de toutes les 15 minutes.
-- [ ] Aucune commande cloud lancée sans accord d'Adam dans la session.
+- [x] Quand une tâche entre dans la file (programmation, publication immédiate, nouvelle tentative, e-mail, publication quotidienne, démo de la nuit), l'API demande à Cloud Tasks un appel de `POST /internal/dispatch` à son heure, avec le jeton OIDC de `fanal-scheduler`. Une tâche Cloud Tasks par minute due, nommée d'après elle, pour écarter les doublons ; un échec de Cloud Tasks laisse la tâche au passage de secours. Aucun réveil en local ni en CI. (Voir `docs/queue.md`, « Wake-ups ». Les heures dues sont notées dans la session SQLAlchemy et ne partent qu'une fois la transaction validée ; la session de la requête réveille avant l'envoi de la réponse. Chaque passage du répartiteur réarme les tâches dues dans les 70 minutes, ce qui couvre celles au-delà des 30 jours de Cloud Tasks. Les tâches appellent l'adresse Cloud Run, `DISPATCH_URL`, en attendant le domaine de l'API.)
+- [x] File Cloud Tasks et droits du compte `fanal-api-runtime` (`roles/cloudtasks.enqueuer`, agir en tant que `fanal-scheduler`) dans les scripts de `infra/`.
+- [x] Passage de secours de Cloud Scheduler toutes les heures au lieu de toutes les 15 minutes.
+- [x] Aucune commande cloud lancée sans accord d'Adam dans la session.
 
 ### T06 Base de données, migrations et données de démo
 Statut : en cours, découpé en trois sous-étapes : les deux premières se font sans compte en ligne, la dernière attend le compte Neon de `docs/setup-comptes.md`
