@@ -67,6 +67,7 @@ async def test_invites_lea_and_sends_her_the_link(
         "inviter": "Camille Roux",
         "workspace": "Maison Lumen",
         "role": "editor",
+        "requires_review": True,
     }
     assert fakes.auth.unit_of_work.commits == 1
 

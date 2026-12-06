@@ -25,6 +25,7 @@ async def notify_author(*, post_id: uuid.UUID, services: DispatchServices) -> No
         payload=publish_failed_payload(
             to=notice.email,
             name=notice.name,
+            workspace=notice.workspace_name,
             post_id=post_id,
             post_name=name_post(title=notice.title, body=notice.body),
             networks=notice.networks,

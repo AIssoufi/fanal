@@ -24,6 +24,9 @@ from tests.application.auth.fakes import START
 WORKSPACE_ID = uuid.UUID("0b6f3c1e-7d4a-4c2b-9e8f-1a2b3c4d5e6f")
 """Workspace of the posts of the doubles."""
 
+WORKSPACE_NAME = "Maison Lumen"
+"""Name of that workspace."""
+
 
 @dataclass
 class FakeTarget:
@@ -184,6 +187,7 @@ class InMemoryPublishing:
         ]
         return FailureNotice(
             workspace_id=WORKSPACE_ID,
+            workspace_name=WORKSPACE_NAME,
             email=post.author_email,
             name=post.author_name,
             title=post.title,

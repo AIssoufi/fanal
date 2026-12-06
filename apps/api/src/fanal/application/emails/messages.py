@@ -11,6 +11,15 @@ from dataclasses import dataclass
 from enum import StrEnum
 from urllib.parse import urlencode
 
+from fanal.application.emails import texts
+from fanal.application.emails.layout import (
+    EmailButton,
+    EmailContent,
+    EmailQuote,
+    greet,
+    render_html,
+    render_text,
+)
 from fanal.application.jobs.ports import JobPayload
 from fanal.domain.jobs import MAX_ATTEMPTS
 from fanal.domain.posts import ReviewDecision
@@ -29,51 +38,11 @@ RESET_LINK_PATH = "/mot-de-passe-oublie"
 RESET_LINK_PARAMETER = "jeton"
 """Query parameter of that page that holds the token of the link."""
 
-RESET_LINK_SUBJECT = "Choisir un nouveau mot de passe Fanal"
-"""Subject of the e-mail of a password reset link."""
-
-RESET_LINK_TEXT = """Bonjour {name},
-
-Pour choisir un nouveau mot de passe, ouvrez ce lien :
-{link}
-
-Il reste valable une heure et ne sert qu’une fois. Si vous n’avez rien demandé, ignorez ce \
-message : votre mot de passe ne change pas.
-
-Fanal
-"""
-"""Text of the e-mail of a password reset link, with the name of the user and the link."""
-
-
 INVITATION_LINK_PATH = "/invitation"
 """Page of the web app where the link of an invitation leads (T15c)."""
 
 INVITATION_LINK_PARAMETER = "jeton"
 """Query parameter of that page that holds the token of the invitation."""
-
-INVITATION_SUBJECT = "{inviter} vous invite sur Fanal"
-"""Subject of the e-mail of an invitation, with the name of the admin who sent it."""
-
-INVITATION_TEXT = """Bonjour,
-
-{inviter} vous invite à rejoindre l’espace {workspace} sur Fanal, avec le rôle {role}.
-
-Pour accepter l’invitation, ouvrez ce lien :
-{link}
-
-Il reste valable 7 jours et ne sert qu’une fois. Si vous n’attendiez pas cette invitation, \
-ignorez ce message.
-
-Fanal
-"""
-"""Text of the e-mail of an invitation, with the admin, the workspace, the role and the link."""
-
-ROLE_NAMES: dict[Role, str] = {
-    Role.ADMIN: "administrateur",
-    Role.EDITOR: "rédacteur",
-    Role.VIEWER: "lecteur",
-}
-"""Name of each role in the e-mails, as the InviteMember mockup writes it in a sentence."""
 
 TEAM_PAGE_PATH = "/comptes"
 """Page of the web app that shows the team, where an admin answers a request of the editor role."""
@@ -81,79 +50,9 @@ TEAM_PAGE_PATH = "/comptes"
 HOME_PAGE_PATH = "/"
 """Dashboard of the web app, which a member opens once their role changed."""
 
-ACCESS_REQUEST_SUBJECT = "{requester} demande l’accès rédacteur sur Fanal"
-"""Subject of the e-mail of a request of the editor role, with the name of the viewer who asks."""
-
-ACCESS_REQUEST_TEXT = """Bonjour {admin},
-
-{requester} ({email}) a un accès en lecture à l’espace {workspace} et demande l’accès \
-rédacteur, pour créer des publications.
-
-Pour lui répondre, ouvrez l’équipe :
-{link}
-
-Fanal
-"""
-"""Text of the e-mail of a request of the editor role, with the admin who receives it, the
-viewer who asks, their address, the workspace and the link to the team."""
-
-ROLE_CHANGED_SUBJECT = "Votre rôle sur Fanal a changé"
-"""Subject of the e-mail to a member whose role an admin changed."""
-
-ROLE_CHANGED_TEXT = """Bonjour {name},
-
-{admin} a changé votre rôle dans l’espace {workspace} : vous êtes maintenant {role}.
-
-Pour ouvrir Fanal :
-{link}
-
-Fanal
-"""
-"""Text of the e-mail to a member whose role an admin changed, with the member, the admin, the
-workspace, the new role and the link to the web app."""
-
 POST_PAGE_PATH = "/publier"
 """Page of the web app of a post, which shows the failure of a failed post (T13f), or the
 comment of a review (T16)."""
-
-POST_APPROVED_SUBJECT = "Votre publication est validée"
-"""Subject of the e-mail to the member whose submitted post an admin approved."""
-
-POST_APPROVED_TEXT = """Bonjour {name},
-
-{reviewer} a validé {post}. Elle est programmée et partira à la date prévue.
-{note}
-Pour la retrouver :
-{link}
-
-Fanal
-"""
-"""Text of the e-mail of an approved post, with the member who submitted it, the admin, the post,
-the comment of the admin, if any, and the link to the post."""
-
-POST_APPROVED_NOTE = """
-Son commentaire :
-
-{comment}
-"""
-"""Comment of the admin in the e-mail of an approved post, between the decision and the link."""
-
-CHANGES_REQUESTED_SUBJECT = "Des modifications sont demandées sur votre publication"
-"""Subject of the e-mail to the member whose submitted post an admin sent back."""
-
-CHANGES_REQUESTED_TEXT = """Bonjour {name},
-
-{reviewer} demande des modifications sur {post} :
-
-{comment}
-
-La publication revient dans vos brouillons. Modifiez-la puis soumettez-la de nouveau :
-{link}
-
-Fanal
-"""
-"""Text of the e-mail of a request of changes, with the member who submitted the post, the admin,
-the post, the comment of the admin and the link to the post."""
 
 POST_START_LENGTH = 50
 """Most characters of the text of a post that name it in an e-mail, when it has no title."""
@@ -163,21 +62,6 @@ WORD_SEPARATOR = " "
 
 TRAILING_PUNCTUATION = " ,.;:!?"
 """Marks dropped from the end of a cut text, before its ellipsis."""
-
-PUBLISH_FAILED_SUBJECT = "Votre publication n’est pas partie sur {networks}"
-"""Subject of the e-mail of a failed post, with the networks that refused it."""
-
-PUBLISH_FAILED_TEXT = """Bonjour {name},
-
-Fanal n’a pas pu publier {post} sur {networks}, malgré {attempts} tentatives.
-
-Pour lire la réponse du réseau et réessayer, ouvrez ce lien :
-{link}
-
-Fanal
-"""
-"""Text of the e-mail of a failed post, with the name of its author, the post, the networks that
-refused it, the number of tries and the link to the post."""
 
 
 class EmailTemplate(StrEnum):
@@ -201,11 +85,12 @@ class EmailTemplate(StrEnum):
 
 @dataclass(frozen=True)
 class EmailMessage:
-    """E-mail ready to send, in plain text."""
+    """E-mail ready to send, in plain text and in HTML, with the same blocks."""
 
     to: str
     subject: str
     text: str
+    html: str
 
 
 class InvalidEmailPayloadError(ValueError):
@@ -229,7 +114,7 @@ def password_reset_payload(*, to: str, name: str, token: str) -> JobPayload:
 
 
 def invitation_payload(
-    *, to: str, inviter: str, workspace: str, role: Role, token: str
+    *, to: str, inviter: str, workspace: str, role: Role, token: str, requires_review: bool = False
 ) -> JobPayload:
     """Return the payload of the job that sends the link of an invitation.
 
@@ -239,6 +124,7 @@ def invitation_payload(
         workspace: Name of the workspace they are invited to.
         role: Role that they get there.
         token: Token of the link, in clear.
+        requires_review: Whether their posts go through a review, which the e-mail tells.
     """
     return {
         TEMPLATE_KEY: EmailTemplate.INVITATION.value,
@@ -247,6 +133,7 @@ def invitation_payload(
         "workspace": workspace,
         "role": role.value,
         "token": token,
+        "requires_review": requires_review,
     }
 
 
@@ -299,6 +186,7 @@ def post_approved_payload(
     to: str,
     name: str,
     reviewer: str,
+    workspace: str,
     post_id: uuid.UUID,
     post_name: str,
     comment: str | None = None,
@@ -309,6 +197,7 @@ def post_approved_payload(
         to: Address of the member who submitted the post.
         name: Name of that member, to greet them.
         reviewer: Name of the admin who approved it.
+        workspace: Name of the workspace, which the reason of the e-mail names.
         post_id: Id of the post, for the link to its page.
         post_name: How the e-mail names the post, from `name_post`.
         comment: What the admin adds, left out of the payload when there is none.
@@ -318,6 +207,7 @@ def post_approved_payload(
         "to": to,
         "name": name,
         "reviewer": reviewer,
+        "workspace": workspace,
         "post_id": str(post_id),
         "post_name": post_name,
     }
@@ -340,7 +230,14 @@ def decision_email_matching(*, decision: ReviewDecision, post_id: uuid.UUID) -> 
 
 
 def changes_requested_payload(
-    *, to: str, name: str, reviewer: str, post_id: uuid.UUID, post_name: str, comment: str
+    *,
+    to: str,
+    name: str,
+    reviewer: str,
+    workspace: str,
+    post_id: uuid.UUID,
+    post_name: str,
+    comment: str,
 ) -> JobPayload:
     """Return the payload of the job that tells a member that an admin asked for changes.
 
@@ -348,6 +245,7 @@ def changes_requested_payload(
         to: Address of the member who submitted the post.
         name: Name of that member, to greet them.
         reviewer: Name of the admin who asked for changes.
+        workspace: Name of the workspace, which the reason of the e-mail names.
         post_id: Id of the post, for the link to its page.
         post_name: How the e-mail names the post, from `name_post`.
         comment: What the admin asks to change.
@@ -357,6 +255,7 @@ def changes_requested_payload(
         "to": to,
         "name": name,
         "reviewer": reviewer,
+        "workspace": workspace,
         "post_id": str(post_id),
         "post_name": post_name,
         "comment": comment,
@@ -364,13 +263,20 @@ def changes_requested_payload(
 
 
 def publish_failed_payload(
-    *, to: str, name: str, post_id: uuid.UUID, post_name: str, networks: Sequence[Network]
+    *,
+    to: str,
+    name: str,
+    workspace: str,
+    post_id: uuid.UUID,
+    post_name: str,
+    networks: Sequence[Network],
 ) -> JobPayload:
     """Return the payload of the job that tells the author of a post that it failed.
 
     Args:
         to: Address of the author.
         name: Name of the author, to greet them.
+        workspace: Name of the workspace, which the reason of the e-mail names.
         post_id: Id of the post, for the link to its page.
         post_name: How the e-mail names the post, from `name_post`.
         networks: Networks that refused the post, in their order.
@@ -379,6 +285,7 @@ def publish_failed_payload(
         TEMPLATE_KEY: EmailTemplate.PUBLISH_FAILED.value,
         "to": to,
         "name": name,
+        "workspace": workspace,
         "post_id": str(post_id),
         "post_name": post_name,
         "networks": [network.value for network in networks],
@@ -445,8 +352,8 @@ def read_text(payload: JobPayload, key: str) -> str:
     return value
 
 
-def approval_note(payload: JobPayload) -> str:
-    """Return the comment of an approval as the e-mail quotes it, or nothing without one.
+def approval_quote(payload: JobPayload) -> EmailQuote | None:
+    """Return the comment of an approval as the e-mail quotes it, or none without one.
 
     A payload queued before approvals took a comment has none.
 
@@ -454,8 +361,17 @@ def approval_note(payload: JobPayload) -> str:
         InvalidEmailPayloadError: When the comment is not a text.
     """
     if payload.get("comment") is None:
-        return ""
-    return POST_APPROVED_NOTE.format(comment=read_text(payload, "comment"))
+        return None
+    return EmailQuote(text=read_text(payload, "comment"), label=texts.POST_APPROVED_QUOTE_LABEL)
+
+
+def quote_post(payload: JobPayload) -> str:
+    """Return the name of the post of a payload, between quotes.
+
+    Raises:
+        InvalidEmailPayloadError: When it is missing.
+    """
+    return texts.POST_QUOTES.format(name=read_text(payload, "post_name"))
 
 
 def read_networks(payload: JobPayload) -> list[Network]:
@@ -499,23 +415,67 @@ def read_role(payload: JobPayload) -> Role:
         raise InvalidEmailPayloadError(f"The payload names an unknown role: {value!r}.") from error
 
 
+def compose(*, to: str, subject: str, content: EmailContent, web_app_url: str) -> EmailMessage:
+    """Return an e-mail from its blocks, written in plain text and in HTML."""
+    return EmailMessage(
+        to=to,
+        subject=subject,
+        text=render_text(content=content, web_app_url=web_app_url),
+        html=render_html(content=content, subject=subject, web_app_url=web_app_url),
+    )
+
+
+def write_password_reset(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
+    """Return the e-mail of a password reset link.
+
+    Raises:
+        InvalidEmailPayloadError: When a value is missing.
+    """
+    to = read_text(payload, "to")
+    link = password_reset_link(web_app_url=web_app_url, token=read_text(payload, "token"))
+    content = EmailContent(
+        greeting=greet(read_text(payload, "name")),
+        title=texts.RESET_TITLE,
+        sentences=texts.RESET_SENTENCES,
+        button=EmailButton(label=texts.RESET_BUTTON, link=link),
+        note=texts.RESET_NOTE,
+        reason=texts.RESET_REASON.format(email=to),
+    )
+    return compose(to=to, subject=texts.RESET_SUBJECT, content=content, web_app_url=web_app_url)
+
+
 def write_invitation(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
-    """Return the e-mail that invites a person to join a workspace.
+    """Return the e-mail that invites a person to join a workspace, which tells an editor whose
+    posts go through a review that an admin reads them first.
 
     Raises:
         InvalidEmailPayloadError: When a value is missing.
     """
     inviter = read_text(payload, "inviter")
+    workspace = read_text(payload, "workspace")
+    role = read_role(payload)
     link = invitation_link(web_app_url=web_app_url, token=read_text(payload, "token"))
-    return EmailMessage(
+    sentences = texts.INVITATION_SENTENCES.format(
+        inviter=inviter,
+        workspace=workspace,
+        role=texts.ROLE_NAMES[role],
+        abilities=texts.INVITATION_ABILITIES[role],
+    )
+    if payload.get("requires_review") is True:
+        sentences = f"{sentences} {texts.INVITATION_REVIEW}"
+    content = EmailContent(
+        greeting=greet(),
+        title=texts.INVITATION_TITLE.format(workspace=workspace),
+        sentences=sentences,
+        button=EmailButton(label=texts.INVITATION_BUTTON, link=link),
+        note=texts.INVITATION_NOTE,
+        reason=texts.INVITATION_REASON.format(inviter=inviter),
+    )
+    return compose(
         to=read_text(payload, "to"),
-        subject=INVITATION_SUBJECT.format(inviter=inviter),
-        text=INVITATION_TEXT.format(
-            inviter=inviter,
-            workspace=read_text(payload, "workspace"),
-            role=ROLE_NAMES[read_role(payload)],
-            link=link,
-        ),
+        subject=texts.INVITATION_SUBJECT.format(inviter=inviter),
+        content=content,
+        web_app_url=web_app_url,
     )
 
 
@@ -526,35 +486,54 @@ def write_access_request(*, payload: JobPayload, web_app_url: str) -> EmailMessa
         InvalidEmailPayloadError: When a value is missing.
     """
     requester = read_text(payload, "requester")
-    return EmailMessage(
-        to=read_text(payload, "to"),
-        subject=ACCESS_REQUEST_SUBJECT.format(requester=requester),
-        text=ACCESS_REQUEST_TEXT.format(
-            admin=read_text(payload, "admin"),
+    workspace = read_text(payload, "workspace")
+    content = EmailContent(
+        greeting=greet(read_text(payload, "admin")),
+        title=texts.ACCESS_REQUEST_TITLE.format(requester=requester),
+        sentences=texts.ACCESS_REQUEST_SENTENCES.format(
             requester=requester,
             email=read_text(payload, "requester_email"),
-            workspace=read_text(payload, "workspace"),
-            link=f"{web_app_url}{TEAM_PAGE_PATH}",
+            workspace=workspace,
         ),
+        button=EmailButton(
+            label=texts.ACCESS_REQUEST_BUTTON, link=f"{web_app_url}{TEAM_PAGE_PATH}"
+        ),
+        note=texts.ACCESS_REQUEST_NOTE,
+        reason=texts.ACCESS_REQUEST_REASON.format(workspace=workspace),
+    )
+    return compose(
+        to=read_text(payload, "to"),
+        subject=texts.ACCESS_REQUEST_SUBJECT.format(requester=requester),
+        content=content,
+        web_app_url=web_app_url,
     )
 
 
 def write_role_changed(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
-    """Return the e-mail that tells a member that an admin changed their role.
+    """Return the e-mail that tells a member that an admin changed their role, and what the new
+    role allows.
 
     Raises:
         InvalidEmailPayloadError: When a value is missing, or the role is unknown.
     """
-    return EmailMessage(
-        to=read_text(payload, "to"),
-        subject=ROLE_CHANGED_SUBJECT,
-        text=ROLE_CHANGED_TEXT.format(
-            name=read_text(payload, "name"),
+    workspace = read_text(payload, "workspace")
+    role = read_role(payload)
+    content = EmailContent(
+        greeting=greet(read_text(payload, "name")),
+        title=texts.ROLE_CHANGED_TITLE.format(role=texts.ROLE_NAMES[role]),
+        sentences=texts.ROLE_CHANGED_SENTENCES.format(
             admin=read_text(payload, "admin"),
-            workspace=read_text(payload, "workspace"),
-            role=ROLE_NAMES[read_role(payload)],
-            link=f"{web_app_url}{HOME_PAGE_PATH}",
+            workspace=workspace,
+            abilities=texts.ROLE_CHANGED_ABILITIES[role],
         ),
+        button=EmailButton(label=texts.ROLE_CHANGED_BUTTON, link=f"{web_app_url}{HOME_PAGE_PATH}"),
+        reason=texts.ROLE_CHANGED_REASON.format(workspace=workspace),
+    )
+    return compose(
+        to=read_text(payload, "to"),
+        subject=texts.ROLE_CHANGED_SUBJECT,
+        content=content,
+        web_app_url=web_app_url,
     )
 
 
@@ -566,54 +545,74 @@ def write_publish_failed(*, payload: JobPayload, web_app_url: str) -> EmailMessa
     """
     networks = list_networks(read_networks(payload))
     link = post_page_link(web_app_url=web_app_url, post_id=read_post_id(payload))
-    return EmailMessage(
-        to=read_text(payload, "to"),
-        subject=PUBLISH_FAILED_SUBJECT.format(networks=networks),
-        text=PUBLISH_FAILED_TEXT.format(
-            name=read_text(payload, "name"),
-            post=f"« {read_text(payload, 'post_name')} »",
-            networks=networks,
-            attempts=MAX_ATTEMPTS,
-            link=link,
+    content = EmailContent(
+        greeting=greet(read_text(payload, "name")),
+        title=texts.PUBLISH_FAILED_TITLE.format(networks=networks),
+        sentences=texts.PUBLISH_FAILED_SENTENCES.format(
+            post=quote_post(payload), networks=networks, attempts=MAX_ATTEMPTS
         ),
+        after=texts.PUBLISH_FAILED_AFTER,
+        button=EmailButton(label=texts.PUBLISH_FAILED_BUTTON, link=link),
+        reason=texts.PUBLISH_FAILED_REASON.format(workspace=read_text(payload, "workspace")),
+    )
+    return compose(
+        to=read_text(payload, "to"),
+        subject=texts.PUBLISH_FAILED_SUBJECT.format(networks=networks),
+        content=content,
+        web_app_url=web_app_url,
     )
 
 
 def write_post_approved(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
-    """Return the e-mail that tells a member that an admin approved their post.
+    """Return the e-mail that tells a member that an admin approved their post, with the comment
+    of the admin when there is one.
 
     Raises:
         InvalidEmailPayloadError: When a value is missing.
     """
-    return EmailMessage(
-        to=read_text(payload, "to"),
-        subject=POST_APPROVED_SUBJECT,
-        text=POST_APPROVED_TEXT.format(
-            name=read_text(payload, "name"),
-            reviewer=read_text(payload, "reviewer"),
-            post=f"« {read_text(payload, 'post_name')} »",
-            note=approval_note(payload),
-            link=post_page_link(web_app_url=web_app_url, post_id=read_post_id(payload)),
+    link = post_page_link(web_app_url=web_app_url, post_id=read_post_id(payload))
+    content = EmailContent(
+        greeting=greet(read_text(payload, "name")),
+        title=texts.POST_APPROVED_TITLE,
+        sentences=texts.POST_APPROVED_SENTENCES.format(
+            reviewer=read_text(payload, "reviewer"), post=quote_post(payload)
         ),
+        quote=approval_quote(payload),
+        button=EmailButton(label=texts.POST_APPROVED_BUTTON, link=link),
+        reason=texts.SUBMITTER_REASON.format(workspace=read_text(payload, "workspace")),
+    )
+    return compose(
+        to=read_text(payload, "to"),
+        subject=texts.POST_APPROVED_SUBJECT,
+        content=content,
+        web_app_url=web_app_url,
     )
 
 
 def write_changes_requested(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
-    """Return the e-mail that tells a member that an admin asked for changes on their post.
+    """Return the e-mail that tells a member that an admin asked for changes on their post,
+    quoting the comment of the admin.
 
     Raises:
         InvalidEmailPayloadError: When a value is missing.
     """
-    return EmailMessage(
-        to=read_text(payload, "to"),
-        subject=CHANGES_REQUESTED_SUBJECT,
-        text=CHANGES_REQUESTED_TEXT.format(
-            name=read_text(payload, "name"),
-            reviewer=read_text(payload, "reviewer"),
-            post=f"« {read_text(payload, 'post_name')} »",
-            comment=read_text(payload, "comment"),
-            link=post_page_link(web_app_url=web_app_url, post_id=read_post_id(payload)),
+    link = post_page_link(web_app_url=web_app_url, post_id=read_post_id(payload))
+    content = EmailContent(
+        greeting=greet(read_text(payload, "name")),
+        title=texts.CHANGES_REQUESTED_TITLE,
+        sentences=texts.CHANGES_REQUESTED_SENTENCES.format(
+            reviewer=read_text(payload, "reviewer"), post=quote_post(payload)
         ),
+        quote=EmailQuote(text=read_text(payload, "comment")),
+        after=texts.CHANGES_REQUESTED_AFTER,
+        button=EmailButton(label=texts.CHANGES_REQUESTED_BUTTON, link=link),
+        reason=texts.SUBMITTER_REASON.format(workspace=read_text(payload, "workspace")),
+    )
+    return compose(
+        to=read_text(payload, "to"),
+        subject=texts.CHANGES_REQUESTED_SUBJECT,
+        content=content,
+        web_app_url=web_app_url,
     )
 
 
@@ -629,12 +628,7 @@ def write_email(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
     """
     template = payload.get(TEMPLATE_KEY)
     if template == EmailTemplate.PASSWORD_RESET:
-        link = password_reset_link(web_app_url=web_app_url, token=read_text(payload, "token"))
-        return EmailMessage(
-            to=read_text(payload, "to"),
-            subject=RESET_LINK_SUBJECT,
-            text=RESET_LINK_TEXT.format(name=read_text(payload, "name"), link=link),
-        )
+        return write_password_reset(payload=payload, web_app_url=web_app_url)
     if template == EmailTemplate.PUBLISH_FAILED:
         return write_publish_failed(payload=payload, web_app_url=web_app_url)
     if template == EmailTemplate.INVITATION:

@@ -98,12 +98,7 @@ An account may ask it too (`settings.requires_review`, [Accounts](accounts.md#se
 
 ### E-mails of the reviews
 
-Texts absent from the mockups, to be validated by Adam. `{post}` is the title of the post, or the start of its text, in French quotes, as in the e-mail of a failed post ([Queue of jobs](queue.md)).
-
-- **Approved**: subject « Votre publication est validée »; text « Bonjour {name}, {reviewer} a validé {post}. Elle est programmée et partira à la date prévue. Pour la retrouver : {link} ». With a comment, « Son commentaire : {comment} » comes before the link.
-- **Changes asked**: subject « Des modifications sont demandées sur votre publication »; text « Bonjour {name}, {reviewer} demande des modifications sur {post} : {comment} La publication revient dans vos brouillons. Modifiez-la puis soumettez-la de nouveau : {link} ».
-
-The link opens the post in the editor, `/publier/{post_id}`.
+The member who submitted the post receives « Votre publication est validée », with the comment of the admin when there is one, or « Des modifications sont demandées sur votre publication », with the comment quoted. Both link to the post in the editor, `/publier/{post_id}`. Texts and layout in [E-mails](emails.md).
 
 ## Code
 

@@ -10,12 +10,15 @@ from fanal.application.emails.messages import EmailMessage
 pytestmark = pytest.mark.anyio
 
 
-async def test_writes_the_whole_e_mail_in_the_logs(caplog: pytest.LogCaptureFixture) -> None:
+async def test_writes_the_plain_text_of_the_e_mail_in_the_logs(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     caplog.set_level(logging.INFO, logger="fanal.adapters.email")
     message = EmailMessage(
         to="camille@maisonlumen.fr",
         subject="Choisir un nouveau mot de passe Fanal",
         text="Bonjour Camille Roux,\n\nhttp://localhost:5173/mot-de-passe-oublie?jeton=abc\n",
+        html="<p>Bonjour Camille Roux,</p>",
     )
 
     await LoggingEmailSender().send(message)
