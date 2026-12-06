@@ -160,3 +160,9 @@ Les 13 lignes notées dans `ecarts.md` pendant les T27b à T27e, tranchées le 6
 | Pages légales rechargées ou ouvertes dans un nouvel onglet : « Se connecter », comme pour un visiteur | Validé : pas d’appel à l’API sur une page publique. | Rien à changer |
 | Nom accessible de la case des conditions sans « (nouvel onglet) » | Validé. | Rien à changer |
 
+## 8. Écart du correctif de focus de l’éditeur
+
+| Écart | Décision | Code |
+| --- | --- | --- |
+| Anneau de focus autour de tout le cadre de l’éditeur (barre d’outils et médias compris), 2 px `accent` décalé de 2 px, au lieu du contour de la seule zone du texte | Validé : c’est le focus d’un champ, appliqué au cadre qui contient la zone du texte. | Rien à changer |
+

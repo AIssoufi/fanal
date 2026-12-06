@@ -117,6 +117,12 @@ Polices : Space Grotesk (titres, jeton display) et Inter (texte, jeton sans).
 | EmailTemplate.dc.html | Modèle d’e-mail, HTML et texte brut | e-mails envoyés par la file send_email | T05 |
 | Emails.dc.html | Les sept e-mails dans le modèle | e-mails envoyés par la file send_email | T08, T13, T15, T16 |
 | ScreenTexts.dc.html | Textes des écrans validés ou remplacés | transverse | voir textes.md |
+| SbWelcome.dc.html | Storybook : interface habillée et page d’accueil | storybook.issoufi.fr | T29 |
+| SbColors.dc.html | Storybook : Fondations, Couleurs | storybook.issoufi.fr | T29 |
+| SbTypography.dc.html | Storybook : Fondations, Typographie | storybook.issoufi.fr | T29 |
+| SbButtonDocs.dc.html | Storybook : modèle de page d’un composant | storybook.issoufi.fr | T29 |
+| SbStory.dc.html | Storybook : story seule et panneau Contrôles | storybook.issoufi.fr | T29 |
+| SbBrand.dc.html | Storybook : icône, logo, image d’aperçu, thème de l’interface | storybook.issoufi.fr | T29 |
 
 Les routes sont des propositions : elles peuvent évoluer au ticket T04 tant que la table est mise à jour ici dans un commit séparé, avec l'accord d'Adam.
 
