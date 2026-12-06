@@ -50,11 +50,11 @@ describe('Sidebar', () => {
       ),
     });
 
-    expect(screen.getByRole('link', { name: 'Publications à valider 2' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'À valider 2' })).toHaveAttribute(
       'href',
       '/validation',
     );
-    expect(screen.getAllByRole('listitem')[4]).toHaveTextContent(/^Publications à valider/u);
+    expect(screen.getAllByRole('listitem')[4]).toHaveTextContent(/^À valider/u);
   });
 
   it('leaves the posts to review out for any other member', async () => {
@@ -62,7 +62,7 @@ describe('Sidebar', () => {
       ui: <Sidebar session={{ ...DEMO_SESSION_SUMMARY, pendingReviewCount: 2 }} />,
     });
 
-    expect(screen.queryByRole('link', { name: /Publications à valider/u })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^À valider/u })).toBeNull();
   });
 
   it('leaves out a count that is not a count', async () => {

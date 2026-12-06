@@ -20,7 +20,7 @@ describe('getSidebarItems', () => {
       'Publications',
       'Calendrier',
       'Brouillons',
-      'Publications à valider',
+      'À valider',
       'Comptes',
       'Statistiques',
     ]);
@@ -32,7 +32,7 @@ describe('getSidebarItems', () => {
     [{ canReviewPosts: false }],
     [{ canReviewPosts: 'oui' } as unknown as SessionSummary],
   ])('leaves them out for any other user: %j', (session) => {
-    expect(labelsFor(session)).not.toContain('Publications à valider');
+    expect(labelsFor(session)).not.toContain('À valider');
     expect(labelsFor(session)).toHaveLength(6);
   });
 });

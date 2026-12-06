@@ -16,7 +16,10 @@ export interface SessionSummary {
   draftCount?: number;
   /** Whether the user approves posts, an admin, who has the entry of the posts to review. */
   canReviewPosts?: boolean;
-  /** Number of posts that wait for a review, shown next to "Publications à valider". */
+  /**
+   * Number of posts that wait for a review, shown next to « À valider » in the sidebar and
+   * « Publications à valider » in the menu of a phone.
+   */
   pendingReviewCount?: number;
 }
 

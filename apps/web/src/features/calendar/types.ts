@@ -42,6 +42,8 @@ export interface CalendarEntry {
 export interface CalendarCounts {
   /** « Programmées ». */
   scheduled: number;
+  /** « À valider »: posts that wait for their review. */
+  pendingReview: number;
   /** « Brouillons ». */
   draft: number;
   /** « Publiées ». */

@@ -102,7 +102,7 @@ const SIDEBAR_PAGES = [
   ['Publications', PAGES.compose],
   ['Calendrier', CALENDAR_MONTH_PAGE],
   ['Brouillons', PAGES.drafts],
-  ['Publications à valider', PAGES.review],
+  ['À valider', PAGES.review],
   ['Comptes', PAGES.accounts],
   ['Statistiques', PAGES.stats],
   ['Tableau de bord', DASHBOARD_PAGE],

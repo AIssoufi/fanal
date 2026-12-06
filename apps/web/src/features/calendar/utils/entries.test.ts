@@ -149,7 +149,7 @@ describe('groupEntriesByDay', () => {
 });
 
 describe('countEntries', () => {
-  it('counts the scheduled posts, the drafts and the published ones, but not the failed ones', () => {
+  it('counts each state of the counters, but not the failed posts', () => {
     const entries = [
       entry({ status: 'scheduled' }),
       entry({ status: 'scheduled' }),
@@ -159,8 +159,13 @@ describe('countEntries', () => {
       entry({ status: 'pending_review' }),
     ];
 
-    expect(countEntries(entries)).toEqual({ scheduled: 2, draft: 1, published: 1 });
-    expect(countEntries([])).toEqual({ scheduled: 0, draft: 0, published: 0 });
+    expect(countEntries(entries)).toEqual({
+      scheduled: 2,
+      pendingReview: 1,
+      draft: 1,
+      published: 1,
+    });
+    expect(countEntries([])).toEqual({ scheduled: 0, pendingReview: 0, draft: 0, published: 0 });
   });
 });
 

@@ -100,9 +100,9 @@ export function groupEntriesByDay(
 }
 
 /**
- * Counts the entries of the counters: « Programmées », « Brouillons » and « Publiées ». A failed
- * post, or one that waits for its review, counts in none of them: the Calendar mockup has no
- * counter of their own.
+ * Counts the entries of the counters of the Calendar mockup: « Programmées », « À valider »,
+ * « Brouillons » and « Publiées ». A post that waits for its review counts in « À valider » only;
+ * a failed post counts in none of them, the mockup having no counter of its own.
  *
  * @param entries Entries of the month.
  * @returns The number of each.
@@ -112,6 +112,7 @@ export function countEntries(entries: readonly CalendarEntry[]): CalendarCounts 
     entries.filter((entry) => entry.status === status).length;
   return {
     scheduled: countOf('scheduled'),
+    pendingReview: countOf('pending_review'),
     draft: countOf('draft'),
     published: countOf('published'),
   };
