@@ -1,11 +1,14 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { MOCK_ACCOUNTS } from '../../../../mocks/accounts/constants';
+import { MOCK_ACCOUNTS, MOCK_SOCIAL_ACCOUNTS } from '../../../../mocks/accounts/constants';
 import { findAxeViolations } from '../../../../test/axe';
 import { mockAccountOn } from '../../../../test/accounts';
 import { renderWithRouter } from '../../../../test/router';
 import { AccountsCard } from './AccountsCard';
+
+/** Accounts screen, with the Reconnect dialog of the TikTok account of the mocks open. */
+const TIKTOK_RECONNECT_PATH = `/comptes?reconnecter=${MOCK_SOCIAL_ACCOUNTS.tiktok}`;
 
 /** Thursday 3 December 2026, 08:00 in Paris, the day of the Dashboard mockup. */
 const NOW = new Date('2026-12-03T07:00:00Z');
@@ -22,7 +25,10 @@ describe('AccountsCard', () => {
     ).toHaveTextContent(
       'La connexion au compte TikTok lumen.atelier expire dans 5 jours. Reconnecter',
     );
-    expect(screen.getByRole('link', { name: 'Reconnecter' })).toHaveAttribute('href', '/comptes');
+    expect(screen.getByRole('link', { name: 'Reconnecter' })).toHaveAttribute(
+      'href',
+      TIKTOK_RECONNECT_PATH,
+    );
     expect(screen.getByText('4 autres comptes connectés.')).toBeInTheDocument();
     expect(await findAxeViolations(container)).toEqual([]);
   });

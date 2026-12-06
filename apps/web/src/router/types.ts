@@ -25,6 +25,11 @@ export interface AccountsSearch {
   connecte?: string;
   /** Id of the account that a reconnection just renewed. */
   reconnecte?: string;
+  /**
+   * Id of the account whose Reconnect dialog opens at its first step, from « Reconnecter » of the
+   * dashboard.
+   */
+  reconnecter?: string;
   /** Why a connection failed. */
   echec?: ConnectionFailure;
   /** Network that answered with the error, such as `linkedin`, beside `echec` only. */

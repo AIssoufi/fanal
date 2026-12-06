@@ -31,9 +31,10 @@ import { AccountsTitleFocusContext } from './context';
  * "Comptes et équipe" page of the Accounts mockup, at `/comptes`: the name of the workspace above
  * the title, the connected accounts, then the team. An admin opens the ConnectAccount dialog from
  * « Connecter un compte » or the tile « Ajouter un compte », and the Reconnect dialog from
- * « Reconnecter » on an account that expires. The network sends the browser back here:
- * `?connecte=<id>` opens the ConnectAccount dialog on « C’est fait », `?reconnecte=<id>` the
- * Reconnect dialog on « Compte reconnecté », each dropping the parameter once closed;
+ * « Reconnecter » on an account that expires, or from « Reconnecter » of the dashboard, which
+ * opens `?reconnecter=<id>`, dropped once the dialog closes. The network sends the browser back
+ * here: `?connecte=<id>` opens the ConnectAccount dialog on « C’est fait », `?reconnecte=<id>`
+ * the Reconnect dialog on « Compte reconnecté », each dropping the parameter once closed;
  * `?echec=<reason>` shows a toast. `/comptes/<id>` renders the settings of an account over the
  * page, which then takes their title in the browser tab, and may ask to focus the title of the
  * page, once the account they show is disconnected.
@@ -49,7 +50,7 @@ export function AccountsPage() {
     (state) => (state.session ?? state.expiredSession)?.workspace.name,
   );
   // The router keeps a parameter that its validation leaves out, so the search is checked again.
-  const { connecte, reconnecte, echec, reseau } = parseAccountsSearch(
+  const { connecte, reconnecte, reconnecter, echec, reseau } = parseAccountsSearch(
     useSearch({ from: '/app/comptes' }),
   );
   const navigate = useNavigate();
@@ -68,11 +69,16 @@ export function AccountsPage() {
   const isDone = connecte !== undefined;
   const connectedNetwork = data?.items.find(({ id }) => id === connecte)?.network;
   const isReconnected = reconnecte !== undefined;
-  const isReconnectOpen = chosenAccount !== undefined || isReconnected;
+  // Account that « Reconnecter » of the dashboard named, once the list knows it, for an admin.
+  const requestedAccount = canConnect
+    ? data?.items.find(({ id }) => id === reconnecter)
+    : undefined;
+  const isReconnectOpen =
+    chosenAccount !== undefined || isReconnected || requestedAccount !== undefined;
   // Once renewed, the account comes from the list, read again; before, from the card chosen.
   const accountToReconnect = isReconnected
     ? data?.items.find(({ id }) => id === reconnecte)
-    : (data?.items.find(({ id }) => id === chosenAccount?.id) ?? chosenAccount);
+    : (data?.items.find(({ id }) => id === chosenAccount?.id) ?? chosenAccount ?? requestedAccount);
   const affectedPosts = useAffectedPostsSummary({
     account: accountToReconnect,
     enabled: isReconnectOpen && !isReconnected,
@@ -92,10 +98,10 @@ export function AccountsPage() {
     }
   }
 
-  /** Closes the Reconnect dialog, and drops the account renewed from the address. */
+  /** Closes the Reconnect dialog, and drops its account from the address. */
   function closeReconnect() {
     setChosenAccount(undefined);
-    if (isReconnected) {
+    if (isReconnected || reconnecter !== undefined) {
       void navigate({ to: '/comptes', search: {}, replace: true });
     }
   }

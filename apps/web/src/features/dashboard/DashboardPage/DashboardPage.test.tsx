@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { http } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { MOCK_SOCIAL_ACCOUNTS } from '../../../mocks/accounts/constants';
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
 import {
@@ -18,6 +19,9 @@ import { getSectionByHeading } from '../../../test/sections';
 import { openTestSession, openViewerTestSession } from '../../../test/session';
 import { DashboardPage } from './DashboardPage';
 import * as layout from './layout.css';
+
+/** Accounts screen, with the Reconnect dialog of the TikTok account of the mocks open. */
+const TIKTOK_RECONNECT_PATH = `/comptes?reconnecter=${MOCK_SOCIAL_ACCOUNTS.tiktok}`;
 
 /** Thursday 3 December 2026, 09:00 in Paris, the day of the Dashboard mockup. */
 const NOW = new Date('2026-12-03T08:00:00Z');
@@ -151,7 +155,7 @@ describe('DashboardPage', () => {
     );
     expect(within(accountsCard).getByRole('link', { name: 'Reconnecter' })).toHaveAttribute(
       'href',
-      '/comptes',
+      TIKTOK_RECONNECT_PATH,
     );
     expect(within(accountsCard).getByText('4 autres comptes connectés.')).toBeVisible();
     expect(await screen.findByText(MOCKUP_TIP)).toBeInTheDocument();
@@ -176,7 +180,7 @@ describe('DashboardPage', () => {
     const banner = await screen.findByRole('link', {
       name: 'La connexion au compte TikTok lumen.atelier expire dans 5 jours. Reconnecter',
     });
-    expect(banner).toHaveAttribute('href', '/comptes');
+    expect(banner).toHaveAttribute('href', TIKTOK_RECONNECT_PATH);
     expect(banner.parentElement).toHaveClass(belowDesktopOnly);
 
     await screen.findByRole('heading', { level: 2, name: 'À valider' });

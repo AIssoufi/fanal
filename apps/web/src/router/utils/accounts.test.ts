@@ -29,6 +29,23 @@ describe('parseAccountsSearch', () => {
     });
   });
 
+  it('keeps the account to reconnect, after the account renewed and before a reason', () => {
+    expect(parseAccountsSearch({ reconnecter: ACCOUNT_ID })).toEqual({ reconnecter: ACCOUNT_ID });
+    expect(parseAccountsSearch({ reconnecte: ACCOUNT_ID, reconnecter: ACCOUNT_ID })).toEqual({
+      reconnecte: ACCOUNT_ID,
+    });
+    expect(parseAccountsSearch({ reconnecter: ACCOUNT_ID, echec: 'refus' })).toEqual({
+      reconnecter: ACCOUNT_ID,
+    });
+  });
+
+  it.each(['', 'tiktok', '7a1b2c3d', 12, [ACCOUNT_ID]])(
+    'leaves out an account to reconnect %j that is not an id',
+    (reconnecter) => {
+      expect(parseAccountsSearch({ reconnecter })).toEqual({});
+    },
+  );
+
   it.each(['refus', 'expire', 'erreur'])('keeps the reason %s of a failure', (echec) => {
     expect(parseAccountsSearch({ echec })).toEqual({ echec });
   });

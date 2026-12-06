@@ -131,6 +131,40 @@ describe('AccountsPage', () => {
     expect(within(accounts).getByText('Connexion expire dans 5 jours')).toBeInTheDocument();
   });
 
+  it('opens the Reconnect dialog of the account that the dashboard names', async () => {
+    await signInWithMocks();
+    const { history } = await renderApp({
+      path: `/comptes?reconnecter=${MOCK_SOCIAL_ACCOUNTS.tiktok}`,
+    });
+
+    const dialog = await screen.findByRole('dialog', { name: 'Reconnecter TikTok' });
+    expect(within(dialog).getByText('Expire dans 5 jours')).toBeInTheDocument();
+    expect(await within(dialog).findByText(AFFECTED)).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Plus tard' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(history.location.search).toBe('');
+  });
+
+  it('opens no dialog for an account that the list does not know', async () => {
+    await signInWithMocks();
+    await renderApp({ path: '/comptes?reconnecter=7a1b2c3d-0099-4e5f-8a6b-1c2d3e4f5a60' });
+
+    await findAccountsSection();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens no Reconnect dialog for a viewer', async () => {
+    await openViewerTestSession();
+    await renderApp({ path: `/comptes?reconnecter=${MOCK_SOCIAL_ACCOUNTS.tiktok}` });
+
+    await findAccountsSection();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('opens on « Compte reconnecté » when the network sends the browser back', async () => {
     const postReads: string[] = [];
     server.events.on('request:start', ({ request }) => {
