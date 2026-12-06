@@ -1065,9 +1065,14 @@ Statut : fait
 - Écarts notés dans `docs/maquettes/ecarts.md` : 4 lignes.
 
 ### T28 Titre de l'onglet de l'éditeur
-Statut : à faire
+Statut : fait
 Source : `docs/maquettes/decisions-6-decembre.md`, partie 7.
-- [ ] Le titre de l'onglet suit celui de la page : « Fanal, nouvelle publication », « Fanal, modifier le brouillon », « Fanal, publication » (lecture seule). Test du titre pour les trois cas.
+- [x] Le titre de l'onglet suit celui de la page : « Fanal, nouvelle publication », « Fanal, modifier le brouillon », « Fanal, publication » (lecture seule). Test du titre pour les trois cas.
+- Fait :
+  - `constants/titles.ts` de l'éditeur donne, pour chaque cas (nouvelle publication, brouillon, lecture seule), le titre de la page et celui de l'onglet ; `getComposeTitle` et `getComposeDocumentTitle` (`utils/title.ts`) les lisent, si bien qu'ils ne peuvent pas diverger ;
+  - l'onglet change avec la page : après le premier enregistrement automatique d'une nouvelle publication, ou d'un brouillon vers « Nouvelle publication » ;
+  - tests : les trois cas, lecteur compris, une page introuvable ouverte depuis un brouillon, la ligne du brouillon de `App.test.tsx` et le parcours des brouillons de Playwright (`docs/posts.md`).
+- Écarts notés dans `docs/maquettes/ecarts.md` : aucun (les trois titres viennent de la décision).
 
 ## Optionnels
 

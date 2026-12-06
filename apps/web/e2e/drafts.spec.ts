@@ -193,6 +193,7 @@ test('lists, searches, sorts and deletes the drafts, then writes one in the edit
   await expect(getCurrentEntries(page)).toHaveAccessibleName('Publications');
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Contenu' })).toHaveValue(EDITOR_TEXT);
+  await expect(page).toHaveTitle('Fanal, modifier le brouillon');
 
   const pageHeader = page.getByRole('main').locator('header');
   await pageHeader.getByRole('button', { name: 'Aperçu plein écran' }).click();

@@ -63,8 +63,12 @@ const ACCOUNT_SETTINGS_PAGE = { ...PAGES.accountSettings, title: PAGES.accounts.
 /** Week view of the calendar, titled with its Monday. */
 const CALENDAR_WEEK_PAGE = { ...PAGES.calendar, title: 'Semaine du 30 novembre' };
 
-/** A saved draft in the editor, titled after it, in the tab of the editor. */
-const SAVED_DRAFT_PAGE = { ...PAGES.compose, title: 'Modifier le brouillon' };
+/** A saved draft in the editor, titled after it, its tab too. */
+const SAVED_DRAFT_PAGE = {
+  ...PAGES.compose,
+  title: 'Modifier le brouillon',
+  documentTitle: 'Fanal, modifier le brouillon',
+};
 
 /**
  * Pages of a signed-in user, by address. The profile, which reads the API before it shows, has

@@ -229,6 +229,11 @@ mockup: the accounts the post goes out on, one text with a counter per chosen ne
 « Programmation » with its three modes, and a preview per network, which tells a text too long for
 the network shown and when the post goes out.
 
+- **Titles** (`utils/title.ts`, `constants/titles.ts`): the page and the browser tab say what the
+  editor shows, « Nouvelle publication » and « Fanal, nouvelle publication » for a new post,
+  « Modifier le brouillon » and « Fanal, modifier le brouillon » for a saved post that the user may
+  change, « Publication » and « Fanal, publication » for one read without changing it. The
+  breadcrumb of a desktop ends with the title of the page.
 - **Counting**: `countCharacters` counts code points, and on X each `http(s)` link as 23, as the
   API does (`domain/networks.py`); the limits come from `NETWORKS` of `@fanal/ui`.
 - **Usual slots**: in « Programmer », the slots of the chosen accounts (`utils/slots.ts`,
