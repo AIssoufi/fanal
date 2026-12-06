@@ -125,3 +125,18 @@ Tout ce qui n'est pas dans ces tableaux est **validé tel que codé**, textes ma
 ## 5. Pour Adam
 
 Inchangé : les `[À COMPLÉTER PAR ADAM]` des pages légales et l'expéditeur des e-mails restent à fournir par Adam.
+
+## 6. Écarts relevés au T27a
+
+Les 7 lignes notées dans `ecarts.md` pendant le T27a, tranchées le 6 décembre. Les maquettes concernées sont corrigées ; `ecarts.md` est vidé.
+
+| Écart | Décision | Code |
+| --- | --- | --- |
+| Boutons avec texte sur téléphone à 48 px (MobileReviewUndo, MobileHome, MobileCalendar, MobileLegal, fenêtre de remise à zéro de MobileDemo) | Le code a raison. Maquettes redessinées à 48 px. | Rien à changer |
+| Boutons icône sur téléphone | Restent à 44 px. La règle « Tailles selon l’écran » le précise maintenant, avec les actions des notifications et les liens de texte. | Rien à changer |
+| Évènement « À valider » dans le calendrier | Le code a raison. Calendar le montre (« Idées cadeaux de Noël », le 15). | Rien à changer |
+| Compteurs du mois et publications à valider | **Quatrième compteur « À valider »**, en grille de deux sur deux : Programmées, À valider, Brouillons, Publiées. Une publication à valider n’est comptée qu’ici. | À faire (T27b) |
+| Contour d’un message de fil trop long | Le code a raison (`danger-strong`, contour de champ en erreur). Thread corrigée. | Rien à changer |
+| Fond de l’encadré « Déconnecter ce compte » | Le code a raison (`danger-tint`). AccountSettings corrigée. | Rien à changer |
+| Boutons de la fenêtre « Session expirée » | **La règle s’applique** : les deux boutons à droite, « Changer de compte » (secondaire) à gauche de « Se reconnecter ». SessionExpired corrigée. | À faire (T27b) |
+

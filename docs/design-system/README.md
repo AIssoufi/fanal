@@ -101,7 +101,8 @@ Ajoutées le 6 décembre 2026, après la comparaison des maquettes avec le code.
 
 | Élément | Ordinateur et tablette | Téléphone (moins de 768 px) |
 | --- | --- | --- |
-| Bouton, champ, liste déroulante | `control-lg` (44 px) | `control-xl` (48 px) |
+| Bouton avec texte, champ, liste déroulante, ligne de menu | `control-lg` (44 px) | `control-xl` (48 px) |
+| Bouton icône, action d’une notification, lien de texte | `control-lg` (44 px) | `control-lg` (44 px) |
 | Texte saisi dans un champ | `body` (14 px) | `field-touch` (16 px) |
 | Rond d’icône d’un dialogue ou d’un état vide | 44 px | 44 px |
 | Pastille de réseau | `badge-md` dans les listes et cartes, `badge-sm` dans les lignes compactes, `badge-xs` dans le calendrier | idem |
