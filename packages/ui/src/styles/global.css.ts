@@ -30,6 +30,14 @@ globalStyle('button, input, textarea, select', {
   color: 'inherit',
 });
 
+// While a modal dialog is open, the page behind its veil stays still: the native dialog makes it
+// inert, but the wheel or a swipe over the veil would still scroll it. The room of the scrollbar
+// stays, so the page does not move sideways as its scrollbar goes.
+globalStyle('html:has(dialog:modal)', {
+  overflow: 'hidden',
+  scrollbarGutter: 'stable',
+});
+
 globalStyle(':focus-visible', {
   outline: `${FOCUS_RING_WIDTH} solid ${vars.color.accent}`,
   outlineOffset: FOCUS_RING_OFFSET,

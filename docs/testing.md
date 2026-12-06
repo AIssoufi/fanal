@@ -59,5 +59,6 @@ Every Storybook story is rendered and checked with axe: a new story is covered w
 - Journeys assert the French copy of the mockups word for word, gathered in `e2e/constants.ts`.
 - The helpers of `e2e/utils.ts` find the visible navigation (`getNavigation(page)`) and its current entries (`getCurrentEntries(page)`), and wait for a page to show (`expectPageShown({ page, destination })`).
 - `responsive.spec.ts` goes through the navigations of a phone (390 × 844) and of a tablet held upright (834 × 1194), the sizes of the mockups, in the Chromium of the desktop project with the window of that size (`test.use({ viewport })`): each page shows without a horizontal scroll.
+- `dialogs.spec.ts` checks what jsdom cannot: behind an open dialog, the wheel leaves the page where it was (`html:has(dialog:modal)` of `packages/ui/src/styles/global.css.ts`), and it scrolls again once the dialog closes.
 - Check a page with axe through `findAxeViolations(page)`: it runs on the whole document, contrast and landmarks included, and lists the violations: expect an empty list.
 - A journey gets no second try: fix one that fails now and then. A failure keeps its trace and screenshot in `apps/web/test-results/`; open the report with `pnpm --filter @fanal/web exec playwright show-report`.

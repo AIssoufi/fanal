@@ -72,8 +72,9 @@ export interface DialogProps {
 }
 
 /**
- * Modal dialog on a veil, built on the native `<dialog>`: the page behind becomes inert, the
- * focus stays inside, and it goes back to where it was when the dialog closes. Its title names
+ * Modal dialog on a veil, built on the native `<dialog>`: the page behind becomes inert and stays
+ * still under the wheel (`html:has(dialog:modal)` of the global styles), the focus stays inside,
+ * and it goes back to where it was when the dialog closes. Its title names
  * it; its description, when given, describes it. A mark, such as an icon, may sit above the
  * title or beside it. The focus goes to the first control, or to the title with `focusTitle`.
  */
