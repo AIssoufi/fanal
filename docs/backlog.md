@@ -978,7 +978,7 @@ Maquette : ScreenTexts. Liste : `docs/maquettes/textes.md`.
   - le rôle `status` du bandeau, comme ScreenTexts, plutôt que le rôle `alert` des encarts d'erreur du kit.
 
 ### T27 Décisions de design du 6 décembre
-Statut : à faire, découpé en six sous-étapes (une par session)
+Statut : en cours, découpé en six sous-étapes (une par session) ; T27a et T27f faits
 Source : `docs/maquettes/decisions-6-decembre.md` (réponse au rapport d'écarts du 6 décembre). Les maquettes, `tokens.json` et les règles de `docs/design-system/README.md` sont déjà à jour ; le code suit.
 
 #### T27a Nouveaux jetons et règles du kit
@@ -1017,10 +1017,16 @@ Statut : à faire
 - [ ] « Annuler ma décision » s'affiche chaque fois que l'API dit que l'admin connecté peut annuler (`can_cancel_decision`), y compris en rouvrant la publication.
 
 #### T27f Garde-fous contre les écarts de design
-Statut : à faire
-- [ ] La CI lance `python3 docs/maquettes/check_tokens.py` quand `docs/maquettes/` ou `docs/design-system/tokens.json` changent ; un échec bloque la PR.
-- [ ] Nouveau fichier `docs/maquettes/ecarts.md`, un tableau (date, écran, maquette, codé, raison) : tout choix de design fait en codant, absent des maquettes ou contraire à elles, y est noté au moment où il est fait, au lieu d'une mention « à valider par Adam » dans le backlog. Le design le vide en tranchant chaque ligne.
-- [ ] `CLAUDE.md` : ajouter ces deux règles, et que les règles de conception de `docs/design-system/README.md` priment sur une maquette plus ancienne.
+Statut : fait
+- [x] La CI lance `python3 docs/maquettes/check_tokens.py` quand `docs/maquettes/` ou `docs/design-system/tokens.json` changent ; un échec bloque la PR.
+- [x] Nouveau fichier `docs/maquettes/ecarts.md`, un tableau (date, écran, maquette, codé, raison) : tout choix de design fait en codant, absent des maquettes ou contraire à elles, y est noté au moment où il est fait, au lieu d'une mention « à valider par Adam » dans le backlog. Le design le vide en tranchant chaque ligne.
+- [x] `CLAUDE.md` : ajouter ces deux règles, et que les règles de conception de `docs/design-system/README.md` priment sur une maquette plus ancienne.
+- Fait :
+  - le contrôle est la première étape du job Web, déjà obligatoire pour fusionner : il tourne à chaque PR, pas seulement quand les maquettes ou les jetons changent, car il dure moins d'une seconde et un job sauté par un filtre de chemins laisserait sa vérification obligatoire en attente ;
+  - `ecarts.md` existait depuis le T27a, au format de ce ticket : rien à changer ;
+  - nouvelle skill de l'agent dans le dépôt, `.claude/skills/design-deviations/SKILL.md` : ce qui compte comme écart, quand le noter, le format de la ligne, une ligne dans le ticket du backlog qui donne leur nombre, la liste dans la PR et le résumé ;
+  - `CLAUDE.md` : règles de conception et `ecarts.md` dans les sources de vérité, la commande du contrôle, la façon de travailler (écarts attendus dans le plan, ligne notée en codant, lignes ajoutées dans le résumé) et l'interdit sur les textes inventés ; `docs/conventions.md`, `docs/commands.md`, `docs/ci.md` et `docs/project-structure.md` suivent.
+- Écarts notés dans `docs/maquettes/ecarts.md` : aucun (pas d'écran touché).
 
 #### T27e Pages légales et e-mails
 Statut : à faire
