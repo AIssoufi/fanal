@@ -28,6 +28,10 @@
   {
    "id": "complements",
    "name": "Compléments du 5 décembre"
+  },
+  {
+   "id": "storybook",
+   "name": "Storybook"
   }
  ],
  "boards": {
@@ -525,6 +529,60 @@
    "title": "Textes des écrans",
    "page": "complements",
    "is_interactive": true
+  },
+  "SbWelcome.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 1442,
+   "h": 2022,
+   "title": "Accueil",
+   "page": "storybook",
+   "is_interactive": false
+  },
+  "SbStory.dc.html": {
+   "x": 1522,
+   "y": 240,
+   "w": 1442,
+   "h": 902,
+   "title": "Story et contrôles",
+   "page": "storybook",
+   "is_interactive": false
+  },
+  "SbColors.dc.html": {
+   "x": 0,
+   "y": 2622,
+   "w": 1442,
+   "h": 3122,
+   "title": "Couleurs",
+   "page": "storybook",
+   "is_interactive": false
+  },
+  "SbTypography.dc.html": {
+   "x": 1522,
+   "y": 2622,
+   "w": 1442,
+   "h": 1742,
+   "title": "Typographie",
+   "page": "storybook",
+   "is_interactive": false
+  },
+  "SbButtonDocs.dc.html": {
+   "x": 0,
+   "y": 6104,
+   "w": 1442,
+   "h": 2142,
+   "title": "Page d’un composant (Button)",
+   "page": "storybook",
+   "is_interactive": false
+  },
+  "SbBrand.dc.html": {
+   "x": 1522,
+   "y": 6104,
+   "w": 1360,
+   "h": 2076,
+   "title": "Identité et thème",
+   "page": "storybook",
+   "is_interactive": false
   }
  },
  "order": [
@@ -583,7 +641,13 @@
   "MobileLegal.dc.html",
   "EmailTemplate.dc.html",
   "Emails.dc.html",
-  "ScreenTexts.dc.html"
+  "ScreenTexts.dc.html",
+  "SbWelcome.dc.html",
+  "SbStory.dc.html",
+  "SbColors.dc.html",
+  "SbTypography.dc.html",
+  "SbButtonDocs.dc.html",
+  "SbBrand.dc.html"
  ],
  "notes": {
   "dialogs": {
@@ -662,6 +726,30 @@
    "kind": "title1",
    "maxW": 1360,
    "page": "complements"
+  },
+  "sb-sb-ui": {
+   "x": 0,
+   "y": 0,
+   "text": "Storybook : interface et accueil",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "storybook"
+  },
+  "sb-sb-found": {
+   "x": 0,
+   "y": 2382,
+   "text": "Storybook : fondations",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "storybook"
+  },
+  "sb-sb-comp": {
+   "x": 0,
+   "y": 5864,
+   "text": "Storybook : page d’un composant et identité",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "storybook"
   }
  },
  "designSystems": [

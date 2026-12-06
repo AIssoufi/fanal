@@ -1092,6 +1092,23 @@ Source : `docs/maquettes/decisions-6-decembre.md`, partie 7.
   - tests : les trois cas, lecteur compris, une page introuvable ouverte depuis un brouillon, la ligne du brouillon de `App.test.tsx` et le parcours des brouillons de Playwright (`docs/posts.md`).
 - Écarts notés dans `docs/maquettes/ecarts.md` : aucun (les trois titres viennent de la décision).
 
+### T29 Refonte du Storybook
+Statut : à faire, en trois sous-étapes (une par session)
+Maquettes : SbWelcome, SbColors, SbTypography, SbButtonDocs, SbStory, SbBrand. Spécification : `docs/maquettes/storybook.md`. Ressources : `docs/design-system/assets/storybook/`.
+
+#### T29a Interface et navigation
+Statut : à faire
+- [ ] Thème de l'interface (`manager.ts`), icônes, logo, balises d'aperçu et titres d'onglet (`manager-head.html`), ressources servies par `staticDirs`.
+- [ ] Navigation en français et dans l'ordre de la spécification : titres des stories, noms des stories, `storySort`.
+
+#### T29b Accueil et fondations
+Statut : à faire
+- [ ] `@storybook/addon-docs` ; page Accueil ; pages Couleurs, Typographie, Espacements et rayons générées depuis `tokens.json` ; Icônes ; Logo ; Règles de conception importées du README ; Accessibilité.
+
+#### T29c Pages des composants
+Statut : à faire
+- [ ] Modèle de page commun (SbButtonDocs) pour les 19 composants ; textes de Button repris de la maquette, ceux des autres rédigés depuis leur fiche et listés dans la PR.
+
 ## Optionnels
 
 ### T24 Connecteur X réel
