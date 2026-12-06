@@ -71,8 +71,8 @@ export const day = style({
   textAlign: 'left',
   cursor: 'pointer',
   selectors: {
-    // The #F2F7F6 of the mockup has no token: the nearest one is the muted surface.
-    '&[aria-pressed="true"]': { background: vars.color.surfaceMuted },
+    // The day chosen takes the color of a selection (decisions of 6 December 2026).
+    '&[aria-pressed="true"]': { background: vars.color.accentTint },
   },
 });
 

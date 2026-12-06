@@ -57,7 +57,7 @@ export const updated = style({
   },
 });
 
-/** Title of the page: 28 px on a phone, 36 px from a tablet, which take `display-xl`. */
+/** Title of the page: 28 px on a phone (`display-lg`), 32 px from a tablet (`display-xl`). */
 export const title = style({
   ...vars.text.displayLg,
   margin: 0,
@@ -81,9 +81,9 @@ export const section = style({
   marginTop: vars.space[3],
 });
 
-/** Heading of a section; its 20 px in the display font take `display-md`. */
+/** Heading of a section, 20 px in the display font: `display-sm`. */
 export const heading = style({
-  ...vars.text.displayMd,
+  ...vars.text.displaySm,
   margin: 0,
 });
 

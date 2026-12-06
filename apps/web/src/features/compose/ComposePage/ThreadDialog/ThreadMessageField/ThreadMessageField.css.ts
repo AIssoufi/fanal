@@ -60,5 +60,8 @@ export const textArea = style({
   fontFamily: 'inherit',
 });
 
-/** Text of a message too long for X, framed in the danger color. */
-export const textAreaInvalid = style([textArea, { borderColor: vars.color.danger }]);
+/**
+ * Text of a message too long for X, framed as a field in error, in `danger-strong` ("Règles de
+ * conception": `danger` is for texts only).
+ */
+export const textAreaInvalid = style([textArea, { borderColor: vars.color.dangerStrong }]);

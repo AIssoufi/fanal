@@ -5,4 +5,4 @@ export const CONTENT_BASIS = '360px';
 export const PLANNED_MIN_WIDTH = '150px';
 
 /** Lines of the text of a draft shown before it is cut, as in the Drafts mockup. */
-export const EXCERPT_LINES = '2';
+export const EXCERPT_LINES = 2;

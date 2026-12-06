@@ -54,8 +54,8 @@ export const rowText = style({
 
 /**
  * A gray bar in the place of a text or a block, which beats unless the user asks for less
- * motion. Its color, `#E6E8E4` in the mockup, takes the border token; its radius of 6 px,
- * `radius.xs`. Lines of 10 and 12 px take `space[3]`.
+ * motion, in `surface-sunken` as every skeleton; its radius of 6 px, `radius.xs`. Lines of 10
+ * and 12 px take `space[3]`.
  */
 export const bone = recipe({
   base: [
@@ -64,7 +64,7 @@ export const bone = recipe({
       display: 'block',
       flex: 'none',
       borderRadius: vars.radius.xs,
-      background: vars.color.border,
+      background: vars.color.surfaceSunken,
     },
   ],
   variants: {

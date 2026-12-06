@@ -85,7 +85,7 @@ describe('toCalendarEntries', () => {
 
   it.each([
     ['draft', 'draft'],
-    ['pending_review', 'scheduled'],
+    ['pending_review', 'pending_review'],
     ['changes_requested', 'draft'],
     ['scheduled', 'scheduled'],
     ['published', 'published'],
@@ -156,6 +156,7 @@ describe('countEntries', () => {
       entry({ status: 'draft' }),
       entry({ status: 'published' }),
       entry({ status: 'failed' }),
+      entry({ status: 'pending_review' }),
     ];
 
     expect(countEntries(entries)).toEqual({ scheduled: 2, draft: 1, published: 1 });
@@ -170,12 +171,13 @@ describe('getUpcomingEntries', () => {
       entry({ id: 'published', status: 'published' }),
       entry({ id: 'failed', status: 'failed' }),
       entry({ id: 'draft', status: 'draft' }),
+      entry({ id: 'review', status: 'pending_review' }),
       ...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => entry({ id, date: '2026-12-10' })),
     ];
 
     const upcoming = getUpcomingEntries({ entries, today: '2026-12-03' });
 
-    expect(upcoming.map(({ id }) => id)).toEqual(['draft', 'a', 'b', 'c', 'd', 'e']);
+    expect(upcoming.map(({ id }) => id)).toEqual(['draft', 'review', 'a', 'b', 'c', 'd']);
   });
 
   it('keeps an entry of today, whatever its time', () => {

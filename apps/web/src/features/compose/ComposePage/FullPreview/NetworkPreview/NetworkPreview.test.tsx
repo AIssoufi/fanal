@@ -6,6 +6,7 @@ import { MOCK_MEDIA_SEEDS } from '../../../../../mocks/media/constants';
 import { mockMediaState } from '../../../../../mocks/media/state';
 import { toMockMedia } from '../../../../../mocks/media/utils';
 import { findAxeViolations } from '../../../../../test/axe';
+import { PREVIEW_LINES_PROPERTY } from '../../PreviewPost/constants';
 import { mediaRecipe } from '../../PreviewPost/PreviewPost.css';
 import { NetworkPreview } from './NetworkPreview';
 
@@ -57,7 +58,9 @@ describe('NetworkPreview', () => {
         'LinkedIn n’affiche que les 3 premières lignes : la première phrase doit donner envie de lire la suite.',
       ),
     ).toBeInTheDocument();
-    expect(postText('Nos suspensions arrivent jeudi.').style.maxHeight).toMatch(/^calc\(3 \*/u);
+    expect(
+      postText('Nos suspensions arrivent jeudi.').style.getPropertyValue(PREVIEW_LINES_PROPERTY),
+    ).toBe('3');
     expect(await findAxeViolations(column)).toEqual([]);
   });
 
@@ -75,10 +78,10 @@ describe('NetworkPreview', () => {
     const { rerender } = render(
       <NetworkPreview network="facebook" account={facebook} body="Texte" device="desktop" />,
     );
-    expect(postText('Texte').style.maxHeight).toMatch(/^calc\(20 \*/u);
+    expect(postText('Texte').style.getPropertyValue(PREVIEW_LINES_PROPERTY)).toBe('20');
 
     rerender(<NetworkPreview network="facebook" account={facebook} body="Texte" device="mobile" />);
-    expect(postText('Texte').style.maxHeight).toMatch(/^calc\(6 \*/u);
+    expect(postText('Texte').style.getPropertyValue(PREVIEW_LINES_PROPERTY)).toBe('6');
   });
 
   it('shows the first media at the height of the device', () => {
@@ -104,7 +107,7 @@ describe('NetworkPreview', () => {
       <NetworkPreview network="facebook" account={facebook} body="Texte" device="tablet" />,
     );
 
-    expect(postText('Texte').style.maxHeight).toMatch(/^calc\(20 \*/u);
+    expect(postText('Texte').style.getPropertyValue(PREVIEW_LINES_PROPERTY)).toBe('20');
   });
 
   it('tells a text too long for X under the post, not inside it', () => {

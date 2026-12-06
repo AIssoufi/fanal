@@ -1,9 +1,9 @@
 import { vars } from '@fanal/tokens';
-import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
+import { BORDER_WIDTH, FONT_WEIGHT, lineClamp } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
-import { PREVIEW_AVATAR_SIZE, PREVIEW_MEDIA_HEIGHTS } from './constants';
+import { PREVIEW_AVATAR_SIZE, PREVIEW_LINES_PROPERTY, PREVIEW_MEDIA_HEIGHTS } from './constants';
 import type { PreviewMediaSize } from './types';
 
 /** Post as a network could show it. */
@@ -58,11 +58,7 @@ export const handle = style({
   color: vars.color.inkMuted,
 });
 
-/**
- * Text of the post, with its line breaks. A number of lines cuts it by its height, which the post
- * sets: the mockups cut it with `-webkit-line-clamp`, which needs the deprecated
- * `-webkit-box-orient`.
- */
+/** Text of the post, with its line breaks. */
 export const text = style({
   ...vars.text.bodyLg,
   margin: 0,
@@ -70,6 +66,12 @@ export const text = style({
   overflowWrap: 'anywhere',
   overflow: 'hidden',
 });
+
+/**
+ * The text cut with an ellipsis after the number of lines that the post sets in
+ * `PREVIEW_LINES_PROPERTY`, as the FullPreview mockup cuts it.
+ */
+export const clampedText = style(lineClamp(`var(${PREVIEW_LINES_PROPERTY})`));
 
 /** "… voir plus", after a text cut by its height (FullPreview mockup). */
 export const more = style({

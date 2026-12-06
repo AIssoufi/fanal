@@ -49,8 +49,8 @@ export const title = style({
 });
 
 /**
- * « Aperçu », 44 px high, on the light accent once pressed: the #E6EEEC of the mockup takes the
- * nearest token, `accentTint`; its 10 px of room take `space[3]`.
+ * « Aperçu », 44 px high, on the color of a selection once pressed, `accentTint` (decisions of
+ * 6 December 2026); its 10 px of room take `space[3]`.
  */
 export const previewRecipe = recipe({
   base: {

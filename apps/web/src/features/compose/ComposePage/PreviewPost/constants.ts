@@ -10,3 +10,9 @@ export const PREVIEW_MEDIA_HEIGHTS = {
   mobile: '220px',
   desktop: '260px',
 } as const;
+
+/**
+ * Custom property that holds the number of lines of a cut text, set on the text by the post, since
+ * it changes with the network and the device (FullPreview mockup).
+ */
+export const PREVIEW_LINES_PROPERTY = '--fanal-preview-lines';

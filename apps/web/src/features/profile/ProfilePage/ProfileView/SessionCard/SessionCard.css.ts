@@ -9,11 +9,11 @@ export const text = style({
 });
 
 /**
- * "Se déconnecter", a secondary button in the danger color, as wide as its label. The #E3A58C of
- * its outline has no token: it takes `danger-strong`, with the agreement of Adam.
+ * "Se déconnecter", a secondary button in the danger color, as wide as its label, outlined in
+ * `danger-border`.
  */
 export const logOut = style({
   alignSelf: 'flex-start',
-  borderColor: vars.color.dangerStrong,
+  borderColor: vars.color.dangerBorder,
   color: vars.color.danger,
 });

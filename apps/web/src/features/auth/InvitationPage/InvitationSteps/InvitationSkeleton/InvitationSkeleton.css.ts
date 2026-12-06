@@ -1,4 +1,5 @@
 import { vars } from '@fanal/tokens';
+import { PHONE_MEDIA } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 
@@ -14,7 +15,8 @@ export const skeleton = style({
 /**
  * A bar in the place of a text or a control, in `surfaceSunken` (#EEEFEC of the mockup), which
  * beats. Its radius of 6 px takes `radius.xs`; the title bar, 30 px high with a radius of 8, takes
- * the line of `display-md` and `radius.sm`; the 44 and 48 px controls take `control-lg`.
+ * the line of `display-md` and `radius.sm`; the controls are as high as the fields they stand for,
+ * `control-lg`, or `control-xl` on a phone.
  */
 export const bar = recipe({
   base: [
@@ -37,7 +39,12 @@ export const bar = recipe({
         height: vars.size.controlLg,
         borderRadius: vars.radius.md,
       },
-      control: { width: '100%', height: vars.size.controlLg, borderRadius: vars.radius.md },
+      control: {
+        width: '100%',
+        height: vars.size.controlLg,
+        borderRadius: vars.radius.md,
+        '@media': { [PHONE_MEDIA]: { height: vars.size.controlXl } },
+      },
     },
   },
   defaultVariants: { size: 'line' },

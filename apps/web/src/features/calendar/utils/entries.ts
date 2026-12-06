@@ -1,9 +1,4 @@
-import {
-  getUniqueNetworks,
-  type Network,
-  NETWORKS,
-  type PostStatus as EventStatus,
-} from '@fanal/ui';
+import { type EventStatus, getUniqueNetworks, type Network, NETWORKS } from '@fanal/ui';
 
 import type { PostResponse, PostStatus } from '../../../api/types';
 import { namePost } from '../../../utils/posts';
@@ -15,12 +10,12 @@ import { capitalizeFirst, formatDayLabel } from './days';
 
 /**
  * State that the calendar draws for each status of the API. A post to review, already dated and
- * waiting for its approval, shows as scheduled, as « Nouvelles suspensions » of the mockup; a post
- * sent back by a review shows as a draft.
+ * waiting for its approval, shows as « À valider » (decisions of 6 December 2026); a post sent
+ * back by a review shows as a draft.
  */
-const EVENT_STATUSES: Readonly<Record<PostStatus, EventStatus>> = {
+const CALENDAR_STATUSES: Readonly<Record<PostStatus, EventStatus>> = {
   draft: 'draft',
-  pending_review: 'scheduled',
+  pending_review: 'pending_review',
   changes_requested: 'draft',
   scheduled: 'scheduled',
   published: 'published',
@@ -54,7 +49,7 @@ export function toCalendarEntries({ posts, timeZone }: ToCalendarEntriesParams):
         date: zoned.date,
         time: zoned.time,
         title: namePost(post),
-        status: EVENT_STATUSES[post.status],
+        status: CALENDAR_STATUSES[post.status],
         networks: getUniqueNetworks(post.targets.map(({ network }) => network)),
       },
     ];
@@ -106,7 +101,8 @@ export function groupEntriesByDay(
 
 /**
  * Counts the entries of the counters: « Programmées », « Brouillons » and « Publiées ». A failed
- * post counts in none of them.
+ * post, or one that waits for its review, counts in none of them: the Calendar mockup has no
+ * counter of their own.
  *
  * @param entries Entries of the month.
  * @returns The number of each.

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { MOCK_ACCOUNTS } from '../../../../mocks/accounts/constants';
 import { findAxeViolations } from '../../../../test/axe';
+import { PREVIEW_LINES_PROPERTY } from '../PreviewPost/constants';
 import { FullPreview } from './FullPreview';
 
 /** Accounts of the post of the FullPreview mockup: Facebook, LinkedIn and X. */
@@ -54,12 +55,12 @@ describe('FullPreview', () => {
     render(<FullPreview open body={BODY} accounts={CHOSEN} />);
     const facebook = screen.getByRole('region', { name: 'Facebook' });
     const text = within(facebook).getByText((content) => content.startsWith(BODY));
-    expect(text.style.maxHeight).toMatch(/^calc\(20 \*/u);
+    expect(text.style.getPropertyValue(PREVIEW_LINES_PROPERTY)).toBe('20');
 
     await userEvent.click(screen.getByRole('button', { name: 'Mobile' }));
 
     expect(screen.getByRole('button', { name: 'Mobile' })).toHaveAttribute('aria-pressed', 'true');
-    expect(text.style.maxHeight).toMatch(/^calc\(6 \*/u);
+    expect(text.style.getPropertyValue(PREVIEW_LINES_PROPERTY)).toBe('6');
   });
 
   it('asks for an account when the post has none', () => {

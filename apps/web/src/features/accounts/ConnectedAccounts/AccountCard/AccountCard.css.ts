@@ -17,13 +17,12 @@ const cardBase = style({
 });
 
 /**
- * Outline of the card: the border of the cards, or a warm one for an account to reconnect, as
- * one that expires soon. The mockup draws it in a tint without a token: the strong danger color,
- * graphic only, takes it.
+ * Outline of the card: the border of the cards, or `danger-border` for an account to reconnect,
+ * as one that expires soon.
  */
 export const card = styleVariants({
   connected: [cardBase, { borderColor: vars.color.border }],
-  expired: [cardBase, { borderColor: vars.color.dangerStrong }],
+  expired: [cardBase, { borderColor: vars.color.dangerBorder }],
 });
 
 /** Badge, then the name above the network and the handle, 12 px apart. */

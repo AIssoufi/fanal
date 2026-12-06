@@ -1,5 +1,10 @@
-/** Narrowest tablet screen, in pixels: below it, the app uses its mobile layout. */
-export const TABLET_MIN_WIDTH_PX = 768;
+import { MEDIA_EDGE_PX, TABLET_MIN_WIDTH_PX } from '@fanal/ui/styles';
+
+/**
+ * Narrowest tablet screen and media query of the phones, from the kit, whose controls grow on a
+ * phone: one breakpoint for the kit and the app.
+ */
+export { PHONE_MEDIA, TABLET_MIN_WIDTH_PX } from '@fanal/ui/styles';
 
 /** Narrowest desktop screen, in pixels: from it, the app shows the full sidebar. */
 export const DESKTOP_MIN_WIDTH_PX = 1200;
@@ -9,15 +14,6 @@ export const TABLET_MEDIA = `screen and (min-width: ${String(TABLET_MIN_WIDTH_PX
 
 /** Media query of desktop screens. */
 export const DESKTOP_MEDIA = `screen and (min-width: ${String(DESKTOP_MIN_WIDTH_PX)}px)`;
-
-/**
- * Gap below a width at which a media query of maximum width stops, so that it never overlaps the
- * query of minimum width that starts there, even at a fractional zoom.
- */
-const MEDIA_EDGE_PX = 0.02;
-
-/** Media query of phone screens, narrower than a tablet. */
-export const PHONE_MEDIA = `screen and (max-width: ${String(TABLET_MIN_WIDTH_PX - MEDIA_EDGE_PX)}px)`;
 
 /** Media query of the screens narrower than a desktop: phones and tablets. */
 export const BELOW_DESKTOP_MEDIA = `screen and (max-width: ${String(DESKTOP_MIN_WIDTH_PX - MEDIA_EDGE_PX)}px)`;

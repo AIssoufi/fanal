@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { MediaResponse } from '../../../../api/types';
 import { MOCK_ACCOUNTS } from '../../../../mocks/accounts/constants';
 import { findAxeViolations } from '../../../../test/axe';
+import { PREVIEW_LINES_PROPERTY } from './constants';
 import { PreviewPost } from './PreviewPost';
-import { mediaRecipe } from './PreviewPost.css';
+import { clampedText, mediaRecipe } from './PreviewPost.css';
 
 /** The LinkedIn page of Maison Lumen, as the mocks of `GET /accounts` answer it. */
 const LINKEDIN = MOCK_ACCOUNTS.find(({ network }) => network === 'linkedin');
@@ -33,6 +34,14 @@ const MEDIA: MediaResponse[] = [
     created_at: '2026-11-24T09:00:00Z',
   },
 ];
+
+/** Checks that the text « Texte » shows whole: not cut, without « … voir plus ». */
+function expectWholeText() {
+  const text = screen.getByText('Texte');
+  expect(text).not.toHaveClass(clampedText);
+  expect(text.style.getPropertyValue(PREVIEW_LINES_PROPERTY)).toBe('');
+  expect(screen.queryByText('… voir plus')).toBeNull();
+}
 
 /** Height that jsdom gives the content of the text in the tests that cut it. */
 let contentHeight = 0;
@@ -112,7 +121,9 @@ describe('PreviewPost', () => {
 
     render(<PreviewPost body="Un long texte" account={LINKEDIN} network="linkedin" maxLines={3} />);
 
-    expect(screen.getByText('Un long texte').style.maxHeight).toMatch(/^calc\(3 \* var\(/u);
+    const text = screen.getByText('Un long texte');
+    expect(text).toHaveClass(clampedText);
+    expect(text.style.getPropertyValue(PREVIEW_LINES_PROPERTY)).toBe('3');
     expect(screen.getByText('… voir plus')).toHaveAttribute('aria-hidden', 'true');
   });
 
@@ -176,13 +187,20 @@ describe('PreviewPost', () => {
     contentHeight = 200;
 
     const { rerender } = render(<PreviewPost body="Texte" account={LINKEDIN} network="linkedin" />);
-    expect(screen.getByText('Texte').style.maxHeight).toBe('');
+    expectWholeText();
 
     rerender(<PreviewPost body="Texte" account={LINKEDIN} network="linkedin" maxLines={0} />);
-    expect(screen.getByText('Texte').style.maxHeight).toBe('');
-    expect(screen.queryByText('… voir plus')).toBeNull();
+    expectWholeText();
 
     rerender(<PreviewPost body="Texte" account={LINKEDIN} network="linkedin" maxLines={-2} />);
-    expect(screen.queryByText('… voir plus')).toBeNull();
+    expectWholeText();
+
+    rerender(<PreviewPost body="Texte" account={LINKEDIN} network="linkedin" maxLines={1.5} />);
+    expectWholeText();
+
+    rerender(
+      <PreviewPost body="Texte" account={LINKEDIN} network="linkedin" maxLines={Number.NaN} />,
+    );
+    expectWholeText();
   });
 });

@@ -18,10 +18,9 @@ export const mark = style({
 });
 
 /**
- * « Aller à la connexion », on the left of the row of the actions, as « Changer de compte » of the
- * session expired dialog, while the dialog puts its actions on the right.
+ * « Aller à la connexion », a link without its underline, beside « Rouvrir la démo »: both on the
+ * right, the main action last, as the kit and the DemoAccess mockup place them.
  */
 export const goToLogin = style({
-  marginInlineEnd: 'auto',
   textDecoration: 'none',
 });

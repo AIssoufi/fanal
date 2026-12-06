@@ -1,4 +1,4 @@
-import { NETWORKS, POST_STATUS_LABELS } from '@fanal/ui';
+import { EVENT_STATUS_LABELS, NETWORKS } from '@fanal/ui';
 
 import { CALENDAR_TEXTS } from '../constants/texts';
 import type { CalendarEntry } from '../types';
@@ -38,7 +38,7 @@ export function formatSelectedDayTitle({ day, today }: FormatSelectedDayTitlePar
  * @returns « Programmée · LinkedIn », or « Brouillon » without a network.
  */
 export function formatSelectedDayMeta(entry: Pick<CalendarEntry, 'status' | 'networks'>): string {
-  const state = POST_STATUS_LABELS[entry.status];
+  const state = EVENT_STATUS_LABELS[entry.status];
   const names = entry.networks.map((network) => NETWORKS[network].name);
   if (names.length === 0) {
     return state;

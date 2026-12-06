@@ -72,6 +72,14 @@ describe('DemoResetDialog', () => {
     expect(await findAxeViolations(dialog)).toEqual([]);
   });
 
+  it('puts « Rouvrir la démo », the main action, after « Aller à la connexion »', async () => {
+    const { dialog } = await renderAfterReset();
+
+    const goToLogin = within(dialog).getByRole('link', { name: 'Aller à la connexion' });
+    const reopen = within(dialog).getByRole('button', { name: 'Rouvrir la démo' });
+    expect(goToLogin.compareDocumentPosition(reopen)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('reopens the demo on the dashboard with « Rouvrir la démo »', async () => {
     const user = userEvent.setup();
     const { dialog, router } = await renderAfterReset();
