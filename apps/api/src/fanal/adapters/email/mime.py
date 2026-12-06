@@ -5,7 +5,7 @@ from email.message import EmailMessage as MimeMessage
 from fanal.application.emails.messages import EmailMessage
 
 SENDER = "Fanal <fanal@mail.issoufi.fr>"
-"""Sender of the e-mails, from the EmailTemplate mockup; to confirm with Resend (T05c)."""
+"""Sender of the e-mails, from the EmailTemplate mockup, on the domain verified on Resend."""
 
 REPLY_TO = "fanal@issoufi.fr"
 """Address that receives the answers, from the EmailTemplate mockup."""

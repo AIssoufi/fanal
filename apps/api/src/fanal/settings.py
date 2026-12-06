@@ -162,6 +162,15 @@ class Settings(BaseSettings):
         ),
     )
 
+    resend_api_key: SecretStr | None = Field(
+        default=None,
+        description=(
+            "Key of the Resend API, which delivers the e-mails, from the secret of the same name "
+            "in Secret Manager. Without it, as on a developer's machine, the e-mails are written "
+            "in the logs instead, links included, which never suits production."
+        ),
+    )
+
     @field_validator(
         "database_url",
         "sentry_dsn",
@@ -170,6 +179,7 @@ class Settings(BaseSettings):
         "internal_secret",
         "scheduler_audience",
         "scheduler_service_account",
+        "resend_api_key",
         mode="before",
     )
     @classmethod

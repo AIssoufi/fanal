@@ -30,7 +30,6 @@ from fanal.adapters.database.engine import create_database_engine, create_sessio
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.publishing import SqlPublishing
 from fanal.adapters.database.repositories.stats import SqlStats
-from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.email.preview import preview_emails
 from fanal.adapters.security.token_cipher import draw_token_key
 from fanal.application.emails.ports import EmailSender
@@ -39,7 +38,7 @@ from fanal.application.jobs.services import DispatchServices
 from fanal.application.publishing.ports import Publisher
 from fanal.application.stats.collect_stats import CollectReport, collect_daily_stats
 from fanal.application.stats.ports import StatsServices, StatsSource
-from fanal.composition import simulator_of
+from fanal.composition import email_sender_of, simulator_of
 from fanal.settings import Settings
 
 EXIT_SUCCESS = 0
@@ -143,9 +142,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="run the jobs that are due",
         description=(
             f"Run the jobs that are due in the database of DATABASE_URL, {DISPATCH_BATCH_SIZE} "
-            "at most: publish the scheduled posts through the Simulator, and send the e-mails by "
-            "writing them in the logs, until Resend comes with the ticket T05c. A job that fails "
-            "is tried again after 1, 5, then 15 minutes. Exits with 1 when a job fails for good."
+            "at most: publish the scheduled posts through the Simulator, and send the e-mails "
+            "through Resend with RESEND_API_KEY, or else write them in the logs. A job that "
+            "fails is tried again after 1, 5, then 15 minutes. Exits with 1 when a job fails "
+            "for good."
         ),
     )
     preview_parser = commands.add_parser(
@@ -345,7 +345,8 @@ def dispatch(
     Args:
         settings: Settings of the API, with the database, the address of the web app and the
             behavior of the Simulator.
-        sender: Delivers the e-mails; the logs by default.
+        sender: Delivers the e-mails; the one of the settings by default, Resend with
+            `RESEND_API_KEY`, the logs without it.
         publisher: Publishes the posts; the Simulator of the settings by default.
 
     Returns:
@@ -359,7 +360,7 @@ def dispatch(
         task=lambda database_url: run_due_jobs(
             database_url=database_url,
             web_app_url=settings.web_app_url,
-            sender=sender or LoggingEmailSender(),
+            sender=sender or email_sender_of(settings),
             publisher=publisher or simulator_of(settings),
         ),
     )

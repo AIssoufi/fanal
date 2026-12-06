@@ -43,7 +43,7 @@ In development, the mocks answer `POST /auth/demo` with Visiteur Démo (`DEMO_VI
 
 ## Nightly reset
 
-Cloud Scheduler calls `POST /internal/demo-reset` each night, with the same check of the caller as `POST /internal/dispatch` ([Queue of jobs](queue.md#route)): an OpenID Connect token of Cloud Scheduler in production, `INTERNAL_SECRET` on a developer's machine, 401 otherwise. Its job is created with the deployments (T05c).
+Cloud Scheduler calls `POST /internal/demo-reset` each night, with the same check of the caller as `POST /internal/dispatch` ([Queue of jobs](queue.md#route)): an OpenID Connect token of Cloud Scheduler in production, `INTERNAL_SECRET` on a developer's machine, 401 otherwise. Its job, `fanal-demo-reset`, runs at 3:00, Paris time ([Deployment](deployment.md#queue-of-jobs)).
 
 The route runs the seed of `pnpm api:seed` as of the time of the call, in the transaction of the request, which it commits:
 
@@ -57,7 +57,7 @@ On a developer's machine, `pnpm api:seed` does the same, or `curl -X POST -H "Au
 
 Nothing leaves Fanal from the demo workspace:
 
-- **E-mails**: none is delivered yet: the dispatcher writes them in the logs until Resend comes (T05c). From then on, no e-mail may go to the demo addresses (`@maisonlumen.fr`), which the demo owns: the delivery has to leave them out.
+- **E-mails**: no e-mail goes to the addresses of the demo (`@maisonlumen.fr`), which the demo owns and nobody reads. In production, the delivery of Resend leaves them out, counts them as sent and logs their address and subject only (`adapters/email/demo_filter.py`, [E-mails](emails.md#sending)). On a developer's machine, without Resend, every e-mail goes to the logs.
 - **Posts**: the Simulator publishes on every network, and the social accounts of the demo have no tokens. A real connector (T18, T24) has to leave the accounts of the demo on the Simulator.
 
 ## Code

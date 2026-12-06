@@ -1,14 +1,21 @@
-"""Tests of what the API and the command line build from the settings: the Simulator and the
-callers of the `/internal` routes."""
+"""Tests of what the API and the command line build from the settings: the Simulator, the
+delivery of the e-mails and the callers of the `/internal` routes."""
 
 import uuid
 from typing import Any
 
 import pytest
 
+from fanal.adapters.email.demo_filter import DemoAddressFilter
+from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.security.internal_callers import SchedulerTokens
 from fanal.application.publishing.ports import PublishError, PublishRequest
-from fanal.composition import internal_callers_of, scheduler_tokens_of, simulator_of
+from fanal.composition import (
+    email_sender_of,
+    internal_callers_of,
+    scheduler_tokens_of,
+    simulator_of,
+)
 from fanal.domain.social_accounts import Network
 from fanal.settings import Settings
 from tests.adapters.security.scheduler_keys import AUDIENCE, NOW, SERVICE_ACCOUNT
@@ -40,6 +47,17 @@ async def test_builds_the_simulator_of_the_settings() -> None:
     assert published.external_id.startswith("sim-x-")
     with pytest.raises(PublishError):
         await refusing.publish(REQUEST)
+
+
+def test_writes_the_e_mails_in_the_logs_without_a_key_of_resend() -> None:
+    assert isinstance(email_sender_of(settings_with()), LoggingEmailSender)
+    assert isinstance(email_sender_of(settings_with(resend_api_key=" ")), LoggingEmailSender)
+
+
+def test_sends_through_resend_away_from_the_demo_with_a_key() -> None:
+    assert isinstance(
+        email_sender_of(settings_with(resend_api_key="re_test_key")), DemoAddressFilter
+    )
 
 
 def test_checks_cloud_scheduler_once_both_settings_are_set() -> None:

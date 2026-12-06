@@ -1,1 +1,1 @@
-"""Delivery of the e-mails: the logs for now, Resend once the ticket T05c plugs it in."""
+"""Delivery of the e-mails: Resend in production, the logs on a developer's machine."""

@@ -1,14 +1,18 @@
-"""What the API and the command line build alike from the settings: the Simulator, and the
-check of the callers of the `/internal` routes."""
+"""What the API and the command line build alike from the settings: the Simulator, the
+delivery of the e-mails, and the check of the callers of the `/internal` routes."""
 
 from datetime import timedelta
 
+from fanal.adapters.email.demo_filter import DemoAddressFilter
+from fanal.adapters.email.logging_sender import LoggingEmailSender
+from fanal.adapters.email.resend_sender import ResendEmailSender
 from fanal.adapters.publishers.simulator import SimulatorPublisher
 from fanal.adapters.security.internal_callers import (
     GoogleSigningKeys,
     InternalCallers,
     SchedulerTokens,
 )
+from fanal.application.emails.ports import EmailSender
 from fanal.settings import Settings
 
 
@@ -18,6 +22,15 @@ def simulator_of(settings: Settings) -> SimulatorPublisher:
         latency=timedelta(milliseconds=settings.simulator_latency_ms),
         failure_rate=settings.simulator_failure_rate,
     )
+
+
+def email_sender_of(settings: Settings) -> EmailSender:
+    """Return the delivery of the e-mails: Resend once `RESEND_API_KEY` is set, which leaves
+    out the addresses of the demo; the logs without it, as on a developer's machine."""
+    api_key = settings.resend_api_key
+    if api_key is None:
+        return LoggingEmailSender()
+    return DemoAddressFilter(ResendEmailSender(api_key=api_key.get_secret_value()))
 
 
 def scheduler_tokens_of(settings: Settings) -> SchedulerTokens | None:
