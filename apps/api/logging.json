@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "formatters": {
+    "cloud_logging": {
+      "()": "fanal.adapters.cloud_logging.CloudLoggingFormatter"
+    }
+  },
+  "handlers": {
+    "stdout": {
+      "class": "logging.StreamHandler",
+      "formatter": "cloud_logging",
+      "stream": "ext://sys.stdout"
+    }
+  },
+  "loggers": {
+    "fanal": {
+      "level": "INFO"
+    },
+    "uvicorn": {
+      "level": "INFO"
+    },
+    "uvicorn.access": {
+      "level": "INFO"
+    }
+  },
+  "root": {
+    "level": "WARNING",
+    "handlers": ["stdout"]
+  }
+}

@@ -29,6 +29,8 @@ RUN groupadd --system --gid 10001 fanal \
     && useradd --system --uid 10001 --gid fanal --no-create-home --shell /usr/sbin/nologin fanal
 
 COPY --from=build /app/.venv /app/.venv
+# Logs as JSON lines with their severity, which Cloud Logging reads (docs/deployment.md, "Logs").
+COPY logging.json /app/logging.json
 
 # Cloud Run gives the port to listen on in PORT, 8080 by default.
 ENV PATH="/app/.venv/bin:${PATH}" \
@@ -40,4 +42,5 @@ EXPOSE 8080
 
 # exec hands the process over to Uvicorn, which then receives the stop signal of Cloud Run. Its
 # front end sets the X-Forwarded headers, so the API sees the https scheme of the request.
-CMD ["sh", "-c", "exec uvicorn fanal.main:app --host 0.0.0.0 --port \"${PORT}\" --proxy-headers --forwarded-allow-ips='*'"]
+# logging.json writes the logs of the API from INFO up, and those of the libraries from WARNING.
+CMD ["sh", "-c", "exec uvicorn fanal.main:app --host 0.0.0.0 --port \"${PORT}\" --proxy-headers --forwarded-allow-ips='*' --log-config /app/logging.json"]

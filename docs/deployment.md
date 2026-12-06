@@ -79,9 +79,10 @@ Until step 6 ends, the web app cannot reach the API: it calls `https://api.fanal
 
 - It runs as `fanal` (uid 10001), a user without a login shell nor rights on the image files.
 - Uvicorn listens on the port of `PORT`, which Cloud Run sets (8080 by default), and trusts the `X-Forwarded` headers of the Cloud Run front end.
-- `apps/api/.dockerignore` lets in `pyproject.toml`, `uv.lock` and `src/` only, so no `.env` file can reach the image. The migrations stay out of it: the deployment workflow runs them.
+- Uvicorn reads `apps/api/logging.json` (`--log-config`), which writes the logs as JSON lines for Cloud Logging ([Logs](#logs)).
+- `apps/api/.dockerignore` lets in `pyproject.toml`, `uv.lock`, `logging.json` and `src/` only, so no `.env` file can reach the image. The migrations stay out of it: the deployment workflow runs them.
 
-On each pull request, the API job of the CI builds the image, then `infra/check-api-image.sh` starts it with another `PORT` and checks that it answers `/health`, not as root. Locally, with Docker:
+On each pull request, the API job of the CI builds the image, then `infra/check-api-image.sh` starts it with another `PORT` and checks that it answers `/health`, not as root, and that it logs JSON lines. Locally, with Docker:
 
 ```bash
 docker build --tag fanal-api apps/api
@@ -145,6 +146,20 @@ Sentry receives the errors of the web app and of the API, each in its own projec
 - The web app loads the Sentry SDK only when a DSN is set, in its own file of about 31 kB compressed: without a DSN, the app downloads none of it.
 - An error that breaks a page reaches Sentry tagged with the `reference` that the server error page shows to the user, so the support finds it from what the user reads out.
 - The API files its errors under the release `fanal-api@<version>`. A DSN that Sentry rejects is logged, and the API or the app runs without Sentry rather than not at all.
+
+## Logs
+
+In the image, Uvicorn applies `apps/api/logging.json`: each log is one JSON line on the standard output, `{"severity": "INFO", "message": "…", "logger": "fanal.adapters.email.demo_filter"}`, which Cloud Run hands to Cloud Logging as a structured entry with its severity (`CloudLoggingFormatter` in `fanal/adapters/cloud_logging.py`). A traceback follows its message in the same entry.
+
+| Loggers                                  | From    |
+| ---------------------------------------- | ------- |
+| `fanal.*`, the API                       | INFO    |
+| `uvicorn.*`, the server and its requests | INFO    |
+| Others: SQLAlchemy, httpx, Google        | WARNING |
+
+- The INFO logs of the API tell the e-mails left out for an address of the demo, with their address and subject only ([E-mails](#e-mails)), the daily posts that come back, and the failed posts without an author to tell.
+- On a developer's machine, in the tests and in the CI, nothing changes: `pnpm api:dev` keeps the logs of FastAPI, and `uv run fanal dispatch` writes its own as text.
+- In the console: Logging, Logs Explorer, resource « Cloud Run Revision », service `fanal-api`, then filter on `severity>=INFO` or on `jsonPayload.logger`.
 
 ## Sessions
 
