@@ -13,7 +13,7 @@
 body{margin:0;background:#F4F5F3}
 a{color:#0F6B60}a:hover{color:#0B4F47}
 @keyframes fnpulse{0%,100%{opacity:1}50%{opacity:.55}}
-.sk{background:#E6E8E4;border-radius:6px;animation:fnpulse 1.6s ease-in-out infinite}
+.sk{background:#EEEFEC;border-radius:5px;animation:fnpulse 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion: reduce){.sk{animation:none}}
 </style>
 </helmet>
@@ -21,9 +21,9 @@ a{color:#0F6B60}a:hover{color:#0B4F47}
 <div style="flex:1 1 220px;background:#15181C">
 <dc-import name="Sidebar" active="dashboard" hint-size="100%,900px"></dc-import>
 </div>
-<main aria-busy="true" style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 48px;display:flex;flex-direction:column;gap:24px">
+<main aria-busy="true" style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 40px;display:flex;flex-direction:column;gap:24px">
 <header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
-<div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;flex-direction:column;gap:8px">
 <p style="margin:0;font-size:13px;color:#5B6168">Jeudi 3 décembre 2026</p>
 <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:600;letter-spacing:-0.01em">Bonjour Camille</h1>
 </div>
@@ -31,7 +31,7 @@ a{color:#0F6B60}a:hover{color:#0B4F47}
 </header>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
 <sc-for list="{{four}}" as="i" hint-placeholder-count="4">
-<div aria-hidden="true" style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+<div aria-hidden="true" style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:12px">
 <span class="sk" style="width:60%;height:12px"></span>
 <span class="sk" style="width:40%;height:28px"></span>
 <span class="sk" style="width:70%;height:10px"></span>
@@ -39,17 +39,17 @@ a{color:#0F6B60}a:hover{color:#0B4F47}
 </sc-for>
 </div>
 <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
-<div aria-hidden="true" style="flex:3 1 520px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:16px">
+<div aria-hidden="true" style="flex:3 1 520px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:24px 24px;display:flex;flex-direction:column;gap:16px">
 <span class="sk" style="width:140px;height:16px"></span>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
-<div style="display:flex;align-items:center;gap:14px">
+<div style="display:flex;align-items:center;gap:16px">
 <span class="sk" style="flex:none;width:48px;height:48px;border-radius:10px"></span>
 <div style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="sk" style="width:{{r.w1}};height:12px"></span><span class="sk" style="width:{{r.w2}};height:10px"></span></div>
 <span class="sk" style="flex:none;width:84px;height:24px;border-radius:999px"></span>
 </div>
 </sc-for>
 </div>
-<div aria-hidden="true" style="flex:2 1 340px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div aria-hidden="true" style="flex:2 1 340px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:16px">
 <span class="sk" style="width:110px;height:16px"></span>
 <span class="sk" style="width:100%;height:96px;border-radius:12px"></span>
 <span class="sk" style="width:100%;height:96px;border-radius:12px"></span>

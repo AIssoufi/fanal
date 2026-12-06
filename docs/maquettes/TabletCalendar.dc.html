@@ -18,10 +18,10 @@ button{font:inherit}
 <div style="flex:none;width:80px;background:#15181C">
 <dc-import name="TabletRail" active="calendar" hint-size="80px,1194px"></dc-import>
 </div>
-<main style="flex:1;min-width:0;overflow-y:auto;box-sizing:border-box;padding:28px;display:flex;flex-direction:column;gap:18px">
+<main style="flex:1;min-width:0;overflow-y:auto;box-sizing:border-box;padding:24px;display:flex;flex-direction:column;gap:20px">
 <header style="display:flex;align-items:center;justify-content:space-between;gap:12px">
 <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Décembre 2026</h1>
-<div style="display:flex;gap:6px">
+<div style="display:flex;gap:8px">
 <button type="button" aria-label="Mois précédent" style="width:44px;height:44px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#15181C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
 <button type="button" aria-label="Mois suivant" style="width:44px;height:44px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#15181C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
 <a href="TabletCompose.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;background:#0F6B60;color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Nouvelle publication</a>
@@ -29,23 +29,23 @@ button{font:inherit}
 </header>
 <section aria-label="Mois" style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;overflow:hidden">
 <div style="display:grid;grid-template-columns:repeat(7, minmax(0, 1fr));border-bottom:1px solid #E3E5E1">
-<sc-for list="{{weekdays}}" as="w" hint-placeholder-count="7"><span style="padding:10px 8px;font-size:12px;font-weight:600;color:#5B6168">{{w}}</span></sc-for>
+<sc-for list="{{weekdays}}" as="w" hint-placeholder-count="7"><span style="padding:12px 8px;font-size:12px;font-weight:600;color:#5B6168">{{w}}</span></sc-for>
 </div>
 <div style="display:grid;grid-template-columns:repeat(7, minmax(0, 1fr))">
 <sc-for list="{{cells}}" as="c" hint-placeholder-count="35">
-<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" aria-label="{{c.label}}" style="min-height:104px;box-sizing:border-box;padding:6px;border:0;border-right:1px solid #EEEFEC;border-bottom:1px solid #EEEFEC;background:{{c.bg}};text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;color:#15181C;outline-offset:-2px">
-<span style="align-self:flex-start;min-width:26px;height:26px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:{{c.numBg}};color:{{c.numColor}};font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center">{{c.num}}</span>
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" aria-label="{{c.label}}" style="min-height:104px;box-sizing:border-box;padding:8px;border:0;border-right:1px solid #EEEFEC;border-bottom:1px solid #EEEFEC;background:{{c.bg}};text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;color:#15181C;outline-offset:-2px">
+<span style="align-self:flex-start;min-width:26px;height:26px;padding:0 8px;box-sizing:border-box;border-radius:999px;background:{{c.numBg}};color:{{c.numColor}};font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center">{{c.num}}</span>
 <sc-for list="{{c.events}}" as="e" hint-placeholder-count="1">
-<span style="display:block;padding:3px 5px;border-radius:6px;background:{{e.bg}};border:1px {{e.style}} {{e.border}};font-size:11px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{e.time}} {{e.title}}</span>
+<span style="display:block;padding:4px 4px;border-radius:5px;background:{{e.bg}};border:1px {{e.style}} {{e.border}};font-size:11px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{e.time}} {{e.title}}</span>
 </sc-for>
 </button>
 </sc-for>
 </div>
 </section>
-<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px 20px;display:flex;flex-direction:column;gap:12px">
 <h2 style="margin:0;font-size:16px;font-weight:600">{{dayTitle}}</h2>
 <sc-for list="{{dayEvents}}" as="e" hint-placeholder-count="2">
-<a href="CalendarWeek.dc.html" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:{{e.bg}};border:1px {{e.style}} {{e.border}};color:#15181C;text-decoration:none">
+<a href="CalendarWeek.dc.html" style="display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:12px;background:{{e.bg}};border:1px {{e.style}} {{e.border}};color:#15181C;text-decoration:none">
 <span style="flex:none;width:52px;font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:600;color:{{e.tc}}">{{e.time}}</span>
 <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">{{e.title}}</span><span style="font-size:12px;color:{{e.tc}}">{{e.status}} · {{e.nets}}</span></span>
 </a>
@@ -68,7 +68,7 @@ class Component extends DCLogic {
       [12, "14:00", "Montage d’une suspension", "YouTube", "s"], [15, "11:00", "Idées cadeaux de Noël", "Facebook, LinkedIn", "s"], [17, "17:30", "Live depuis l’atelier", "TikTok, YouTube", "d"],
       [19, "10:00", "Dernier week-end avant Noël", "Facebook, X", "s"], [23, "09:00", "Horaires des fêtes", "Facebook, LinkedIn, X", "s"], [31, "16:00", "Bonne année 2027", "4 comptes", "d"]
     ];
-    const ST = { done: ["Publiée", "#F4F5F3", "#E3E5E1", "solid", "#5B6168"], s: ["Programmée", "#E8F2EF", "#CFE3DD", "solid", "#0B4F47"], d: ["Brouillon", "#FFFFFF", "#B9BEB7", "dashed", "#5B6168"] };
+    const ST = { done: ["Publiée", "#F4F5F3", "#E3E5E1", "solid", "#5B6168"], s: ["Programmée", "#E8F2EF", "#D5D8D3", "solid", "#0B4F47"], d: ["Brouillon", "#FFFFFF", "#B9BEB7", "dashed", "#5B6168"] };
     const toE = (e) => { const t = ST[e[4]]; return { time: e[1], title: e[2], nets: e[3], status: t[0], bg: t[1], border: t[2], style: t[3], tc: t[4] }; };
     const sel = this.state.day;
     const cells = [];
@@ -76,8 +76,8 @@ class Component extends DCLogic {
       const n = i, inM = n >= 1 && n <= 31, num = inM ? n : (n < 1 ? 30 : n - 31), on = inM && n === sel, today = n === 3;
       cells.push({
         num: String(num), on, label: inM ? num + " décembre" : "Hors du mois",
-        bg: on ? "#F2F7F6" : (inM ? "#FFFFFF" : "#FAFAF8"),
-        numBg: today ? "#0F6B60" : "transparent", numColor: today ? "#FFFFFF" : (inM ? "#15181C" : "#8A9097"),
+        bg: on ? "#E8F2EF" : (inM ? "#FFFFFF" : "#FAFAF8"),
+        numBg: today ? "#0F6B60" : "transparent", numColor: today ? "#FFFFFF" : (inM ? "#15181C" : "#5B6168"),
         events: inM ? EV.filter((e) => e[0] === n).map(toE) : [],
         pick: () => { if (inM) this.setState({ day: n }); }
       });

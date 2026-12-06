@@ -977,6 +977,48 @@ Maquette : ScreenTexts. Liste : `docs/maquettes/textes.md`.
   - valeurs sans jeton, prises au plus proche : marges du bandeau 14 × 16 px en `space[4]`, icône de 18 px en 20, icône de 14 px de l'erreur des mentions en 16, écart de 6 px en `space[2]` ;
   - le rôle `status` du bandeau, comme ScreenTexts, plutôt que le rôle `alert` des encarts d'erreur du kit.
 
+### T27 Décisions de design du 6 décembre
+Statut : à faire, découpé en six sous-étapes (une par session)
+Source : `docs/maquettes/decisions-6-decembre.md` (réponse au rapport d'écarts du 6 décembre). Les maquettes, `tokens.json` et les règles de `docs/design-system/README.md` sont déjà à jour ; le code suit.
+
+#### T27a Nouveaux jetons et règles du kit
+Statut : à faire
+- [ ] Le thème généré prend les jetons ajoutés : `control-xl`, `field-touch`, `display-sm`, `warning-tint`, `on-warning-tint`, `danger-border`.
+- [ ] Téléphone (moins de 768 px) : boutons, champs, listes déroulantes et lignes de menu à `control-xl`, texte saisi en `field-touch`. Ordinateur et tablette inchangés.
+- [ ] StatusPill « À valider » en `warning-tint` / `on-warning-tint` (plus `signal`), dans tout l'app, calendrier compris ; une publication qui attend la validation s'affiche « À valider » dans le calendrier.
+- [ ] Bordures de danger en `danger-border` (Se déconnecter, Déconnecter ce compte et son encadré sur `danger-tint`, carte à reconnecter, réponse du réseau) ; squelettes en `surfaceSunken` ; jour choisi de la tablette et « Aperçu » enfoncé en `accentTint`.
+- [ ] Utilitaire `lineClamp(n)` dans `@fanal/ui` (exception de lint locale et commentée) ; points de suspension dans Drafts, le dialogue Scheduled et FullPreview.
+- [ ] Dialogues : la fenêtre de remise à zéro de la démo met « Rouvrir la démo » à droite. Intertitres des pages légales en `display-sm`, titre en `display-xl`.
+- [ ] Stories et tests mis à jour.
+
+#### T27b Textes et petites corrections
+Statut : à faire
+- [ ] Textes de `docs/maquettes/decisions-6-decembre.md` : « connectés » partout (Comptes et tableau de bord), « Un e-mail prévient Hugo. », toast de bienvenue sans prénom, phrases de rôle de l'invitation, mot de passe incorrect de l'invitation, « Modifier le brouillon » et « Publication » comme titres de l'éditeur, phrase sous « Soumettre pour validation », réponse du Simulateur après le dernier essai, « La date prévue de la publication est passée. Votre décision ne peut plus être annulée. », toast quand un admin change son propre rôle, « 12 créneaux au plus. ».
+- [ ] Barre latérale : entrée « À valider » avec compteur pour les admins (même nom dans le rail).
+- [ ] Les textes que le rapport donnait comme manquants sont validés tels que codés : retirer leur mention « à valider par Adam » du backlog.
+
+#### T27c Semaine du calendrier hors des heures affichées
+Statut : à faire
+- [ ] Les publications avant 8 h ou après 19 h ne sont plus déplacées : une ligne « Avant 8 h » en haut et une ligne « Après 19 h » en bas de la grille les listent avec leur vraie heure, sur ordinateur et tablette.
+
+#### T27d Raccourcis manquants
+Statut : à faire
+- [ ] « Reconnecter » du tableau de bord ouvre directement le dialogue Reconnect du compte, sur `/comptes`.
+- [ ] La période des statistiques est gardée dans l'adresse (`?periode=7j`, `30j`, `90j`).
+- [ ] « Annuler ma décision » s'affiche chaque fois que l'API dit que l'admin connecté peut annuler (`can_cancel_decision`), y compris en rouvrant la publication.
+
+#### T27f Garde-fous contre les écarts de design
+Statut : à faire
+- [ ] La CI lance `python3 docs/maquettes/check_tokens.py` quand `docs/maquettes/` ou `docs/design-system/tokens.json` changent ; un échec bloque la PR.
+- [ ] Nouveau fichier `docs/maquettes/ecarts.md`, un tableau (date, écran, maquette, codé, raison) : tout choix de design fait en codant, absent des maquettes ou contraire à elles, y est noté au moment où il est fait, au lieu d'une mention « à valider par Adam » dans le backlog. Le design le vide en tranchant chaque ligne.
+- [ ] `CLAUDE.md` : ajouter ces deux règles, et que les règles de conception de `docs/design-system/README.md` priment sur une maquette plus ancienne.
+
+#### T27e Pages légales et e-mails
+Statut : à faire
+- [ ] Liens légaux de la case des conditions dans un nouvel onglet, nom accessible terminé par « (nouvel onglet) ».
+- [ ] Barre du haut des pages légales : « Retour à l’application » (vers `/`) pour un membre connecté.
+- [ ] E-mails sous 480 px : la carte garde ses coins et une marge de 16 px ; titre à 20 px. Phrases de rôle de l'invitation pour un admin et un lecteur. Espaces insécables aussi dans le texte brut.
+
 ## Optionnels
 
 ### T24 Connecteur X réel

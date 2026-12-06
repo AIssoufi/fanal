@@ -19,22 +19,22 @@ button{font:inherit}
 <div style="flex:1 1 220px;background:#15181C">
 <dc-import name="Sidebar" active="stats" hint-size="100%,900px"></dc-import>
 </div>
-<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 48px;display:flex;flex-direction:column;gap:24px">
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 40px;display:flex;flex-direction:column;gap:24px">
 <header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
-<div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;flex-direction:column;gap:8px">
 <p style="margin:0;font-size:13px;color:#5B6168">Données de démonstration · {{periodLabel}}</p>
 <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:600;letter-spacing:-0.01em">Statistiques</h1>
 </div>
-<div style="display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#E9EBE7">
+<div style="display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#EEEFEC">
 <sc-for list="{{periods}}" as="p" hint-placeholder-count="3">
-<button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:{{p.bg}};color:{{p.color}};box-shadow:{{p.shadow}};font-size:14px;font-weight:600;cursor:pointer">{{p.label}}</button>
+<button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="height:40px;padding:0 16px;border:0;border-radius:10px;background:{{p.bg}};color:{{p.color}};box-shadow:{{p.shadow}};font-size:14px;font-weight:600;cursor:pointer">{{p.label}}</button>
 </sc-for>
 </div>
 </header>
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
 <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
-<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:6px">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:8px">
 <span style="font-size:13px;font-weight:600;color:#3E444A">{{k.label}}</span>
 <span style="font-family:'Space Grotesk',sans-serif;font-size:28px;line-height:32px;font-weight:600">{{k.value}}</span>
 <span style="font-size:12px;color:#5B6168">{{k.hint}}</span>
@@ -43,27 +43,27 @@ button{font:inherit}
 </div>
 
 <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
-<section style="flex:3 1 520px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:16px">
+<section style="flex:3 1 520px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:24px 24px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px">
 <h2 style="margin:0;font-size:16px;font-weight:600">Interactions</h2>
 <span style="font-size:13px;color:#5B6168">{{barUnit}}</span>
 </div>
-<figure role="img" aria-label="{{chartSummary}}" style="margin:0;height:236px;display:flex;align-items:flex-end;gap:10px;padding-bottom:4px;border-bottom:1px solid #E3E5E1">
+<figure role="img" aria-label="{{chartSummary}}" style="margin:0;height:236px;display:flex;align-items:flex-end;gap:12px;padding-bottom:4px;border-bottom:1px solid #E3E5E1">
 <sc-for list="{{bars}}" as="b" hint-placeholder-count="5">
-<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;height:100%">
 <span style="font-size:11px;font-weight:600;color:#3E444A">{{b.value}}</span>
-<div style="width:100%;max-width:56px;height:{{b.h}};border-radius:6px 6px 0 0;background:{{b.color}}"></div>
+<div style="width:100%;max-width:56px;height:{{b.h}};border-radius:5px 5px 0 0;background:{{b.color}}"></div>
 </div>
 </sc-for>
 </figure>
-<div style="display:flex;gap:10px;margin-top:-8px">
+<div style="display:flex;gap:12px;margin-top:-8px">
 <sc-for list="{{bars}}" as="b" hint-placeholder-count="5">
 <span style="flex:1;min-width:0;text-align:center;font-size:11px;color:#5B6168">{{b.label}}</span>
 </sc-for>
 </div>
 </section>
 
-<section style="flex:2 1 340px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:12px">
+<section style="flex:2 1 340px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:24px 24px;display:flex;flex-direction:column;gap:12px">
 <h2 style="margin:0;font-size:16px;font-weight:600">Publications les plus engageantes</h2>
 <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
 <sc-for list="{{top}}" as="t" hint-placeholder-count="3">
@@ -77,23 +77,23 @@ button{font:inherit}
 </section>
 </div>
 
-<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:12px">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:24px 24px;display:flex;flex-direction:column;gap:12px">
 <h2 style="margin:0;font-size:16px;font-weight:600">Par réseau</h2>
 <div style="overflow-x:auto">
 <table style="width:100%;min-width:640px;border-collapse:collapse;font-size:14px">
 <thead>
 <tr style="text-align:left;color:#5B6168;font-size:12px">
-<th scope="col" style="padding:10px 12px 10px 0;font-weight:600">Réseau</th>
-<th scope="col" style="padding:10px 12px;font-weight:600;text-align:right">Publications</th>
-<th scope="col" style="padding:10px 12px;font-weight:600;text-align:right">Impressions</th>
-<th scope="col" style="padding:10px 12px;font-weight:600;text-align:right">Interactions</th>
-<th scope="col" style="padding:10px 0 10px 12px;font-weight:600;text-align:right">Taux d’interaction</th>
+<th scope="col" style="padding:12px 12px 12px 0;font-weight:600">Réseau</th>
+<th scope="col" style="padding:12px 12px;font-weight:600;text-align:right">Publications</th>
+<th scope="col" style="padding:12px 12px;font-weight:600;text-align:right">Impressions</th>
+<th scope="col" style="padding:12px 12px;font-weight:600;text-align:right">Interactions</th>
+<th scope="col" style="padding:12px 0 12px 12px;font-weight:600;text-align:right">Taux d’interaction</th>
 </tr>
 </thead>
 <tbody>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
 <tr style="border-top:1px solid #EEEFEC">
-<th scope="row" style="padding:12px 12px 12px 0;text-align:left;font-weight:600"><span style="display:inline-flex;align-items:center;gap:10px"><span aria-hidden="true" style="width:24px;height:24px;border-radius:7px;background:{{r.badge}};color:#FFFFFF;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">{{r.abbr}}</span>{{r.net}}</span></th>
+<th scope="row" style="padding:12px 12px 12px 0;text-align:left;font-weight:600"><span style="display:inline-flex;align-items:center;gap:12px"><span aria-hidden="true" style="width:24px;height:24px;border-radius:8px;background:{{r.badge}};color:#FFFFFF;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">{{r.abbr}}</span>{{r.net}}</span></th>
 <td style="padding:12px;text-align:right">{{r.pubs}}</td>
 <td style="padding:12px;text-align:right">{{r.impr}}</td>
 <td style="padding:12px;text-align:right">{{r.inter}}</td>
@@ -128,7 +128,7 @@ class Component extends DCLogic {
     const cur = P[this.state.period];
     const max = Math.max.apply(null, cur.bars.map((b) => b[1]));
     const last = cur.bars.length - 1;
-    const bars = cur.bars.map((b, i) => ({ label: b[0], value: fmt(b[1]), h: Math.round(b[1] / max * 190) + "px", color: i === last ? accent : "#B9D9D2" }));
+    const bars = cur.bars.map((b, i) => ({ label: b[0], value: fmt(b[1]), h: Math.round(b[1] / max * 190) + "px", color: i === last ? accent : "rgba(15,107,96,0.3)" }));
     const NETS = [
       { net: "Facebook", abbr: "f", badge: "#1F55C9", pubs: 12, impr: 0.34, inter: 0.30 },
       { net: "LinkedIn", abbr: "in", badge: "#0A5AA8", pubs: 9, impr: 0.28, inter: 0.33 },

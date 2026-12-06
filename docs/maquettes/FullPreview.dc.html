@@ -10,14 +10,14 @@
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#E9EBE7}
+body{margin:0;background:#EEEFEC}
 button{font:inherit}
 </style>
 </helmet>
-<div style="min-height:100vh;font-family:Inter,system-ui,sans-serif;color:#15181C;background:#E9EBE7;display:flex;flex-direction:column">
+<div style="min-height:100vh;font-family:Inter,system-ui,sans-serif;color:#15181C;background:#EEEFEC;display:flex;flex-direction:column">
 <header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:16px 32px;background:#FFFFFF;border-bottom:1px solid #E3E5E1">
-<div style="display:flex;align-items:center;gap:14px">
-<a href="Main.dc.html" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 10px;border-radius:10px;border:1px solid #D5D8D3;color:#15181C;font-size:14px;font-weight:600;text-decoration:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>Retour à l’édition</a>
+<div style="display:flex;align-items:center;gap:16px">
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border-radius:10px;border:1px solid #D5D8D3;color:#15181C;font-size:14px;font-weight:600;text-decoration:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>Retour à l’édition</a>
 <div style="display:flex;flex-direction:column">
 <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Aperçu</h1>
 <span style="font-size:13px;color:#5B6168">Jeudi 10 décembre à 09 h 30 · 3 comptes</span>
@@ -26,7 +26,7 @@ button{font:inherit}
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
 <div style="display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#EEEFEC">
 <sc-for list="{{devices}}" as="d" hint-placeholder-count="2">
-<button type="button" onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="height:40px;padding:0 16px;border:0;border-radius:9px;background:{{d.bg}};color:{{d.color}};box-shadow:{{d.shadow}};font-size:14px;font-weight:600;cursor:pointer">{{d.label}}</button>
+<button type="button" onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="height:40px;padding:0 16px;border:0;border-radius:10px;background:{{d.bg}};color:{{d.color}};box-shadow:{{d.shadow}};font-size:14px;font-weight:600;cursor:pointer">{{d.label}}</button>
 </sc-for>
 </div>
 <a href="Scheduled.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Programmer</a>
@@ -35,20 +35,20 @@ button{font:inherit}
 
 <main style="flex:1;padding:32px;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:24px">
 <sc-for list="{{nets}}" as="n" hint-placeholder-count="3">
-<section style="flex:0 1 {{n.cardWidth}};min-width:0;max-width:100%;display:flex;flex-direction:column;gap:10px">
+<section style="flex:0 1 {{n.cardWidth}};min-width:0;max-width:100%;display:flex;flex-direction:column;gap:12px">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-<span style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><span aria-hidden="true" style="width:24px;height:24px;border-radius:7px;background:{{n.badge}};color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">{{n.abbr}}</span>{{n.net}}</span>
+<span style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><span aria-hidden="true" style="width:24px;height:24px;border-radius:8px;background:{{n.badge}};color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">{{n.abbr}}</span>{{n.net}}</span>
 <span style="font-size:12px;font-weight:600;color:{{n.countColor}}">{{n.count}}</span>
 </div>
 <article style="background:#FFFFFF;border-radius:14px;border:1px solid #E3E5E1;padding:16px;display:flex;flex-direction:column;gap:12px">
-<div style="display:flex;align-items:center;gap:10px">
+<div style="display:flex;align-items:center;gap:12px">
 <span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:#F0B13B;color:#15181C;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">ML</span>
 <div style="display:flex;flex-direction:column"><span style="font-size:14px;font-weight:600">Maison Lumen</span><span style="font-size:12px;color:#5B6168">{{n.handle}} · 10 déc.</span></div>
 </div>
 <p style="margin:0;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:{{n.clamp}};-webkit-box-orient:vertical">{{n.text}}</p>
 <sc-if value="{{n.truncated}}" hint-placeholder-val="{{false}}"><span style="font-size:14px;font-weight:600;color:#5B6168">… voir plus</span></sc-if>
-<div style="height:{{n.mediaHeight}};border-radius:10px;background:repeating-linear-gradient(135deg,#EEEFEC 0 10px,#E4E6E2 10px 20px);display:flex;align-items:flex-end;padding:10px;box-sizing:border-box;font-size:12px;font-weight:600;color:#4A5057">[VOTRE PHOTO]</div>
-<div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid #EEEFEC;font-size:13px;color:#5B6168"><span>J’aime</span><span>Commenter</span><span>Partager</span></div>
+<div style="height:{{n.mediaHeight}};border-radius:10px;background:repeating-linear-gradient(135deg,#EEEFEC 0 10px,#E3E5E1 10px 20px);display:flex;align-items:flex-end;padding:12px;box-sizing:border-box;font-size:12px;font-weight:600;color:#4A5057">[VOTRE PHOTO]</div>
+<div style="display:flex;justify-content:space-between;padding-top:12px;border-top:1px solid #EEEFEC;font-size:13px;color:#5B6168"><span>J’aime</span><span>Commenter</span><span>Partager</span></div>
 </article>
 <p style="margin:0;font-size:12px;line-height:1.45;color:#3E444A">{{n.note}}</p>
 </section>

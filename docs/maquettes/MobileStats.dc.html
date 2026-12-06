@@ -15,33 +15,33 @@ button{font:inherit}
 </style>
 </helmet>
 <div style="width:390px;height:844px;background:#F4F5F3;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;flex-direction:column">
-<header style="flex:none;display:flex;flex-direction:column;gap:12px;padding:20px 16px 14px;background:#F4F5F3">
+<header style="flex:none;display:flex;flex-direction:column;gap:12px;padding:20px 16px 16px;background:#F4F5F3">
 <div style="display:flex;flex-direction:column;gap:2px">
 <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600">Statistiques</h1>
 <span style="font-size:12px;color:#5B6168">Données de démonstration</span>
 </div>
-<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:4px;padding:4px;border-radius:12px;background:#E9EBE7">
+<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:4px;padding:4px;border-radius:12px;background:#EEEFEC">
 <sc-for list="{{periods}}" as="p" hint-placeholder-count="3">
-<button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="height:40px;border:0;border-radius:9px;background:{{p.bg}};color:{{p.color}};box-shadow:{{p.shadow}};font-size:14px;font-weight:600;cursor:pointer">{{p.label}}</button>
+<button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="height:40px;border:0;border-radius:10px;background:{{p.bg}};color:{{p.color}};box-shadow:{{p.shadow}};font-size:14px;font-weight:600;cursor:pointer">{{p.label}}</button>
 </sc-for>
 </div>
 </header>
-<main style="flex:1;min-height:0;overflow-y:auto;padding:0 16px 20px;display:flex;flex-direction:column;gap:14px">
-<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px">
+<main style="flex:1;min-height:0;overflow-y:auto;padding:0 16px 20px;display:flex;flex-direction:column;gap:16px">
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px">
 <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
-<div style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;font-weight:600;color:#3E444A">{{k.label}}</span><span style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600">{{k.value}}</span></div>
+<div style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;font-weight:600;color:#3E444A">{{k.label}}</span><span style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600">{{k.value}}</span></div>
 </sc-for>
 </div>
 <section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px">
 <h2 style="margin:0;font-size:15px;font-weight:600">Interactions <span style="font-weight:400;color:#5B6168">· {{unit}}</span></h2>
 <figure role="img" aria-label="{{summary}}" style="margin:0;height:150px;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid #E3E5E1">
 <sc-for list="{{bars}}" as="b" hint-placeholder-count="5">
-<div style="flex:1;min-width:0;height:{{b.h}};border-radius:4px 4px 0 0;background:{{b.color}}"></div>
+<div style="flex:1;min-width:0;height:{{b.h}};border-radius:5px 5px 0 0;background:{{b.color}}"></div>
 </sc-for>
 </figure>
 <div style="display:flex;justify-content:space-between;font-size:11px;color:#5B6168"><span>{{first}}</span><span>{{last}}</span></div>
 </section>
-<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:6px 16px;display:flex;flex-direction:column">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:8px 16px;display:flex;flex-direction:column">
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
 <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EEEFEC">
 <span aria-hidden="true" style="width:28px;height:28px;border-radius:8px;background:{{r.badge}};color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">{{r.abbr}}</span>
@@ -80,7 +80,7 @@ class Component extends DCLogic {
       ],
       unit: cur.unit, first: cur.first, last: cur.last,
       summary: "Interactions " + cur.unit + ", de " + fmt(Math.min.apply(null, cur.bars)) + " à " + fmt(max),
-      bars: cur.bars.map((v, i) => ({ h: Math.round(v / max * 140) + "px", color: i === lastI ? "#0F6B60" : "#B9D9D2" })),
+      bars: cur.bars.map((v, i) => ({ h: Math.round(v / max * 140) + "px", color: i === lastI ? "#0F6B60" : "rgba(15,107,96,0.3)" })),
       rows: NETS.map((n) => ({ net: n[0], abbr: n[1], badge: n[2], inter: fmt(cur.inter * n[4]), rate: pct(cur.inter * n[4], cur.impr * n[3]) }))
     };
   }

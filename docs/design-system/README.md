@@ -78,9 +78,68 @@ Les composants sont des classes CSS (`components/bundle.css`, préfixe `fn-`) b�
 | Card | Conteneur de section |
 | NavItem | Élément de la barre latérale |
 
+Les autres composants (liste déroulante, case à cocher, notification, encadré, fenêtre de dialogue, avatar, squelette de chargement) vivent dans le kit `@fanal/ui`. Son Storybook fait référence : une maquette utilise ce qui y existe, et un composant qui manque s’y ajoute, avec sa story, avant d’être dessiné.
+
 ## Accessibilité
 
 - Contraste du texte 4.5:1 dans les deux thèmes (3:1 au dessus de 24 px).
 - Couleurs à distinguer : elles diffèrent aussi en clarté, et un état n'est jamais porté par la couleur seule (les brouillons ont un contour pointillé et le mot « Brouillon »).
 - Focus clavier visible : anneau de 2 px en `accent` décalé de 2 px.
 - Sélections : `aria-pressed` sur les boutons bascule, `aria-current="page"` dans la navigation.
+
+## Règles de conception
+
+Ajoutées le 6 décembre 2026, après la comparaison des maquettes avec le code. Elles s’appliquent aux maquettes comme au code ; en cas de doute, elles priment sur une maquette plus ancienne.
+
+### Valeurs
+
+- Toute couleur, taille, marge, rayon ou style de texte vient de `tokens.json`. Une valeur absente prend le jeton le plus proche ; si aucun ne convient, on ajoute un jeton ici d’abord. Le script `docs/maquettes/check_tokens.py` vérifie les maquettes.
+- Échelle des marges : 4 à 40 px. 40 px (`space-10`) est la plus grande marge, pages de lecture comprises.
+- Les icônes ont un trait de 1,8.
+
+### Tailles selon l’écran
+
+| Élément | Ordinateur et tablette | Téléphone (moins de 768 px) |
+| --- | --- | --- |
+| Bouton, champ, liste déroulante | `control-lg` (44 px) | `control-xl` (48 px) |
+| Texte saisi dans un champ | `body` (14 px) | `field-touch` (16 px) |
+| Rond d’icône d’un dialogue ou d’un état vide | 44 px | 44 px |
+| Pastille de réseau | `badge-md` dans les listes et cartes, `badge-sm` dans les lignes compactes, `badge-xs` dans le calendrier | idem |
+
+### États d’une publication
+
+| État | Fond | Texte |
+| --- | --- | --- |
+| Brouillon | `surface`, contour pointillé `draft-border` | `ink-soft` |
+| À valider | `warning-tint` | `on-warning-tint` |
+| Modifications demandées | `surface`, contour pointillé `draft-border` | `ink-soft` (c’est un brouillon) |
+| Programmée | `accent-tint` | `on-accent-tint` |
+| Publiée | `ground` | `ink-muted` |
+| Échec | `danger-tint` | `danger` |
+
+`signal` reste la lumière de la marque : jamais un état.
+
+### Danger
+
+Texte en `danger`, fond en `danger-tint`, bordure en `danger-border`. `danger-strong` sert aux jauges et aux contours de champ en erreur, jamais au texte.
+
+### Fenêtres de dialogue et panneaux
+
+- En-tête aligné à gauche, avec une croix de fermeture ; pas de ligne sous l’en-tête.
+- Boutons du pied alignés à droite : l’action principale à droite, l’action secondaire à sa gauche.
+- Sur téléphone, le dialogue s’ouvre en panneau depuis le bas, avec « Fermer » en haut.
+- Une confirmation ne s’affiche que pour une action qu’on ne peut pas défaire simplement (supprimer, se retirer ses propres droits, déconnecter un compte).
+
+### Retours
+
+- Notification en bas à droite sur ordinateur, en haut sur téléphone ; elle disparaît après 5 secondes, sauf si elle porte une action (« Réessayer »).
+- Chargement : squelettes en `surface-sunken`, qui pulsent ; la marque de chargement tourne. Les deux s’arrêtent quand l’utilisateur demande moins d’animations.
+- Un texte coupé sur plusieurs lignes finit par des points de suspension (utilitaire `lineClamp` du kit).
+
+### Rédaction
+
+- Vouvoiement, phrases courtes, pas d’emoji, verbes à l’infinitif sur les boutons.
+- Fanal ne connaît pas le genre des personnes. Les rôles gardent leur nom (« Administrateur », « Rédacteur », « Lecteur ») et les phrases évitent l’accord : « Un e-mail prévient Hugo », pas « Hugo est prévenu ».
+- Fanal n’a pas de champ prénom : on écrit le nom complet (« Bonjour Hugo Martin, »), jamais un prénom deviné.
+- Heures « 09 h 30 », dates « jeudi 10 décembre » ; espaces insécables avant « : ; ! ? » et dans les guillemets « ».
+

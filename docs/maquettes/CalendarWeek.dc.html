@@ -19,23 +19,23 @@ button{font:inherit}
 <div style="flex:1 1 220px;background:#15181C">
 <dc-import name="Sidebar" active="calendar" hint-size="100%,900px"></dc-import>
 </div>
-<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 48px;display:flex;flex-direction:column;gap:20px">
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 40px;display:flex;flex-direction:column;gap:20px">
 <header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
-<div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;flex-direction:column;gap:8px">
 <p style="margin:0;font-size:13px;color:#5B6168">Planification</p>
 <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:600;letter-spacing:-0.01em">Semaine du 30 novembre</h1>
 </div>
-<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
 <div style="display:flex;gap:4px">
 <button type="button" aria-label="Semaine précédente" style="width:44px;height:44px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
-<button type="button" style="height:44px;padding:0 14px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer">Aujourd’hui</button>
+<button type="button" style="height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer">Aujourd’hui</button>
 <button type="button" aria-label="Semaine suivante" style="width:44px;height:44px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
 </div>
-<div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:#E9EBE7">
-<span aria-current="page" style="display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:9px;background:#FFFFFF;color:#15181C;box-shadow:0 1px 2px rgba(21,24,28,0.14);font-size:14px;font-weight:600">Semaine</span>
-<a href="Calendar.dc.html" style="display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:9px;color:#4A5057;font-size:14px;font-weight:600;text-decoration:none">Mois</a>
+<div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:#EEEFEC">
+<span aria-current="page" style="display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:10px;background:#FFFFFF;color:#15181C;box-shadow:0 1px 2px rgba(21,24,28,0.14);font-size:14px;font-weight:600">Semaine</span>
+<a href="Calendar.dc.html" style="display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:10px;color:#4A5057;font-size:14px;font-weight:600;text-decoration:none">Mois</a>
 </div>
-<a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Nouvelle publication</a>
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Nouvelle publication</a>
 </div>
 </header>
 
@@ -45,9 +45,9 @@ button{font:inherit}
 <div style="display:flex;border-bottom:1px solid #E3E5E1">
 <div style="flex:none;width:60px"></div>
 <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
-<div style="flex:1;min-width:0;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;border-left:1px solid #EEEFEC">
+<div style="flex:1;min-width:0;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;border-left:1px solid #EEEFEC">
 <span style="font-size:12px;font-weight:600;color:#5B6168">{{d.wd}}</span>
-<span style="min-width:30px;height:30px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:{{d.numBg}};color:{{d.numColor}};font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center">{{d.num}}</span>
+<span style="min-width:30px;height:30px;padding:0 8px;box-sizing:border-box;border-radius:999px;background:{{d.numBg}};color:{{d.numColor}};font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center">{{d.num}}</span>
 </div>
 </sc-for>
 </div>
@@ -60,7 +60,7 @@ button{font:inherit}
 <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
 <div style="flex:1;min-width:0;position:relative;height:672px;border-left:1px solid #EEEFEC;background:{{d.colBg}}">
 <sc-for list="{{d.events}}" as="e" hint-placeholder-count="1">
-<button type="button" onClick="{{e.pick}}" aria-pressed="{{e.selected}}" style="position:absolute;left:4px;right:4px;top:{{e.top}};height:52px;box-sizing:border-box;padding:5px 7px;border-radius:8px;border:{{e.borderW}} {{e.borderStyle}} {{e.border}};background:{{e.bg}};text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;overflow:hidden;color:#15181C">
+<button type="button" onClick="{{e.pick}}" aria-pressed="{{e.selected}}" style="position:absolute;left:4px;right:4px;top:{{e.top}};height:52px;box-sizing:border-box;padding:4px 8px;border-radius:8px;border:{{e.borderW}} {{e.borderStyle}} {{e.border}};background:{{e.bg}};text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;overflow:hidden;color:#15181C">
 <span style="font-size:11px;font-weight:600;color:{{e.timeColor}}">{{e.time}}</span>
 <span style="font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">{{e.title}}</span>
 </button>
@@ -74,26 +74,26 @@ button{font:inherit}
 </div>
 </section>
 
-<aside style="flex:1 1 300px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<aside style="flex:1 1 300px;min-width:0;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-<span style="display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:{{sel.tagBg}};color:{{sel.tagColor}};border:1px {{sel.tagStyle}} {{sel.tagBorder}}">{{sel.status}}</span>
+<span style="display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;background:{{sel.tagBg}};color:{{sel.tagColor}};border:1px {{sel.tagStyle}} {{sel.tagBorder}}">{{sel.status}}</span>
 <span style="font-size:12px;color:#5B6168">{{sel.author}}</span>
 </div>
-<h2 style="margin:0;font-size:18px;font-weight:600;line-height:1.3">{{sel.title}}</h2>
+<h2 style="margin:0;font-size:16px;font-weight:600;line-height:1.3">{{sel.title}}</h2>
 <p style="margin:0;font-size:14px;font-weight:600;color:#3E444A">{{sel.when}}</p>
-<div style="display:flex;flex-wrap:wrap;gap:6px">
+<div style="display:flex;flex-wrap:wrap;gap:8px">
 <sc-for list="{{sel.nets}}" as="n" hint-placeholder-count="2">
-<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 4px;border-radius:999px;background:#F4F5F3;font-size:13px;font-weight:600"><span aria-hidden="true" style="width:22px;height:22px;border-radius:6px;background:{{n.badge}};color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">{{n.abbr}}</span>{{n.net}}</span>
+<span style="display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 4px;border-radius:999px;background:#F4F5F3;font-size:13px;font-weight:600"><span aria-hidden="true" style="width:22px;height:22px;border-radius:5px;background:{{n.badge}};color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">{{n.abbr}}</span>{{n.net}}</span>
 </sc-for>
 </div>
 <p style="margin:0;font-size:14px;line-height:1.55;color:#15181C">{{sel.text}}</p>
 <sc-if value="{{sel.isDone}}" hint-placeholder-val="{{false}}">
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
-<div style="padding:10px 12px;border-radius:10px;background:#F4F5F3;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6168">Impressions</span><span style="font-size:16px;font-weight:700">6 830</span></div>
-<div style="padding:10px 12px;border-radius:10px;background:#F4F5F3;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6168">Interactions</span><span style="font-size:16px;font-weight:700">412</span></div>
+<div style="padding:12px 12px;border-radius:10px;background:#F4F5F3;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6168">Impressions</span><span style="font-size:16px;font-weight:700">6 830</span></div>
+<div style="padding:12px 12px;border-radius:10px;background:#F4F5F3;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B6168">Interactions</span><span style="font-size:16px;font-weight:700">412</span></div>
 </div>
 </sc-if>
-<div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px solid #EEEFEC">
+<div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid #EEEFEC">
 <sc-if value="{{sel.isEditable}}" hint-placeholder-val="{{true}}">
 <a href="Main.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Modifier</a>
 </sc-if>
@@ -121,7 +121,7 @@ class Component extends DCLogic {
     };
     const ST = {
       done: { label: "Publiée", bg: "#F4F5F3", border: "#E3E5E1", style: "solid", tc: "#5B6168" },
-      scheduled: { label: "Programmée", bg: "#E8F2EF", border: "#CFE3DD", style: "solid", tc: "#0B4F47" }
+      scheduled: { label: "Programmée", bg: "#E8F2EF", border: "#D5D8D3", style: "solid", tc: "#0B4F47" }
     };
     const EV = [
       { id: "e1", day: 1, h: 9.5, time: "09:30", title: "Coulisses de l’atelier", nets: ["fb", "li"], s: "done", author: "Camille Roux", text: "Une journée à l’atelier, du four à la boutique. Merci à toute l’équipe qui rend chaque pièce unique." },
@@ -139,7 +139,7 @@ class Component extends DCLogic {
         wd, num: String(NUMS[i]), isToday,
         numBg: isToday ? accent : "transparent",
         numColor: isToday ? "#FFFFFF" : "#15181C",
-        colBg: "repeating-linear-gradient(to bottom, transparent 0 55px, #F1F2EF 55px 56px)",
+        colBg: "repeating-linear-gradient(to bottom, transparent 0 55px, #EEEFEC 55px 56px)",
         events: EV.filter((e) => e.day === date).map((e) => {
           const st = ST[e.s];
           const on = e.id === sel;

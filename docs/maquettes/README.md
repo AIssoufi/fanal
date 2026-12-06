@@ -132,3 +132,11 @@ Les écrans ajoutés le 5 décembre sont sur la page « Compléments du 5 décem
 Les textes écrits pendant le développement, validés ou remplacés, sont listés dans [textes.md](textes.md).
 
 Ce qu’il faut coder pour ces écrans, ticket par ticket, est dans [complements-5-decembre.md](complements-5-decembre.md).
+
+## Décisions du 6 décembre 2026 et contrôle des valeurs
+
+Les écarts remontés pendant le développement sont tranchés dans [decisions-6-decembre.md](decisions-6-decembre.md) : ces décisions priment sur les maquettes plus anciennes. Toutes les maquettes sont ramenées sur les jetons de `../design-system/tokens.json`, et les règles de conception sont en fin de `../design-system/README.md`.
+
+Avant de livrer ou de modifier une maquette : `python3 docs/maquettes/check_tokens.py`. Il refuse toute couleur, taille de texte, marge ou rayon absent des jetons.
+
+La table « Couleurs en dur et jetons » plus haut garde les anciennes valeurs pour mémoire : les maquettes n’en contiennent plus aucune hors jetons.
