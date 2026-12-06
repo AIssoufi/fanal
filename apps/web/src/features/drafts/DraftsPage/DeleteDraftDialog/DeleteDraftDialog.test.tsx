@@ -1,3 +1,4 @@
+import { buttonRecipe } from '@fanal/ui';
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -44,6 +45,14 @@ describe('DeleteDraftDialog', () => {
       'Supprimer',
     ]);
     expect(await findAxeViolations(dialog)).toEqual([]);
+  });
+
+  it('confirms with the Danger button of the kit, and keeps with a plain one', () => {
+    render(<DeleteDraftDialog draft={liveDraft()} />);
+
+    const { danger, secondary } = buttonRecipe.classNames.variants.variant;
+    expect(screen.getByRole('button', { name: 'Supprimer' })).toHaveClass(danger);
+    expect(screen.getByRole('button', { name: 'Garder le brouillon' })).toHaveClass(secondary);
   });
 
   it('names a draft without title', () => {

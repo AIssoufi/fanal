@@ -15,10 +15,3 @@ export const mark = style({
   background: vars.color.dangerTint,
   color: vars.color.danger,
 });
-
-/** "Supprimer", filled with `danger-strong` as in the mockup, which no button variant offers. */
-export const confirm = style({
-  borderColor: vars.color.dangerStrong,
-  background: vars.color.dangerStrong,
-  color: vars.color.onAccent,
-});

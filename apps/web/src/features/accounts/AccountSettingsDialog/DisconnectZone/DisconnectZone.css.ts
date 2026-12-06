@@ -54,16 +54,3 @@ export const choices = style({
   flexWrap: 'wrap',
   gap: vars.space[2],
 });
-
-/** « Déconnecter », outlined in `danger-border`, its label in the danger color. */
-export const disconnect = style({
-  borderColor: vars.color.dangerBorder,
-  color: vars.color.danger,
-});
-
-/** « Oui, déconnecter », filled with `danger-strong` as in the mockup, which no variant offers. */
-export const confirm = style({
-  borderColor: vars.color.dangerStrong,
-  background: vars.color.dangerStrong,
-  color: vars.color.onAccent,
-});

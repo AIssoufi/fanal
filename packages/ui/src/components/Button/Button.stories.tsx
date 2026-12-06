@@ -60,6 +60,18 @@ export const Dashed: Story = {
   args: { variant: 'dashed', icon: 'plus', children: 'Ajouter une réponse' },
 };
 
+/** Confirms a destructive action, at the right of the foot of a confirmation. */
+export const Danger: Story = {
+  name: 'Danger',
+  args: { variant: 'danger', children: 'Supprimer' },
+};
+
+/** Opens a destructive action from a page, before its confirmation. */
+export const DangerOutline: Story = {
+  name: 'Danger contour',
+  args: { variant: 'dangerOutline', children: 'Déconnecter' },
+};
+
 /** While its action runs, the button turns grey, shows a turning mark and ignores clicks. */
 export const Loading: Story = {
   name: 'Chargement',

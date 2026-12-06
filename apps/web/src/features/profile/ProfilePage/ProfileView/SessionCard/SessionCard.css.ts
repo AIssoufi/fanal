@@ -8,12 +8,7 @@ export const text = style({
   color: vars.color.inkSoft,
 });
 
-/**
- * "Se déconnecter", a secondary button in the danger color, as wide as its label, outlined in
- * `danger-border`.
- */
+/** « Se déconnecter » or « Quitter la démo », in danger outline, as wide as its label. */
 export const logOut = style({
   alignSelf: 'flex-start',
-  borderColor: vars.color.dangerBorder,
-  color: vars.color.danger,
 });

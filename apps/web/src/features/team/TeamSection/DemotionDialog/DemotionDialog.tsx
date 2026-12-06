@@ -4,7 +4,6 @@ import type { Role } from '../../../../api/types';
 import { phoneSheet } from '../../../../styles/dialogs.css';
 import { ROLE_CHANGE_TEXTS } from '../../constants/texts';
 import { formatBecomeRole, formatDemotionDescription } from '../../utils/roleChange';
-import * as styles from './DemotionDialog.css';
 
 /** Props of {@link DemotionDialog}. */
 export interface DemotionDialogProps {
@@ -36,7 +35,7 @@ export function DemotionDialog({ role, onCancel, onConfirm }: DemotionDialogProp
       actions={
         <>
           <Button onClick={onCancel}>{ROLE_CHANGE_TEXTS.cancel}</Button>
-          <Button className={styles.confirm} onClick={onConfirm}>
+          <Button variant="danger" onClick={onConfirm}>
             {formatBecomeRole(role)}
           </Button>
         </>
