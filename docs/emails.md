@@ -15,7 +15,7 @@ Every e-mail follows the EmailTemplate mockup and is written twice, in plain tex
 7. an optional note, how long the link lasts or what to do when the e-mail is not for them;
 8. the footer: why the e-mail was sent, « Fanal, démo technique d’Adam Issoufi » and the link to the privacy policy, `/confidentialite`. No unsubscribe link: each e-mail follows an action or a decision in the workspace.
 
-In plain text, the blocks are one blank line apart, the quote is between « », the button becomes « Libellé : » then the link, and the footer follows « Fanal » and a line `--`. In HTML, the link of the button is written again in clear under it, after « Le bouton ne s’ouvre pas ? Copiez ce lien dans votre navigateur : », and every value is escaped. The HTML still has no styles: the table layout of 600 px, the inline styles, the logo and the narrow screens come with the second part of T23g.
+In plain text, the blocks are one blank line apart, the label of a quote included, the quote is between « », the button becomes « Libellé : » then the link, and the footer follows « Fanal », a blank line and a line `--`. In HTML, the link of the button is written again in clear under it, after « Le bouton ne s’ouvre pas ? Copiez ce lien dans votre navigateur : », and every value is escaped. The HTML still has no styles: the table layout of 600 px, the inline styles, the logo and the narrow screens come with the second part of T23g.
 
 The greeting keeps the full name of the member, as the mockups would show the first name: Fanal has no first name field yet.
 
@@ -57,6 +57,7 @@ https://fanal.issoufi.fr/invitation?jeton=…
 Ce lien reste valable 7 jours et ne sert qu’une fois. Si vous n’attendiez pas cette invitation, ignorez cet e-mail.
 
 Fanal
+
 --
 Vous recevez cet e-mail parce que Camille Roux a saisi votre adresse dans Fanal.
 Fanal, démo technique d’Adam Issoufi

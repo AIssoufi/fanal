@@ -91,30 +91,28 @@ def privacy_link(web_app_url: str) -> str:
 
 
 def render_text(*, content: EmailContent, web_app_url: str) -> str:
-    """Return the plain text of an e-mail: its blocks in order, one blank line apart, the button
-    as « Libellé : » then the link, and the footer after « -- ».
+    """Return the plain text of an e-mail, as the Emails mockup writes it: its blocks in order, one
+    blank line apart, the button as « Libellé : » then the link, then « Fanal » and the footer
+    after « -- ».
 
     Args:
         content: Blocks of the e-mail.
         web_app_url: Address of the web app, for the link to the privacy policy.
     """
     quote = content.quote
-    quoted = None
-    if quote is not None:
-        text = f"« {quote.text} »"
-        quoted = f"{quote.label}\n{text}" if quote.label else text
     blocks = [
         content.greeting,
         content.title,
         content.sentences,
-        quoted,
+        quote.label if quote else None,
+        f"« {quote.text} »" if quote else None,
         content.after,
         f"{content.button.label} :\n{content.button.link}",
         content.note,
+        SIGNATURE,
     ]
     footer = "\n".join(
         [
-            SIGNATURE,
             FOOTER_SEPARATOR,
             content.reason,
             FOOTER_SIGNATURE,

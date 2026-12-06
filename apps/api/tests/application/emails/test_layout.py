@@ -50,6 +50,7 @@ def test_writes_an_e_mail_without_its_optional_blocks() -> None:
         "http://localhost:5173/\n"
         "\n"
         "Fanal\n"
+        "\n"
         "--\n"
         "Vous recevez cet e-mail parce que …\n"
         "Fanal, démo technique d’Adam Issoufi\n"
@@ -75,7 +76,7 @@ def test_quotes_a_text_without_a_label_under_its_sentence() -> None:
     text = render_text(content=content, web_app_url=WEB_APP_URL)
 
     assert "Elle a écrit :\n\n« Ligne 1\nLigne 2 »\n\nEnsuite.\n\nOuvrir :\n" in text
-    assert "http://localhost:5173/\n\nUne note.\n\nFanal\n--\n" in text
+    assert "http://localhost:5173/\n\nUne note.\n\nFanal\n\n--\n" in text
 
 
 def test_escapes_every_value_of_the_html() -> None:

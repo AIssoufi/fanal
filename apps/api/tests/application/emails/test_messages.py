@@ -57,6 +57,7 @@ def footer(reason: str) -> str:
     reason of the e-mail."""
     return (
         "Fanal\n"
+        "\n"
         "--\n"
         f"{reason}\n"
         "Fanal, démo technique d’Adam Issoufi\n"
@@ -574,6 +575,7 @@ def test_writes_the_e_mail_of_an_approved_post_with_its_comment() -> None:
         "date prévue.\n"
         "\n"
         "Son commentaire :\n"
+        "\n"
         "« Parfait, merci pour la photo de l’atelier. »\n"
         "\n"
         "Voir la publication :\n"
