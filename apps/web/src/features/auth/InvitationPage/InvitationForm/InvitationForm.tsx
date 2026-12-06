@@ -10,6 +10,7 @@ import { AuthLink } from '../../AuthLink/AuthLink';
 import { AFTER_LOGIN_PATH, SERVER_ERROR_TYPE } from '../../constants/forms';
 import { NewPasswordField } from '../../NewPasswordField/NewPasswordField';
 import { PasswordInput } from '../../PasswordInput/PasswordInput';
+import { TERMS_CHECKBOX_NAME } from '../../TermsLabel/constants';
 import { TermsLabel } from '../../TermsLabel/TermsLabel';
 import type { InvitationField } from '../../types';
 import { INVITATION_TEXTS } from '../constants';
@@ -153,7 +154,11 @@ export function InvitationForm({
               checks={passwordChecks}
               error={serverError('password')}
             />
-            <CheckboxField {...form.register('terms')} size="small">
+            <CheckboxField
+              {...form.register('terms')}
+              aria-label={TERMS_CHECKBOX_NAME}
+              size="small"
+            >
               <TermsLabel />
             </CheckboxField>
           </>

@@ -15,7 +15,7 @@ Every e-mail follows the EmailTemplate mockup and is written twice, in plain tex
 7. an optional note, how long the link lasts or what to do when the e-mail is not for them;
 8. the footer: why the e-mail was sent, « Fanal, démo technique d’Adam Issoufi » and the link to the privacy policy, `/confidentialite`. No unsubscribe link: each e-mail follows an action or a decision in the workspace.
 
-In plain text, the blocks are one blank line apart, the label of a quote included, the quote is between « », the button becomes « Libellé : » then the link, and the footer follows « Fanal », a blank line and a line `--`.
+In plain text, the blocks are one blank line apart, the label of a quote included, the quote is between « », the button becomes « Libellé : » then the link, and the footer follows « Fanal », a blank line and a line `--`. As in the HTML, the spaces after « and before », :, ;, ! and ? are no-break spaces (U+00A0, `keep_french_punctuation` of `layout.py`).
 
 ### HTML
 
@@ -26,7 +26,7 @@ Messaging clients read HTML of another age, so the HTML is made of tables with i
 - the texts take the type styles and colors of the tokens: `display-md` and `ink` for the title, `body-lg` and `ink-soft` for the sentences, `label` for the label of a quote, `caption` and `ink-muted` for the footer. The fonts are Inter and Space Grotesk when the client has them, else Arial or Helvetica: the e-mail loads no web font, which would tell a third party who opens it;
 - the button is a table cell `accent`, 48 px high, its label `on-accent`, then the link in clear, after « Le bouton ne s’ouvre pas ? Copiez ce lien dans votre navigateur : »;
 - the quote has the background `ground`, the outline `border` and corners `radius-md`;
-- under 480 px, rules of the head shrink the margins, spread the card and the button over the whole width and bring the title to 21 px. A client that ignores them shows the e-mail at its width anyway;
+- under 480 px, rules of the head follow the drawings at 360 px: a margin of 16 px on each side, the card with its corners and its outline, the button over the whole width and the title in `display-sm`, 20 px. A client that ignores them shows the e-mail at its width anyway;
 - every value is escaped, and the spaces around « », :, ;, ! and ? never break, so that a narrow screen does not leave « alone at the end of a line.
 
 The values of the tokens are copied in `application/emails/style.py`, since neither a client nor the image of the API reads `tokens.json`; `tests/application/emails/test_style.py` checks them against it.
@@ -49,7 +49,7 @@ The texts are word for word those of the Emails mockup (`application/emails/text
 
 Variants:
 
-- **Invitation**: the role tells what it allows, « avec le rôle rédacteur : vous écrirez et programmerez des publications. »; an editor whose posts go through a review also reads « Un administrateur relira vos publications avant leur envoi. » (`requires_review` in the payload). The mockup writes the editor's sentence only: those of an admin and a viewer follow the e-mail of a changed role.
+- **Invitation**: the role tells what it allows, « avec le rôle rédacteur : vous écrirez et programmerez des publications. »; an editor whose posts go through a review also reads « Un administrateur relira vos publications avant leur envoi. » (`requires_review` in the payload). An admin reads « vous inviterez des membres, gérerez les comptes et validerez les publications. », a viewer « vous lirez les publications de l’espace, sans en créer. », as the variants of the Emails mockup write them.
 - **Changed role**: « Vous êtes maintenant administrateur », « rédacteur » or « lecteur », then what the role allows.
 - **Approved post**: without a comment, the block « Son commentaire » goes.
 - **Failed post**: « sur X », « sur Facebook et X », « sur Facebook, LinkedIn et X », in the subject and the title; « malgré 5 tentatives », the tries of the queue.

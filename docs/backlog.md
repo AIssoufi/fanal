@@ -978,7 +978,7 @@ Maquette : ScreenTexts. Liste : `docs/maquettes/textes.md`.
   - le rôle `status` du bandeau, comme ScreenTexts, plutôt que le rôle `alert` des encarts d'erreur du kit.
 
 ### T27 Décisions de design du 6 décembre
-Statut : en cours, découpé en six sous-étapes (une par session) ; T27a, T27b, T27c, T27d et T27f faits
+Statut : fait, découpé en six sous-étapes (une par session)
 Source : `docs/maquettes/decisions-6-decembre.md` (réponse au rapport d'écarts du 6 décembre). Les maquettes, `tokens.json` et les règles de `docs/design-system/README.md` sont déjà à jour ; le code suit.
 
 #### T27a Nouveaux jetons et règles du kit
@@ -1052,10 +1052,17 @@ Statut : fait
 - Écarts notés dans `docs/maquettes/ecarts.md` : aucun (pas d'écran touché).
 
 #### T27e Pages légales et e-mails
-Statut : à faire
-- [ ] Liens légaux de la case des conditions dans un nouvel onglet, nom accessible terminé par « (nouvel onglet) ».
-- [ ] Barre du haut des pages légales : « Retour à l’application » (vers `/`) pour un membre connecté.
-- [ ] E-mails sous 480 px : la carte garde ses coins et une marge de 16 px ; titre à 20 px. Phrases de rôle de l'invitation pour un admin et un lecteur. Espaces insécables aussi dans le texte brut.
+Statut : fait
+- [x] Liens légaux de la case des conditions dans un nouvel onglet, nom accessible terminé par « (nouvel onglet) ».
+- [x] Barre du haut des pages légales : « Retour à l’application » (vers `/`) pour un membre connecté.
+- [x] E-mails sous 480 px : la carte garde ses coins et une marge de 16 px ; titre à 20 px. Phrases de rôle de l'invitation pour un admin et un lecteur. Espaces insécables aussi dans le texte brut.
+- Fait :
+  - case des conditions : les deux liens (`TermsLabel/NewTabLink/`) ouvrent leur page dans un nouvel onglet, le formulaire garde sa saisie ; leur nom finit par « (nouvel onglet) », la case garde la phrase seule comme nom. Le parcours d'inscription le vérifie dans Chromium (`e2e/auth.spec.ts`) ;
+  - pages légales : pour un membre dont la session est ouverte dans l'onglet, la barre montre « Retour à l’application » et le logo mène aussi à `/` (`LegalLayout/`, `docs/navigation.md`) ;
+  - e-mails sous 480 px : marge de 20 × 16 px, carte avec ses coins et son contour, 20 px de marge intérieure, titre en `display-sm` (`html_layout.py`, `style.py`) ;
+  - phrases de rôle de l'invitation : déjà celles des décisions, vérifiées dans le texte brut et le HTML pour chaque rôle ;
+  - texte brut : espaces insécables après « et avant », :, ;, ! et ?, comme le HTML (`keep_french_punctuation` de `layout.py`, `docs/emails.md`).
+- Écarts notés dans `docs/maquettes/ecarts.md` : 4 lignes.
 
 ## Optionnels
 
