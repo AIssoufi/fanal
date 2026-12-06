@@ -2,12 +2,11 @@
 
 An e-mail is described by its blocks: a greeting, a title, one or two sentences, an optional
 quote with its label, an optional sentence after it, one button with its link, an optional note,
-and the reason why it was sent. The same blocks are written as plain text and as HTML, in the
-same order; the HTML gets its table layout and inline styles in a later step (T23g, session 2).
+and the reason why it was sent. The same blocks are written as plain text, here, and as HTML, in
+`html_layout`, in the same order.
 """
 
 from dataclasses import dataclass
-from html import escape
 
 GREETING = "Bonjour"
 """Start of the greeting, before the name of the person: « Bonjour Camille Roux, »."""
@@ -26,12 +25,6 @@ PRIVACY_LABEL = "Confidentialité"
 
 PRIVACY_PAGE_PATH = "/confidentialite"
 """Page of the web app with the privacy policy (T23d)."""
-
-LINK_FALLBACK = "Le bouton ne s’ouvre pas ? Copiez ce lien dans votre navigateur :"
-"""Sentence of the HTML above the link of the button, written in clear."""
-
-FOOTER_SPACER = " · "
-"""Separator of the signature and the privacy link in the footer of the HTML."""
 
 BLOCK_SEPARATOR = "\n\n"
 """Blank line between two blocks of the plain text."""
@@ -121,55 +114,3 @@ def render_text(*, content: EmailContent, web_app_url: str) -> str:
     )
     body = BLOCK_SEPARATOR.join(block for block in blocks if block)
     return f"{body}{BLOCK_SEPARATOR}{footer}\n"
-
-
-def html_text(text: str) -> str:
-    """Return a text escaped for HTML, its line breaks kept as `<br>`."""
-    return "<br>".join(escape(line) for line in text.split("\n"))
-
-
-def html_link(*, link: str, label: str) -> str:
-    """Return an HTML link, its address and its label escaped."""
-    return f'<a href="{escape(link)}">{escape(label)}</a>'
-
-
-def render_html(*, content: EmailContent, subject: str, web_app_url: str) -> str:
-    """Return the HTML of an e-mail: the same blocks as the plain text, each value escaped, the
-    link of the button written again in clear under it.
-
-    Args:
-        content: Blocks of the e-mail.
-        subject: Subject of the e-mail, as the title of the document.
-        web_app_url: Address of the web app, for the link to the privacy policy.
-    """
-    button = content.button
-    parts = [
-        f"<p>{escape(SIGNATURE)}</p>",
-        f"<p>{html_text(content.greeting)}</p>",
-        f"<h1>{html_text(content.title)}</h1>",
-        f"<p>{html_text(content.sentences)}</p>",
-    ]
-    if content.quote is not None:
-        if content.quote.label:
-            parts.append(f"<p>{html_text(content.quote.label)}</p>")
-        parts.append(f"<blockquote>{html_text(content.quote.text)}</blockquote>")
-    if content.after:
-        parts.append(f"<p>{html_text(content.after)}</p>")
-    parts.append(f"<p>{html_link(link=button.link, label=button.label)}</p>")
-    clear_link = html_link(link=button.link, label=button.link)
-    parts.append(f"<p>{escape(LINK_FALLBACK)}<br>{clear_link}</p>")
-    if content.note:
-        parts.append(f"<p>{html_text(content.note)}</p>")
-    privacy = html_link(link=privacy_link(web_app_url), label=PRIVACY_LABEL)
-    parts.extend(
-        [
-            "<hr>",
-            f"<p>{html_text(content.reason)}</p>",
-            f"<p>{escape(FOOTER_SIGNATURE)}{FOOTER_SPACER}{privacy}</p>",
-        ]
-    )
-    body = "\n".join(parts)
-    return (
-        '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n'
-        f"<title>{escape(subject)}</title>\n</head>\n<body>\n{body}\n</body>\n</html>\n"
-    )

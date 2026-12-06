@@ -24,6 +24,9 @@ htmlcov/
 # Media files of the local storage of the API (MEDIA_FOLDER), in place of R2
 apps/api/uploads/
 
+# Previews of the e-mails (uv run fanal preview-emails)
+apps/api/email-previews/
+
 # Environment files: only the .env.example templates are committed
 .env
 .env.*

@@ -1,4 +1,4 @@
-"""Tests of the common layout of the e-mails, in plain text and in HTML."""
+"""Tests of the common blocks of the e-mails and of their plain text."""
 
 import pytest
 
@@ -7,7 +7,6 @@ from fanal.application.emails.layout import (
     EmailContent,
     EmailQuote,
     greet,
-    render_html,
     render_text,
 )
 
@@ -56,9 +55,6 @@ def test_writes_an_e_mail_without_its_optional_blocks() -> None:
         "Fanal, démo technique d’Adam Issoufi\n"
         "Confidentialité : http://localhost:5173/confidentialite\n"
     )
-    html = render_html(content=BARE, subject="Sujet", web_app_url=WEB_APP_URL)
-    assert "<blockquote>" not in html
-    assert html.count("<p>") == 7
 
 
 def test_quotes_a_text_without_a_label_under_its_sentence() -> None:
@@ -77,21 +73,3 @@ def test_quotes_a_text_without_a_label_under_its_sentence() -> None:
 
     assert "Elle a écrit :\n\n« Ligne 1\nLigne 2 »\n\nEnsuite.\n\nOuvrir :\n" in text
     assert "http://localhost:5173/\n\nUne note.\n\nFanal\n\n--\n" in text
-
-
-def test_escapes_every_value_of_the_html() -> None:
-    content = EmailContent(
-        greeting="Bonjour <Camille>,",
-        title="Titre & co",
-        sentences='Une "phrase".',
-        button=EmailButton(label="Ouvrir <ici>", link='http://localhost:5173/?a=1&b="2"'),
-        reason="Raison.",
-    )
-
-    html = render_html(content=content, subject="Sujet <1>", web_app_url=WEB_APP_URL)
-
-    assert "<title>Sujet &lt;1&gt;</title>" in html
-    assert "<p>Bonjour &lt;Camille&gt;,</p>" in html
-    assert "<h1>Titre &amp; co</h1>" in html
-    assert "<p>Une &quot;phrase&quot;.</p>" in html
-    assert '<a href="http://localhost:5173/?a=1&amp;b=&quot;2&quot;">Ouvrir &lt;ici&gt;</a>' in html

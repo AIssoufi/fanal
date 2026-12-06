@@ -12,12 +12,12 @@ from enum import StrEnum
 from urllib.parse import urlencode
 
 from fanal.application.emails import texts
+from fanal.application.emails.html_layout import render_html
 from fanal.application.emails.layout import (
     EmailButton,
     EmailContent,
     EmailQuote,
     greet,
-    render_html,
     render_text,
 )
 from fanal.application.jobs.ports import JobPayload

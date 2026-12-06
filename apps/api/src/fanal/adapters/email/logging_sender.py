@@ -8,7 +8,8 @@ logger = logging.getLogger(__name__)
 
 
 class LoggingEmailSender:
-    """Writes each e-mail in the logs, whole, links included: a developer reads it there.
+    """Writes the plain text of each e-mail in the logs, links included: a developer reads it
+    there, and reads the HTML with `fanal preview-emails`.
 
     It never suits production, where the logs would hold the links of the users.
     """

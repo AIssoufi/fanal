@@ -65,6 +65,7 @@ pnpm api:seed         # = cd apps/api && uv run fanal seed : remplace l'espace d
 cd apps/api && uv run fanal token-key  # nouvelle clé pour TOKEN_ENCRYPTION_KEY (jetons des réseaux chiffrés, docs/accounts.md)
 cd apps/api && uv run fanal dispatch   # lance les tâches dues de la file (docs/queue.md) : publications par le Simulateur, e-mails écrits dans les logs jusqu'au T05c ; ou POST /internal/dispatch avec INTERNAL_SECRET
 cd apps/api && uv run fanal collect-stats   # chiffres de la veille des publications dans stats_daily (docs/stats.md), --day 2026-12-02 pour un autre jour ; ou POST /internal/collect-stats
+cd apps/api && uv run fanal preview-emails  # les sept e-mails en HTML, texte brut et .eml dans apps/api/email-previews (ignoré), pour les relire (docs/emails.md)
 ```
 
 - Tests de la base (marqueur `database`) : `docker compose up -d db` et `DATABASE_URL` dans `apps/api/.env`, sinon sautés en local ; obligatoires en CI.
