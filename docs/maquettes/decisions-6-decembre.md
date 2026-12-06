@@ -140,3 +140,23 @@ Les 7 lignes notées dans `ecarts.md` pendant le T27a, tranchées le 6 décembre
 | Fond de l’encadré « Déconnecter ce compte » | Le code a raison (`danger-tint`). AccountSettings corrigée. | Rien à changer |
 | Boutons de la fenêtre « Session expirée » | **La règle s’applique** : les deux boutons à droite, « Changer de compte » (secondaire) à gauche de « Se reconnecter ». SessionExpired corrigée. | À faire (T27b) |
 
+## 7. Écarts relevés aux T27b à T27e
+
+Les 13 lignes notées dans `ecarts.md` pendant les T27b à T27e, tranchées le 6 décembre. Douze valident le code tel qu'il est : elles complètent les maquettes et font foi au même titre qu'elles. `ecarts.md` est vidé.
+
+| Écart | Décision | Code |
+| --- | --- | --- |
+| Fil d’Ariane de l’éditeur : « Publications / Modifier le brouillon », « Publications / Publication » | Validé : le fil d’Ariane finit par le titre de la page. | Rien à changer |
+| Copie d’une publication publiée (semaine du calendrier) titrée « Modifier le brouillon » | Validé : tout brouillon enregistré porte ce titre. | Rien à changer |
+| Titre de l’onglet de l’éditeur | **L’onglet suit le titre de la page** : « Fanal, nouvelle publication », « Fanal, modifier le brouillon », « Fanal, publication ». | À faire (T28) |
+| Phrase sous « Soumettre pour validation » | Validé : en `caption` `ink-muted`, alignée à droite sous les boutons de l’en-tête, centrée sous le bouton du bas sur téléphone, reliée au bouton par `aria-describedby`, absente de l’aperçu plein écran. | Rien à changer |
+| « Un e-mail prévient l’auteur. » quand l’auteur n’a plus de nom | Validé. | Rien à changer |
+| Toast de bienvenue sans rôle connu : « Vous avez rejoint l’espace. » (« … l’équipe. » sans nom d’espace) | Validé. | Rien à changer |
+| « 12 créneaux au plus. » à la place du champ, avec le focus après le douzième créneau | Validé. | Rien à changer |
+| Lignes « Avant 8 h » et « Après 19 h » de la semaine, seulement si la semaine en a besoin ; 19 h 00 reste dans les heures ; publications empilées, une heure (56 px) chacune ; hauteur commune à tous les jours | Validé. | Rien à changer |
+| Nom de ces lignes en `micro` `ink-muted` dans la colonne des heures, filet `border` au-dessus et au-dessous | Validé. | Rien à changer |
+| Titre des e-mails sous 480 px en `display-sm` (20 / 26 px) | Validé : le jeton prime sur l’interligne dessiné. | Rien à changer |
+| Logo des pages légales vers `/`, nommé « Fanal, retour à l’application », pour un membre connecté | Validé. | Rien à changer |
+| Pages légales rechargées ou ouvertes dans un nouvel onglet : « Se connecter », comme pour un visiteur | Validé : pas d’appel à l’API sur une page publique. | Rien à changer |
+| Nom accessible de la case des conditions sans « (nouvel onglet) » | Validé. | Rien à changer |
+

@@ -1064,6 +1064,11 @@ Statut : fait
   - texte brut : espaces insécables après « et avant », :, ;, ! et ?, comme le HTML (`keep_french_punctuation` de `layout.py`, `docs/emails.md`).
 - Écarts notés dans `docs/maquettes/ecarts.md` : 4 lignes.
 
+### T28 Titre de l'onglet de l'éditeur
+Statut : à faire
+Source : `docs/maquettes/decisions-6-decembre.md`, partie 7.
+- [ ] Le titre de l'onglet suit celui de la page : « Fanal, nouvelle publication », « Fanal, modifier le brouillon », « Fanal, publication » (lecture seule). Test du titre pour les trois cas.
+
 ## Optionnels
 
 ### T24 Connecteur X réel
