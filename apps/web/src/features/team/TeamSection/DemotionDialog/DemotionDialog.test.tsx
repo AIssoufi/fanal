@@ -1,3 +1,4 @@
+import { buttonRecipe } from '@fanal/ui';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -28,6 +29,14 @@ describe('DemotionDialog', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
     expect(await findAxeViolations(document.body)).toEqual([]);
+  });
+
+  it('confirms with the filled Danger button of the kit', () => {
+    render(<DemotionDialog role="editor" />);
+
+    expect(screen.getByRole('button', { name: 'Devenir rédacteur' })).toHaveClass(
+      buttonRecipe.classNames.variants.variant.danger,
+    );
   });
 
   it('names the role of a viewer, and keeps the role from « Annuler »', async () => {

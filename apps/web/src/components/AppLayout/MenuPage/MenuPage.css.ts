@@ -21,17 +21,15 @@ export const sections = style({
 });
 
 /**
- * « Se déconnecter » and « Quitter la démo », the secondary button of the kit across the column,
- * 15 px with the 14 px corners of the mockup (`radius.xl`), as high as the buttons of a phone
- * (`control-xl`): the danger text, outlined in `danger-border`.
+ * « Se déconnecter » and « Quitter la démo », the danger outline button of the kit across the
+ * column, 15 px with the 14 px corners of the mockup (`radius.xl`), as high as the buttons of a
+ * phone (`control-xl`).
  */
 export const logOut = style({
   ...vars.text.bodyLg,
   fontWeight: FONT_WEIGHT.semibold,
   width: '100%',
-  borderColor: vars.color.dangerBorder,
   borderRadius: vars.radius.xl,
-  color: vars.color.danger,
 });
 
 /**

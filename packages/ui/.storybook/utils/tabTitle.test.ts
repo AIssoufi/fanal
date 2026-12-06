@@ -10,6 +10,8 @@ describe('formatTabTitle', () => {
     ['Accueil - Docs ⋅ Storybook', 'Accueil – Fanal UI'],
     ['Fondations / Espacements et rayons - Docs ⋅ Storybook', 'Espacements et rayons – Fanal UI'],
     ['Réglages ⋅ Storybook', 'Réglages – Fanal UI'],
+    ['Fondations / Couleurs - Couleurs ⋅ Storybook', 'Couleurs – Fanal UI'],
+    ['Composants / Retours / Spinner - Principal ⋅ Storybook', 'Spinner · Principal – Fanal UI'],
   ])('turns « %s » into « %s »', (title, expected) => {
     expect(formatTabTitle(title)).toBe(expected);
   });

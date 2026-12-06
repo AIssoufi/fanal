@@ -1,3 +1,4 @@
+import { buttonRecipe } from '@fanal/ui';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -53,6 +54,17 @@ describe('DisconnectZone', () => {
     expect(screen.queryByRole('button', { name: 'Déconnecter' })).toBeNull();
     expect(onDisconnect).not.toHaveBeenCalled();
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('opens with the Danger outline button, and confirms with the Danger one', async () => {
+    render(<DisconnectZone network="facebook" scheduled={6} />);
+    const { danger, dangerOutline, secondary } = buttonRecipe.classNames.variants.variant;
+
+    expect(disconnectButton()).toHaveClass(dangerOutline);
+    await userEvent.click(disconnectButton());
+
+    expect(screen.getByRole('button', { name: 'Oui, déconnecter' })).toHaveClass(danger);
+    expect(screen.getByRole('button', { name: 'Garder le compte' })).toHaveClass(secondary);
   });
 
   it('keeps the account, and gives the focus back to « Déconnecter »', async () => {

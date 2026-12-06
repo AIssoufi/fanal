@@ -87,13 +87,19 @@ export function MenuPage() {
       {isDemo ? (
         <>
           <CreateAccountLink className={CREATE_ACCOUNT_CLASS_NAME} />
-          <Button disabled={isLoggingOut} className={styles.logOut} onClick={() => void logOut()}>
+          <Button
+            variant="dangerOutline"
+            disabled={isLoggingOut}
+            className={styles.logOut}
+            onClick={() => void logOut()}
+          >
             {DEMO_TEXTS.leave}
           </Button>
         </>
       ) : (
         <Button
           icon="logOut"
+          variant="dangerOutline"
           disabled={isLoggingOut}
           className={styles.logOut}
           onClick={() => void logOut()}

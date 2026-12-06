@@ -54,6 +54,7 @@ export function SessionCard({
       {line && <p className={styles.text}>{line}</p>}
       <Button
         icon={isDemo ? undefined : 'logOut'}
+        variant="dangerOutline"
         disabled={isLoggingOut}
         className={styles.logOut}
         onClick={() => void onLogOut?.()}

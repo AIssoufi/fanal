@@ -1,3 +1,4 @@
+import { buttonRecipe } from '@fanal/ui';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
@@ -164,6 +165,19 @@ describe('MenuPage', () => {
     expect(screen.getByRole('button', { name: 'Quitter la démo' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Se déconnecter' })).toBeNull();
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('draws « Se déconnecter » and « Quitter la démo » as Danger outline buttons', async () => {
+    const { dangerOutline } = buttonRecipe.classNames.variants.variant;
+    await signInWithMocks();
+    const { unmount } = await renderMenu();
+
+    expect(screen.getByRole('button', { name: 'Se déconnecter' })).toHaveClass(dangerOutline);
+    unmount();
+    await openDemoTestSession();
+    await renderMenu();
+
+    expect(screen.getByRole('button', { name: 'Quitter la démo' })).toHaveClass(dangerOutline);
   });
 
   it('leaves the demo for the sign-in page with « Quitter la démo »', async () => {

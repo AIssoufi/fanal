@@ -20,6 +20,11 @@ const LOADING_SELECTOR = '[aria-busy="true"]';
  * The base holds the secondary look, so an unknown variant still renders a plain button. A
  * loading button of any variant takes the grey of the DemoAccess mockup, without a border. On a
  * phone, it grows from `control-lg` to `control-xl` ("Règles de conception" of the design system).
+ *
+ * The two danger variants follow the « Danger » rule of the design system: `danger` fills the
+ * button with `danger-strong`, its label in `on-danger-strong`, and turns `danger` on hover, with
+ * the 20 px of room of the DeleteDraft and SbButtonDocs mockups; `dangerOutline` keeps the
+ * surface, outlined in `danger-border`, its label in `danger`, and takes `danger-tint` on hover.
  */
 export const buttonRecipe = recipe({
   base: {
@@ -80,6 +85,27 @@ export const buttonRecipe = recipe({
         borderColor: 'transparent',
         background: 'transparent',
         color: vars.color.inkMuted,
+      },
+      danger: {
+        paddingInline: vars.space[5],
+        borderColor: vars.color.dangerStrong,
+        background: vars.color.dangerStrong,
+        color: vars.color.onDangerStrong,
+        selectors: {
+          [`&:hover:not(:disabled, ${LOADING_SELECTOR})`]: {
+            borderColor: vars.color.danger,
+            background: vars.color.danger,
+          },
+        },
+      },
+      dangerOutline: {
+        borderColor: vars.color.dangerBorder,
+        color: vars.color.danger,
+        selectors: {
+          [`&:hover:not(:disabled, ${LOADING_SELECTOR})`]: {
+            background: vars.color.dangerTint,
+          },
+        },
       },
     } satisfies Record<ButtonVariant, object>,
   },

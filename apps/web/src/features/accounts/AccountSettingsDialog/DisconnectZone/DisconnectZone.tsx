@@ -98,7 +98,7 @@ export function DisconnectZone({
           <div className={styles.choices}>
             <Button
               ref={confirmRef}
-              className={styles.confirm}
+              variant="danger"
               aria-describedby={consequenceId}
               disabled={isChoiceBlocked}
               onClick={confirm}
@@ -123,7 +123,7 @@ export function DisconnectZone({
           </p>
           <Button
             ref={disconnectRef}
-            className={styles.disconnect}
+            variant="dangerOutline"
             aria-describedby={warningId}
             disabled={disabled}
             onClick={ask}

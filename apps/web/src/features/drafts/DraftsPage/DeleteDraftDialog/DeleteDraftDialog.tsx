@@ -50,7 +50,7 @@ export function DeleteDraftDialog({
           <Button onClick={onKeep} disabled={isDeleting}>
             {DRAFTS_TEXTS.keepDraft}
           </Button>
-          <Button className={styles.confirm} onClick={onConfirm} disabled={isDeleting}>
+          <Button variant="danger" onClick={onConfirm} disabled={isDeleting}>
             {DRAFTS_TEXTS.delete}
           </Button>
         </>

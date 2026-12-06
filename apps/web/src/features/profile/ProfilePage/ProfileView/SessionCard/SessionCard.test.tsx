@@ -1,3 +1,4 @@
+import { buttonRecipe } from '@fanal/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -71,6 +72,17 @@ describe('SessionCard', () => {
     await user.click(screen.getByRole('button', { name: 'Se déconnecter' }));
 
     expect(onLogOut).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['Se déconnecter', false],
+    ['Quitter la démo', true],
+  ])('draws « %s » as the Danger outline button of the kit', (name, isDemo) => {
+    render(<SessionCard isDemo={isDemo} />);
+
+    expect(screen.getByRole('button', { name })).toHaveClass(
+      buttonRecipe.classNames.variants.variant.dangerOutline,
+    );
   });
 
   it('disables the button while a sign-out is on its way', () => {
