@@ -1,12 +1,26 @@
 import '@fanal/tokens/fonts';
 import '../src/styles/global.css';
 
-import { darkTheme, lightTheme } from '@fanal/tokens';
-import { withThemeByClassName } from '@storybook/addon-themes';
-import type { Preview } from '@storybook/react-vite';
+import type { Decorator, Preview } from '@storybook/react-vite';
 
-/** Theme of the stories at first, as named in the toolbar. */
-const DEFAULT_THEME = 'Clair';
+import {
+  DEFAULT_THEME,
+  THEME_CLASS_NAMES,
+  THEME_GLOBAL,
+  THEME_TOOLBAR_ITEMS,
+} from './previewConstants';
+import { applyThemeClass } from './utils/themeClass';
+
+/** Sets the class of the theme chosen in the toolbar on the root of the page, then the story. */
+const withThemeClass: Decorator = (Story, { globals }) => {
+  applyThemeClass({
+    element: document.documentElement,
+    classNames: THEME_CLASS_NAMES,
+    theme: globals[THEME_GLOBAL],
+    fallback: DEFAULT_THEME,
+  });
+  return <Story />;
+};
 
 /**
  * Every story renders inside the light or dark theme class, picked in the toolbar as « Clair »
@@ -14,13 +28,19 @@ const DEFAULT_THEME = 'Clair';
  * any axe violation.
  */
 const preview: Preview = {
-  decorators: [
-    withThemeByClassName({
-      themes: { [DEFAULT_THEME]: lightTheme, Sombre: darkTheme },
-      defaultTheme: DEFAULT_THEME,
-      parentSelector: 'html',
-    }),
-  ],
+  decorators: [withThemeClass],
+  globalTypes: {
+    [THEME_GLOBAL]: {
+      description: 'Thème des stories',
+      toolbar: {
+        title: 'Thème',
+        icon: 'sun',
+        items: [...THEME_TOOLBAR_ITEMS],
+        dynamicTitle: true,
+      },
+    },
+  },
+  initialGlobals: { [THEME_GLOBAL]: DEFAULT_THEME },
   parameters: {
     layout: 'centered',
     a11y: { test: 'error' },

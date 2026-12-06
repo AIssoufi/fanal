@@ -36,7 +36,7 @@ copyFiles({ from: INTER_FILES_DIR, to: MANAGER_FONTS_DIR, files: MANAGER_FONT_FI
 export default defineMain({
   framework: '@storybook/react-vite',
   stories: ['../src/**/*.stories.@(ts|tsx)'],
-  addons: ['@storybook/addon-a11y', '@storybook/addon-themes'],
+  addons: ['@storybook/addon-a11y'],
   storySorts: [{ order: STORY_ORDER }],
   staticDirs: [
     { from: BRAND_ASSETS_DIR, to: '/' },

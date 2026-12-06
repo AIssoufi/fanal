@@ -1104,9 +1104,9 @@ Statut : fait
 Écarts notés dans docs/maquettes/ecarts.md : 7 lignes.
 
 Reprise après le tri du 6 décembre (partie 9 de `decisions-6-decembre.md`), sur la même branche, avant la fusion :
-- [ ] Menu des thèmes : « Clair » ou « Sombre », sans « theme » (voir « Story seule » de `docs/maquettes/storybook.md`).
-- [ ] Story « Pointillés » renommée « Pointillé ».
-- [ ] `favicon.ico` (fourni) servi à la racine et déclaré dans `manager-head.html`.
+- [x] Menu des thèmes : « Clair » ou « Sombre », sans « theme » (voir « Story seule » de `docs/maquettes/storybook.md`).
+- [x] Story « Pointillés » renommée « Pointillé ».
+- [x] `favicon.ico` (fourni) servi à la racine et déclaré dans `manager-head.html`.
 - [ ] Après déploiement de l'aperçu de la PR, puis de storybook.issoufi.fr : l'onglet montre l'icône Fanal ; `/favicon.svg`, `/favicon-32.png`, `/favicon.ico` et `/apple-touch-icon.png` renvoient les fichiers de `docs/design-system/assets/storybook/`.
 
 #### T29b Accueil et fondations

@@ -56,7 +56,7 @@ export const Signal: Story = {
 
 /** Adds an item to a list. */
 export const Dashed: Story = {
-  name: 'Pointillés',
+  name: 'Pointillé',
   args: { variant: 'dashed', icon: 'plus', children: 'Ajouter une réponse' },
 };
 
