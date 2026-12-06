@@ -106,11 +106,12 @@ Architecture : ADR 0009. Prérequis : T05c.
 - [x] Aucune commande cloud lancée sans accord d'Adam dans la session.
 
 #### T05e Fiabilité de la CI, des releases et des logs
-Statut : à faire
+Statut : fait
 Prérequis : T05d. Trois problèmes antérieurs relevés au T05d, le 6 décembre 2026.
-- [ ] Le parcours E2E `apps/web/e2e/publishing.spec.ts` ne casse plus par intermittence : il a échoué sur 4 pushes de `main` depuis le 5 décembre (dialogue « Publication programmée » absent, alors que l'API répond 201 puis 200), et chaque échec bloque le déploiement.
-- [ ] La pull request de release-please passe la CI : `apps/api/openapi.json` reste celui de `pnpm api:types` après la montée de version (release-please réécrit `0.0` en `0`), et les `CHANGELOG.md` générés passent `prettier --check`.
-- [ ] L'API publie ses logs INFO en production, dont les e-mails de la démo écartés (`adapters/email/demo_filter.py`) : aujourd'hui seuls les avertissements et les erreurs sortent.
+- [x] Le parcours E2E `apps/web/e2e/publishing.spec.ts` ne casse plus par intermittence : il a échoué sur 4 pushes de `main` depuis le 5 décembre (dialogue « Publication programmée » absent, alors que l'API répond 201 puis 200), et chaque échec bloque le déploiement. (Cause, lue dans les traces des cinq échecs : l'enregistrement automatique crée la publication et passe l'adresse de `/publier` à `/publier/<id>`, deux routes aux composants différents, ce qui remontait l'éditeur ; « Programmer », cliqué à ce moment, ouvrait son dialogue dans l'éditeur retiré. Le même remontage faisait perdre le focus du texte après la première seconde de saisie. Les deux routes rendent désormais `ComposeRoute`, dont la clé ne change que pour une autre publication : l'éditeur reste monté quand le brouillon prend son adresse, et repart à neuf pour toute autre publication. Tests Vitest du focus gardé et du clic pendant l'enregistrement, qui échouaient avant le correctif.)
+- [x] La pull request de release-please passe la CI : `apps/api/openapi.json` reste celui de `pnpm api:types` après la montée de version (release-please réécrit `0.0` en `0`), et les `CHANGELOG.md` générés passent `prettier --check`. (L'API écrit ses nombres entiers comme `JSON.stringify` ; vérifié en rejouant la réécriture de release-please, qui ne change plus que la version. Les `CHANGELOG.md` sont écartés de Prettier, comme les autres fichiers générés.)
+- [x] L'API publie ses logs INFO en production, dont les e-mails de la démo écartés (`adapters/email/demo_filter.py`) : aujourd'hui seuls les avertissements et les erreurs sortent. (Dans l'image, Uvicorn lit `apps/api/logging.json` : une ligne JSON par log avec sa `severity`, que Cloud Logging lit ; l'API à partir d'INFO, les bibliothèques à partir de WARNING, pour ne pas écrire chaque requête SQL. `infra/check-api-image.sh` vérifie ces lignes. Rien ne change en local, en test ni en CI. Voir `docs/deployment.md`, « Logs ».)
+- Écarts notés dans `docs/maquettes/ecarts.md` : aucun (aucun écran ne change d'aspect).
 
 ### T06 Base de données, migrations et données de démo
 Statut : en cours, découpé en trois sous-étapes : les deux premières se font sans compte en ligne, la dernière attend le compte Neon de `docs/setup-comptes.md`
