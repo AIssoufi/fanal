@@ -87,7 +87,7 @@ export const Alert: Story = {
       'passe pour reprendre là où vous en étiez : le texte en cours est conservé.',
     actions: (
       <>
-        <Button variant="ghost">Changer de compte</Button>
+        <Button variant="secondary">Changer de compte</Button>
         <Button variant="primary">Se reconnecter</Button>
       </>
     ),

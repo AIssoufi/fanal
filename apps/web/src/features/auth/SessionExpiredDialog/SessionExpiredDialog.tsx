@@ -10,8 +10,14 @@ import { SESSION_EXPIRED_TEXTS } from './constants';
 import { useReconnectForm } from './hooks/useReconnectForm/useReconnectForm';
 import * as styles from './SessionExpiredDialog.css';
 
-/** Class of "Changer de compte": a link drawn as the ghost button of the kit. */
-const CHANGE_ACCOUNT_CLASS_NAME = `${buttonRecipe({ variant: 'ghost' })} ${styles.changeAccount}`;
+/**
+ * Class of "Changer de compte": a link drawn as the secondary button of the kit, on the left of
+ * « Se reconnecter », both on the right as the rule « Fenêtres de dialogue » asks.
+ */
+const CHANGE_ACCOUNT_CLASS_NAME = [
+  buttonRecipe({ variant: 'secondary' }),
+  styles.changeAccount,
+].join(' ');
 
 /** Forgets the expired session, before the sign-in page opens for another account. */
 function forgetExpiredSession(): void {
