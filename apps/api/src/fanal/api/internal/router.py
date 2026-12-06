@@ -1,11 +1,13 @@
-"""Routes that Cloud Scheduler calls, every 15 minutes, each morning or each night, hidden from
-the OpenAPI document, which describes the API of the web app."""
+"""Routes that Cloud Scheduler and Cloud Tasks call, at the time of the jobs, each hour, each
+morning or each night, hidden from the OpenAPI document, which describes the API of the web
+app."""
 
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from fanal.api.dependencies import Resources
 from fanal.api.internal.dependencies import (
     DemoDependencies,
     Services,
@@ -13,8 +15,13 @@ from fanal.api.internal.dependencies import (
     require_internal_caller,
 )
 from fanal.application.demo.reset_demo import reset_demo
-from fanal.application.jobs.dispatch import dispatch_due_jobs
+from fanal.application.jobs.dispatch import JOB_RUNNERS, dispatch_due_jobs
 from fanal.application.stats.collect_stats import collect_daily_stats
+
+REARM_WINDOW = timedelta(minutes=70)
+"""Jobs whose wake-ups each run of the dispatcher sets again: those due within this time, longer
+than the hour between two passes of Cloud Scheduler. It covers the jobs due more than 30 days
+after they were queued, beyond Cloud Tasks, and the wake-ups that could not be set."""
 
 router = APIRouter(
     prefix="/internal",
@@ -33,13 +40,19 @@ class DispatchAnswer(BaseModel):
 
 
 @router.post("/dispatch")
-async def dispatch(services: Services) -> DispatchAnswer:
-    """Run the jobs that are due, 20 at most, and report what they did.
+async def dispatch(services: Services, resources: Resources) -> DispatchAnswer:
+    """Run the jobs that are due, 20 at most, report what they did, then set the wake-ups of
+    the jobs due within the next 70 minutes, those left by this run included.
 
-    Cloud Scheduler calls it every 15 minutes (ADR 0009). A job that failed for good still answers
-    200: the run itself went well, and calling again would not help.
+    Cloud Tasks calls it at the time of the jobs, and Cloud Scheduler each hour, as a safety net
+    (ADR 0009). A job that failed for good still answers 200: the run itself went well, and
+    calling again would not help.
     """
     report = await dispatch_due_jobs(services=services)
+    due_times = await services.jobs.due_times_until(
+        kinds=JOB_RUNNERS.keys(), until=services.clock.now() + REARM_WINDOW
+    )
+    await resources.dispatch_alarm.wake_at(due_times)
     return DispatchAnswer(
         done=report.done, skipped=report.skipped, retried=report.retried, failed=report.failed
     )

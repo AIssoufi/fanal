@@ -6,6 +6,7 @@ its absence from the OpenAPI document.
 
 from collections.abc import Iterator
 from dataclasses import replace
+from datetime import timedelta
 from http import HTTPStatus
 
 import anyio
@@ -15,6 +16,7 @@ from fastapi.testclient import TestClient
 
 from fanal.adapters.security.internal_callers import InternalCallers, SchedulerTokens
 from fanal.api.internal.dependencies import get_dispatch_services
+from fanal.application.jobs.dispatch import DISPATCH_BATCH_SIZE
 from fanal.domain.jobs import JobStatus
 from fanal.domain.posts import PostStatus
 from fanal.domain.social_accounts import Network
@@ -31,10 +33,11 @@ from tests.adapters.security.scheduler_keys import (
     INTERNAL_SECRET as SECRET,
 )
 from tests.api.utils import BASE_URL, assert_problem
-from tests.application.jobs.fakes import Doubles
+from tests.application.auth.fakes import START
+from tests.application.jobs.fakes import Doubles, RecordingAlarm
 
 DISPATCH_PATH = "/internal/dispatch"
-"""Route that Cloud Scheduler calls every 15 minutes."""
+"""Route that Cloud Tasks calls at the time of the jobs, and Cloud Scheduler each hour."""
 
 
 def with_secret(settings: Settings) -> Settings:
@@ -54,12 +57,20 @@ def doubles() -> Doubles:
 
 
 @pytest.fixture
-def app(settings: Settings, doubles: Doubles) -> FastAPI:
+def alarm() -> RecordingAlarm:
+    """Alarm of the dispatcher, which records its wake-ups."""
+    return RecordingAlarm()
+
+
+@pytest.fixture
+def app(settings: Settings, doubles: Doubles, alarm: RecordingAlarm) -> FastAPI:
     """Application with the secret of the tests, whose dispatcher runs on the doubles at the
     time of the clock of the tests."""
     application = create_app(with_secret(settings))
     application.dependency_overrides[get_dispatch_services] = lambda: doubles.services
-    application.state.resources = replace(application.state.resources, clock=doubles.clock)
+    application.state.resources = replace(
+        application.state.resources, clock=doubles.clock, dispatch_alarm=alarm
+    )
     return application
 
 
@@ -105,10 +116,60 @@ def test_reports_the_jobs_that_failed_with_a_success(
     assert response.json() == {"done": 1, "skipped": 0, "retried": 1, "failed": 0}
 
 
-def test_answers_an_empty_report_without_due_jobs(internal_client: TestClient) -> None:
+def test_answers_an_empty_report_without_due_jobs(
+    internal_client: TestClient, alarm: RecordingAlarm
+) -> None:
     response = internal_client.post(DISPATCH_PATH, headers=bearer(SECRET))
 
     assert response.json() == {"done": 0, "skipped": 0, "retried": 0, "failed": 0}
+    assert alarm.due_times == []
+
+
+def test_sets_the_wake_ups_of_the_jobs_due_within_seventy_minutes(
+    internal_client: TestClient, doubles: Doubles, alarm: RecordingAlarm
+) -> None:
+    anyio.run(lambda: doubles.schedule(Network.X))
+    anyio.run(lambda: doubles.add_email("camille@maisonlumen.fr"))
+    anyio.run(lambda: doubles.add_email("lea@maisonlumen.fr", due_in=timedelta(minutes=30)))
+    anyio.run(lambda: doubles.add_email("ines@maisonlumen.fr", due_in=timedelta(minutes=70)))
+    anyio.run(lambda: doubles.add_email("hugo@maisonlumen.fr", due_in=timedelta(minutes=71)))
+    doubles.publisher.refusing = {Network.X}
+
+    response = internal_client.post(DISPATCH_PATH, headers=bearer(SECRET))
+
+    assert response.json() == {"done": 1, "skipped": 0, "retried": 1, "failed": 0}
+    assert alarm.calls == [
+        [
+            START + timedelta(minutes=1),
+            START + timedelta(minutes=30),
+            START + timedelta(minutes=70),
+        ]
+    ]
+
+
+def test_wakes_again_for_the_jobs_left_by_a_run_at_its_limit(
+    internal_client: TestClient, doubles: Doubles, alarm: RecordingAlarm
+) -> None:
+    async def add_emails() -> None:
+        for index in range(DISPATCH_BATCH_SIZE + 1):
+            await doubles.add_email(f"client{index}@example.com")
+
+    anyio.run(add_emails)
+
+    response = internal_client.post(DISPATCH_PATH, headers=bearer(SECRET))
+
+    assert response.json()["done"] == DISPATCH_BATCH_SIZE
+    assert alarm.due_times == [START]
+
+
+def test_wakes_for_no_job_of_a_kind_that_no_run_takes(
+    internal_client: TestClient, doubles: Doubles, alarm: RecordingAlarm
+) -> None:
+    anyio.run(lambda: doubles.jobs.enqueue(kind="unknown_kind", payload={}, run_at=START))
+
+    internal_client.post(DISPATCH_PATH, headers=bearer(SECRET))
+
+    assert alarm.due_times == []
 
 
 @pytest.mark.parametrize(

@@ -10,9 +10,16 @@ DRY_RUN=false
 readonly PRODUCTION_API_URL=https://api.fanal.issoufi.fr
 # shellcheck disable=SC2034
 readonly PRODUCTION_WEB_APP_URL=https://fanal.issoufi.fr
-# Service account that Cloud Scheduler calls the /internal routes as (infra/setup-scheduler.sh).
+# Service account that Cloud Scheduler and Cloud Tasks call the /internal routes as
+# (infra/setup-scheduler.sh, infra/setup-cloud-tasks.sh).
 # shellcheck disable=SC2034
 readonly SCHEDULER_ACCOUNT_NAME=fanal-scheduler
+# Identity of the Cloud Run service (infra/setup-wif.sh).
+# shellcheck disable=SC2034
+readonly RUNTIME_ACCOUNT_NAME=fanal-api-runtime
+# Queue of Cloud Tasks that wakes the dispatcher at the time of each job (ADR 0009).
+# shellcheck disable=SC2034
+readonly DISPATCH_QUEUE_NAME=fanal-dispatch
 
 # Reads the options common to every script. Prints the usage and exits on an unknown one.
 parse_common_options() {
@@ -53,4 +60,16 @@ exists() {
     return 1
   fi
   "$@" >/dev/null 2>&1
+}
+
+# Prints the address of a Cloud Run service, `status.url`, which Cloud Scheduler and Cloud Tasks
+# call: <project> <region> <service>. With --dry-run, prints a placeholder in its format.
+cloud_run_url() {
+  local project="$1" region="$2" service="$3"
+  if [ "$DRY_RUN" = true ]; then
+    echo "https://${service}-PROJECT_NUMBER.${region}.run.app"
+  else
+    gcloud run services describe "$service" --project "$project" --region "$region" \
+      --format 'value(status.url)'
+  fi
 }

@@ -35,9 +35,10 @@ readonly ATTEMPT_DEADLINE=90s
 
 # Jobs: name, schedule (cron, in TIME_ZONE) and route of the API.
 readonly JOBS=(
-  # The queue of jobs (docs/queue.md). Every 15 minutes, not every minute: Neon would stay awake
-  # and run out of its free compute (ADR 0009), until T05d wakes the API at the time of each job.
-  "fanal-dispatch|*/15 * * * *|/internal/dispatch"
+  # The queue of jobs (docs/queue.md). Cloud Tasks wakes it at the time of each job
+  # (infra/setup-cloud-tasks.sh): this hourly pass is only the safety net of the wake-ups that
+  # could not be set, and sets again those of the next 70 minutes (ADR 0009).
+  "fanal-dispatch|0 * * * *|/internal/dispatch"
   # The figures of the day before (docs/stats.md), once it is over in UTC.
   "fanal-collect-stats|0 6 * * *|/internal/collect-stats"
   # The demo, back to its catalog each night (docs/demo.md).
@@ -49,13 +50,8 @@ exists gcloud iam service-accounts describe "$SCHEDULER_ACCOUNT" --project "$PRO
   run gcloud iam service-accounts create "$SCHEDULER_ACCOUNT_NAME" \
     --project "$PROJECT_ID" --display-name "Fanal jobs of Cloud Scheduler"
 
-if [ "$DRY_RUN" = true ]; then
-  service_url="https://${SERVICE}-PROJECT_NUMBER.${REGION}.run.app"
-else
-  service_url="$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" \
-    --region "$REGION" --format 'value(status.url)')"
-fi
-readonly SERVICE_URL="$service_url"
+SERVICE_URL="$(cloud_run_url "$PROJECT_ID" "$REGION" "$SERVICE")"
+readonly SERVICE_URL
 
 echo "Jobs, calling ${SERVICE_URL}"
 for job in "${JOBS[@]}"; do

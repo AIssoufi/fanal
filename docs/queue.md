@@ -65,7 +65,18 @@ A refused try keeps the answer « Refus simulé : le réseau n’a pas accepté 
 
 - **Token of Cloud Scheduler**: signed in RS256 by a public key of Google (fetched from `https://www.googleapis.com/oauth2/v3/certs` and kept an hour), issued by `accounts.google.com`, for the audience, not expired at the clock of the API, and naming the service account with a verified e-mail. Any Google account can get a token for any audience, so the service account is what tells Cloud Scheduler apart: the API refuses to start with one of the two settings without the other.
 - **Answers**: 401 `invalid-internal-token` with `WWW-Authenticate: Bearer` for any other caller, before any access to the database; 503 `scheduler-keys-unavailable` when the keys of Google cannot be fetched, which the next minute tries again. With neither setting, nobody gets in.
-- **Production**: the job `fanal-dispatch` of Cloud Scheduler calls it every 15 minutes, with the settings of Cloud Run that check its token ([Deployment](deployment.md#queue-of-jobs)).
+- **Production**: the tasks of Cloud Tasks call it at the time of each job, and the job `fanal-dispatch` of Cloud Scheduler each hour, both with the token of Cloud Scheduler, which the settings of Cloud Run check ([Deployment](deployment.md#queue-of-jobs)).
+
+## Wake-ups
+
+In production, the dispatcher runs at the time of each job, rather than at a fixed pace that would keep Neon awake ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md)):
+
+1. `SqlJobs` notes in the database session the time of each job it adds or queues again, and so does the seed of the demo (`fanal/adapters/database/due_times.py`). A commit keeps those times; a rollback forgets them, since their jobs are gone.
+2. Once the route returns, and before its answer leaves, the session of the request hands the kept times to the alarm of the dispatcher, the `DispatchAlarm` port: Cloud Run gives a request its CPU only until its answer.
+3. The alarm of production, `CloudTasksAlarm` (`fanal/adapters/alarm/cloud_tasks.py`), adds one task per minute to the queue of `CLOUD_TASKS_QUEUE`, at the first whole minute at or after the time of the job and at least 5 seconds ahead, so that the task always finds the committed job. Each task is named after its minute (`dispatch-20261206T1430Z`): Cloud Tasks refuses a second one with 409, which the alarm ignores, so the jobs of a minute share one call. The task calls `DISPATCH_URL` with an OpenID Connect token of `SCHEDULER_SERVICE_ACCOUNT` for `SCHEDULER_AUDIENCE`, the token that the route already lets in. The API gets its own access token from the metadata server of Cloud Run, and keeps it until a minute before it expires.
+4. Each run of the dispatcher, whoever calls it, sets again the wake-ups of the queued jobs due within 70 minutes, of the kinds it runs: those left over by a run at its limit of 20 get the next minute, and a job queued more than 30 days ahead, beyond the reach of Cloud Tasks, gets its wake-up from a run in the hour before its time.
+
+A wake-up that cannot be set never fails the request: it is logged as an error, which Sentry reports, and the hourly pass of Cloud Scheduler takes its job. Without `CLOUD_TASKS_QUEUE`, as on a developer's machine and in the CI, the alarm wakes nothing (`SilentAlarm`): run the dispatcher by hand.
 
 ## Locally
 
@@ -80,7 +91,3 @@ To try the route as Cloud Scheduler calls it, set `INTERNAL_SECRET` in `apps/api
 ```
 curl -X POST -H "Authorization: Bearer <INTERNAL_SECRET>" http://localhost:8000/internal/dispatch
 ```
-
-## Still to come
-
-- T05d: Cloud Tasks wakes the dispatcher at the time of each job, so that the posts leave on the minute, and the job of Cloud Scheduler becomes a safety net once an hour ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md)).

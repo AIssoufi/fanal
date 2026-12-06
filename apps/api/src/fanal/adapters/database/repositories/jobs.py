@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fanal.adapters.database.due_times import note_due_time
 from fanal.adapters.database.models import Job
 from fanal.application.jobs.ports import JobPayload, StoredJob
 from fanal.domain.jobs import JobStatus
@@ -14,7 +15,8 @@ from fanal.domain.jobs import JobStatus
 
 class SqlJobs:
     """Jobs read and written in a database session: added by the use cases, taken and settled
-    by the dispatcher."""
+    by the dispatcher. The session remembers the due time of each job it adds or queues again,
+    so that the API wakes the dispatcher at that time once the job is committed."""
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -31,6 +33,7 @@ class SqlJobs:
         await self._session.execute(
             insert(Job).values(kind=kind, payload=payload, run_at=run_at, workspace_id=workspace_id)
         )
+        note_due_time(session=self._session, run_at=run_at)
 
     async def cancel_queued(
         self, *, kind: str, workspace_id: uuid.UUID, matching: JobPayload
@@ -102,6 +105,7 @@ class SqlJobs:
                 last_error=error,
             )
         )
+        note_due_time(session=self._session, run_at=run_at)
 
     async def mark_failed(self, *, job_id: uuid.UUID, error: str) -> None:
         """Record that a job failed, with the reason, so that it does not run again."""
@@ -110,3 +114,14 @@ class SqlJobs:
             .where(Job.id == job_id)
             .values(status=JobStatus.FAILED, attempts=Job.attempts + 1, last_error=error)
         )
+
+    async def due_times_until(self, *, kinds: Collection[str], until: datetime) -> list[datetime]:
+        """Return the due times of the queued jobs of the given kinds due by `until`, those
+        already past included, such as jobs left over by a run that reached its limit: each
+        needs the dispatcher. A job of another kind is left out, since no run would take it."""
+        rows = await self._session.execute(
+            select(Job.run_at)
+            .where(Job.status == JobStatus.QUEUED, Job.kind.in_(kinds), Job.run_at <= until)
+            .distinct()
+        )
+        return list(rows.scalars())

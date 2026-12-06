@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from fanal.adapters.database.demo.catalog import ACCOUNTS, MEMBERS, REVIEWER, WORKSPACE_NAME
 from fanal.adapters.database.demo.planning import PlannedPost, plan_posts, require_time_zone
+from fanal.adapters.database.due_times import note_due_time
 from fanal.adapters.database.models import (
     Job,
     Membership,
@@ -256,9 +257,12 @@ def seed_demo(session: Session, *, now: datetime) -> SeedSummary:
     children = [child for _, post_children in rows for child in post_children]
     session.add_all(children)
     targets = [child for child in children if isinstance(child, PostTarget)]
-    session.add_all(
+    jobs = [
         job for planned in planned_posts for job in job_rows(planned=planned, accounts=accounts)
-    )
+    ]
+    session.add_all(jobs)
+    for job in jobs:
+        note_due_time(session=session, run_at=job.run_at)
     session.flush()
     networks = {account.id: network for network, account in accounts.items()}
     session.add_all(stats_rows(targets=targets, networks=networks, last_day=previous_day(now)))

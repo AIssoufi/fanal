@@ -39,6 +39,7 @@ from fanal.main import create_app
 from fanal.settings import Settings
 from tests.adapters.database.utils import DatabaseFactory, alembic_config
 from tests.application.auth.fakes import PASSWORD, START, FixedClock
+from tests.application.jobs.fakes import RecordingAlarm
 
 pytestmark = pytest.mark.database
 
@@ -77,14 +78,23 @@ def clock() -> FixedClock:
 
 
 @pytest.fixture
+def alarm() -> RecordingAlarm:
+    """Alarm of the dispatcher of the application, which records its wake-ups."""
+    return RecordingAlarm()
+
+
+@pytest.fixture
 def database_client(
-    settings: Settings, auth_engine: Engine, clock: FixedClock
+    settings: Settings, auth_engine: Engine, clock: FixedClock, alarm: RecordingAlarm
 ) -> Iterator[TestClient]:
     """Client of an application on the test database, emptied after the test."""
     settings.database_url = auth_engine.url.render_as_string(hide_password=False)
     app = create_app(settings)
     app.state.resources = replace(
-        app.state.resources, passwords=Argon2PasswordHasher(CHEAPEST), clock=clock
+        app.state.resources,
+        passwords=Argon2PasswordHasher(CHEAPEST),
+        clock=clock,
+        dispatch_alarm=alarm,
     )
     try:
         with TestClient(app, base_url=BASE_URL) as client:
@@ -348,6 +358,28 @@ class RecordingSender:
 def bearer(response: Response) -> dict[str, str]:
     """Return the header of the access token of a session that a response opened."""
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def test_wakes_the_dispatcher_once_the_e_mail_of_a_request_is_saved(
+    database_client: TestClient, alarm: RecordingAlarm
+) -> None:
+    database_client.post("/auth/signup", json=SIGNUP)
+    database_client.cookies.clear()
+    assert alarm.due_times == []
+
+    requested = database_client.post("/auth/password-reset", json={"email": EMAIL})
+
+    assert requested.status_code == HTTPStatus.ACCEPTED
+    assert alarm.calls[-1] == [START]
+
+
+def test_wakes_the_dispatcher_for_no_e_mail_to_an_unknown_address(
+    database_client: TestClient, alarm: RecordingAlarm
+) -> None:
+    requested = database_client.post("/auth/password-reset", json={"email": "nobody@example.com"})
+
+    assert requested.status_code == HTTPStatus.ACCEPTED
+    assert alarm.due_times == []
 
 
 def test_resets_a_forgotten_password_by_e_mail(

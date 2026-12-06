@@ -31,7 +31,7 @@ fanal/
 │       ├── src/fanal/
 │       │   ├── domain/      entities and pure business rules: statuses, roles, post state machine, daily posts, password, sign-in and time zone rules
 │       │   ├── application/ use cases, one module per action, with their interfaces (auth/ports.py): auth, profile, e-mails, jobs, publishing
-│       │   ├── adapters/    database (models, repositories, demo data), security (Argon2id, JWT, callers of `/internal`), error tracking, storage, e-mail (logs), network connectors
+│       │   ├── adapters/    database (models, repositories, demo data), security (Argon2id, JWT, callers of `/internal`), error tracking, storage, e-mail (logs, Resend), alarm of the dispatcher (Cloud Tasks), network connectors
 │       │   ├── api/         routers, schemas, dependencies, problem details, authentication (auth/), profile (profile/, `/me`), Cloud Scheduler (internal/)
 │       │   ├── composition.py what the API and the command line build from the settings: Simulator, callers of `/internal`
 │       │   └── cli.py       command line `fanal`: `seed` writes the demo workspace, `dispatch` runs the due jobs
@@ -50,7 +50,7 @@ fanal/
 │           ├── styles/      reset, global styles, border widths, font weights, hidden text
 │           └── utils/       helpers shared by several components
 ├── docs/                    documentation, mockups, design system, ADRs, backlog, screenshots of the README
-├── infra/                   Deployment scripts: Google Cloud setup, API, Pages, Scheduler, domain
+├── infra/                   Deployment scripts: Google Cloud setup, API, Pages, Scheduler, Cloud Tasks, domain
 ├── docker-compose.yml       local Postgres 16
 ├── eslint.config.js         ESLint for every workspace
 ├── release-please-config.json  release components, with .release-please-manifest.json

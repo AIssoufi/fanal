@@ -1,16 +1,22 @@
 """Tests of what the API and the command line build from the settings: the Simulator, the
-delivery of the e-mails and the callers of the `/internal` routes."""
+delivery of the e-mails, the alarm of the dispatcher and the callers of the `/internal`
+routes."""
 
 import uuid
 from typing import Any
 
 import pytest
 
+from fanal.adapters.alarm.cloud_tasks import CloudTasksAlarm
+from fanal.adapters.alarm.silent import SilentAlarm
+from fanal.adapters.clock import SystemClock
 from fanal.adapters.email.demo_filter import DemoAddressFilter
 from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.security.internal_callers import SchedulerTokens
 from fanal.application.publishing.ports import PublishError, PublishRequest
 from fanal.composition import (
+    dispatch_alarm_of,
+    dispatch_url_of,
     email_sender_of,
     internal_callers_of,
     scheduler_tokens_of,
@@ -58,6 +64,50 @@ def test_sends_through_resend_away_from_the_demo_with_a_key() -> None:
     assert isinstance(
         email_sender_of(settings_with(resend_api_key="re_test_key")), DemoAddressFilter
     )
+
+
+QUEUE = "projects/fanal-demo/locations/europe-west1/queues/fanal-dispatch"
+"""Queue of Cloud Tasks of production."""
+
+
+def test_wakes_nothing_without_a_queue_of_cloud_tasks() -> None:
+    clock = SystemClock()
+    scheduler = {"scheduler_audience": AUDIENCE, "scheduler_service_account": SERVICE_ACCOUNT}
+
+    assert isinstance(dispatch_alarm_of(settings=settings_with(), clock=clock), SilentAlarm)
+    assert isinstance(
+        dispatch_alarm_of(settings=settings_with(**scheduler), clock=clock), SilentAlarm
+    )
+
+
+RUN_APP_DISPATCH_URL = "https://fanal-api-973626744826.europe-west1.run.app/internal/dispatch"
+"""Address of the dispatcher on the Cloud Run service."""
+
+
+@pytest.mark.parametrize(
+    ("dispatch_url", "expected"),
+    [(None, f"{AUDIENCE}/internal/dispatch"), (RUN_APP_DISPATCH_URL, RUN_APP_DISPATCH_URL)],
+    ids=["address of the audience", "address of the settings"],
+)
+def test_wakes_through_cloud_tasks_with_a_queue(dispatch_url: str | None, expected: str) -> None:
+    settings = settings_with(
+        cloud_tasks_queue=QUEUE,
+        dispatch_url=dispatch_url,
+        scheduler_audience=AUDIENCE,
+        scheduler_service_account=SERVICE_ACCOUNT,
+    )
+
+    alarm = dispatch_alarm_of(settings=settings, clock=SystemClock())
+
+    assert isinstance(alarm, CloudTasksAlarm)
+    assert alarm.dispatch_url == expected
+
+
+@pytest.mark.parametrize(
+    "audience", ["https://api.fanal.issoufi.fr", "https://api.fanal.issoufi.fr/"]
+)
+def test_calls_the_dispatcher_on_the_address_of_the_audience(audience: str) -> None:
+    assert dispatch_url_of(audience) == "https://api.fanal.issoufi.fr/internal/dispatch"
 
 
 def test_checks_cloud_scheduler_once_both_settings_are_set() -> None:

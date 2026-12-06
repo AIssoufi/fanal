@@ -1,5 +1,6 @@
-"""Running the jobs whose time has come, as the dispatcher does each time it runs: every 15
-minutes in production (ADR 0009), or with `uv run fanal dispatch`."""
+"""Running the jobs whose time has come, as the dispatcher does each time it runs: at the time
+of each job in production, woken by Cloud Tasks, and each hour (ADR 0009), or with
+`uv run fanal dispatch`."""
 
 from collections import Counter
 from collections.abc import Mapping
