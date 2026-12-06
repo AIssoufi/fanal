@@ -23,6 +23,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # Fails when a mockup of docs/maquettes uses a color, text size, spacing or radius that
+      # docs/design-system/tokens.json lacks. Python of the runner, no dependency. It runs on every
+      # pull request: it takes under a second, and a job skipped by a path filter would leave
+      # a required check waiting.
+      - run: python3 docs/maquettes/check_tokens.py
+
       # Installs the pnpm version pinned by packageManager in package.json.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 

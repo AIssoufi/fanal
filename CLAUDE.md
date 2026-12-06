@@ -9,7 +9,9 @@ Ce fichier est relu à chaque session. Il prime sur tes habitudes par défaut.
 | Sujet | Fichier | Règle |
 | --- | --- | --- |
 | Écrans, textes, états | `docs/maquettes/*.dc.html` | Reproduire fidèlement. Ne jamais modifier ces fichiers. |
+| Règles de conception | fin de `docs/design-system/README.md` | Valent pour les maquettes et le code ; elles priment sur une maquette plus ancienne. |
 | Couleurs, typo, espacements | `docs/design-system/tokens.json` | Aucune valeur en dur dans le code : tout passe par les jetons. |
+| Écarts au design | `docs/maquettes/ecarts.md` | Tout choix de design fait en codant, absent des maquettes ou contraire à elles, y est noté au moment où il est fait (skill `design-deviations`). |
 | Composants de base | `docs/design-system/components/*/README.md` | API et variantes à respecter dans `@fanal/ui`. |
 | Architecture, données, API | `docs/architecture.md` | En cas de doute, ce document tranche. Une décision contraire passe par un ADR. |
 | Travail à faire | `docs/backlog.md` | Un ticket à la fois, dans l'ordre. |
@@ -53,6 +55,7 @@ pnpm e2e              # vide la base fanal_e2e, y écrit la démo, API (8010), b
 pnpm lint && pnpm typecheck   # eslint + prettier --check ; tsc strict racine et paquets
 pnpm format           # prettier --write
 pnpm --filter @fanal/tokens generate   # régénère packages/tokens/src/generated/tokens.ts (commité) depuis tokens.json
+python3 docs/maquettes/check_tokens.py   # les maquettes n'emploient que les valeurs de tokens.json ; lancé par la CI (job Web) à chaque PR, un échec la bloque
 pnpm api:dev          # = cd apps/api && uv run fastapi dev src/fanal/main.py (8000, /docs)
 pnpm api:lint && pnpm api:typecheck   # ruff check + ruff format --check ; mypy strict
 pnpm api:test         # = cd apps/api && uv run pytest
@@ -107,11 +110,11 @@ cd apps/api && uv run fanal preview-emails  # les sept e-mails en HTML, texte br
 ## Façon de travailler
 
 1. Lire le ticket dans `docs/backlog.md`, puis les maquettes et sections d'architecture qu'il cite.
-2. Écrire un plan court (fichiers touchés, tests prévus) et attendre la validation d'Adam avant de coder, sauf s'il a demandé d'enchaîner.
-3. Coder par petites étapes, tests compris.
+2. Écrire un plan court (fichiers touchés, tests prévus, écarts au design attendus) et attendre la validation d'Adam avant de coder, sauf s'il a demandé d'enchaîner.
+3. Coder par petites étapes, tests compris. Chaque choix de design absent des maquettes ou contraire à elles devient une ligne de `docs/maquettes/ecarts.md` au moment où il est fait, et non une mention « à valider par Adam » dans le backlog : suivre la skill `design-deviations` (`.claude/skills/design-deviations/SKILL.md`).
 4. Vérifier : lint, typecheck, tests unitaires et d'intégration au vert. Pour un écran, comparer avec la maquette.
 5. Cocher les critères dans `docs/backlog.md`, passer le statut du ticket à « fait », commiter.
-6. Résumer en quelques lignes : ce qui est fait, ce qui reste, les écarts éventuels avec la maquette.
+6. Résumer en quelques lignes : ce qui est fait, ce qui reste, les lignes ajoutées à `docs/maquettes/ecarts.md`.
 
 Ne commence jamais le ticket suivant dans la même session si le contexte est déjà chargé : propose plutôt de faire `/clear`.
 
@@ -124,4 +127,4 @@ Si un ticket est trop gros pour une session, découpe le en sous étapes dans le
 - Créer le dépôt distant, pousser, ouvrir une PR, lancer `gcloud`, `wrangler` ou toute action sur un compte en ligne sans accord explicite dans la session.
 - Modifier les fichiers `.dc.html`, `canvas.json` ou le contenu de `docs/design-system/` (ce sont des références). Seule la table des routes de `docs/maquettes/README.md` peut évoluer, avec accord.
 - Désactiver un test, un contrôle de lint ou de type pour faire passer la CI.
-- Inventer des textes d'interface absents des maquettes sans le signaler.
+- Inventer des textes d'interface absents des maquettes sans les noter dans `docs/maquettes/ecarts.md`.

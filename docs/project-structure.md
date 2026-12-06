@@ -4,6 +4,7 @@ A pnpm monorepo: each app and package has its own folder, dependencies and versi
 
 ```
 fanal/
+├── .claude/skills/          skills of the coding agent, such as design-deviations
 ├── .github/workflows/       CI and release-please, see ci.md
 ├── apps/
 │   ├── web/                 @fanal/web: React app built with Vite
