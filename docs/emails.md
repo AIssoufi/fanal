@@ -4,7 +4,7 @@ Fanal sends seven e-mails, all through the queue ([Queue of jobs](queue.md)): a 
 
 ## Layout
 
-Every e-mail follows the EmailTemplate mockup and is written twice, in plain text and in HTML, with the same blocks in the same order (`apps/api/src/fanal/application/emails/layout.py`):
+Every e-mail follows the EmailTemplate mockup and is written twice, in plain text (`apps/api/src/fanal/application/emails/layout.py`) and in HTML (`html_layout.py`), with the same blocks in the same order:
 
 1. the greeting, « Bonjour Hugo Martin, », or « Bonjour, » without a name;
 2. the title, what happened in a few words;
@@ -15,7 +15,21 @@ Every e-mail follows the EmailTemplate mockup and is written twice, in plain tex
 7. an optional note, how long the link lasts or what to do when the e-mail is not for them;
 8. the footer: why the e-mail was sent, « Fanal, démo technique d’Adam Issoufi » and the link to the privacy policy, `/confidentialite`. No unsubscribe link: each e-mail follows an action or a decision in the workspace.
 
-In plain text, the blocks are one blank line apart, the label of a quote included, the quote is between « », the button becomes « Libellé : » then the link, and the footer follows « Fanal », a blank line and a line `--`. In HTML, the link of the button is written again in clear under it, after « Le bouton ne s’ouvre pas ? Copiez ce lien dans votre navigateur : », and every value is escaped. The HTML still has no styles: the table layout of 600 px, the inline styles, the logo and the narrow screens come with the second part of T23g.
+In plain text, the blocks are one blank line apart, the label of a quote included, the quote is between « », the button becomes « Libellé : » then the link, and the footer follows « Fanal », a blank line and a line `--`.
+
+### HTML
+
+Messaging clients read HTML of another age, so the HTML is made of tables with inline styles:
+
+- the page has the color `ground`; a table 600 px wide holds the logo and the word Fanal, the card (`surface`, `border`, corners `radius-xl`) and the footer under it;
+- the logo is a PNG of 56 × 56 px shown at 28 × 28, `apps/web/public/email-logo.png`, served with the web app at `<WEB_APP_URL>/email-logo.png`, with the alternative text « Fanal ». Several clients block SVG. It was drawn from `favicon.svg` by the Chromium of Playwright;
+- the texts take the type styles and colors of the tokens: `display-md` and `ink` for the title, `body-lg` and `ink-soft` for the sentences, `label` for the label of a quote, `caption` and `ink-muted` for the footer. The fonts are Inter and Space Grotesk when the client has them, else Arial or Helvetica: the e-mail loads no web font, which would tell a third party who opens it;
+- the button is a table cell `accent`, 48 px high, its label `on-accent`, then the link in clear, after « Le bouton ne s’ouvre pas ? Copiez ce lien dans votre navigateur : »;
+- the quote has the background `ground`, the outline `border` and corners `radius-md`;
+- under 480 px, rules of the head shrink the margins, spread the card and the button over the whole width and bring the title to 21 px. A client that ignores them shows the e-mail at its width anyway;
+- every value is escaped, and the spaces around « », :, ;, ! and ? never break, so that a narrow screen does not leave « alone at the end of a line.
+
+The values of the tokens are copied in `application/emails/style.py`, since neither a client nor the image of the API reads `tokens.json`; `tests/application/emails/test_style.py` checks them against it.
 
 The greeting keeps the full name of the member, as the mockups would show the first name: Fanal has no first name field yet.
 
@@ -64,6 +78,10 @@ Fanal, démo technique d’Adam Issoufi
 Confidentialité : https://fanal.issoufi.fr/confidentialite
 ```
 
+## Preview
+
+`uv run fanal preview-emails`, from `apps/api`, writes the seven e-mails with the values of the Emails mockup in `apps/api/email-previews`, which git ignores (`--folder` for another one): for each, an HTML page, its plain text and a MIME message (`.eml`) that a mail client such as Apple Mail opens, then `index.html`, which links the pages. The logo and the links lead to `WEB_APP_URL`: with `pnpm dev` running, the logo shows.
+
 ## Sending
 
-Until Resend is plugged in (T05c), the dispatcher writes the plain text of each e-mail in the logs, link included (`adapters/email/logging_sender.py`). Once it is, no e-mail may go to the demo addresses, `@maisonlumen.fr` ([Demo](demo.md)).
+Each e-mail leaves as one MIME message with both versions, plain text then HTML (multipart/alternative, `adapters/email/mime.py`), from `Fanal <fanal@mail.issoufi.fr>` with the answers to `fanal@issoufi.fr`, the addresses of the mockup, to confirm with the setup of Resend. Until Resend is plugged in (T05c), the dispatcher writes the plain text of each e-mail in the logs, link included (`adapters/email/logging_sender.py`). Once it is, no e-mail may go to the demo addresses, `@maisonlumen.fr` ([Demo](demo.md)).

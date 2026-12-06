@@ -41,6 +41,8 @@ Run it after any change to `tokens.json`, and commit the generated module: a tes
 
 `uv run fanal collect-stats` asks the Simulator for the figures of the day before, in UTC, of each post published in the 90 days up to it, and keeps them in `stats_daily`, as `POST /internal/collect-stats` does each morning in production ([Statistics](stats.md)); `--day 2026-12-02` collects another day. It exits with 1 when a network does not give some.
 
+`uv run fanal preview-emails` writes the seven e-mails, in HTML, in plain text and as MIME messages, in `apps/api/email-previews`, ignored by git, to read them in a browser or a mail client ([E-mails](emails.md#preview)).
+
 `uv run fanal token-key` prints a new random key for `TOKEN_ENCRYPTION_KEY`, which encrypts the tokens of the social networks ([Social accounts](accounts.md#encryption-of-the-tokens)).
 
 `uv run fanal recreate-database` drops the database of `DATABASE_URL`, then creates it empty. It refuses any database whose name does not end with `_e2e`: the user journeys run it on theirs ([Tests](testing.md#writing-user-journeys)).
