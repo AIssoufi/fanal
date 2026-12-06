@@ -6,6 +6,7 @@ import pytest
 
 from fanal.api.accounts.redirects import accounts_page_of
 from fanal.application.accounts.connections import ConnectionFailure, ConnectionOutcome
+from fanal.domain.social_accounts import Network
 
 WEB_APP_URL = "https://fanal.issoufi.fr"
 """Address of the web app in production."""
@@ -42,6 +43,14 @@ def test_tells_why_a_connection_failed(failure: ConnectionFailure, value: str) -
     page = accounts_page_of(web_app_url=WEB_APP_URL, outcome=ConnectionOutcome(failure=failure))
 
     assert page == f"https://fanal.issoufi.fr/comptes?echec={value}"
+
+
+def test_names_the_network_that_refused() -> None:
+    outcome = ConnectionOutcome(failure=ConnectionFailure.REFUSED, network=Network.LINKEDIN)
+
+    page = accounts_page_of(web_app_url=WEB_APP_URL, outcome=outcome)
+
+    assert page == "https://fanal.issoufi.fr/comptes?echec=refus&reseau=linkedin"
 
 
 def test_an_outcome_without_an_account_nor_a_reason_failed() -> None:

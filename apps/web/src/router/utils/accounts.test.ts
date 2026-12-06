@@ -33,6 +33,21 @@ describe('parseAccountsSearch', () => {
     expect(parseAccountsSearch({ echec })).toEqual({ echec });
   });
 
+  it('keeps the network that answered with the error', () => {
+    expect(parseAccountsSearch({ echec: 'refus', reseau: 'linkedin' })).toEqual({
+      echec: 'refus',
+      reseau: 'linkedin',
+    });
+  });
+
+  it.each([undefined, '', 'myspace', 3, ['x']])('leaves out the network %j', (reseau) => {
+    expect(parseAccountsSearch({ echec: 'refus', reseau })).toEqual({ echec: 'refus' });
+  });
+
+  it('leaves out a network without a reason', () => {
+    expect(parseAccountsSearch({ reseau: 'linkedin' })).toEqual({});
+  });
+
   it('prefers the account connected to a reason', () => {
     expect(parseAccountsSearch({ connecte: ACCOUNT_ID, echec: 'refus' })).toEqual({
       connecte: ACCOUNT_ID,

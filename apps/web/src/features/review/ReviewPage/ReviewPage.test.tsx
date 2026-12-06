@@ -198,7 +198,9 @@ describe('ReviewPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Valider et programmer' }));
 
     expect(
-      await screen.findByText('Cette publication a déjà reçu une décision.'),
+      await screen.findByText(
+        'Cette publication a déjà reçu une décision. Rechargez la page pour la voir.',
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Publication validée' })).toBeNull();
   });
@@ -211,7 +213,9 @@ describe('ReviewPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Voir l’aperçu par réseau' }));
     const preview = screen.getByRole('dialog', { name: 'Aperçu' });
     expect(within(preview).getByText('Jeudi 10 décembre à 09 h 30 · 3 comptes')).toBeVisible();
-    await user.click(within(preview).getByRole('button', { name: 'Retour à la validation' }));
+    await user.click(
+      within(preview).getByRole('button', { name: 'Retour aux publications à valider' }),
+    );
 
     expect(screen.queryByRole('dialog', { name: 'Aperçu' })).toBeNull();
   });

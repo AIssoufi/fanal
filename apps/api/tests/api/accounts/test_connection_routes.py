@@ -172,7 +172,7 @@ def test_a_callback_with_an_error_tells_why(
 
     response = client.get("/accounts/callback/linkedin", params={"state": state, "error": error})
 
-    assert location_of(response) == f"{ACCOUNTS_PAGE}?echec={failure}"
+    assert location_of(response) == f"{ACCOUNTS_PAGE}?echec={failure}&reseau=linkedin"
 
 
 def test_a_code_of_another_connection_fails(
@@ -313,7 +313,7 @@ def test_the_simulator_sends_back_an_error_for_a_request_without_pkce(
     callback = location_of(authorize(client, url, **changes))
 
     assert callback == f"{CALLBACK}?{urlencode({'error': error, 'state': query_of(url)['state']})}"
-    assert location_of(client.get(callback)) == f"{ACCOUNTS_PAGE}?echec=erreur"
+    assert location_of(client.get(callback)) == f"{ACCOUNTS_PAGE}?echec=erreur&reseau=linkedin"
 
 
 def test_the_simulator_needs_a_state(

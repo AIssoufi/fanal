@@ -68,7 +68,7 @@ describe('FailedPostDialog', () => {
     expect(facebook).toHaveTextContent('Publiée à 10 h 00');
     expect(facebook).toHaveTextContent('En ligne');
     expect(x).toHaveTextContent('X · @maisonlumen');
-    expect(x).toHaveTextContent('5 tentatives, dernière à 10 h 21');
+    expect(x).toHaveTextContent('5 tentatives, la dernière à 10 h 21');
     expect(x).toHaveTextContent('Échec');
     expect(x).toHaveTextContent(
       'Réponse de XX a refusé la publication : ce texte est identique à un post récent du compte. Modifiez quelques mots avant de republier.',

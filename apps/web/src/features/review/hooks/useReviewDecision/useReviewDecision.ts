@@ -10,12 +10,17 @@ import { DECISION_OUTCOMES } from '../../constants/decision';
 import { REVIEW_TEXTS } from '../../constants/texts';
 import type { DecisionOutcome, ReviewVerdict } from '../../types';
 import { toDecisionOutcome } from '../../utils/decision';
-import { INFO_MESSAGES } from './constants';
+import { getInfoMessage } from './utils';
 
 /** Parameters of {@link useReviewDecision}. */
 export interface UseReviewDecisionParams {
   /** Id of the post that waits for a review. */
   postId: string;
+  /**
+   * Name of the member who submitted the post, whom the message of a past date names; « l’auteur »
+   * without it.
+   */
+  submitterName?: string;
   /**
    * Called once the API took a decision, with that decision, before the lists read the API again:
    * the list of the posts to review tells it and moves the focus, since the post leaves it.
@@ -57,7 +62,11 @@ export interface ReviewDecision {
  * @param params The post to decide on, and who hears of the decision.
  * @returns The decision taken, whether one is on its way, and how to send one.
  */
-export function useReviewDecision({ postId, onDecided }: UseReviewDecisionParams): ReviewDecision {
+export function useReviewDecision({
+  postId,
+  submitterName,
+  onDecided,
+}: UseReviewDecisionParams): ReviewDecision {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [verdict, setVerdict] = useState<ReviewVerdict>();
@@ -88,7 +97,7 @@ export function useReviewDecision({ postId, onDecided }: UseReviewDecisionParams
         setIsCommentRefused(true);
         return;
       }
-      const message = INFO_MESSAGES[outcome];
+      const message = getInfoMessage({ outcome, submitterName });
       if (message === undefined) {
         showToast({
           tone: 'error',
@@ -103,7 +112,7 @@ export function useReviewDecision({ postId, onDecided }: UseReviewDecisionParams
       await queryClient.invalidateQueries({ queryKey: [POSTS_QUERY_KEY] });
       showToast({ message });
     },
-    [postId, onDecided, queryClient, showToast],
+    [postId, submitterName, onDecided, queryClient, showToast],
   );
 
   const forget = useCallback(() => {

@@ -67,9 +67,11 @@ An account connected before its settings has none: no slot, no signature, no rev
 | --------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `/comptes?connecte=<id of the account>` | The account is connected                                                                  |
 | `/comptes?reconnecte=<id>`              | The account that the admin chose to reconnect is renewed                                  |
-| `/comptes?echec=refus`                  | The admin refused on the network (`error=access_denied`)                                  |
+| `/comptes?echec=refus&reseau=<network>` | The admin refused on the network (`error=access_denied`)                                  |
 | `/comptes?echec=expire`                 | The state is missing, unknown, served already, of another network, or ten minutes old     |
 | `/comptes?echec=erreur`                 | The network sent another error or no code, refused the code, or the admin lost their role |
+
+An error that the network sends back adds the network, `&reseau=linkedin`, so that the web app names it.
 
 The redirect URI that the networks know is `https://api.fanal.issoufi.fr/accounts/callback/{network}`; the API builds it from the address of the request, behind the proxy of Cloud Run.
 
@@ -113,7 +115,7 @@ Changing the key of a database makes its tokens unreadable: the accounts then ne
 
 ## Web app
 
-The accounts page (`/comptes`, `features/accounts/`) shows « Comptes connectés » above the team: a card per account of the Accounts mockup, with its network and handle, its state, « Publiées en déc. » in the month of the user, « Programmées » and, for an admin, « Paramètres », which opens `/comptes/<id>`. The line beside the title counts them: « 5 comptes, tous à jour », « 5 comptes, 1 à reconnecter », « 1 compte, à jour » or « Aucun compte ».
+The accounts page (`/comptes`, `features/accounts/`) shows « Comptes connectés » above the team: a card per account of the Accounts mockup, with its network and handle, its state, « Publiées en déc. » in the month of the user, « Programmées » and, for an admin, « Paramètres », which opens `/comptes/<id>`. The line beside the title counts them: « 5 comptes connectés », « 5 comptes, 1 à reconnecter », « 1 compte connecté » or « Aucun compte connecté ».
 
 The state of a card comes from `status` and `expires_at` (`utils/expiry.ts`, `readConnectionState`), counted in days of the calendar of the user, so that a token ending at 01:00 tomorrow in Paris ends « demain »:
 
@@ -132,13 +134,13 @@ An admin connects an account from « Connecter un compte » in the header or the
 
 The network sends the browser back to `/comptes`, which reads its search (`router/utils/accounts.ts`):
 
-| Address                    | The page                                                                                                                                           |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/comptes?connecte=<id>`   | Opens the dialog on « C’est fait », « Compte LinkedIn ajouté », with « Retour aux comptes » and « Créer une publication »; closing it drops the id |
-| `/comptes?reconnecte=<id>` | Opens the Reconnect dialog on « Compte reconnecté », with « Retour aux comptes »; closing it drops the id                                          |
-| `/comptes?echec=refus`     | Shows the toast « Connexion annulée : le réseau n’a pas autorisé Fanal. », once, and drops the reason from the address                             |
-| `/comptes?echec=expire`    | « La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ». »                                                                 |
-| `/comptes?echec=erreur`    | « Le compte n’a pas pu être connecté. Réessayez. »                                                                                                 |
+| Address                    | The page                                                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/comptes?connecte=<id>`   | Opens the dialog on « C’est fait », « Compte LinkedIn connecté », with « Retour aux comptes » and « Créer une publication »; closing it drops the id   |
+| `/comptes?reconnecte=<id>` | Opens the Reconnect dialog on « Compte reconnecté », with « Retour aux comptes »; closing it drops the id                                              |
+| `/comptes?echec=refus`     | Shows the toast « Connexion annulée : LinkedIn n’a pas autorisé Fanal. » (« le réseau » without `reseau`), once, and drops the reason from the address |
+| `/comptes?echec=expire`    | « La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ». »                                                                     |
+| `/comptes?echec=erreur`    | « Le compte n’a pas pu être connecté. Réessayez. »                                                                                                     |
 
 An id that is not a UUID and an unknown reason are left out; `connecte` wins over `reconnecte`, which wins over `echec`. When `POST /accounts/connect/{network}` fails, the dialog stays on its step with a toast: « Réessayer » when the API cannot be reached, « Le compte n’a pas pu être connecté. Réessayez. » when it refuses.
 

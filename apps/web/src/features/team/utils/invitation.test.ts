@@ -83,7 +83,10 @@ describe('getEmailError', () => {
   it.each([
     ['invalidEmail', 'Saisissez une adresse e-mail complète, par exemple lea@maisonlumen.fr.'],
     ['alreadyMember', 'Cette personne fait déjà partie de l’équipe.'],
-    ['memberElsewhere', 'Cette adresse a déjà un compte dans un autre espace de travail.'],
+    [
+      'memberElsewhere',
+      'Cette adresse a déjà un compte dans un autre espace de travail. Fanal ne permet qu’un espace par compte.',
+    ],
   ] as const)('writes %s under the address', (issue, message) => {
     expect(getEmailError(issue)).toBe(message);
   });

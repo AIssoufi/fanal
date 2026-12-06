@@ -94,21 +94,20 @@ export const TOOLBAR_TEXTS = {
   bold: 'Gras',
   italic: 'Italique',
   underline: 'Souligné',
-  /** Not in the mockups: why bold, italic and underline are unavailable. */
-  formatUnavailable:
-    'Les réseaux ne publient que du texte brut : la mise en forme n’est pas disponible.',
+  /** Why bold, italic and underline are unavailable, validated in `docs/maquettes/textes.md`. */
+  formatUnavailable: 'Les réseaux publient du texte brut : pas de gras ni d’italique.',
   hashtag: 'Ajouter un hashtag',
   mention: 'Mentionner un compte',
   mentionSearch: 'Rechercher un compte à mentionner',
   mentionPlaceholder: 'Nom ou @pseudo',
   mentionsEmpty: 'Aucun compte trouvé.',
-  /** Not in the mockups: the accounts to mention could not be read. */
+  /** The accounts to mention could not be read, followed by « Réessayer » (`textes.md`). */
   mentionsLoadFailed: 'Impossible de charger les comptes à mentionner.',
   hashtagsLabel: 'Hashtags',
   hashtagsCaption: 'Hashtags déjà utilisés par l’équipe',
   hashtagUsesSeparator: ' · ',
-  /** Not in the mockups: the team has used no hashtag yet. */
-  hashtagsEmpty: 'Aucun hashtag pour l’instant : ceux de vos publications apparaîtront ici.',
+  /** The team has used no hashtag yet, validated in `docs/maquettes/textes.md`. */
+  hashtagsEmpty: 'Aucun hashtag pour l’instant. Ceux de vos publications apparaîtront ici.',
   /** Not in the mockups: the hashtags could not be read. */
   hashtagsLoadFailed: 'Impossible de charger les hashtags.',
   retry: 'Réessayer',
@@ -265,19 +264,26 @@ export const PREVIEW_WHEN = {
 } as const;
 
 /**
- * Messages of what a post lacks to go out, under the fields. The mockups do not write them,
- * except the length, from the SystemFeedback mockup (à valider par Adam).
+ * Messages of what a post lacks to go out, under the fields, validated in
+ * `docs/maquettes/textes.md` (ScreenTexts mockup).
  */
 export const PUBLISH_ISSUE_TEXTS = {
   noAccount: 'Choisissez au moins un compte.',
   noText: 'Écrivez le texte de la publication.',
   noDate: 'Choisissez une date et une heure.',
-  pastDate: 'Choisissez une date et une heure à venir.',
-  tooLongStart: 'Sur',
+  pastDate: 'Cette heure est passée. Choisissez une date et une heure à venir.',
+  /** « Texte trop long pour X : retirez 12 caractères ou découpez-le en fil. » */
+  tooLongStart: 'Texte trop long pour',
   tooLongRemove: 'retirez',
-  tooLongEnd: 'ou découpez le texte en fil.',
+  /** For several networks: « Texte trop long pour LinkedIn et X : raccourcissez-le… ». */
+  tooLongShorten: 'raccourcissez-le',
+  tooLongEnd: 'ou découpez-le en fil.',
   oneCharacter: 'caractère',
   manyCharacters: 'caractères',
+  /**
+   * Not validated: a refusal of the API that does not name its network, which the API always
+   * names (à valider par Adam).
+   */
   tooLongGeneric: 'Ce texte est trop long pour un des réseaux choisis.',
   noAltText: 'Décrivez chaque image pour les personnes malvoyantes.',
 } as const;
@@ -307,13 +313,14 @@ export const UNSCHEDULED_TEXTS = {
 } as const;
 
 /**
- * Messages of a failed « Annuler la programmation » or « Reprogrammer », in the dialog, absent
- * from the mockups (à valider par Adam). A refusal says why; another failure asks to try again.
+ * Messages of a failed « Annuler la programmation » or « Reprogrammer », in the dialog. Those of
+ * « Annuler la programmation » are validated in `docs/maquettes/textes.md`; those of
+ * « Reprogrammer » are not (à valider par Adam). A refusal says why; another failure asks to try
+ * again.
  */
 export const SCHEDULE_SWITCH_FAILURES = {
   unscheduleFailed: 'Impossible d’annuler la programmation. Réessayez dans un instant.',
-  unscheduleRefused:
-    'La programmation ne peut plus être annulée : la publication est peut-être déjà partie.',
+  unscheduleRefused: 'Trop tard pour annuler : la publication est en cours d’envoi ou déjà partie.',
   rescheduleFailed: 'Impossible de reprogrammer la publication. Réessayez dans un instant.',
   rescheduleRefused:
     'Ce brouillon ne peut plus partir tel quel, par exemple si son heure est passée : ouvrez-le depuis vos brouillons.',
@@ -330,7 +337,7 @@ export const PUBLISHED_TEXTS = {
 
 /** Error toast of a sending that the API refused for another reason than a missing value. */
 export const PUBLISH_FAILED_TOAST = {
-  /** Text of the toast, absent from the mockups (à valider par Adam). */
+  /** Text of the toast, validated in `docs/maquettes/textes.md`. */
   message: 'Impossible d’envoyer la publication.',
   retry: 'Réessayer',
 } as const;
@@ -356,9 +363,9 @@ export const FAILED_POST_TEXTS = {
   publishedNow: 'Publiée à l’instant',
   /** Not in the mockups: the singular of « tentatives », « 1 tentative à 10 h 00 ». */
   attempt: 'tentative',
-  /** « 5 tentatives, dernière à 10 h 21 ». */
+  /** « 5 tentatives, la dernière à 10 h 21 », validated in `docs/maquettes/textes.md`. */
   attempts: 'tentatives',
-  lastAttemptAt: 'dernière à',
+  lastAttemptAt: 'la dernière à',
   at: 'à',
   online: 'En ligne',
   failed: 'Échec',
@@ -377,13 +384,13 @@ export const FAILED_POST_TEXTS = {
 } as const;
 
 /**
- * Messages of a failed « Réessayer tel quel » or « Modifier pour X », in the dialog, absent from
- * the mockups (à valider par Adam). A refusal says why; another failure asks to try again.
+ * Messages of a failed « Réessayer tel quel » or « Modifier pour X », in the dialog. The refusal
+ * of « Réessayer tel quel » is validated in `docs/maquettes/textes.md`; the others are not (à
+ * valider par Adam). A refusal says why; another failure asks to try again.
  */
 export const FAILED_POST_ACTION_FAILURES = {
   retryFailed: 'Impossible de relancer la publication. Réessayez dans un instant.',
-  retryRefused:
-    'Cette publication ne peut plus être relancée telle quelle : elle n’est plus en échec.',
+  retryRefused: 'Cette publication n’est plus en échec. Rechargez la page pour voir son état.',
   editFailed: 'Impossible de remettre la publication en brouillon. Réessayez dans un instant.',
   editRefused: 'Cette publication ne peut plus être modifiée : elle n’est plus en échec.',
 } as const;

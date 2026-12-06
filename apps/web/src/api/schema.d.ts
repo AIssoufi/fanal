@@ -633,7 +633,7 @@ export interface paths {
         };
         /**
          * End the connection of an account
-         * @description Where the network sends the browser back, with the state of the connection and a code, or an error such as `access_denied`. The API exchanges the code with the PKCE verifier, keeps the token encrypted, then sends the browser to the accounts page of the web app: `/comptes?connecte=<id of the account>`, `/comptes?reconnecte=<id>` when it renewed the account chosen for a reconnection, or `/comptes?echec=refus` when the admin refused, `expire` when the state is unknown, served already or ten minutes old, `erreur` otherwise. A state serves once. Needs no access token: the state stands for the admin who started the connection, who must still be one.
+         * @description Where the network sends the browser back, with the state of the connection and a code, or an error such as `access_denied`. The API exchanges the code with the PKCE verifier, keeps the token encrypted, then sends the browser to the accounts page of the web app: `/comptes?connecte=<id of the account>`, `/comptes?reconnecte=<id>` when it renewed the account chosen for a reconnection, or `/comptes?echec=refus` when the admin refused, `expire` when the state is unknown, served already or ten minutes old, `erreur` otherwise; an error of the network adds it, `&reseau=linkedin`. A state serves once. Needs no access token: the state stands for the admin who started the connection, who must still be one.
          */
         get: operations["finish_account_connection_accounts_callback__network__get"];
         put?: never;
@@ -2222,6 +2222,17 @@ export interface components {
              * @description Explanation, in English, for the developers.
              */
             message: string;
+            /**
+             * @description Network whose limit a text passes, for `too_long` only.
+             * @example x
+             */
+            network?: components["schemas"]["Network"] | null;
+            /**
+             * Excess
+             * @description Characters beyond the limit of that network, for `too_long` only.
+             * @example 12
+             */
+            excess?: number | null;
         };
         /**
          * ValidationProblem

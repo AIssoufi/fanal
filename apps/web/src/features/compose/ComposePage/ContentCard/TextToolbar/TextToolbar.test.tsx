@@ -15,7 +15,7 @@ describe('TextToolbar', () => {
       const button = screen.getByRole('button', { name });
       expect(button).toHaveAttribute('aria-disabled', 'true');
       expect(button).toHaveAccessibleDescription(
-        'Les réseaux ne publient que du texte brut : la mise en forme n’est pas disponible.',
+        'Les réseaux publient du texte brut : pas de gras ni d’italique.',
       );
     }
     expect(screen.getByRole('button', { name: 'Insérer un emoji' })).toHaveAttribute(

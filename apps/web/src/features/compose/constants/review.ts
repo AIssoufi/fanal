@@ -7,17 +7,16 @@ import { MODE_OPTIONS } from './texts';
 export const REVIEWED_MODE_OPTIONS = MODE_OPTIONS.filter(({ value }) => value !== 'now');
 
 /**
- * Texts of the submission of a post to the admins (T16). No mockup shows them: they are to be
- * validated by Adam, but « Modifications demandées » and « Voir dans le calendrier », which come
- * from the Review and Scheduled mockups.
+ * Texts of the submission of a post to the admins (T16), validated in `docs/maquettes/textes.md`
+ * (ScreenTexts mockup), but « un administrateur », not in it (à valider par Adam).
  */
 export const REVIEW_TEXTS = {
   /** Primary button of "Programmer" for an editor whose posts go through a review. */
   submit: 'Soumettre pour validation',
+  /** Title of the banner of a request of changes, before the name of the admin. */
+  changesRequestedBy: 'Modifications demandées par',
   /** Who asks for changes, when the admin deleted their account. */
-  someAdmin: 'Un administrateur',
-  /** What the admin does, after their name. */
-  asksForChanges: 'demande des modifications',
+  someAdmin: 'un administrateur',
 } as const;
 
 /** Texts of the dialog that follows a submission, absent from the mockups (à valider par Adam). */

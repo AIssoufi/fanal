@@ -103,7 +103,7 @@ describe('AccountsPage', () => {
       ),
     ).toHaveFocus();
     await waitFor(() => {
-      expect(within(accounts).getByText('5 comptes, tous à jour')).toBeInTheDocument();
+      expect(within(accounts).getByText('5 comptes connectés')).toBeInTheDocument();
     });
     expect(within(tiktok).getByText('Connecté')).toBeInTheDocument();
 
@@ -196,7 +196,7 @@ describe('AccountsPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'C’est fait' });
     const added = mockAccountsState.accounts.at(-1);
     expect(history.location.search).toBe(`?connecte=${added?.id ?? ''}`);
-    expect(await within(dialog).findByText('Compte YouTube ajouté')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Compte YouTube connecté')).toBeInTheDocument();
     const accounts = await findAccountsSection();
     await waitFor(() => {
       expect(within(accounts).getAllByRole('article')).toHaveLength(MOCK_ACCOUNTS.length + 1);
@@ -237,7 +237,7 @@ describe('AccountsPage', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'C’est fait' });
     expect(within(dialog).getByText('TERMINÉ')).toBeInTheDocument();
-    expect(await within(dialog).findByText('Compte Facebook ajouté')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Compte Facebook connecté')).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'Créer une publication' })).toHaveAttribute(
       'href',
       '/publier',
@@ -249,7 +249,7 @@ describe('AccountsPage', () => {
     await renderApp({ path: '/comptes?connecte=7a1b2c3d-0099-4e5f-8a6b-1c2d3e4f5a60' });
 
     const dialog = await screen.findByRole('dialog', { name: 'C’est fait' });
-    expect(within(dialog).getByText('Compte ajouté')).toBeInTheDocument();
+    expect(within(dialog).getByText('Compte connecté')).toBeInTheDocument();
   });
 
   it('ignores an account id that is not one', async () => {
@@ -262,10 +262,10 @@ describe('AccountsPage', () => {
 
   it('tells a connection refused on the network, once, and drops the reason', async () => {
     await signInWithMocks();
-    const { history } = await renderApp({ path: '/comptes?echec=refus' });
+    const { history } = await renderApp({ path: '/comptes?echec=refus&reseau=linkedin' });
 
     expect(
-      await within(toasts()).findByText('Connexion annulée : le réseau n’a pas autorisé Fanal.'),
+      await within(toasts()).findByText('Connexion annulée : LinkedIn n’a pas autorisé Fanal.'),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(history.location.search).toBe('');

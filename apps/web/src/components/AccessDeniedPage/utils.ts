@@ -3,6 +3,7 @@ import { getProblemCode } from '../../api/problems';
 import {
   ACCESS_DENIED_TEXTS,
   ACCESS_REQUEST_PROBLEM_CODES,
+  ACCESS_REQUESTS_PER_DAY,
   TOO_MANY_REQUESTS_STATUS,
 } from './constants';
 
@@ -37,14 +38,12 @@ export function formatAccessDeniedDescription(workspaceName: unknown): string {
  *
  * @param adminName Name of the admin that the API answered, of any type.
  * @returns The message, without the admin when the API named none.
- * @example formatSentMessage('Camille Roux') // "Demande envoyée à Camille Roux, administrateur. Vous recevrez un e-mail dès sa réponse."
+ * @example formatSentMessage('Camille Roux') // "Demande envoyée à Camille Roux. Vous recevrez un e-mail dès sa réponse."
  */
 export function formatSentMessage(adminName: unknown): string {
   const name = readName(adminName);
   const sent =
-    name === ''
-      ? ACCESS_DENIED_TEXTS.sentWithoutName
-      : `${ACCESS_DENIED_TEXTS.sentTo} ${name}, ${ACCESS_DENIED_TEXTS.adminRole}.`;
+    name === '' ? ACCESS_DENIED_TEXTS.sentWithoutName : `${ACCESS_DENIED_TEXTS.sentTo} ${name}.`;
   return `${sent} ${ACCESS_DENIED_TEXTS.replyByEmail}`;
 }
 
@@ -74,7 +73,7 @@ export function getAccessRequestError(error: unknown): string {
     return ACCESS_DENIED_TEXTS.failed;
   }
   if (error.status === TOO_MANY_REQUESTS_STATUS) {
-    return ACCESS_DENIED_TEXTS.tooManyRequests;
+    return `${ACCESS_DENIED_TEXTS.tooManyRequestsStart} ${String(ACCESS_REQUESTS_PER_DAY)} ${ACCESS_DENIED_TEXTS.tooManyRequestsEnd}`;
   }
   if (isAccessNotNeededError(error)) {
     return ACCESS_DENIED_TEXTS.accessNotNeeded;

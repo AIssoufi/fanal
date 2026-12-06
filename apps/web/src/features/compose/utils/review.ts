@@ -89,21 +89,31 @@ export function findRequestedChanges(
 }
 
 /**
- * Writes the request of changes of an admin, for the banner of the editor: who asks, then their
- * comment in quotes.
+ * Writes the title of the banner of a request of changes, which names the admin, as the
+ * ScreenTexts mockup does.
  *
  * @param event Request of changes, from the history of the post.
- * @returns The sentence, such as « Camille Roux demande des modifications : « Ajoutez le prix. » »;
- *   without the quotes when the comment is blank.
+ * @returns « Modifications demandées par Camille Roux », or « … par un administrateur » when the
+ *   admin deleted their account.
  *
  * @example
- * formatRequestedChanges({ kind: 'changes_requested', member: null, at: '', comment: 'Ajoutez le prix.' });
- * // 'Un administrateur demande des modifications : « Ajoutez le prix. »'
+ * formatRequestedChangesTitle({ kind: 'changes_requested', member: null, at: '', comment: null });
+ * // 'Modifications demandées par un administrateur'
  */
-export function formatRequestedChanges(event: PostEventResponse): string {
+export function formatRequestedChangesTitle(event: PostEventResponse): string {
   const name = event.member?.name.trim() ?? '';
   const reviewer = name === '' ? REVIEW_TEXTS.someAdmin : name;
-  const comment = event.comment?.trim();
-  const request = `${reviewer} ${REVIEW_TEXTS.asksForChanges}`;
-  return comment ? `${request} : « ${comment} »` : `${request}.`;
+  return `${REVIEW_TEXTS.changesRequestedBy} ${reviewer}`;
+}
+
+/**
+ * Reads the comment of a request of changes, to quote it as it was written.
+ *
+ * @param event Request of changes, from the history of the post.
+ * @returns The comment without its outer blanks, with its lines, or `undefined` when it is blank
+ *   or missing.
+ */
+export function readRequestedChangesComment(event: PostEventResponse): string | undefined {
+  const comment = event.comment?.trim() ?? '';
+  return comment === '' ? undefined : comment;
 }

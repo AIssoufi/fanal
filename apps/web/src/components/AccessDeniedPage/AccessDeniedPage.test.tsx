@@ -61,7 +61,7 @@ describe('AccessDeniedPage', () => {
 
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent(
-      'Demande envoyée à Camille Roux, administrateur. Vous recevrez un e-mail dès sa réponse.',
+      'Demande envoyée à Camille Roux. Vous recevrez un e-mail dès sa réponse.',
     );
     expect(status.parentElement).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Demander l’accès rédacteur' })).toBeNull();
@@ -84,7 +84,7 @@ describe('AccessDeniedPage', () => {
     await user.click(screen.getByRole('button', { name: 'Demander l’accès rédacteur' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Vous avez déjà envoyé plusieurs demandes aujourd’hui. Réessayez demain.',
+      'Vous avez déjà envoyé 3 demandes aujourd’hui. Réessayez demain.',
     );
     expect(screen.getByRole('button', { name: 'Demander l’accès rédacteur' })).toBeEnabled();
     expect(screen.queryByRole('status')).toBeNull();

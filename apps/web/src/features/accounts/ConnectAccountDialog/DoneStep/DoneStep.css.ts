@@ -30,7 +30,7 @@ export const mark = style({
 });
 
 /**
- * « Compte LinkedIn ajouté », 18 px semibold, which takes the `title` style. It takes the focus
+ * « Compte LinkedIn connecté », 18 px semibold, which takes the `title` style. It takes the focus
  * without the ring of a control, since it cannot be activated.
  */
 export const title = style({

@@ -189,6 +189,11 @@ def test_sending_tells_the_messages_too_long_for_a_network(
         ("thread.1", "too_long"),
     ]
     assert errors[0]["message"] == "The text is 2 characters longer than the 280 that x allows."
+    assert [(issue["network"], issue["excess"]) for issue in errors] == [
+        ("x", 2),
+        ("tiktok", 1),
+        ("x", TEXT_LIMITS[Network.TIKTOK] + 1 - TEXT_LIMITS[Network.X]),
+    ]
 
 
 @pytest.mark.parametrize(

@@ -572,11 +572,8 @@ describe('ComposePage', () => {
 
     await renderApp({ path: `/publier/${seed.id}` });
 
-    expect(
-      await screen.findByText(
-        'Camille Roux demande des modifications : « Ajoutez le prix des suspensions. »',
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText('Modifications demandées par Camille Roux')).toBeVisible();
+    expect(screen.getByText('Ajoutez le prix des suspensions.').tagName).toBe('BLOCKQUOTE');
     await waitFor(() => {
       expect(contentBox()).toHaveValue(seed.body);
     });
@@ -605,7 +602,7 @@ describe('ComposePage', () => {
       expect(contentBox()).toHaveValue(NEW_YEAR?.body);
     });
 
-    expect(screen.queryByText(/demande des modifications/u)).toBeNull();
+    expect(screen.queryByText(/Modifications demandées/u)).toBeNull();
   });
 
   it('publishes a post now, then opens the dialog of the Published mockup', async () => {

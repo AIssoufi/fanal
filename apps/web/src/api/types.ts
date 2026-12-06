@@ -184,6 +184,10 @@ export interface ProblemIssue {
   field: string;
   /** Rule broken, such as `string_too_short` or `password_rules`. */
   code: string;
+  /** Network whose limit a text passes, such as `x`, for `too_long` only; read with care. */
+  network?: unknown;
+  /** Characters beyond the limit of that network, for `too_long` only; read with care. */
+  excess?: unknown;
 }
 
 /**

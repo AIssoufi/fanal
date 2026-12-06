@@ -7,7 +7,7 @@ import * as styles from './DoneStep.css';
 
 /** Props of {@link DoneStep}. */
 export interface DoneStepProps {
-  /** Network of the account connected; « Compte ajouté » without a known one. */
+  /** Network of the account connected; « Compte connecté » without a known one. */
   network?: string;
   /** Reference to the title, which the dialog focuses when the step shows. */
   titleRef?: Ref<HTMLParagraphElement>;

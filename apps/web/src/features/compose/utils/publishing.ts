@@ -1,6 +1,5 @@
 import { NETWORKS } from '@fanal/ui';
 
-import { APP_LOCALE } from '../../../constants/locale';
 import type { Network, ProblemIssue } from '../../../api/types';
 import { PUBLISH_ISSUE_TEXTS } from '../constants/texts';
 import type { ComposeMode } from '../store/types';
@@ -8,6 +7,7 @@ import type { NetworkSignatures } from '../types';
 import { countSignedCharacters } from './signature';
 import { type DescribedMedia, needsAltText } from './media';
 import { countTooLongMessages, formatTooLongMessages } from './thread';
+import { formatTooLongText, readApiTextExcess, type TextExcess } from './tooLong';
 
 /** Fields of the editor that a post may lack to go out, named as the API names them. */
 export type PublishIssueField = 'account_ids' | 'body' | 'media' | 'thread' | 'scheduled_at';
@@ -15,35 +15,14 @@ export type PublishIssueField = 'account_ids' | 'body' | 'media' | 'thread' | 's
 /** Start of the field of a message of the thread in a refusal of the API, `thread.0`. */
 const THREAD_FIELD_PREFIX = 'thread.';
 
+/** Code of a refusal of the API for a text too long for a network. */
+const TOO_LONG_CODE = 'too_long';
+
+/** Between the networks of the message under the thread, « …pour TikTok, 2 messages… ». */
+const THREAD_ISSUE_SEPARATOR = ', ';
+
 /** What a post lacks to go out: one message per field, under that field. */
 export type PublishIssues = Partial<Record<PublishIssueField, string>>;
-
-/** Writer of the numbers of a too long text, "3 000" as the counters write them. */
-const numberFormat = new Intl.NumberFormat(APP_LOCALE);
-
-/** Parameters of {@link formatTooLongMessage}. */
-export interface FormatTooLongMessageParams {
-  /** Network whose limit the text passes. */
-  network: Network;
-  /** Characters of the text on that network. */
-  count: number;
-}
-
-/**
- * Writes the message of a text too long for a network, after the field error of the
- * SystemFeedback mockup.
- *
- * @param params The network and the count of the text.
- * @returns "Sur X, 292 / 280 : retirez 12 caractères ou découpez le texte en fil."
- */
-export function formatTooLongMessage({ network, count }: FormatTooLongMessageParams): string {
-  const { name, characterLimit } = NETWORKS[network];
-  const excess = count - characterLimit;
-  const unit = excess === 1 ? PUBLISH_ISSUE_TEXTS.oneCharacter : PUBLISH_ISSUE_TEXTS.manyCharacters;
-  const counter = `${numberFormat.format(count)} / ${numberFormat.format(characterLimit)}`;
-  const removal = `${PUBLISH_ISSUE_TEXTS.tooLongRemove} ${numberFormat.format(excess)} ${unit}`;
-  return `${PUBLISH_ISSUE_TEXTS.tooLongStart} ${name}, ${counter} : ${removal} ${PUBLISH_ISSUE_TEXTS.tooLongEnd}`;
-}
 
 /** Parameters of {@link getPublishIssues}. */
 export interface GetPublishIssuesParams {
@@ -94,21 +73,22 @@ export function getPublishIssues({
   const tooLong = networks
     .map((network) => ({
       network,
-      count: countSignedCharacters({ text: body, network, signatures }),
+      excess:
+        countSignedCharacters({ text: body, network, signatures }) -
+        NETWORKS[network].characterLimit,
     }))
-    .filter(({ network, count }) => count > NETWORKS[network].characterLimit)
-    .map(formatTooLongMessage);
+    .filter(({ excess }) => excess > 0);
   if (body.trim() === '') {
     issues.body = PUBLISH_ISSUE_TEXTS.noText;
   } else if (tooLong.length > 0) {
-    issues.body = tooLong.join(' ');
+    issues.body = formatTooLongText(tooLong);
   }
   const tooLongThread = networks
     .map((network) => ({ network, count: countTooLongMessages({ messages: thread, network }) }))
     .filter(({ count }) => count > 0)
     .map(formatTooLongMessages);
   if (tooLongThread.length > 0) {
-    issues.thread = tooLongThread.join(', ');
+    issues.thread = tooLongThread.join(THREAD_ISSUE_SEPARATOR);
   }
   if (media.some(needsAltText)) {
     issues.media = PUBLISH_ISSUE_TEXTS.noAltText;
@@ -128,7 +108,7 @@ export function getPublishIssues({
 const API_ISSUES: Readonly<Record<string, { field: PublishIssueField; message: string }>> = {
   no_account: { field: 'account_ids', message: PUBLISH_ISSUE_TEXTS.noAccount },
   no_text: { field: 'body', message: PUBLISH_ISSUE_TEXTS.noText },
-  too_long: { field: 'body', message: PUBLISH_ISSUE_TEXTS.tooLongGeneric },
+  [TOO_LONG_CODE]: { field: 'body', message: PUBLISH_ISSUE_TEXTS.tooLongGeneric },
   no_date: { field: 'scheduled_at', message: PUBLISH_ISSUE_TEXTS.noDate },
   past_date: { field: 'scheduled_at', message: PUBLISH_ISSUE_TEXTS.pastDate },
   no_alt_text: { field: 'media', message: PUBLISH_ISSUE_TEXTS.noAltText },
@@ -144,7 +124,10 @@ const API_ISSUES: Readonly<Record<string, { field: PublishIssueField; message: s
  */
 export function readApiPublishIssues(issues: readonly ProblemIssue[] | undefined): PublishIssues {
   const read: PublishIssues = {};
-  for (const { field, code } of issues ?? []) {
+  const bodyExcesses: TextExcess[] = [];
+  const threadExcesses: TextExcess[] = [];
+  for (const issue of issues ?? []) {
+    const { field, code } = issue;
     const known = Object.hasOwn(API_ISSUES, code) ? API_ISSUES[code] : undefined;
     if (!known) {
       continue;
@@ -152,8 +135,36 @@ export function readApiPublishIssues(issues: readonly ProblemIssue[] | undefined
     const isThreadMessage = typeof field === 'string' && field.startsWith(THREAD_FIELD_PREFIX);
     const target = isThreadMessage ? 'thread' : known.field;
     read[target] ??= known.message;
+    const excess = code === TOO_LONG_CODE ? readApiTextExcess(issue) : undefined;
+    if (excess) {
+      (isThreadMessage ? threadExcesses : bodyExcesses).push(excess);
+    }
+  }
+  const isBodyTooLong = read.body === PUBLISH_ISSUE_TEXTS.tooLongGeneric;
+  if (isBodyTooLong && bodyExcesses.length > 0) {
+    read.body = formatTooLongText(bodyExcesses);
+  }
+  if (threadExcesses.length > 0) {
+    read.thread = formatTooLongThread(threadExcesses);
   }
   return read;
+}
+
+/**
+ * Writes how many messages of a thread pass the limit of each network, from the refusals of the
+ * API, as the editor writes it.
+ *
+ * @param excesses One excess per message and network, in the order of the refusal.
+ * @returns "1 message trop long pour TikTok, 2 messages trop longs pour X".
+ */
+function formatTooLongThread(excesses: readonly TextExcess[]): string {
+  const counts = new Map<Network, number>();
+  for (const { network } of excesses) {
+    counts.set(network, (counts.get(network) ?? 0) + 1);
+  }
+  return [...counts]
+    .map(([network, count]) => formatTooLongMessages({ network, count }))
+    .join(THREAD_ISSUE_SEPARATOR);
 }
 
 /**

@@ -1,4 +1,4 @@
-import { Button, TextField } from '@fanal/ui';
+import { Icon, TextField } from '@fanal/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
@@ -88,9 +88,12 @@ export function MentionPanel({ onInsert, onClose }: MentionPanelProps) {
       )}
       {showsNoAccount && <p className={styles.message}>{TOOLBAR_TEXTS.mentionsEmpty}</p>}
       {showsLoadFailure && (
-        <p role="alert" className={styles.message}>
+        <p role="alert" className={styles.loadFailure}>
+          <Icon name="alert" className={styles.loadFailureIcon} />
           {TOOLBAR_TEXTS.mentionsLoadFailed}{' '}
-          <Button onClick={() => void refetch()}>{TOOLBAR_TEXTS.retry}</Button>
+          <button type="button" className={styles.retry} onClick={() => void refetch()}>
+            {TOOLBAR_TEXTS.retry}
+          </button>
         </p>
       )}
     </div>

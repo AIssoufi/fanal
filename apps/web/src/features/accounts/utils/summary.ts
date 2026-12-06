@@ -15,7 +15,8 @@ const SINGLE_COUNT = 1;
  * many need to be reconnected, as expired or expiring soon.
  *
  * @param states How the connection of each account of the workspace stands.
- * @returns Such as « 5 comptes, 1 à reconnecter », « 5 comptes, tous à jour » or « Aucun compte ».
+ * @returns Such as « 5 comptes, 1 à reconnecter », « 5 comptes connectés » or « Aucun compte
+ *   connecté ».
  * @example formatAccountsSummary([{ kind: 'connected' }, { kind: 'expired' }]) // '2 comptes, 1 à reconnecter'
  */
 export function formatAccountsSummary(states: readonly ConnectionState[] = []): string {
@@ -29,8 +30,8 @@ export function formatAccountsSummary(states: readonly ConnectionState[] = []): 
   if (toReconnectCount > 0) {
     return `${String(count)} ${noun}, ${String(toReconnectCount)} ${ACCOUNTS_TEXTS.toReconnect}`;
   }
-  const upToDate = isSingle ? ACCOUNTS_TEXTS.upToDate : ACCOUNTS_TEXTS.allUpToDate;
-  return `${String(count)} ${noun}, ${upToDate}`;
+  const connected = isSingle ? ACCOUNTS_TEXTS.connectedOne : ACCOUNTS_TEXTS.connectedMany;
+  return `${String(count)} ${noun} ${connected}`;
 }
 
 /** Parameters of {@link formatPublishedLabel}. */
@@ -64,7 +65,7 @@ export function formatPublishedLabel({
  * Tells that an account was connected, at the end of the ConnectAccount dialog.
  *
  * @param network Network of the account connected, when known.
- * @returns Such as « Compte LinkedIn ajouté », or « Compte ajouté » without a known network.
+ * @returns Such as « Compte LinkedIn connecté », or « Compte connecté » without a known network.
  */
 export function formatAddedTitle(network?: string): string {
   if (!isNetwork(network)) {

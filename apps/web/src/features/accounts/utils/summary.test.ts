@@ -23,7 +23,7 @@ function accountsWith(toReconnectCount: number): ConnectionState[] {
 
 describe('formatAccountsSummary', () => {
   it('tells accounts all up to date', () => {
-    expect(formatAccountsSummary(accountsWith(0))).toBe('5 comptes, tous à jour');
+    expect(formatAccountsSummary(accountsWith(0))).toBe('5 comptes connectés');
   });
 
   it.each([
@@ -35,7 +35,7 @@ describe('formatAccountsSummary', () => {
   });
 
   it('takes the singular for one account', () => {
-    expect(formatAccountsSummary([{ kind: 'connected' }])).toBe('1 compte, à jour');
+    expect(formatAccountsSummary([{ kind: 'connected' }])).toBe('1 compte connecté');
     expect(formatAccountsSummary([{ kind: 'expired' }])).toBe('1 compte, 1 à reconnecter');
     expect(formatAccountsSummary([{ kind: 'expiring', days: 0 }])).toBe(
       '1 compte, 1 à reconnecter',
@@ -43,8 +43,8 @@ describe('formatAccountsSummary', () => {
   });
 
   it('tells no account', () => {
-    expect(formatAccountsSummary([])).toBe('Aucun compte');
-    expect(formatAccountsSummary()).toBe('Aucun compte');
+    expect(formatAccountsSummary([])).toBe('Aucun compte connecté');
+    expect(formatAccountsSummary()).toBe('Aucun compte connecté');
   });
 });
 
@@ -89,14 +89,14 @@ describe('formatPublishedLabel', () => {
 
 describe('formatAddedTitle', () => {
   it.each([
-    ['linkedin', 'Compte LinkedIn ajouté'],
-    ['x', 'Compte X ajouté'],
-    ['youtube', 'Compte YouTube ajouté'],
+    ['linkedin', 'Compte LinkedIn connecté'],
+    ['x', 'Compte X connecté'],
+    ['youtube', 'Compte YouTube connecté'],
   ])('names the network %s', (network, title) => {
     expect(formatAddedTitle(network)).toBe(title);
   });
 
   it.each([undefined, '', 'myspace'])('falls back without a known network (%s)', (network) => {
-    expect(formatAddedTitle(network)).toBe('Compte ajouté');
+    expect(formatAddedTitle(network)).toBe('Compte connecté');
   });
 });
