@@ -1,5 +1,6 @@
-import type { ComponentPropsWithRef, ReactNode } from 'react';
+import type { ComponentPropsWithRef, MouseEvent, ReactNode } from 'react';
 
+import { openNativePicker } from '../../utils/nativePicker';
 import * as fieldStyles from '../Field/Field.css';
 import { Field } from '../Field/Field';
 
@@ -23,13 +24,35 @@ export interface TextFieldProps extends Omit<
 
 /**
  * One-line text input with its visible label, for text, dates and times. A `readOnly` field
- * shows a value that cannot change, such as the time zone; `error` marks it invalid.
+ * shows a value that cannot change, such as the time zone; `error` marks it invalid. A click
+ * anywhere in a date or time field opens its picker, not only a click on its icon.
  */
-export function TextField({ label, hint, error, id, className, ...inputProps }: TextFieldProps) {
+export function TextField({
+  label,
+  hint,
+  error,
+  id,
+  className,
+  onClick,
+  ...inputProps
+}: TextFieldProps) {
+  /** The `onClick` of the caller first, then the picker, unless the caller prevented it. */
+  function handleClick(event: MouseEvent<HTMLInputElement>) {
+    onClick?.(event);
+    if (!event.defaultPrevented) {
+      openNativePicker(event.currentTarget);
+    }
+  }
+
   return (
     <Field label={label} hint={hint} error={error} id={id} className={className}>
       {(controlProps) => (
-        <input {...inputProps} {...controlProps} className={fieldStyles.control} />
+        <input
+          {...inputProps}
+          {...controlProps}
+          className={fieldStyles.control}
+          onClick={handleClick}
+        />
       )}
     </Field>
   );

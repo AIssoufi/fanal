@@ -1,4 +1,4 @@
-import { Button, Icon } from '@fanal/ui';
+import { Button, Icon, openNativePicker } from '@fanal/ui';
 import { type KeyboardEvent, useId, useState } from 'react';
 
 import { useFocusRequest } from '../../../../hooks/useFocusRequest/useFocusRequest';
@@ -113,6 +113,7 @@ export function SlotsField({ slots = [], onChange, disabled = false }: SlotsFiel
             onChange={(event) => {
               setNewSlot(event.target.value);
             }}
+            onClick={(event) => openNativePicker(event.currentTarget)}
             onKeyDown={handleTimeKeyDown}
           />
           <Button variant="dashed" icon="plus" disabled={disabled} onClick={add}>

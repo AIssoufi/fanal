@@ -81,6 +81,50 @@ describe('TextField', () => {
     expect(screen.getByLabelText('Adresse e-mail')).toHaveValue('');
   });
 
+  it('opens the picker of a date on a click anywhere in the field, after the onClick given', async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    render(<TextField label="Date" type="date" onClick={() => calls.push('onClick')} />);
+    const input = screen.getByLabelText('Date');
+    Object.defineProperty(input, 'showPicker', { value: () => calls.push('showPicker') });
+
+    await user.click(input);
+
+    expect(calls).toEqual(['onClick', 'showPicker']);
+  });
+
+  it('leaves the picker closed when the onClick given prevents it', async () => {
+    const user = userEvent.setup();
+    const showPicker = vi.fn();
+    render(
+      <TextField
+        label="Heure"
+        type="time"
+        onClick={(event) => {
+          event.preventDefault();
+        }}
+      />,
+    );
+    const input = screen.getByLabelText('Heure');
+    Object.defineProperty(input, 'showPicker', { value: showPicker });
+
+    await user.click(input);
+
+    expect(showPicker).not.toHaveBeenCalled();
+  });
+
+  it('opens no picker on a click in a text field', async () => {
+    const user = userEvent.setup();
+    const showPicker = vi.fn();
+    render(<TextField label="Adresse e-mail" type="email" />);
+    const input = screen.getByLabelText('Adresse e-mail');
+    Object.defineProperty(input, 'showPicker', { value: showPicker });
+
+    await user.click(input);
+
+    expect(showPicker).not.toHaveBeenCalled();
+  });
+
   it('gives its ref to the input, for form libraries', () => {
     const ref = createRef<HTMLInputElement>();
     render(<TextField label="Adresse e-mail" ref={ref} />);

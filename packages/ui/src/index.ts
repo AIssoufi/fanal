@@ -55,6 +55,7 @@ export type { ToastTone } from './components/Toast/types';
 export { COUNT_LEVELS, type CountLevel, NEAR_LIMIT_RATIO } from './constants/characterCount';
 export { type Network, NETWORK_IDS, NETWORKS } from './constants/networks';
 export { visuallyHidden } from './styles/visuallyHidden.css';
+export { openNativePicker } from './utils/nativePicker';
 export {
   EVENT_STATUS_LABELS,
   EVENT_STATUSES,

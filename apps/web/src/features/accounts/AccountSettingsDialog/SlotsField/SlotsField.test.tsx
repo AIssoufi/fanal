@@ -117,6 +117,16 @@ describe('SlotsField', () => {
     expect(newSlotField()).toHaveValue('');
   });
 
+  it('opens the list of times on a click anywhere in the field, not only on its icon', async () => {
+    render(<ControlledSlots />);
+    const showPicker = vi.fn();
+    Object.defineProperty(newSlotField(), 'showPicker', { value: showPicker });
+
+    await userEvent.click(newSlotField());
+
+    expect(showPicker).toHaveBeenCalledTimes(1);
+  });
+
   it('adds the time on Enter, which no longer sends the form around it', () => {
     const onChange = vi.fn();
     render(<ControlledSlots onChange={onChange} />);
