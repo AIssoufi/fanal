@@ -1,0 +1,101 @@
+name: Preview
+
+# Deploys each pull request to previews of Cloudflare Pages: the web app, whose build answers the
+# API with the mocks of apps/web/src/mocks (the `mocks` mode of Vite), so that no preview reaches
+# the data of production, and Storybook. A comment of the pull request gives their addresses and
+# follows its last commit. See docs/deployment.md.
+on:
+  pull_request:
+
+# A new push on the pull request replaces the preview in progress.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    name: Pages preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The pull requests of a fork get no secrets, so no preview.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      # Writes the comment with the addresses of the previews.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The address of the API never resolves (.invalid): the mocks answer every request, and a
+      # request that no mock answers fails rather than reaching production.
+      - name: Build the web app with the mocks of the API
+        run: pnpm --filter @fanal/web build:mocks
+        env:
+          VITE_API_URL: https://api.fanal.invalid
+
+      - name: Build Storybook
+        run: pnpm --filter @fanal/ui build
+
+      - id: web
+        name: Deploy the preview of the web app
+        run: infra/deploy-pages.sh
+        env:
+          PAGES_PROJECT: fanal-web
+          PAGES_DIRECTORY: apps/web/dist
+          PAGES_BRANCH: ${{ github.head_ref }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - id: storybook
+        name: Deploy the preview of Storybook
+        run: infra/deploy-pages.sh
+        env:
+          PAGES_PROJECT: fanal-storybook
+          PAGES_DIRECTORY: packages/ui/storybook-static
+          PAGES_BRANCH: ${{ github.head_ref }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # One comment per pull request, found by its first line and rewritten at each push.
+      - name: Comment the addresses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          WEB_URL: ${{ steps.web.outputs.alias }}
+          STORYBOOK_URL: ${{ steps.storybook.outputs.alias }}
+        run: |
+          marker='<!-- fanal-preview -->'
+          body="$(printf '%s\n' "$marker" \
+            '**Preview** of this pull request, the web app answered by the mocks of the API:' \
+            '' \
+            '| Site | Address |' \
+            '| --- | --- |' \
+            "| Web app | ${WEB_URL} |" \
+            "| Storybook | ${STORYBOOK_URL} |" \
+            '' \
+            "Built from ${COMMIT}. Sign in with « Essayer la démo »; a reload signs out.")"
+          comment_id="$(gh api --paginate "repos/${REPOSITORY}/issues/${PULL_REQUEST}/comments" \
+            --jq ".[] | select(.body | startswith(\"${marker}\")) | .id" | head -n 1)"
+          if [ -n "$comment_id" ]; then
+            gh api --method PATCH "repos/${REPOSITORY}/issues/comments/${comment_id}" \
+              --raw-field body="$body" > /dev/null
+          else
+            gh api --method POST "repos/${REPOSITORY}/issues/${PULL_REQUEST}/comments" \
+              --raw-field body="$body" > /dev/null
+          fi

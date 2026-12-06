@@ -39,7 +39,7 @@ Run it after any change to `tokens.json`, and commit the generated module: a tes
 | `pnpm api:test`      | `uv run pytest`                                       | Run the API tests                        |
 | `pnpm api:seed`      | `uv run fanal seed`                                   | Replace the demo workspace, Maison Lumen |
 
-`uv run fanal dispatch` runs the jobs that are due in the database of `DATABASE_URL`, as `POST /internal/dispatch` does each minute in production ([Queue of jobs](queue.md)): it publishes the scheduled posts through the Simulator and sends the e-mails, such as a password reset link. Until Resend is plugged in (T05c), it writes the e-mails in the logs ([Authentication](authentication.md#password-reset)); it exits with 1 when a job fails for good.
+`uv run fanal dispatch` runs the jobs that are due in the database of `DATABASE_URL`, as `POST /internal/dispatch` does every 15 minutes in production ([Queue of jobs](queue.md)): it publishes the scheduled posts through the Simulator and sends the e-mails, such as a password reset link. Without `RESEND_API_KEY`, as on a developer's machine, it writes the e-mails in the logs ([Authentication](authentication.md#password-reset)); it exits with 1 when a job fails for good.
 
 `uv run fanal collect-stats` asks the Simulator for the figures of the day before, in UTC, of each post published in the 90 days up to it, and keeps them in `stats_daily`, as `POST /internal/collect-stats` does each morning in production ([Statistics](stats.md)); `--day 2026-12-02` collects another day. It exits with 1 when a network does not give some.
 
@@ -57,14 +57,18 @@ Format the Python code with `uv run ruff format .` from `apps/api`.
 
 ## API image and deployment
 
-| Command                                                  | Purpose                                                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `docker build --tag fanal-api apps/api`                  | Build the production image of the API                                                 |
-| `infra/check-api-image.sh fanal-api`                     | Start the image with another `PORT`, check `/health` and that it does not run as root |
-| `GCP_PROJECT_ID=<project> infra/deploy-api.sh --dry-run` | Print the commands that build, push and deploy the API on Cloud Run                   |
-| `GCP_PROJECT_ID=<project> infra/setup-wif.sh --dry-run`  | Print the one-time setup of Google Cloud, to review before Adam runs it               |
+| Command                                                                                 | Purpose                                                                                        |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `docker build --tag fanal-api apps/api`                                                 | Build the production image of the API                                                          |
+| `infra/check-api-image.sh fanal-api`                                                    | Start the image with another `PORT`, check `/health` and that it does not run as root          |
+| `GCP_PROJECT_ID=<project> infra/deploy-api.sh --dry-run`                                | Print the commands that build, push and deploy the API on Cloud Run                            |
+| `GCP_PROJECT_ID=<project> infra/setup-wif.sh --dry-run`                                 | Print the one-time setup of Google Cloud, to review before Adam runs it                        |
+| `GCP_PROJECT_ID=<project> infra/setup-scheduler.sh --dry-run`                           | Print the creation of the three jobs of Cloud Scheduler and of their service account           |
+| `GCP_PROJECT_ID=<project> infra/map-api-domain.sh --dry-run`                            | Print the mapping of `api.fanal.issoufi.fr` to the Cloud Run service                           |
+| `PAGES_PROJECT=fanal-web PAGES_DIRECTORY=apps/web/dist infra/deploy-pages.sh --dry-run` | Print the upload of a built site to Cloudflare Pages                                           |
+| `pnpm --filter @fanal/web build:mocks`                                                  | Build the web app that answers with the mocks of the API, as the previews of the pull requests |
 
-Details in [Deployment](deployment.md).
+The workflow `.github/workflows/deploy.yml` deploys `main` and `.github/workflows/preview.yml` each pull request: details in [Deployment](deployment.md).
 
 ## API types
 

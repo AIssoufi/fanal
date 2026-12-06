@@ -55,7 +55,7 @@ Run from `apps/api`, with `DATABASE_URL` in `apps/api/.env` or the environment:
 - Read a generated migration before committing it. Autogenerate misses some changes, such as the values of an enumeration (its `CHECK` constraint) or a server default: write those by hand. `test_builds_the_schema_of_the_models` compares the migrated schema with the models, checks included, and fails on what was missed.
 - Migration files start with their date, then a random revision id: `2026_12_03_7822c43bc24a_create_the_tables_of_fanal.py`.
 - The CI applies the migrations to its database, then runs `alembic check`.
-- The API image holds no migration: how they run on Neon comes with the deployments (T05c).
+- The API image holds no migration: the deployment workflow runs them on Neon before each new version of the API ([Deployment](deployment.md#workflows)).
 
 ## Demo data
 

@@ -5,7 +5,7 @@ A pnpm monorepo: each app and package has its own folder, dependencies and versi
 ```
 fanal/
 ├── .claude/skills/          skills of the coding agent, such as design-deviations
-├── .github/workflows/       CI and release-please, see ci.md
+├── .github/workflows/       CI, release-please, deployment and previews, see ci.md
 ├── apps/
 │   ├── web/                 @fanal/web: React app built with Vite
 │   │   ├── e2e/             Playwright user journeys, with the mockup copy and helpers they share
@@ -50,7 +50,7 @@ fanal/
 │           ├── styles/      reset, global styles, border widths, font weights, hidden text
 │           └── utils/       helpers shared by several components
 ├── docs/                    documentation, mockups, design system, ADRs, backlog, screenshots of the README
-├── infra/                   Google Cloud scripts: setup, API deployment, image check
+├── infra/                   Deployment scripts: Google Cloud setup, API, Pages, Scheduler, domain
 ├── docker-compose.yml       local Postgres 16
 ├── eslint.config.js         ESLint for every workspace
 ├── release-please-config.json  release components, with .release-please-manifest.json
@@ -61,9 +61,3 @@ fanal/
 ## Layers of the API
 
 Each layer depends only on the ones above it in the tree. The domain never imports FastAPI or SQLAlchemy; use cases receive repositories, clock and publisher through interfaces. Details in [Architecture](architecture.md) (French).
-
-## Coming with later tickets
-
-| Folder               | Content                                       | Ticket |
-| -------------------- | --------------------------------------------- | ------ |
-| `.github/workflows/` | Deployment workflow and pull request previews | T05c   |

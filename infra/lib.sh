@@ -5,6 +5,15 @@
 
 DRY_RUN=false
 
+# Addresses of production, shared by the scripts that deploy the API and call it.
+# shellcheck disable=SC2034
+readonly PRODUCTION_API_URL=https://api.fanal.issoufi.fr
+# shellcheck disable=SC2034
+readonly PRODUCTION_WEB_APP_URL=https://fanal.issoufi.fr
+# Service account that Cloud Scheduler calls the /internal routes as (infra/setup-scheduler.sh).
+# shellcheck disable=SC2034
+readonly SCHEDULER_ACCOUNT_NAME=fanal-scheduler
+
 # Reads the options common to every script. Prints the usage and exits on an unknown one.
 parse_common_options() {
   local usage="$1"

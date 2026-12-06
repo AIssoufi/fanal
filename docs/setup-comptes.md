@@ -47,6 +47,13 @@ Dans GitHub (Settings, Secrets and variables, Actions) :
 | SENTRY_AUTH_TOKEN | Sentry (envoi des sourcemaps) |
 | RELEASE_PLEASE_TOKEN | GitHub : jeton fin limité au dépôt `fanal`, Contents et Pull requests en écriture (voir `docs/ci.md`) |
 
+Dans GitHub toujours, en variables (même écran, onglet Variables) : un DSN n'est pas un secret, celui du front figure dans son JavaScript (décision du 6 décembre 2026, voir `docs/deployment.md`).
+
+| Nom | Origine |
+| --- | --- |
+| SENTRY_DSN_WEB | Sentry, DSN du projet `fanal-web` |
+| SENTRY_DSN_API | Sentry, DSN du projet `fanal-api` |
+
 Dans Google Secret Manager (lus par Cloud Run) :
 
 | Nom | Contenu |
@@ -54,9 +61,10 @@ Dans Google Secret Manager (lus par Cloud Run) :
 | DATABASE_URL | URL Neon de la branche main |
 | JWT_SECRET | 64 caractères aléatoires (`openssl rand -hex 32`) |
 | TOKEN_ENCRYPTION_KEY | clé Fernet (`cd apps/api && uv run fanal token-key`) ; ne plus la changer ensuite, sinon les comptes connectés sont à reconnecter |
-| R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ENDPOINT | Cloudflare R2 |
+| R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY | Cloudflare R2 |
 | RESEND_API_KEY | Resend |
-| SENTRY_DSN_API | Sentry |
+
+L'offre gratuite de Secret Manager compte 6 versions de secret par compte de facturation : ces six secrets la remplissent. Le DSN de l'API est une variable GitHub (ci-dessus). L'adresse de R2 (`R2_ENDPOINT`), qui n'est pas un secret non plus, arrive avec le stockage R2 (T12e).
 
 ## Plus tard (optionnel)
 
