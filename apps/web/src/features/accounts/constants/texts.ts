@@ -191,6 +191,11 @@ export const ACCOUNT_SETTINGS_TEXTS = {
   addSlot: 'Ajouter un créneau',
   /** Absent from the mockup, whose « Ajouter un créneau » adds a time of its own: the time. */
   newSlot: 'Heure du nouveau créneau',
+  /**
+   * End of « 12 créneaux au plus. », in place of the new slot once the account has as many
+   * (`docs/maquettes/decisions-6-decembre.md`, « Comptes »).
+   */
+  slotsLimitEnd: 'créneaux au plus.',
   signatureLabel: 'Signature ajoutée à la fin des publications',
   signatureHint: 'Laissez vide pour ne rien ajouter.',
   review: 'Faire valider les publications des rédacteurs sur ce compte',

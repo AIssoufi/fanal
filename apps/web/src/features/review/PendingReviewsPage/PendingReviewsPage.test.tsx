@@ -82,7 +82,7 @@ describe('PendingReviewsPage', () => {
       expect(pendingCount()).toHaveTextContent('1 publication');
     });
     expect(listedPosts()).toEqual(['Montage d’une suspension']);
-    expect(screen.getByRole('link', { name: 'Publications à valider 1' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'À valider 1' })).toBeInTheDocument();
   });
 
   it('opens the Review screen of a post', async () => {
@@ -119,7 +119,7 @@ describe('PendingReviewsPage', () => {
 
     expect(listedPosts()).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Publications à valider/u })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^À valider/u })).toBeNull();
   });
 
   it('waits without a list when the API fails, then shows it once it answers', async () => {

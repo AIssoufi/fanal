@@ -68,9 +68,13 @@ describe('getRoleSummary', () => {
   });
 
   it.each([
-    ['editor', false, 'Vous écrivez et programmez des publications sur tous les comptes.'],
-    ['editor', undefined, 'Vous écrivez et programmez des publications sur tous les comptes.'],
-    ['admin', true, 'Vous gérez les comptes et l’équipe, et publiez sans validation.'],
+    ['editor', false, 'Vous écrivez et programmez des publications.'],
+    ['editor', undefined, 'Vous écrivez et programmez des publications.'],
+    [
+      'admin',
+      true,
+      'Vous gérez l’équipe et les comptes, et validez les publications avant leur envoi.',
+    ],
     ['viewer', false, 'Vous consultez le calendrier et les statistiques, sans rien modifier.'],
   ])('tells what a %s allows, review %j', (role, requiresReview, sentence) => {
     expect(getRoleSummary({ role, requiresReview })).toBe(sentence);
@@ -144,15 +148,15 @@ describe('formatElsewhereAdvice', () => {
 });
 
 describe('formatWelcomeToast', () => {
-  it('welcomes the new member by their first name, with the workspace and the role', () => {
+  it('welcomes the new member to the workspace, with the role, without their name', () => {
     const session = buildSessionResponse({
       user: { id: 'lea', email: 'lea@maisonlumen.fr', name: 'Léa Moreau', is_demo: false },
       workspace: { id: 'ws', name: 'Maison Lumen', role: 'editor', requires_review: true },
     });
 
     expect(formatWelcomeToast(session)).toEqual({
-      title: 'Bienvenue, Léa',
-      message: 'Vous avez rejoint Maison Lumen avec le rôle rédacteur.',
+      title: 'Bienvenue dans Maison Lumen',
+      message: 'Vous avez rejoint l’espace avec le rôle rédacteur.',
     });
   });
 
@@ -167,5 +171,20 @@ describe('formatWelcomeToast', () => {
         workspace: { id: 'ws', name: ' ', role: 'owner' as 'admin', requires_review: false },
       }),
     ).toEqual({ title: 'Bienvenue', message: 'Vous avez rejoint l’équipe.' });
+    expect(
+      formatWelcomeToast({
+        workspace: {
+          id: 'ws',
+          name: ' Maison Lumen ',
+          role: 'owner' as 'admin',
+          requires_review: false,
+        },
+      }),
+    ).toEqual({ title: 'Bienvenue dans Maison Lumen', message: 'Vous avez rejoint l’espace.' });
+    expect(
+      formatWelcomeToast({
+        workspace: { id: 'ws', name: '', role: 'viewer', requires_review: false },
+      }),
+    ).toEqual({ title: 'Bienvenue', message: 'Vous avez rejoint l’équipe avec le rôle lecteur.' });
   });
 });

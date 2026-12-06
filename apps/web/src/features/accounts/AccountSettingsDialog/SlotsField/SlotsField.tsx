@@ -7,6 +7,7 @@ import {
   addSlot,
   canAddSlot,
   formatSlotLabel,
+  formatSlotsLimit,
   isSlot,
   normalizeSlots,
   removeSlot,
@@ -34,15 +35,18 @@ export interface SlotsFieldProps {
  * « Créneaux habituels » of the AccountSettings mockup: the slots of an account as chips, such as
  * « 09 h 30 », each with a button that removes it, then the time of a new slot and « Ajouter un
  * créneau ». The mockup adds times of its own; here the user picks the time, and Enter in the
- * field adds it too. A time already there changes nothing, and the field leaves once the account
- * has 12 slots, the most that the API keeps. When a removal takes away the button that held the
- * focus, the time of a new slot takes it.
+ * field adds it too. A time already there changes nothing. Once the account has 12 slots, the
+ * most that the API keeps, « 12 créneaux au plus. » takes the place of the field, and the focus
+ * when the slot added was the twelfth. When a removal takes away the button that held the focus,
+ * the time of a new slot takes it.
  */
 export function SlotsField({ slots = [], onChange, disabled = false }: SlotsFieldProps) {
   const labelId = useId();
   const hintId = useId();
   const [newSlot, setNewSlot] = useState('');
   const { ref: timeRef, requestFocus } = useFocusRequest<HTMLInputElement>();
+  const { ref: limitRef, requestFocus: requestLimitFocus } =
+    useFocusRequest<HTMLParagraphElement>();
   const current = normalizeSlots(slots);
   const isAddable = canAddSlot(current);
 
@@ -52,8 +56,12 @@ export function SlotsField({ slots = [], onChange, disabled = false }: SlotsFiel
       timeRef.current?.focus();
       return;
     }
-    onChange?.(addSlot({ slots: current, slot: newSlot }));
+    const next = addSlot({ slots: current, slot: newSlot });
+    onChange?.(next);
     setNewSlot('');
+    if (!canAddSlot(next)) {
+      requestLimitFocus();
+    }
   }
 
   /** Adds the time on Enter, which would otherwise send the whole form. */
@@ -93,7 +101,7 @@ export function SlotsField({ slots = [], onChange, disabled = false }: SlotsFiel
           ))}
         </ul>
       )}
-      {isAddable && (
+      {isAddable ? (
         <div className={styles.add}>
           <input
             ref={timeRef}
@@ -111,6 +119,10 @@ export function SlotsField({ slots = [], onChange, disabled = false }: SlotsFiel
             {ACCOUNT_SETTINGS_TEXTS.addSlot}
           </Button>
         </div>
+      ) : (
+        <p ref={limitRef} tabIndex={-1} className={styles.limit}>
+          {formatSlotsLimit()}
+        </p>
       )}
     </div>
   );

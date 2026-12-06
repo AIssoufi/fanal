@@ -38,7 +38,7 @@ from fanal.adapters.database.models import (
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.publishing import SqlPublishing
 from fanal.adapters.email.logging_sender import LoggingEmailSender
-from fanal.adapters.publishers.simulator import SIMULATED_REFUSAL, SimulatorPublisher
+from fanal.adapters.publishers.simulator import SIMULATED_REFUSAL_WHILE_RETRYING, SimulatorPublisher
 from fanal.adapters.security.passwords import Argon2PasswordHasher
 from fanal.application.jobs.dispatch import DispatchReport, dispatch_due_jobs
 from fanal.application.jobs.services import DispatchServices
@@ -664,7 +664,10 @@ def test_tries_a_refused_target_again_a_minute_later(
 
     assert refused == DispatchReport(retried=1)
     target = db.scalars(select(PostTarget)).one()
-    assert (target.status, target.last_error) == (TargetStatus.PENDING, SIMULATED_REFUSAL)
+    assert (target.status, target.last_error) == (
+        TargetStatus.PENDING,
+        SIMULATED_REFUSAL_WHILE_RETRYING,
+    )
     job = db.scalars(select(Job)).one()
     assert (job.status, job.attempts, job.run_at) == (
         JobStatus.QUEUED,

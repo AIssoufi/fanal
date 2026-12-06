@@ -48,15 +48,16 @@ export const DASHBOARD_TEXTS = {
   /** Not in the mockups, which tell an expiry to come: « … a expiré. ». */
   expired: 'a expiré',
   reconnect: 'Reconnecter',
-  /** « 4 autres comptes connectés et à jour. », under the accounts to reconnect. */
-  otherAccountsUpToDate: 'autres comptes connectés et à jour.',
-  /** Not in the mockups: the singular of « autres comptes connectés et à jour ». */
-  otherAccountUpToDate: 'autre compte connecté et à jour.',
-  /** Not in the mockups: the accounts when none asks to be reconnected. */
-  accountsUpToDate: 'comptes connectés et à jour.',
-  /** Not in the mockups: the singular of « comptes connectés et à jour ». */
-  accountUpToDate: 'compte connecté et à jour.',
-  /** Not in the mockups: a workspace without a working account. */
+  /**
+   * « 4 autres comptes connectés. », under the accounts to reconnect. This line and the next four
+   * are those of decision 2.1.7 of `docs/maquettes/decisions-6-decembre.md`.
+   */
+  otherAccountsConnected: 'autres comptes connectés.',
+  otherAccountConnected: 'autre compte connecté.',
+  /** The accounts when none asks to be reconnected. */
+  accountsConnected: 'comptes connectés.',
+  accountConnected: 'compte connecté.',
+  /** A workspace without a working account. */
   noAccount: 'Aucun compte connecté.',
   tipTitle: 'Conseil',
   /** « Aucune publication n’est prévue le week-end du 12 décembre. » */

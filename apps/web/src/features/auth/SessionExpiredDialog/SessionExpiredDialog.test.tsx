@@ -59,7 +59,13 @@ describe('SessionExpiredDialog', () => {
       'href',
       '/connexion',
     );
-    expect(within(dialog).getByRole('button', { name: 'Se reconnecter' })).toBeInTheDocument();
+    const reconnect = within(dialog).getByRole('button', { name: 'Se reconnecter' });
+    const changeAccount = within(dialog).getByRole('link', { name: 'Changer de compte' });
+    // The secondary action stands on the left of the primary one, both on the right.
+    expect(changeAccount.parentElement).toBe(reconnect.parentElement);
+    expect(
+      changeAccount.compareDocumentPosition(reconnect) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(within(dialog).queryByRole('button', { name: 'Fermer' })).toBeNull();
     expect(
       screen.getByRole('heading', { level: 1, name: PAGES.drafts.title, hidden: true }),

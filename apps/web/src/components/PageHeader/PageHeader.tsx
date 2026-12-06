@@ -14,6 +14,13 @@ export interface PageHeaderProps {
   /** Actions on the right of the title, such as the "Enregistrer" button. */
   actions?: ReactNode;
   /**
+   * Short sentence under the actions, which tells what the primary one leads to, such as « Un
+   * administrateur relira cette publication avant son envoi. ». Shown only with actions.
+   */
+  actionsNote?: ReactNode;
+  /** Id of that sentence, for the button it describes (`aria-describedby`). */
+  actionsNoteId?: string;
+  /**
    * Reference to the title, which can take the focus, for a page that sends it there, such as
    * after a deletion that removed the focused button.
    */
@@ -22,10 +29,18 @@ export interface PageHeaderProps {
 
 /**
  * Header of a page of the app, from the Profile and Drafts mockups: a short text above the title,
- * and the actions of the page on the right, which wrap under the title on a narrow screen. On a
- * phone, the title is smaller and closer to the text above it, as in the mobile mockups.
+ * and the actions of the page on the right, which wrap under the title on a narrow screen, with
+ * an optional sentence under them. On a phone, the title is smaller and closer to the text above
+ * it, as in the mobile mockups.
  */
-export function PageHeader({ title, eyebrow, actions, titleRef }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  eyebrow,
+  actions,
+  actionsNote,
+  actionsNoteId,
+  titleRef,
+}: PageHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.titles}>
@@ -34,7 +49,16 @@ export function PageHeader({ title, eyebrow, actions, titleRef }: PageHeaderProp
           {title}
         </h1>
       </div>
-      {actions && <div className={styles.actions}>{actions}</div>}
+      {actions && (
+        <div className={styles.side}>
+          <div className={styles.actions}>{actions}</div>
+          {actionsNote && (
+            <p id={actionsNoteId} className={styles.actionsNote}>
+              {actionsNote}
+            </p>
+          )}
+        </div>
+      )}
     </header>
   );
 }

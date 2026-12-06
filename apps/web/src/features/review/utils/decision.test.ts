@@ -91,7 +91,7 @@ describe('getDecisionTexts', () => {
       }),
     ).toEqual({
       title: 'Publication validée',
-      text: 'Elle partira le jeudi 10 décembre à 09 h 30. Hugo est prévenu.',
+      text: 'Elle partira le jeudi 10 décembre à 09 h 30. Un e-mail prévient Hugo.',
     });
   });
 
@@ -107,7 +107,7 @@ describe('getDecisionTexts', () => {
   it('speaks of the author without a name, and of the planned time without a date', () => {
     expect(
       getDecisionTexts({ verdict: 'approved', firstName: undefined, plannedOn: undefined }).text,
-    ).toBe('Elle partira à l’heure prévue. L’auteur est prévenu.');
+    ).toBe('Elle partira à l’heure prévue. Un e-mail prévient l’auteur.');
     expect(
       getDecisionTexts({ verdict: 'changes_requested', firstName: undefined, plannedOn: '' }).text,
     ).toMatch(/^L’auteur reçoit votre commentaire\./u);

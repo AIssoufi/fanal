@@ -10,8 +10,8 @@ export interface SidebarItem extends NavigationItem {
 }
 
 /**
- * Entries of the sidebar, in the order of the Sidebar mockup. « Publications à valider », from the
- * MobileMenu mockup, follows the drafts for an admin: the Sidebar mockup has no such entry.
+ * Entries of the sidebar, in the order of the Sidebar mockup, with « À valider » after the drafts
+ * for an admin. The page keeps its title, « Publications à valider ».
  */
 export const SIDEBAR_ITEMS: readonly SidebarItem[] = [
   { label: 'Tableau de bord', to: '/', exact: true },
@@ -19,7 +19,7 @@ export const SIDEBAR_ITEMS: readonly SidebarItem[] = [
   { label: 'Calendrier', to: '/calendrier' },
   { label: 'Brouillons', to: '/brouillons', countKey: 'draftCount' },
   {
-    label: 'Publications à valider',
+    label: 'À valider',
     to: '/validation',
     countKey: 'pendingReviewCount',
     isForReviewers: true,

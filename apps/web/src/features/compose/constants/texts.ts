@@ -1,7 +1,13 @@
 /** Texts of the editor, word for word from the Main mockup. */
 export const COMPOSE_TEXTS = {
-  eyebrow: 'Publications / Nouvelle publication',
+  /** Start of the breadcrumb « Publications / Nouvelle publication », which ends with the title. */
+  eyebrowSection: 'Publications',
+  eyebrowSeparator: ' / ',
   title: 'Nouvelle publication',
+  /** Title of a draft taken up again (`docs/maquettes/decisions-6-decembre.md`, « Éditeur »). */
+  editDraftTitle: 'Modifier le brouillon',
+  /** Title of a post read without changing it (same decision). */
+  readOnlyTitle: 'Publication',
   saveDraft: 'Enregistrer le brouillon',
   accountsTitle: 'Publier sur',
   contentLabel: 'Contenu',

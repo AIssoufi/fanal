@@ -7,7 +7,7 @@ export interface ToastProps {
   /** What happened, such as "Brouillon enregistré". */
   message?: string;
   /**
-   * Short line above the message, in semibold, such as « Bienvenue, Léa »; the message then
+   * Short line above the message, in semibold, such as « Bienvenue dans Maison Lumen »; the message then
    * takes the smaller label text. None by default.
    */
   title?: string;
@@ -28,8 +28,8 @@ export interface ToastProps {
 
 /**
  * Short notice of an action's outcome, with an optional title and action: "Brouillon enregistré ·
- * Annuler", "Impossible d'enregistrer le brouillon. · Réessayer" for an error, or « Bienvenue,
- * Léa » above « Vous avez rejoint Maison Lumen… ». Renders nothing without a message.
+ * Annuler", "Impossible d'enregistrer le brouillon. · Réessayer" for an error, or « Bienvenue
+ * dans Maison Lumen » above « Vous avez rejoint l’espace… ». Renders nothing without a message.
  */
 export function Toast({
   message,

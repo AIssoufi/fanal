@@ -74,7 +74,7 @@ export function ReviewPage({ postId = '' }: ReviewPageProps) {
   const planned = toZonedDateTime({ value: post?.scheduled_at, timeZone });
   const isTooLate = cancellation.isRefused && verdict !== undefined;
   const refusal = isTooLate
-    ? getCancelRefusal({ verdict, scheduledAt: post?.scheduled_at, submitterName, timeZone, now })
+    ? getCancelRefusal({ verdict, scheduledAt: post?.scheduled_at, submitterName, now })
     : undefined;
 
   return (

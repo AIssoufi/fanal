@@ -11,7 +11,7 @@ const NOW = Date.parse('2026-12-11T09:00:00Z');
 const PLANNED_AT = '2026-12-10T08:30:00Z';
 
 /** Shared parameters of the refusals. */
-const BASE = { timeZone: 'Europe/Paris', now: NOW } as const;
+const BASE = { now: NOW } as const;
 
 /** Last words of every refusal. */
 const FINAL = 'Votre décision ne peut plus être annulée.';
@@ -42,11 +42,23 @@ describe('isDecisionNotCancellable', () => {
 });
 
 describe('getCancelRefusal', () => {
-  it('tells when an approved post went out', () => {
+  it('tells that the planned date of an approved post passed', () => {
     expect(getCancelRefusal({ ...BASE, verdict: 'approved', scheduledAt: PLANNED_AT })).toEqual({
-      text: `La publication est partie le jeudi 10 décembre à 09 h 30. ${FINAL}`,
-      isSent: true,
+      text: `La date prévue de la publication est passée. ${FINAL}`,
+      isPastDate: true,
     });
+  });
+
+  it('counts a planned date reached at the time of the display as passed', () => {
+    const atNow = new Date(NOW).toISOString();
+
+    expect(getCancelRefusal({ ...BASE, verdict: 'approved', scheduledAt: atNow }).isPastDate).toBe(
+      true,
+    );
+    const justAfter = new Date(NOW + 1).toISOString();
+    expect(
+      getCancelRefusal({ ...BASE, verdict: 'approved', scheduledAt: justAfter }).isPastDate,
+    ).toBe(false);
   });
 
   it('names the member who took back a post sent back', () => {
@@ -58,7 +70,7 @@ describe('getCancelRefusal', () => {
 
     expect(getCancelRefusal(params)).toEqual({
       text: `Hugo Martin a déjà repris la publication. ${FINAL}`,
-      isSent: false,
+      isPastDate: false,
     });
   });
 
@@ -74,7 +86,7 @@ describe('getCancelRefusal', () => {
   ] as const)('tells that %s changed', (_label, params) => {
     expect(getCancelRefusal({ ...BASE, ...params })).toEqual({
       text: `La publication a changé depuis votre décision. ${FINAL}`,
-      isSent: false,
+      isPastDate: false,
     });
   });
 
@@ -86,6 +98,6 @@ describe('getCancelRefusal', () => {
       scheduledAt: PLANNED_AT,
     } as const;
 
-    expect(getCancelRefusal(params).isSent).toBe(false);
+    expect(getCancelRefusal(params).isPastDate).toBe(false);
   });
 });

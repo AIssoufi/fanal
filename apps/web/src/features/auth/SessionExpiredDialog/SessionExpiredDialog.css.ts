@@ -24,11 +24,7 @@ export const form = style({
   gap: vars.space[3],
 });
 
-/**
- * "Changer de compte", on the left of the row of the actions as in the mockup, while the dialog
- * puts its actions on the right.
- */
+/** "Changer de compte", a link drawn as a button, without the underline of a link. */
 export const changeAccount = style({
-  marginInlineEnd: 'auto',
   textDecoration: 'none',
 });

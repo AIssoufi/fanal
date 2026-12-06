@@ -28,7 +28,7 @@ export const reconnect = style({
   fontWeight: FONT_WEIGHT.semibold,
 });
 
-/** « 4 autres comptes connectés et à jour. » */
+/** « 4 autres comptes connectés. » */
 export const line = style({
   ...vars.text.label,
   margin: 0,

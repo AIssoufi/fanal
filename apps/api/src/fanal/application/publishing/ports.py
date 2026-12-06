@@ -48,8 +48,26 @@ class PublishedPost:
 class PublishError(Exception):
     """A network refused the post, or could not be reached: the job tries again later.
 
-    Its message is the answer of the network, which the failure screen shows to the team.
+    Its message is the answer of the network, which the failure screen shows to the team. A
+    connector may give another answer to keep while the job tries again, such as one that says
+    that Fanal tries again: the last try keeps the message alone.
     """
+
+    def __init__(self, answer: str, *, answer_while_retrying: str | None = None) -> None:
+        """Keep the answer of the network, and the one to keep while the job tries again.
+
+        Args:
+            answer: Answer of the network, kept after the last try.
+            answer_while_retrying: Answer kept while the job tries again; `answer` without it.
+        """
+        super().__init__(answer)
+        self.answer_while_retrying = answer_while_retrying
+
+    def answer_for(self, *, is_final: bool) -> str:
+        """Return the answer to keep after this try: the message alone after the last one."""
+        if is_final or self.answer_while_retrying is None:
+            return str(self)
+        return self.answer_while_retrying
 
 
 class Publisher(Protocol):

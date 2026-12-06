@@ -36,6 +36,29 @@ describe('PhoneActionBar', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('writes a sentence under its button, which describes it', async () => {
+    const { container } = render(
+      <PhoneActionBar
+        label="Soumettre pour validation"
+        note="Un administrateur relira cette publication avant son envoi."
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Soumettre pour validation' }),
+    ).toHaveAccessibleDescription('Un administrateur relira cette publication avant son envoi.');
+    expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it.each([undefined, '', '  '])('leaves out the sentence %j', (note) => {
+    const { container } = render(<PhoneActionBar label="Programmer" note={note} />);
+
+    expect(container.querySelector('p')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Programmer' })).not.toHaveAttribute(
+      'aria-describedby',
+    );
+  });
+
   it('lets its button be pressed without an action', async () => {
     const user = userEvent.setup();
     render(<PhoneActionBar label="Programmer" />);

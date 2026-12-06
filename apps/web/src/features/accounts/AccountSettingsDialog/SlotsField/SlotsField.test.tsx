@@ -160,17 +160,30 @@ describe('SlotsField', () => {
     expect(chipLabels()).toEqual(['09 h 30', '12 h 00', '18 h 00']);
   });
 
-  it('offers no new slot past 12, until one is removed', async () => {
+  it('offers no new slot past 12 and says so, until one is removed', async () => {
     render(<ControlledSlots initial={FULL} />);
 
     expect(chipLabels()).toHaveLength(12);
     expect(screen.queryByLabelText('Heure du nouveau créneau')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ajouter un créneau' })).toBeNull();
+    expect(screen.getByText('12 créneaux au plus.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Retirer le créneau 08:00' }));
 
     expect(newSlotField()).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Ajouter un créneau' })).toBeInTheDocument();
+    expect(screen.queryByText('12 créneaux au plus.')).toBeNull();
+  });
+
+  it('gives the focus to « 12 créneaux au plus. » once the twelfth slot is added', async () => {
+    const user = userEvent.setup();
+    render(<ControlledSlots initial={FULL.slice(1)} />);
+
+    fireEvent.change(newSlotField(), { target: { value: '07:00' } });
+    await user.click(screen.getByRole('button', { name: 'Ajouter un créneau' }));
+
+    expect(chipLabels()).toHaveLength(12);
+    expect(screen.getByText('12 créneaux au plus.')).toHaveFocus();
   });
 
   it('lets nothing change while disabled', () => {

@@ -23,7 +23,8 @@ export const REVIEW_TEXTS = {
   approvedTitle: 'Publication validée',
   goesOut: 'Elle partira',
   goesOutAtPlannedTime: 'Elle partira à l’heure prévue.',
-  isWarned: 'est prévenu.',
+  /** « Un e-mail prévient Hugo. », decision 1.9 of `docs/maquettes/decisions-6-decembre.md`. */
+  emailWarns: 'Un e-mail prévient',
   changesTitle: 'Modifications demandées',
   receivesComment: 'reçoit votre commentaire.',
   backToDrafts: 'La publication revient dans ses brouillons jusqu’à sa nouvelle soumission.',
@@ -51,7 +52,7 @@ export const CANCEL_TEXTS = {
   cancelled: 'Décision annulée : la publication est de nouveau à valider.',
   failed: 'Impossible d’annuler la décision. Réessayez dans un instant.',
   tooLate: 'Trop tard pour annuler',
-  sent: 'La publication est partie',
+  pastDate: 'La date prévue de la publication est passée.',
   takenBack: 'a déjà repris la publication.',
   changed: 'La publication a changé depuis votre décision.',
   final: 'Votre décision ne peut plus être annulée.',

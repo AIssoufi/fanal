@@ -24,8 +24,14 @@ import { getChosenAccounts, getNetworksOf } from '../utils/accounts';
 import { getNetworkSignatures } from '../utils/signature';
 import { getUsualSlots } from '../utils/slots';
 import { getDraftMedia } from '../utils/media';
-import { getAllowedMode, getPhonePrimaryLabel, getPrimaryLabel } from '../utils/review';
+import {
+  getAllowedMode,
+  getPhonePrimaryLabel,
+  getPrimaryLabel,
+  getSubmissionNote,
+} from '../utils/review';
 import { getPreviewWhen } from '../utils/schedule';
+import { formatComposeEyebrow, getComposeTitle } from '../utils/title';
 import { AccountsCard } from './AccountsCard/AccountsCard';
 import * as styles from './ComposePage.css';
 import { COMPOSE_VIEWS } from './constants';
@@ -74,9 +80,12 @@ const NO_ACCOUNTS: readonly AccountResponse[] = [];
  * publications" lists the messages of the thread, which the "Créer un fil" dialog writes. The
  * media of the post follow its text; the "Ajouter un média" dialog chooses them in the library and
  * describes its images. Viewers, and a post that left the drafts, read it without changing it.
+ * The title says which: « Nouvelle publication », « Modifier le brouillon » for a saved post that
+ * may change, « Publication » for one read without changing it.
  *
  * An editor whose posts go through a review, who picks an account that asks one of the editors,
- * or whose post a review sent back, has no "Publier maintenant": "Soumettre pour validation" submits the post to the
+ * or whose post a review sent back, has no "Publier maintenant": "Soumettre pour validation", with
+ * « Un administrateur relira cette publication avant son envoi. » under it, submits the post to the
  * admins, then opens "Publication soumise". A post that an
  * admin sent back shows their comment in a banner above the cards.
  *
@@ -102,6 +111,7 @@ export function ComposePage() {
   const dateId = useId();
   const mediaButtonId = useId();
   const scheduleButtonId = useId();
+  const submissionNoteId = useId();
   const isTablet = useMediaQuery(TABLET_ONLY_MEDIA);
   const isPhone = useMediaQuery(PHONE_MEDIA);
   // On a phone, the date waits in a closed panel: its button takes the focus in its place.
@@ -166,8 +176,10 @@ export function ComposePage() {
   const media = getDraftMedia({ library: library?.items ?? [], mediaIds });
   const mode = getAllowedMode({ mode: draft?.mode ?? DEFAULT_COMPOSE_MODE, requiresReview });
   const primaryLabel = getPrimaryLabel({ mode, requiresReview });
+  const submissionNote = isEditable ? getSubmissionNote({ mode, requiresReview }) : undefined;
   const scheduledDate = draft?.scheduledDate ?? '';
   const scheduledTime = draft?.scheduledTime ?? '';
+  const title = getComposeTitle({ isSavedPost: postId !== undefined, isEditable });
   const isLocked = !isEditable || draft === null;
   const isBusy = draft === null || isLeaving || isPublishing;
   const isBelowDesktop = isTablet || isPhone;
@@ -227,6 +239,7 @@ export function ComposePage() {
     <div className={styles.page}>
       {isPhone ? (
         <PhoneHeader
+          title={title}
           isPreviewing={isPreviewing}
           onPreviewChange={(isNextPreview) => {
             setView(isNextPreview ? 'preview' : 'write');
@@ -234,8 +247,10 @@ export function ComposePage() {
         />
       ) : (
         <PageHeader
-          eyebrow={isTablet ? undefined : COMPOSE_TEXTS.eyebrow}
-          title={COMPOSE_TEXTS.title}
+          eyebrow={isTablet ? undefined : formatComposeEyebrow(title)}
+          title={title}
+          actionsNote={submissionNote}
+          actionsNoteId={submissionNoteId}
           actions={
             <>
               {isTablet ? (
@@ -255,7 +270,12 @@ export function ComposePage() {
                 </Button>
               )}
               {isEditable && (
-                <Button variant="primary" disabled={isBusy} onClick={runPrimaryAction}>
+                <Button
+                  variant="primary"
+                  disabled={isBusy}
+                  onClick={runPrimaryAction}
+                  aria-describedby={submissionNote === undefined ? undefined : submissionNoteId}
+                >
                   {primaryLabel}
                 </Button>
               )}
@@ -340,6 +360,7 @@ export function ComposePage() {
           })}
           disabled={isBusy}
           onAction={runPrimaryAction}
+          note={submissionNote}
         />
       )}
       <FullPreview

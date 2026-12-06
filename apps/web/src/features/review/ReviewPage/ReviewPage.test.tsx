@@ -83,7 +83,7 @@ describe('ReviewPage', () => {
       await screen.findByRole('heading', { level: 2, name: 'Publication validée' }),
     ).toHaveFocus();
     expect(
-      screen.getByText('Elle partira le jeudi 10 décembre à 09 h 30. Hugo est prévenu.'),
+      screen.getByText('Elle partira le jeudi 10 décembre à 09 h 30. Un e-mail prévient Hugo.'),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(historyLines()).toEqual([

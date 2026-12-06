@@ -63,6 +63,9 @@ const ACCOUNT_SETTINGS_PAGE = { ...PAGES.accountSettings, title: PAGES.accounts.
 /** Week view of the calendar, titled with its Monday. */
 const CALENDAR_WEEK_PAGE = { ...PAGES.calendar, title: 'Semaine du 30 novembre' };
 
+/** A saved draft in the editor, titled after it, in the tab of the editor. */
+const SAVED_DRAFT_PAGE = { ...PAGES.compose, title: 'Modifier le brouillon' };
+
 /**
  * Pages of a signed-in user, by address. The profile, which reads the API before it shows, has
  * its own tests in `ProfilePage.test.tsx`.
@@ -82,7 +85,7 @@ const APP_PAGES = [
 /** Pages of the editor, which go without the tab bar of a phone, by address. */
 const EDITOR_PAGES = [
   ['/publier', PAGES.compose],
-  [`/publier/${MOCK_POST_SEEDS[0]?.id ?? ''}`, PAGES.compose],
+  [`/publier/${MOCK_POST_SEEDS[0]?.id ?? ''}`, SAVED_DRAFT_PAGE],
 ] as const;
 
 /** Pages without navigation, by address. */
@@ -99,7 +102,7 @@ const SIDEBAR_PAGES = [
   ['Publications', PAGES.compose],
   ['Calendrier', CALENDAR_MONTH_PAGE],
   ['Brouillons', PAGES.drafts],
-  ['Publications à valider', PAGES.review],
+  ['À valider', PAGES.review],
   ['Comptes', PAGES.accounts],
   ['Statistiques', PAGES.stats],
   ['Tableau de bord', DASHBOARD_PAGE],

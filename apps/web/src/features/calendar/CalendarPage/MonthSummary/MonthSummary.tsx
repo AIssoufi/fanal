@@ -15,12 +15,12 @@ export interface MonthSummaryProps {
 }
 
 /** Counters of a month without posts. */
-const NO_COUNTS: CalendarCounts = { scheduled: 0, draft: 0, published: 0 };
+const NO_COUNTS: CalendarCounts = { scheduled: 0, pendingReview: 0, draft: 0, published: 0 };
 
 /**
  * Column on the right of the month, from the Calendar mockup: the number of posts « Programmées »,
- * « Brouillons » and « Publiées » of the month, then « À venir », the next posts to go out, each
- * with its day, its title, its time and its networks.
+ * « À valider », « Brouillons » and « Publiées » of the month, two by two, then « À venir », the
+ * next posts to go out, each with its day, its title, its time and its networks.
  */
 export function MonthSummary({ counts = NO_COUNTS, upcoming = [] }: MonthSummaryProps) {
   return (
@@ -29,6 +29,9 @@ export function MonthSummary({ counts = NO_COUNTS, upcoming = [] }: MonthSummary
         <div className={styles.counters}>
           <div className={styles.counter}>
             <CardStat value={counts.scheduled} label={CALENDAR_TEXTS.scheduled} />
+          </div>
+          <div className={styles.counter}>
+            <CardStat value={counts.pendingReview} label={CALENDAR_TEXTS.pendingReview} />
           </div>
           <div className={styles.counter}>
             <CardStat value={counts.draft} label={CALENDAR_TEXTS.drafts} />

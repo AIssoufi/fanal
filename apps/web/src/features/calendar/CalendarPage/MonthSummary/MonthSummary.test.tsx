@@ -8,14 +8,14 @@ describe('MonthSummary', () => {
   it('counts nothing and tells that nothing is planned without props', () => {
     render(<MonthSummary />);
 
-    expect(screen.getAllByText('0')).toHaveLength(3);
+    expect(screen.getAllByText('0')).toHaveLength(4);
     expect(screen.getByText('Rien de prévu d’ici la fin du mois.')).toBeInTheDocument();
   });
 
   it('shows the counters and the upcoming posts of the Calendar mockup', async () => {
     const { container } = render(
       <MonthSummary
-        counts={{ scheduled: 7, draft: 3, published: 1 }}
+        counts={{ scheduled: 7, pendingReview: 2, draft: 3, published: 1 }}
         upcoming={[
           {
             id: 'portrait',
@@ -38,8 +38,14 @@ describe('MonthSummary', () => {
     );
 
     expect(screen.getByText('Programmées').previousElementSibling).toHaveTextContent('7');
+    expect(screen.getByText('À valider').previousElementSibling).toHaveTextContent('2');
     expect(screen.getByText('Brouillons').previousElementSibling).toHaveTextContent('3');
     expect(screen.getByText('Publiées').previousElementSibling).toHaveTextContent('1');
+    const labels = screen
+      .getAllByText(/^(?:Programmées|À valider|Brouillons|Publiées)$/u)
+      .map((node) => node.textContent);
+    // The order of the Calendar mockup, two by two.
+    expect(labels).toEqual(['Programmées', 'À valider', 'Brouillons', 'Publiées']);
     const upcoming = screen.getByRole('heading', { name: 'À venir' }).closest('section');
     if (!(upcoming instanceof HTMLElement)) {
       throw new Error('No « À venir ».');

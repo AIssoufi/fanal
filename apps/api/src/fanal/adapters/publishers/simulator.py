@@ -21,8 +21,12 @@ EXTERNAL_ID_LENGTH = 16
 SYSTEM_RANDOM = secrets.SystemRandom()
 """Source of the draws of the Simulator, which decide the refused tries."""
 
-SIMULATED_REFUSAL = "Refus simulé : le réseau n’a pas accepté la publication. Fanal réessaie."
-"""Answer of the Simulator to a try that it refuses, which the failure screen shows (T13c)."""
+SIMULATED_REFUSAL = "Refus simulé : le réseau n’a pas accepté la publication."
+"""Answer of the Simulator to a try that it refuses, which the failure screen shows after the
+last try (decisions of 6 December, « Éditeur »)."""
+
+SIMULATED_REFUSAL_WHILE_RETRYING = f"{SIMULATED_REFUSAL} Fanal réessaie."
+"""That answer while the job tries again: « Fanal réessaie. » would be wrong after the last try."""
 
 
 class SimulatorPublisher:
@@ -63,7 +67,9 @@ class SimulatorPublisher:
         if self._latency > timedelta(0):
             await self._sleep(self._latency.total_seconds())
         if self._draw() < self._failure_rate:
-            raise PublishError(SIMULATED_REFUSAL)
+            raise PublishError(
+                SIMULATED_REFUSAL, answer_while_retrying=SIMULATED_REFUSAL_WHILE_RETRYING
+            )
         digest = uuid.uuid5(SIMULATOR_NAMESPACE, str(request.idempotency_key)).hex
         return PublishedPost(external_id=f"sim-{request.network}-{digest[:EXTERNAL_ID_LENGTH]}")
 

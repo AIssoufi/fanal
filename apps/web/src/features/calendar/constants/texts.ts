@@ -31,6 +31,7 @@ export const CALENDAR_TEXTS = {
   networks: 'Réseaux',
   monthGrid: 'Calendrier du mois',
   scheduled: 'Programmées',
+  pendingReview: 'À valider',
   drafts: 'Brouillons',
   published: 'Publiées',
   upcoming: 'À venir',

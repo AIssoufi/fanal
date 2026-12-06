@@ -66,8 +66,8 @@ export interface DecisionTexts {
  * Writes the outcome of a decision, as the Review mockup does once the admin decided.
  *
  * @param params The decision, the first name of the member it goes to and the planned date.
- * @returns « Publication validée » with « Elle partira le jeudi 10 décembre à 09 h 30. Hugo est
- *   prévenu. », or « Modifications demandées » with « Hugo reçoit votre commentaire. … ».
+ * @returns « Publication validée » with « Elle partira le jeudi 10 décembre à 09 h 30. Un e-mail
+ *   prévient Hugo. », or « Modifications demandées » with « Hugo reçoit votre commentaire. … ».
  */
 export function getDecisionTexts({
   verdict,
@@ -81,7 +81,7 @@ export function getDecisionTexts({
       : REVIEW_TEXTS.goesOutAtPlannedTime;
     return {
       title: REVIEW_TEXTS.approvedTitle,
-      text: `${goesOut} ${name} ${REVIEW_TEXTS.isWarned}`,
+      text: `${goesOut} ${REVIEW_TEXTS.emailWarns} ${firstName ?? REVIEW_TEXTS.author}.`,
     };
   }
   return {

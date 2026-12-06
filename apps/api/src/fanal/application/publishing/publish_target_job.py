@@ -113,11 +113,11 @@ async def publish_target_job(*, job: StoredJob, services: DispatchServices) -> J
             logger.warning("The network refused the target %s: %s", target.id, error)
         else:
             logger.exception("The target %s could not be published.", target.id)
-        answer = str(error) if isinstance(error, PublishError) else None
         outcome = await settle_failure(
             job=job, error=error, jobs=services.jobs, now=services.clock.now()
         )
         is_final = outcome is JobOutcome.FAILED
+        answer = error.answer_for(is_final=is_final) if isinstance(error, PublishError) else None
         await services.publishing.save_failure(
             target_id=target.id, answer=answer, is_final=is_final, tried_at=tried_at
         )

@@ -153,7 +153,7 @@ describe('DashboardPage', () => {
       'href',
       '/comptes',
     );
-    expect(within(accountsCard).getByText('4 autres comptes connectés et à jour.')).toBeVisible();
+    expect(within(accountsCard).getByText('4 autres comptes connectés.')).toBeVisible();
     expect(await screen.findByText(MOCKUP_TIP)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Conseil' })).toBeInTheDocument();
     expect(await findAxeViolations(container)).toEqual([]);

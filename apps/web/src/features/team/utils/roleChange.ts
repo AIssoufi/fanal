@@ -70,6 +70,19 @@ export function formatRoleChanged({ name, role }: FormatRoleChangedParams): stri
 }
 
 /**
+ * Writes the toast of the change of their own role by an admin, from the TeamRoles mockup.
+ *
+ * @param role New role of the admin, as the API answered it.
+ * @returns « Vous êtes maintenant rédacteur. », or `undefined` for an unknown role, which gets no
+ *   toast.
+ * @example formatOwnRoleChanged('viewer') // "Vous êtes maintenant lecteur."
+ */
+export function formatOwnRoleChanged(role: unknown): string | undefined {
+  const name = getRoleName(role);
+  return name === '' ? undefined : `${ROLE_CHANGE_TEXTS.selfChanged} ${name}.`;
+}
+
+/**
  * Writes the toast of a role that the API did not change, from the TeamRoles mockup.
  *
  * @param name Name of the member, from {@link getMemberName}.

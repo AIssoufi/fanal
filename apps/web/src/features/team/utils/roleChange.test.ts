@@ -4,6 +4,7 @@ import {
   countAdmins,
   formatBecomeRole,
   formatDemotionDescription,
+  formatOwnRoleChanged,
   formatRoleChanged,
   formatRoleFailed,
   formatRoleLabel,
@@ -59,6 +60,20 @@ describe('formatRoleChanged', () => {
     ['admin', 'Paul Garnier est maintenant administrateur. Un e-mail l’en informe.'],
   ])('tells the new role %s in lowercase', (role, expected) => {
     expect(formatRoleChanged({ name: 'Paul Garnier', role })).toBe(expected);
+  });
+});
+
+describe('formatOwnRoleChanged', () => {
+  it.each([
+    ['editor', 'Vous êtes maintenant rédacteur.'],
+    ['viewer', 'Vous êtes maintenant lecteur.'],
+    ['admin', 'Vous êtes maintenant administrateur.'],
+  ])('tells the admin their new role %s', (role, expected) => {
+    expect(formatOwnRoleChanged(role)).toBe(expected);
+  });
+
+  it.each(['owner', '', undefined, null, 3])('writes nothing for the unknown role %j', (role) => {
+    expect(formatOwnRoleChanged(role)).toBeUndefined();
   });
 });
 

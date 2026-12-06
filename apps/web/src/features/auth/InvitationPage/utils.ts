@@ -1,7 +1,6 @@
 import type { SessionResponse } from '../../../api/types';
 import { FIRST_DAY_OF_MONTH, FIRST_DAY_ORDINAL } from '../../../constants/dates';
 import { APP_LOCALE } from '../../../constants/locale';
-import { getFirstName } from '../../../utils/names';
 import { getRoleName, isRole } from '../../../utils/roles';
 import { stripBlanks } from '../utils/rules';
 import {
@@ -163,31 +162,31 @@ export function formatElsewhereAdvice(invitedBy: unknown): string {
 
 /** Title and message of the toast that welcomes a new member. */
 export interface WelcomeToast {
-  /** « Bienvenue, Léa ». */
+  /** « Bienvenue dans Maison Lumen ». */
   title: string;
-  /** « Vous avez rejoint Maison Lumen avec le rôle rédacteur. ». */
+  /** « Vous avez rejoint l’espace avec le rôle rédacteur. ». */
   message: string;
 }
 
 /**
  * Writes the toast that welcomes a new member on the dashboard, from the session that the
- * acceptance opened, as the Invitation mockup does.
+ * acceptance opened, as the Invitation mockup does. It names the workspace, never the member.
  *
  * @param session Session of the new member, possibly partial.
- * @returns The title, with the first name of the account, and the message, with the workspace
- *   and the role; each part goes when it is missing.
+ * @returns The title, with the name of the workspace, and the message, with the role. Without a
+ *   workspace name: « Bienvenue » and « Vous avez rejoint l’équipe… »; without a role, the message
+ *   stops after the workspace.
  * @example formatWelcomeToast(session)
- * // { title: 'Bienvenue, Léa', message: 'Vous avez rejoint Maison Lumen avec le rôle rédacteur.' }
+ * // { title: 'Bienvenue dans Maison Lumen', message: 'Vous avez rejoint l’espace avec le rôle rédacteur.' }
  */
 export function formatWelcomeToast(session: Partial<SessionResponse> | undefined): WelcomeToast {
-  const firstName = getFirstName(session?.user?.name);
-  const title =
-    firstName === undefined
-      ? INVITATION_TEXTS.welcomeWithoutName
-      : `${INVITATION_TEXTS.welcome} ${firstName}`;
   const workspaceName = stripBlanks(session?.workspace?.name ?? '');
+  const hasWorkspaceName = workspaceName !== '';
+  const title = hasWorkspaceName
+    ? `${INVITATION_TEXTS.welcome} ${workspaceName}`
+    : INVITATION_TEXTS.welcomeWithoutName;
+  const where = hasWorkspaceName ? INVITATION_TEXTS.space : INVITATION_TEXTS.team;
   const roleName = getRoleName(session?.workspace?.role);
-  const where = workspaceName === '' ? INVITATION_TEXTS.team : workspaceName;
   const how = roleName === '' ? '' : ` ${INVITATION_TEXTS.withRole} ${roleName}`;
   return { title, message: `${INVITATION_TEXTS.joined} ${where}${how}.` };
 }

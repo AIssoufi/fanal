@@ -65,7 +65,7 @@ export const texts = style({
   minWidth: 0,
 });
 
-/** Title of the toast, such as « Bienvenue, Léa »: the body text, in semibold. */
+/** Title of the toast, such as « Bienvenue dans Maison Lumen »: the body text, in semibold. */
 export const title = style({
   ...vars.text.body,
   fontWeight: FONT_WEIGHT.semibold,

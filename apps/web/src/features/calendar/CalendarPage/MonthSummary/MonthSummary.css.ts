@@ -13,10 +13,10 @@ export const summary = style({
   gap: vars.space[4],
 });
 
-/** The three counters, side by side. */
+/** The four counters, two by two. */
 export const counters = style({
   display: 'grid',
-  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
   gap: vars.space[3],
 });
 

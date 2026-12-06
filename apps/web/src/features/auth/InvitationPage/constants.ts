@@ -69,13 +69,18 @@ export const INVITATION_TEXTS = {
   /** Not in the mockups: that sentence once the account of the admin is gone. */
   elsewhereWithoutName:
     'Fanal ne permet qu’un espace par compte. Demandez une invitation pour une autre adresse.',
-  /** Invitation mockup: start of the title of the welcome toast, before the first name. */
-  welcome: 'Bienvenue,',
-  /** Not in the mockups: that title without a first name. */
+  /**
+   * Invitation mockup: start of the title of the welcome toast, before the name of the workspace.
+   * The toast names no member (decision 2.1.2 of `docs/maquettes/decisions-6-decembre.md`).
+   */
+  welcome: 'Bienvenue dans',
+  /** Decision 2.1.2: that title when the workspace has no name. */
   welcomeWithoutName: 'Bienvenue',
-  /** Invitation mockup: start of the welcome toast, before the name of the workspace. */
+  /** Invitation mockup: start of the message of the welcome toast. */
   joined: 'Vous avez rejoint',
-  /** Not in the mockups: the workspace of the welcome toast when it has no name. */
+  /** Invitation mockup: the workspace of that message, named in the title. */
+  space: 'l’espace',
+  /** Decision 2.1.2: the workspace of that message when it has no name. */
   team: 'l’équipe',
   /** Invitation mockup: before the role, in the welcome toast. */
   withRole: 'avec le rôle',
@@ -83,12 +88,13 @@ export const INVITATION_TEXTS = {
 
 /**
  * What each role allows, in the summary of the Invitation mockup, by role, with or without a
- * review of the posts. Only the sentence of an editor whose posts go through a review is in the
- * mockup; the others, not in the mockups, await Adam's approval.
+ * review of the posts. The mockup has the sentence of an editor whose posts go through a review;
+ * the admin and the editor without review take those of `docs/maquettes/decisions-6-decembre.md`
+ * (« Équipe et invitation »), and the viewer keeps the sentence the design validated as coded.
  */
 export const ROLE_SUMMARIES: Readonly<Record<Role, string>> & { reviewedEditor: string } = {
-  admin: 'Vous gérez les comptes et l’équipe, et publiez sans validation.',
-  editor: 'Vous écrivez et programmez des publications sur tous les comptes.',
+  admin: 'Vous gérez l’équipe et les comptes, et validez les publications avant leur envoi.',
+  editor: 'Vous écrivez et programmez des publications.',
   reviewedEditor:
     'Vous écrivez et programmez des publications. Un administrateur les relit avant leur envoi.',
   viewer: 'Vous consultez le calendrier et les statistiques, sans rien modifier.',

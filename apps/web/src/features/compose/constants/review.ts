@@ -13,6 +13,8 @@ export const REVIEWED_MODE_OPTIONS = MODE_OPTIONS.filter(({ value }) => value !=
 export const REVIEW_TEXTS = {
   /** Primary button of "Programmer" for an editor whose posts go through a review. */
   submit: 'Soumettre pour validation',
+  /** Under that button (`docs/maquettes/decisions-6-decembre.md`, « Validation »). */
+  submitNote: 'Un administrateur relira cette publication avant son envoi.',
   /** Title of the banner of a request of changes, before the name of the admin. */
   changesRequestedBy: 'Modifications demandées par',
   /** Who asks for changes, when the admin deleted their account. */

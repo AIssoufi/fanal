@@ -7,7 +7,7 @@ export interface InfoToastRequest {
   tone?: 'default';
   /** What happened, such as "Brouillon enregistré". */
   message: string;
-  /** Short line above the message, such as « Bienvenue, Léa ». None by default. */
+  /** Short line above the message, such as « Bienvenue dans Maison Lumen ». None by default. */
   title?: string;
   /** Text of the action, such as "Annuler" or "Voir". */
   actionLabel?: string;

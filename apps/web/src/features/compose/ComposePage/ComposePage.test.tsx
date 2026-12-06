@@ -208,6 +208,8 @@ describe('ComposePage', () => {
     await waitFor(() => {
       expect(contentBox()).toHaveValue(NEW_YEAR?.body);
     });
+    expect(screen.getByRole('heading', { level: 1, name: 'Modifier le brouillon' })).toBeVisible();
+    expect(screen.getByText('Publications / Modifier le brouillon')).toBeInTheDocument();
     expect(screen.getByText('4 comptes sélectionnés')).toBeInTheDocument();
     expect(chipOf('YouTube')).toHaveAttribute('aria-pressed', 'false');
     expect(chipOf('TikTok')).toHaveAttribute('aria-pressed', 'true');
@@ -293,6 +295,7 @@ describe('ComposePage', () => {
     await waitFor(() => {
       expect(contentBox()).toHaveValue(NEW_YEAR?.body);
     });
+    expect(screen.getByRole('heading', { level: 1, name: 'Publication' })).toBeVisible();
     expect(contentBox()).toHaveAttribute('readonly');
     expect(chipOf('TikTok')).toBeDisabled();
     expect(modeButton('Programmer')).toBeDisabled();
@@ -310,6 +313,8 @@ describe('ComposePage', () => {
       expect(contentBox()).toHaveValue(SCHEDULED?.body);
     });
     expect(contentBox()).toHaveAttribute('readonly');
+    expect(screen.getByRole('heading', { level: 1, name: 'Publication' })).toBeVisible();
+    expect(screen.getByText('Publications / Publication')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enregistrer le brouillon' })).toBeNull();
   });
 
@@ -390,6 +395,10 @@ describe('ComposePage', () => {
     expect(
       within(screen.getByRole('article')).getByText('Page entreprise · 10 déc. à 09 h 30'),
     ).toBeInTheDocument();
+    expect(primaryButton('Programmer')).not.toHaveAttribute('aria-describedby');
+    expect(
+      screen.queryByText('Un administrateur relira cette publication avant son envoi.'),
+    ).toBeNull();
     await user.click(primaryButton('Programmer'));
 
     const dialog = await screen.findByRole('dialog', { name: 'Publication programmée' });
@@ -441,6 +450,9 @@ describe('ComposePage', () => {
     expect(modes.queryByRole('button', { name: 'Publier maintenant' })).toBeNull();
     expect(modeButton('Programmer')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('button', { name: 'Programmer' })).toBe(modeButton('Programmer'));
+    expect(primaryButton('Soumettre pour validation')).toHaveAccessibleDescription(
+      'Un administrateur relira cette publication avant son envoi.',
+    );
     await user.click(chipOf('LinkedIn'));
     await user.type(contentBox(), 'Nos suspensions arrivent jeudi.');
     await user.click(primaryButton('Soumettre pour validation'));
@@ -894,7 +906,7 @@ describe('ComposePage on a tablet', () => {
     });
 
     const main = screen.getByRole('main');
-    expect(within(main).queryByText('Publications / Nouvelle publication')).toBeNull();
+    expect(within(main).queryByText('Publications / Modifier le brouillon')).toBeNull();
     const views = screen.getByRole('group', { name: 'Vue de l’éditeur' });
     expect(within(views).getByRole('button', { name: 'Écrire' })).toHaveAttribute(
       'aria-pressed',
@@ -1005,9 +1017,9 @@ describe('ComposePage on a phone', () => {
     });
 
     expect(screen.getByRole('link', { name: 'Annuler' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('heading', { level: 1, name: 'Nouvelle publication' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Modifier le brouillon' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Aperçu' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByText('Publications / Nouvelle publication')).toBeNull();
+    expect(screen.queryByText('Publications / Modifier le brouillon')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Aperçu plein écran' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Vue de l’éditeur' })).toBeNull();
     expect(screen.queryByText('CONSEIL')).toBeNull();

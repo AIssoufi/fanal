@@ -49,7 +49,7 @@ export interface InvitationFormProps {
  * password, with « Mot de passe oublié ? », then « Se connecter et rejoindre ». The button waits
  * until every rule is met and tells what is missing, then reads « Création du compte… » while it
  * sends. The errors of a sending show under it; the last line tells until when the link works.
- * Once accepted, the dashboard opens, in the workspace, with « Bienvenue, Léa ».
+ * Once accepted, the dashboard opens, in the workspace, with « Bienvenue dans Maison Lumen ».
  */
 export function InvitationForm({
   token = '',

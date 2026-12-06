@@ -42,6 +42,19 @@ export function getPrimaryLabel({ mode, requiresReview }: ReviewModeParams): str
   return isSubmission ? REVIEW_TEXTS.submit : PRIMARY_LABELS[allowed];
 }
 
+/**
+ * Gives the sentence under « Soumettre pour validation », which tells that an admin reads the
+ * post first (`docs/maquettes/decisions-6-decembre.md`, « Validation »).
+ *
+ * @param params The mode chosen and whether the posts of the user go through a review.
+ * @returns « Un administrateur relira cette publication avant son envoi. » when the primary
+ *   button submits the post, `undefined` otherwise.
+ */
+export function getSubmissionNote({ mode, requiresReview }: ReviewModeParams): string | undefined {
+  const isSubmission = getPrimaryLabel({ mode, requiresReview }) === REVIEW_TEXTS.submit;
+  return isSubmission ? REVIEW_TEXTS.submitNote : undefined;
+}
+
 /** Parameters of {@link getPhonePrimaryLabel}. */
 export interface PhonePrimaryLabelParams extends ReviewModeParams {
   /** Number of accounts the post goes out on. */
