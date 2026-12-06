@@ -14,13 +14,19 @@ import { getErrorTrackingEnvironment } from './monitoring/utils';
 /** Id of the element of `index.html` that hosts the React tree. */
 const ROOT_ELEMENT_ID = 'root';
 
+/** Mode of Vite of the pull request previews, whose build answers the API with the mocks. */
+const MOCKS_MODE = 'mocks';
+
 /**
- * Starts the mocks of the API in development, unless `VITE_API_MOCKS` is `off`. The literal
- * `import.meta.env.DEV` lets the production build drop the mocks and their service worker. When
- * they fail to start, the app still opens and calls the real API.
+ * Starts the mocks of the API in development, and in a build of the `mocks` mode, the one of the
+ * pull request previews (`vite build --mode mocks`), unless `VITE_API_MOCKS` is `off`. Vite
+ * writes `import.meta.env.DEV` and `import.meta.env.MODE` as literals, so the production build
+ * drops the mocks and their service worker. When they fail to start, the app still opens and
+ * calls the real API.
  */
-async function startDevelopmentMocks(): Promise<void> {
-  const shouldMockApi = import.meta.env.DEV && areApiMocksOn(import.meta.env.VITE_API_MOCKS);
+async function startApiMocksWhenAllowed(): Promise<void> {
+  const canMockApi = import.meta.env.DEV || import.meta.env.MODE === MOCKS_MODE;
+  const shouldMockApi = canMockApi && areApiMocksOn(import.meta.env.VITE_API_MOCKS);
   if (!shouldMockApi) {
     return;
   }
@@ -52,7 +58,7 @@ void startErrorTracking({
   }),
 });
 
-await startDevelopmentMocks();
+await startApiMocksWhenAllowed();
 
 // The app does not wait for the answer: the line comes in the console once the API answers.
 void logApiHealth();

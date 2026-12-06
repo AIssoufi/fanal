@@ -44,6 +44,14 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      # The production build holds neither the mocks of the API nor their service worker, which
+      # only a build of the `mocks` mode writes, for the previews (apps/web/src/main.tsx).
+      - name: Check that the web app holds no mocks
+        run: |
+          if [ -e apps/web/dist/mockServiceWorker.js ]; then
+            echo "apps/web/dist holds the service worker of the mocks." >&2
+            exit 1
+          fi
 
   e2e:
     name: E2E
