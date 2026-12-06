@@ -3,7 +3,8 @@
 `uv run fanal seed` writes the demo workspace, Maison Lumen, to the database of `DATABASE_URL`,
 replacing the previous one. `uv run fanal recreate-database` empties the database of the
 end-to-end journeys of the web app. `uv run fanal dispatch` runs the jobs that are due: it
-publishes the scheduled posts through the Simulator and sends the e-mails.
+publishes the scheduled posts through the Simulator and sends the e-mails. `uv run fanal
+preview-emails` writes the seven e-mails in files, to read them in a browser.
 """
 
 import argparse
@@ -13,6 +14,7 @@ import re
 import sys
 from collections.abc import Callable, Coroutine, Sequence
 from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Any
 
 from psycopg.errors import UndefinedColumn, UndefinedTable
@@ -29,6 +31,7 @@ from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.publishing import SqlPublishing
 from fanal.adapters.database.repositories.stats import SqlStats
 from fanal.adapters.email.logging_sender import LoggingEmailSender
+from fanal.adapters.email.preview import preview_emails
 from fanal.adapters.security.token_cipher import draw_token_key
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.dispatch import DISPATCH_BATCH_SIZE, DispatchReport, dispatch_due_jobs
@@ -51,6 +54,10 @@ NOW_EXAMPLE = "2026-12-03T08:00+01:00"
 
 DAY_EXAMPLE = "2026-12-02"
 """Day of the `--day` option in the help: the day before the "today" of the mockups."""
+
+PREVIEW_FOLDER = Path("email-previews")
+"""Folder of the previews of the e-mails, ignored by git: `apps/api/email-previews` when the
+command runs from `apps/api`."""
 
 DISPOSABLE_DATABASE_NAME = re.compile(r"[a-z0-9_]+_e2e")
 """Databases that `recreate-database` may drop: lowercase letters, digits and underscores, ending
@@ -140,6 +147,22 @@ def build_parser() -> argparse.ArgumentParser:
             "writing them in the logs, until Resend comes with the ticket T05c. A job that fails "
             "is tried again after 1, 5, then 15 minutes. Exits with 1 when a job fails for good."
         ),
+    )
+    preview_parser = commands.add_parser(
+        "preview-emails",
+        help="write the seven e-mails in files, to read them",
+        description=(
+            "Write each of the seven e-mails, with the values of the Emails mockup, as an HTML "
+            "page, a plain text and a MIME message that a mail client opens, then index.html, "
+            "which links them. The logo and the links lead to WEB_APP_URL: run the web app to "
+            "see the logo."
+        ),
+    )
+    preview_parser.add_argument(
+        "--folder",
+        type=Path,
+        default=PREVIEW_FOLDER,
+        help=f"folder of the files, {PREVIEW_FOLDER} by default",
     )
     stats_parser = commands.add_parser(
         "collect-stats",
@@ -401,6 +424,17 @@ def collect_stats(
     return EXIT_FAILURE if report.failed else EXIT_SUCCESS
 
 
+def preview(*, settings: Settings, folder: Path) -> int:
+    """Write the previews of the seven e-mails and print the address of their index.
+
+    Returns:
+        The exit code of the command.
+    """
+    index = preview_emails(folder=folder, web_app_url=settings.web_app_url)
+    print(f"Previews of the e-mails: {index.resolve().as_uri()}")
+    return EXIT_SUCCESS
+
+
 def main(argv: Sequence[str] | None = None, *, settings: Settings | None = None) -> int:
     """Run the command line, with the arguments of the process by default.
 
@@ -418,5 +452,7 @@ def main(argv: Sequence[str] | None = None, *, settings: Settings | None = None)
         return dispatch(settings=command_settings)
     if arguments.command == "collect-stats":
         return collect_stats(settings=command_settings, day=arguments.day)
+    if arguments.command == "preview-emails":
+        return preview(settings=command_settings, folder=arguments.folder)
     now = arguments.now or datetime.now(UTC)
     return seed(settings=command_settings, now=now)
