@@ -996,7 +996,7 @@ Statut : fait
   - « Modifications demandées » prend l'aspect d'un brouillon (README de StatusPill) ; le calendrier a l'état `pending_review` (`EventStatus` du kit) ; la notification d'erreur prend aussi `danger-border` ;
   - « Aller à la connexion » n'est plus poussé à gauche : les deux boutons sont à droite.
 - `docs/maquettes/ecarts.md` est créé ici, au format prévu par T27f, avec les écarts de T27a.
-- À valider par Adam : les sept lignes du 6 décembre de `docs/maquettes/ecarts.md` (boutons à 48 px sur les maquettes du téléphone encore à 44, boutons icône à 44, évènement « À valider » du calendrier et ses compteurs, contour du message trop long du fil X, fond de l'encadré de déconnexion, boutons de la fenêtre « Session expirée »).
+- Écarts tranchés par le design le 6 décembre (`docs/maquettes/decisions-6-decembre.md`, partie 6) : cinq des sept lignes de `ecarts.md` sont validées telles que codées, les maquettes sont corrigées et `ecarts.md` est vidé. Les deux changements demandés, un quatrième compteur « À valider » dans le calendrier du mois et les boutons de « Session expirée » groupés à droite, sont dans T27b.
 
 #### T27b Textes et petites corrections
 Statut : à faire
