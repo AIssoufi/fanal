@@ -7,7 +7,7 @@ import pytest
 
 from fanal.application.jobs.dispatch import DispatchReport
 from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target_payload
-from fanal.application.publishing.ports import PublishMedia
+from fanal.application.publishing.ports import PublishError, PublishMedia
 from fanal.domain.jobs import JobStatus
 from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
 from fanal.domain.social_accounts import AccountStatus, Network
@@ -217,6 +217,32 @@ async def test_fails_a_target_and_its_post_after_the_fifth_try(doubles: Doubles)
     doubles.clock.advance(timedelta(hours=1))
     assert await doubles.dispatch() == DispatchReport()
     assert len(doubles.sender.sent) == 1
+
+
+async def test_keeps_the_answer_while_retrying_until_the_last_try(doubles: Doubles) -> None:
+    [target] = await doubles.schedule()
+    doubles.publisher.crash = PublishError(
+        "Refus simulé.", answer_while_retrying="Refus simulé. Fanal réessaie."
+    )
+
+    assert await doubles.dispatch() == DispatchReport(retried=1)
+    assert (target.status, target.last_error) == (
+        TargetStatus.PENDING,
+        "Refus simulé. Fanal réessaie.",
+    )
+    for delay in (1, 5, 15):
+        doubles.clock.advance(timedelta(minutes=delay))
+        assert await doubles.dispatch() == DispatchReport(retried=1)
+    assert target.last_error == "Refus simulé. Fanal réessaie."
+    doubles.clock.advance(timedelta(minutes=15))
+    await doubles.dispatch()
+
+    assert (target.status, target.last_error, target.attempts) == (
+        TargetStatus.FAILED,
+        "Refus simulé.",
+        5,
+    )
+    assert doubles.jobs.jobs[0].last_error == "PublishError: Refus simulé."
 
 
 async def test_keeps_no_answer_for_an_error_of_fanal(doubles: Doubles) -> None:

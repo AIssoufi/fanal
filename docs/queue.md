@@ -52,7 +52,7 @@ Until the real connectors (T17), the Simulator publishes on every network withou
 | `SIMULATOR_LATENCY_MS`   | Time it takes per target, in milliseconds, up to 60 000        | 0       |
 | `SIMULATOR_FAILURE_RATE` | Share of the tries it refuses, from 0 to 1, to see the retries | 0       |
 
-A refused try keeps the answer « Refus simulé : le réseau n’a pas accepté la publication. Fanal réessaie. », which the failure screen will show (T13f).
+A refused try keeps the answer « Refus simulé : le réseau n’a pas accepté la publication. Fanal réessaie. » while the job tries again. After the last try, the answer loses « Fanal réessaie. », which would no longer be true, and the failure screen shows « Refus simulé : le réseau n’a pas accepté la publication. ». A connector gives that second answer with `PublishError(answer, answer_while_retrying=…)`.
 
 ## Route
 

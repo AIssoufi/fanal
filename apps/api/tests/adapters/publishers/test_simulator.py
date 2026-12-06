@@ -5,7 +5,11 @@ from datetime import timedelta
 
 import pytest
 
-from fanal.adapters.publishers.simulator import SIMULATED_REFUSAL, SimulatorPublisher
+from fanal.adapters.publishers.simulator import (
+    SIMULATED_REFUSAL,
+    SIMULATED_REFUSAL_WHILE_RETRYING,
+    SimulatorPublisher,
+)
 from fanal.application.publishing.ports import PublishError, PublishRequest
 from fanal.domain.social_accounts import Network
 
@@ -74,6 +78,8 @@ async def test_refuses_the_draws_below_its_failure_rate(rate: float, draw: float
     with pytest.raises(PublishError) as refused:
         await simulator.publish(request())
     assert str(refused.value) == SIMULATED_REFUSAL
+    assert refused.value.answer_for(is_final=False) == SIMULATED_REFUSAL_WHILE_RETRYING
+    assert refused.value.answer_for(is_final=True) == SIMULATED_REFUSAL
 
 
 @pytest.mark.parametrize(("rate", "draw"), [(0.25, 0.25), (0.25, 0.9), (0.0, 0.0)])
