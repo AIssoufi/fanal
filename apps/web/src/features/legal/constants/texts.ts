@@ -1,9 +1,13 @@
 /** Texts shared by the legal pages, from the LegalNotice, Privacy and MobileLegal mockups. */
 export const LEGAL_TEXTS = {
-  /** Name of the link of the logo, which leads to the sign-in. */
+  /** Name of the link of the logo, which leads a visitor to the sign-in. */
   brandLabel: 'Fanal, aller à la connexion',
-  /** The button of the top bar. */
+  /** The button of the top bar for a visitor. */
   logIn: 'Se connecter',
+  /** Name of the link of the logo, which leads a signed-in member back to the app. */
+  memberBrandLabel: 'Fanal, retour à l’application',
+  /** The button of the top bar for a signed-in member, which leads to the dashboard. */
+  backToApp: 'Retour à l’application',
   /** Name and title of the contents, written in capitals by the style. */
   contents: 'Sur cette page',
   /** Date of the texts, above the title. */

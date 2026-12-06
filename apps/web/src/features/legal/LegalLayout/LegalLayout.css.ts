@@ -44,8 +44,11 @@ export const brand = style({
   textDecoration: 'none',
 });
 
-/** « Se connecter », a link drawn as a button, without the underline of links. */
-export const logIn = style({
+/**
+ * « Se connecter » or « Retour à l’application », a link drawn as a button, without the underline
+ * of links.
+ */
+export const barButton = style({
   textDecoration: 'none',
 });
 
