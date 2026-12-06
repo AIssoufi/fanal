@@ -22,7 +22,7 @@ Environment:
                              Scheduler (default: https://api.fanal.issoufi.fr)
   WEB_APP_URL                Address of the web app, its only CORS origin and where the links
                              of the e-mails lead (default: https://fanal.issoufi.fr)
-  SCHEDULER_SERVICE_ACCOUNT  Account that Cloud Scheduler calls as (default:
+  SCHEDULER_SERVICE_ACCOUNT  Account that Cloud Scheduler and Cloud Tasks call as (default:
                              fanal-scheduler@<project>)
   SENTRY_DSN                 DSN of the Sentry project of the API (default: none, no tracking)
 
@@ -37,12 +37,14 @@ readonly REGION="${GCP_REGION:-europe-west1}"
 readonly SERVICE="${CLOUD_RUN_SERVICE:-fanal-api}"
 readonly REPOSITORY="${ARTIFACT_REPOSITORY:-fanal}"
 readonly TAG="${IMAGE_TAG:-$(git rev-parse --short HEAD)}"
-readonly RUNTIME_ACCOUNT="${CLOUD_RUN_SERVICE_ACCOUNT:-fanal-api-runtime@${PROJECT_ID}.iam.gserviceaccount.com}"
+readonly RUNTIME_ACCOUNT="${CLOUD_RUN_SERVICE_ACCOUNT:-${RUNTIME_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com}"
 readonly REGISTRY="${REGION}-docker.pkg.dev"
 readonly IMAGE="${REGISTRY}/${PROJECT_ID}/${REPOSITORY}/${SERVICE}:${TAG}"
 readonly API_URL="${API_URL:-$PRODUCTION_API_URL}"
 readonly WEB_APP_URL="${WEB_APP_URL:-$PRODUCTION_WEB_APP_URL}"
 readonly SCHEDULER_ACCOUNT="${SCHEDULER_SERVICE_ACCOUNT:-${SCHEDULER_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com}"
+# Queue of Cloud Tasks that wakes the dispatcher (infra/setup-cloud-tasks.sh).
+readonly DISPATCH_QUEUE="projects/${PROJECT_ID}/locations/${REGION}/queues/${DISPATCH_QUEUE_NAME}"
 API_DIR="$(cd "$(dirname "$0")/../apps/api" && pwd)"
 readonly API_DIR
 
@@ -68,6 +70,14 @@ readonly SECRET_BINDINGS="$secret_bindings"
 # commas. INTERNAL_SECRET stays unset: only Cloud Scheduler calls the /internal routes.
 environment="^;^SENTRY_ENVIRONMENT=production;WEB_APP_URL=${WEB_APP_URL};CORS_ORIGINS=${WEB_APP_URL}"
 environment="${environment};SCHEDULER_AUDIENCE=${API_URL};SCHEDULER_SERVICE_ACCOUNT=${SCHEDULER_ACCOUNT}"
+environment="${environment};CLOUD_TASKS_QUEUE=${DISPATCH_QUEUE}"
+# The tasks call the address of the service, as Cloud Scheduler does: it answers before the
+# domain of the API does. The first deployment has none yet, and leaves them that domain.
+if [ "$DRY_RUN" = true ] || exists gcloud run services describe "$SERVICE" \
+  --project "$PROJECT_ID" --region "$REGION"; then
+  service_url="$(cloud_run_url "$PROJECT_ID" "$REGION" "$SERVICE")"
+  environment="${environment};DISPATCH_URL=${service_url}/internal/dispatch"
+fi
 if [ -n "${SENTRY_DSN:-}" ]; then
   environment="${environment};SENTRY_DSN=${SENTRY_DSN}"
 fi
