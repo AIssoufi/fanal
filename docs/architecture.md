@@ -17,7 +17,7 @@ L’application sert de démonstration technique. Elle doit montrer trois choses
 | Comptes, connexion, rôles, équipe | Réel | Cœur de la démonstration back |
 | Publications, brouillons, fil, validation | Réel | Données en base, règles métier testées |
 | Médias | Réel | Stockés dans Cloudflare R2 |
-| Programmation à l’heure prévue | Réel | File de tâches en base + appel planifié chaque minute |
+| Programmation à l’heure prévue | Réel | File de tâches en base, répartiteur réveillé à l’heure de chaque tâche (ADR 0009) |
 | Publication sur LinkedIn (profil personnel) | Réel, en option | Accès en libre service et gratuit |
 | Publication sur X | Réel, en option payante | API facturée à l’usage, sans offre gratuite |
 | Facebook, YouTube, TikTok | Simulé | Connecteur « Simulateur » qui imite une publication et ses statistiques |
@@ -32,13 +32,14 @@ flowchart LR
   SPA["Application React<br/>Vite, TypeScript, TanStack<br/>Cloudflare Pages"] -- REST --> API["API FastAPI (Python)<br/>Docker sur Cloud Run"]
   API -- SQL --> DB[("Postgres (Neon)<br/>données + file de tâches")]
   SPA -- "envoi direct (URL signée)" --> R2["Cloudflare R2<br/>images et vidéos"]
-  SCHED["Cloud Scheduler<br/>chaque minute + reset démo"] -- "POST /internal/dispatch" --> DISP["Répartiteur<br/>même image que l’API"]
+  SCHED["Cloud Scheduler<br/>secours, stats, reset démo"] -- "POST /internal/dispatch" --> DISP["Répartiteur<br/>même image que l’API"]
+  TASKS["Cloud Tasks<br/>à l’heure de chaque tâche"] -- "POST /internal/dispatch" --> DISP
   DISP -- "tâches dues (SKIP LOCKED)" --> DB
   DISP -- publie --> CONN["Connecteurs réseaux<br/>Simulateur, LinkedIn, X"]
   DISP -- e-mails --> MAIL["Resend"]
 ```
 
-Le navigateur ne parle qu’à l’API, seule à toucher la base. Les médias partent directement dans R2 grâce à une URL signée par l’API. Chaque minute, Cloud Scheduler réveille le répartiteur, qui publie les tâches dues et envoie les e-mails.
+Le navigateur ne parle qu’à l’API, seule à toucher la base. Les médias partent directement dans R2 grâce à une URL signée par l’API. À l’heure de chaque tâche, Cloud Tasks réveille le répartiteur, qui publie les tâches dues et envoie les e-mails ; Cloud Scheduler le réveille aussi en secours (ADR 0009 : toutes les 15 minutes jusqu’au T05d, puis toutes les heures).
 
 ## Front-end
 
@@ -129,7 +130,7 @@ Chaque table métier porte un workspace_id ; les dépôts filtrent toujours sur 
 
 ## Programmation et connecteurs
 
-File de tâches dans Postgres, vidée chaque minute par Cloud Scheduler.
+File de tâches dans Postgres, vidée par le répartiteur à l’heure de chaque tâche, plus un passage de secours de Cloud Scheduler (ADR 0009).
 
 1. « Programmer » : transaction qui passe la publication en scheduled, crée un post_target par compte et une tâche publish_target par cible (run_at = heure prévue).
 2. Cloud Scheduler appelle POST /internal/dispatch (jeton OIDC Google vérifié).

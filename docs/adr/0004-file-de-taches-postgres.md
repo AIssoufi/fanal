@@ -1,6 +1,6 @@
 # ADR 0004 : File de tâches dans Postgres réveillée par Cloud Scheduler
 
-Statut : accepté, 3 décembre 2026
+Statut : accepté, 3 décembre 2026. Cadence remplacée par l'ADR 0009 : le répartiteur est réveillé à l'heure de chaque tâche.
 
 ## Contexte
 

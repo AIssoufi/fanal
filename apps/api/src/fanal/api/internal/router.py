@@ -1,5 +1,5 @@
-"""Routes that Cloud Scheduler calls, each minute, each morning or each night, hidden from the
-OpenAPI document, which describes the API of the web app."""
+"""Routes that Cloud Scheduler calls, every 15 minutes, each morning or each night, hidden from
+the OpenAPI document, which describes the API of the web app."""
 
 from datetime import date
 
@@ -36,8 +36,8 @@ class DispatchAnswer(BaseModel):
 async def dispatch(services: Services) -> DispatchAnswer:
     """Run the jobs that are due, 20 at most, and report what they did.
 
-    Cloud Scheduler calls it each minute. A job that failed for good still answers 200: the run
-    itself went well, and calling again would not help.
+    Cloud Scheduler calls it every 15 minutes (ADR 0009). A job that failed for good still answers
+    200: the run itself went well, and calling again would not help.
     """
     report = await dispatch_due_jobs(services=services)
     return DispatchAnswer(

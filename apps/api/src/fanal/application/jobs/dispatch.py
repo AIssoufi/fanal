@@ -1,5 +1,5 @@
-"""Running the jobs whose time has come, as the dispatcher does each time it runs: each minute
-in production (T13b), or with `uv run fanal dispatch`."""
+"""Running the jobs whose time has come, as the dispatcher does each time it runs: every 15
+minutes in production (ADR 0009), or with `uv run fanal dispatch`."""
 
 from collections import Counter
 from collections.abc import Mapping
