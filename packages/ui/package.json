@@ -7,7 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./global.css": "./src/styles/global.css.ts",
-    "./styles": "./src/styles/constants.ts"
+    "./styles": "./src/styles/index.ts"
   },
   "scripts": {
     "dev": "storybook dev --port 6006 --no-open",

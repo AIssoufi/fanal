@@ -1,6 +1,5 @@
-import { vars } from '@fanal/tokens';
 import { getOverLimitSentence, NETWORKS } from '@fanal/ui';
-import { useRef } from 'react';
+import { type CSSProperties, useRef } from 'react';
 
 import type { AccountResponse, MediaResponse, Network } from '../../../../api/types';
 import { getInitials } from '../../../../components/Avatar/utils';
@@ -8,7 +7,7 @@ import { COMPOSE_TEXTS, FULL_PREVIEW_TEXTS } from '../../constants/texts';
 import { countCharacters } from '../../utils/characterCount';
 import { getAccountSignature, signText } from '../../utils/signature';
 import { MediaThumbnail } from '../MediaThumbnail/MediaThumbnail';
-import { PREVIEW_MEDIA_HEIGHTS } from './constants';
+import { PREVIEW_LINES_PROPERTY, PREVIEW_MEDIA_HEIGHTS } from './constants';
 import { useIsTextCut } from './hooks/useIsTextCut/useIsTextCut';
 import * as styles from './PreviewPost.css';
 import type { PreviewMediaSize } from './types';
@@ -34,8 +33,9 @@ export interface PreviewPostProps {
    */
   when?: string;
   /**
-   * Lines of the text that the post shows before cutting it with "… voir plus", as a network
-   * does. A missing, zero or negative value shows the whole text.
+   * Lines of the text that the post shows before cutting it with an ellipsis and "… voir plus", as
+   * a network does. A missing value, or one that is not a positive whole number, shows the whole
+   * text.
    */
   maxLines?: number;
   /**
@@ -58,10 +58,22 @@ export interface PreviewPostProps {
 }
 
 /**
+ * Sets the number of lines of a cut text in its custom property, which React's types of a style
+ * do not list.
+ *
+ * @param lines The number of lines.
+ * @returns The inline style of the text.
+ */
+function toLinesStyle(lines: number): CSSProperties {
+  return { [PREVIEW_LINES_PROPERTY]: String(lines) } as CSSProperties;
+}
+
+/**
  * Post as a network could show it, from the Main and FullPreview mockups: the initials, name
  * and handle of the account, when it goes out, the text, the sentence that tells a text too
- * long, the first media with its description, and the actions of a network. A number of lines cuts the text, followed by
- * "… voir plus" once it is cut. Screen readers read the whole text, without "… voir plus".
+ * long, the first media with its description, and the actions of a network. A number of lines
+ * cuts the text with an ellipsis, followed by "… voir plus" once it is cut. Screen readers read the
+ * whole text, without "… voir plus".
  */
 export function PreviewPost({
   body = '',
@@ -75,7 +87,7 @@ export function PreviewPost({
   className,
 }: PreviewPostProps) {
   const textRef = useRef<HTMLParagraphElement>(null);
-  const hasLineLimit = maxLines !== undefined && maxLines > 0;
+  const hasLineLimit = typeof maxLines === 'number' && Number.isInteger(maxLines) && maxLines > 0;
   const text = signText({ text: body, signature: getAccountSignature(account) });
   const isCut = useIsTextCut({ elementRef: textRef, watch: `${text}|${String(maxLines)}` });
 
@@ -107,12 +119,8 @@ export function PreviewPost({
       </div>
       <p
         ref={textRef}
-        className={styles.text}
-        style={
-          hasLineLimit
-            ? { maxHeight: `calc(${String(maxLines)} * ${vars.text.bodyLg.lineHeight})` }
-            : undefined
-        }
+        className={hasLineLimit ? `${styles.text} ${styles.clampedText}` : styles.text}
+        style={hasLineLimit ? toLinesStyle(maxLines) : undefined}
       >
         {text}
       </p>

@@ -1,4 +1,4 @@
-import type { Network, PostStatus as EventStatus } from '@fanal/ui';
+import type { EventStatus, Network } from '@fanal/ui';
 
 /** A day of a week. */
 export interface WeekDay {

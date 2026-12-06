@@ -27,6 +27,9 @@ No check is disabled to make the build pass.
 
 - Code grouped by feature in `apps/web/src/features/<name>/`; generic components in `@fanal/ui`; components of the whole app, such as the layouts, in `apps/web/src/components/`.
 - Tablet (768 px) and desktop (1200 px) layouts use the media queries of `apps/web/src/styles/media.ts`.
+- On a phone, under 768 px, buttons, fields and select menus are `control-xl` high (48 px) and the text typed in a field is `field-touch` (16 px): the kit does it for `Button` and `fieldControlClass`; a control of the app drawn as one of them takes `PHONE_MEDIA` from `@fanal/ui/styles` ("Règles de conception" of `docs/design-system/README.md`).
+- A text cut on several lines ends with an ellipsis: spread `lineClamp(lines)` of `@fanal/ui/styles` in its style.
+- A design choice made while coding, absent from the mockups or contrary to them, goes in `docs/maquettes/ecarts.md` when it is made.
 - One folder per component, holding the component, its test and its styles.
 - Styles in `.css.ts` files with vanilla-extract, using design tokens only, never raw values ([ADR 0006](adr/0006-styles-vanilla-extract.md)).
 - A value of the reference CSS with no token takes the nearest token (18 px becomes `space[4]`). Only border widths and the focus ring are named constants, in `packages/ui/src/styles/constants.ts`. A value with no token category at all, such as a dialog width or the opacity of its backdrop, is a named constant in the folder of its component.

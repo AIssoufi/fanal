@@ -34,7 +34,7 @@ export const toastRecipe = recipe({
       default: {},
       error: {
         vars: { [dotColor]: vars.color.dangerStrong, [actionColor]: vars.color.danger },
-        borderColor: vars.color.dangerStrong,
+        borderColor: vars.color.dangerBorder,
         color: vars.color.danger,
       },
     } satisfies Record<ToastTone, object>,

@@ -21,22 +21,22 @@ export const sections = style({
 });
 
 /**
- * « Se déconnecter », the secondary button of the kit across the column, in the danger color, 15 px
- * with the 14 px corners of the mockup (`radius.xl`). Its 52 px take the height of the buttons,
- * 44 px, and its outline #E3A58C, which no token holds, `dangerStrong`, as on the profile page.
+ * « Se déconnecter » and « Quitter la démo », the secondary button of the kit across the column,
+ * 15 px with the 14 px corners of the mockup (`radius.xl`), as high as the buttons of a phone
+ * (`control-xl`): the danger text, outlined in `danger-border`.
  */
 export const logOut = style({
   ...vars.text.bodyLg,
   fontWeight: FONT_WEIGHT.semibold,
   width: '100%',
-  borderColor: vars.color.dangerStrong,
+  borderColor: vars.color.dangerBorder,
   borderRadius: vars.radius.xl,
   color: vars.color.danger,
 });
 
 /**
  * « Créer mon compte » of the demo, the secondary button of the kit across the column, 15 px, as
- * « Quitter la démo » under it. Its 52 px take the height of the buttons, 44 px.
+ * « Quitter la démo » under it, and as high.
  */
 export const createAccount = style({
   ...vars.text.bodyLg,

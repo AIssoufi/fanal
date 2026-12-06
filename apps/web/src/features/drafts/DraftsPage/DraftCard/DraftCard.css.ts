@@ -1,5 +1,5 @@
 import { vars } from '@fanal/tokens';
-import { BORDER_WIDTH_STRONG, FONT_WEIGHT } from '@fanal/ui/styles';
+import { BORDER_WIDTH_STRONG, FONT_WEIGHT, lineClamp } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
 import { CONTENT_BASIS, EXCERPT_LINES, PLANNED_MIN_WIDTH } from './constants';
@@ -55,16 +55,11 @@ export const badge = style({
   color: vars.color.inkSoft,
 });
 
-/**
- * Text of the draft, cut after two lines, as in the Drafts mockup. The mockup cuts it with
- * `-webkit-line-clamp`, which needs the deprecated `-webkit-box-orient`: the height of two lines
- * cuts it here, without an ellipsis.
- */
+/** Text of the draft, cut after two lines with an ellipsis, as in the Drafts mockup. */
 export const excerpt = style({
   ...vars.text.body,
+  ...lineClamp(EXCERPT_LINES),
   margin: 0,
-  maxHeight: `calc(${EXCERPT_LINES} * ${vars.text.body.lineHeight})`,
-  overflow: 'hidden',
   color: vars.color.inkSoft,
 });
 

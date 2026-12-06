@@ -4,13 +4,21 @@ import { recipe } from '@vanilla-extract/recipes';
 import type { PillStatus } from '../../constants/postStatuses';
 import { BORDER_WIDTH, FONT_WEIGHT } from '../../styles/constants';
 
+/** Look of a draft, dashed on the surface, which a post sent back by a review keeps. */
+const DRAFT_LOOK = {
+  borderStyle: 'dashed',
+  borderColor: vars.color.draftBorder,
+  background: vars.color.surface,
+  color: vars.color.inkSoft,
+} as const;
+
 /**
  * Class of a status pill, by `status`.
  *
  * The base holds the published look; the `fn-tag` class of the reference CSS. The failed look
  * takes the danger tint of the badge of the PublishFailed mockup. The states of a review follow
- * the Review mockup: its amber #FDF3DF of "À valider" has no token and takes the signal color,
- * its #FCEBE4 of "Modifications demandées" is the danger tint.
+ * the StatusPill README: « À valider » on the warning tint, never the signal color, which is the
+ * light of the brand and no state; « Modifications demandées » as a draft, since it is one.
  */
 export const statusPillRecipe = recipe({
   base: {
@@ -35,27 +43,18 @@ export const statusPillRecipe = recipe({
         background: vars.color.accentTint,
         color: vars.color.onAccentTint,
       },
-      draft: {
-        borderStyle: 'dashed',
-        borderColor: vars.color.draftBorder,
-        background: vars.color.surface,
-        color: vars.color.inkSoft,
-      },
+      draft: DRAFT_LOOK,
       failed: {
         borderColor: vars.color.dangerTint,
         background: vars.color.dangerTint,
         color: vars.color.danger,
       },
       pending_review: {
-        borderColor: vars.color.signal,
-        background: vars.color.signal,
-        color: vars.color.onSignal,
+        borderColor: vars.color.warningTint,
+        background: vars.color.warningTint,
+        color: vars.color.onWarningTint,
       },
-      changes_requested: {
-        borderColor: vars.color.dangerTint,
-        background: vars.color.dangerTint,
-        color: vars.color.danger,
-      },
+      changes_requested: DRAFT_LOOK,
     } satisfies Record<PillStatus, object>,
   },
 });

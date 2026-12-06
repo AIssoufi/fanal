@@ -1,5 +1,5 @@
 import { vars } from '@fanal/tokens';
-import type { PostStatus } from '@fanal/ui';
+import type { EventStatus } from '@fanal/ui';
 import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
@@ -43,7 +43,8 @@ export const entryRecipe = recipe({
         background: vars.color.surface,
       },
       failed: { borderColor: vars.color.dangerTint, background: vars.color.dangerTint },
-    } satisfies Record<PostStatus, object>,
+      pending_review: { borderColor: vars.color.warningTint, background: vars.color.warningTint },
+    } satisfies Record<EventStatus, object>,
   },
 });
 
@@ -53,7 +54,8 @@ const STATE_COLORS = {
   scheduled: { color: vars.color.onAccentTint },
   draft: {},
   failed: { color: vars.color.danger },
-} satisfies Record<PostStatus, object>;
+  pending_review: { color: vars.color.onWarningTint },
+} satisfies Record<EventStatus, object>;
 
 /** Time of a post; the 16 px of the mockup take the `title` style, in the display family. */
 export const timeRecipe = recipe({

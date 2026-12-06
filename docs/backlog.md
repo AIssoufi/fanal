@@ -982,14 +982,21 @@ Statut : à faire, découpé en six sous-étapes (une par session)
 Source : `docs/maquettes/decisions-6-decembre.md` (réponse au rapport d'écarts du 6 décembre). Les maquettes, `tokens.json` et les règles de `docs/design-system/README.md` sont déjà à jour ; le code suit.
 
 #### T27a Nouveaux jetons et règles du kit
-Statut : à faire
-- [ ] Le thème généré prend les jetons ajoutés : `control-xl`, `field-touch`, `display-sm`, `warning-tint`, `on-warning-tint`, `danger-border`.
-- [ ] Téléphone (moins de 768 px) : boutons, champs, listes déroulantes et lignes de menu à `control-xl`, texte saisi en `field-touch`. Ordinateur et tablette inchangés.
-- [ ] StatusPill « À valider » en `warning-tint` / `on-warning-tint` (plus `signal`), dans tout l'app, calendrier compris ; une publication qui attend la validation s'affiche « À valider » dans le calendrier.
-- [ ] Bordures de danger en `danger-border` (Se déconnecter, Déconnecter ce compte et son encadré sur `danger-tint`, carte à reconnecter, réponse du réseau) ; squelettes en `surfaceSunken` ; jour choisi de la tablette et « Aperçu » enfoncé en `accentTint`.
-- [ ] Utilitaire `lineClamp(n)` dans `@fanal/ui` (exception de lint locale et commentée) ; points de suspension dans Drafts, le dialogue Scheduled et FullPreview.
-- [ ] Dialogues : la fenêtre de remise à zéro de la démo met « Rouvrir la démo » à droite. Intertitres des pages légales en `display-sm`, titre en `display-xl`.
-- [ ] Stories et tests mis à jour.
+Statut : fait
+- [x] Le thème généré prend les jetons ajoutés : `control-xl`, `field-touch`, `display-sm`, `warning-tint`, `on-warning-tint`, `danger-border`.
+- [x] Téléphone (moins de 768 px) : boutons, champs, listes déroulantes et lignes de menu à `control-xl`, texte saisi en `field-touch`. Ordinateur et tablette inchangés.
+- [x] StatusPill « À valider » en `warning-tint` / `on-warning-tint` (plus `signal`), dans tout l'app, calendrier compris ; une publication qui attend la validation s'affiche « À valider » dans le calendrier.
+- [x] Bordures de danger en `danger-border` (Se déconnecter, Déconnecter ce compte et son encadré sur `danger-tint`, carte à reconnecter, réponse du réseau) ; squelettes en `surfaceSunken` ; jour choisi de la tablette et « Aperçu » enfoncé en `accentTint`.
+- [x] Utilitaire `lineClamp(n)` dans `@fanal/ui` (exception de lint locale et commentée) ; points de suspension dans Drafts, le dialogue Scheduled et FullPreview.
+- [x] Dialogues : la fenêtre de remise à zéro de la démo met « Rouvrir la démo » à droite. Intertitres des pages légales en `display-sm`, titre en `display-xl`.
+- [x] Stories et tests mis à jour.
+- Fait :
+  - le seuil de 768 px vit dans `@fanal/ui` (`styles/media.ts`, exporté par `@fanal/ui/styles` avec `lineClamp`), et l'app le reprend ;
+  - sur téléphone, `Button` et le champ du kit (`fieldControlClass` : champs, zones de texte, listes déroulantes) passent à `control-xl` et `field-touch`, comme l'heure d'un créneau, le bouton « Programmation » et les lignes du menu ; les constantes de 56 px disparaissent ;
+  - « Modifications demandées » prend l'aspect d'un brouillon (README de StatusPill) ; le calendrier a l'état `pending_review` (`EventStatus` du kit) ; la notification d'erreur prend aussi `danger-border` ;
+  - « Aller à la connexion » n'est plus poussé à gauche : les deux boutons sont à droite.
+- `docs/maquettes/ecarts.md` est créé ici, au format prévu par T27f, avec les écarts de T27a.
+- À valider par Adam : les sept lignes du 6 décembre de `docs/maquettes/ecarts.md` (boutons à 48 px sur les maquettes du téléphone encore à 44, boutons icône à 44, évènement « À valider » du calendrier et ses compteurs, contour du message trop long du fil X, fond de l'encadré de déconnexion, boutons de la fenêtre « Session expirée »).
 
 #### T27b Textes et petites corrections
 Statut : à faire

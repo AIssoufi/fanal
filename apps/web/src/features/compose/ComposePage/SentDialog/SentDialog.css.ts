@@ -1,5 +1,5 @@
 import { vars } from '@fanal/tokens';
-import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
+import { BORDER_WIDTH, FONT_WEIGHT, lineClamp } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
 import { PHONE_MEDIA } from '../../../../styles/media';
@@ -103,15 +103,13 @@ export const network = style({
 });
 
 /**
- * Start of the text of the post, cut after two lines. The mockup cuts it with
- * `-webkit-line-clamp`, which needs the deprecated `-webkit-box-orient`: the height of two lines
- * cuts it here, without an ellipsis, as on the card of a draft.
+ * Start of the text of the post, cut after two lines with an ellipsis, as in the Scheduled mockup
+ * and on the card of a draft.
  */
 export const text = style({
   ...vars.text.body,
+  ...lineClamp(TEXT_LINES),
   margin: 0,
-  maxHeight: `calc(${TEXT_LINES} * ${vars.text.body.lineHeight})`,
-  overflow: 'hidden',
   color: vars.color.inkSoft,
 });
 

@@ -28,6 +28,7 @@ describe('formatSelectedDayMeta', () => {
     [{ status: 'published', networks: ['facebook', 'linkedin'] }, 'Publiée · Facebook, LinkedIn'],
     [{ status: 'draft', networks: [] }, 'Brouillon'],
     [{ status: 'failed', networks: ['x'] }, 'Échec · X'],
+    [{ status: 'pending_review', networks: ['linkedin'] }, 'À valider · LinkedIn'],
   ] as const)('writes %j as %s', (entry, meta) => {
     expect(formatSelectedDayMeta({ status: entry.status, networks: [...entry.networks] })).toBe(
       meta,

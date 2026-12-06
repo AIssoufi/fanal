@@ -28,6 +28,12 @@ export const Secondary: Story = {
   args: { children: 'Enregistrer le brouillon' },
 };
 
+/** On a phone, under 768 px, the button grows from 44 px (`control-lg`) to 48 px (`control-xl`). */
+export const Phone: Story = {
+  args: { variant: 'primary', children: 'Programmer' },
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+};
+
 /** Only for "Nouvelle publication", above the sidebar navigation. */
 export const Signal: Story = {
   args: { variant: 'signal', icon: 'plus', children: 'Nouvelle publication' },

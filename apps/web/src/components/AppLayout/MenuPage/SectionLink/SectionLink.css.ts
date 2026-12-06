@@ -2,17 +2,16 @@ import { vars } from '@fanal/tokens';
 import { BORDER_WIDTH, FOCUS_RING_OFFSET, FOCUS_RING_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
-import { SECTION_MIN_HEIGHT } from './constants';
-
 /**
- * A row of the list, 56 px high, a line under it but the last: its 16 px of room take
- * `space[4]`, its 14 px gap `space[4]`, its line #EEEFEC `surfaceSunken`.
+ * A row of the list, as high as the controls of a phone (`control-xl`), a line under it but the
+ * last: its 16 px of room take `space[4]`, its 14 px gap `space[4]`, its line #EEEFEC
+ * `surfaceSunken`.
  */
 export const link = style({
   display: 'flex',
   alignItems: 'center',
   gap: vars.space[4],
-  minHeight: SECTION_MIN_HEIGHT,
+  minHeight: vars.size.controlXl,
   padding: `0 ${vars.space[4]}`,
   color: vars.color.ink,
   textDecoration: 'none',

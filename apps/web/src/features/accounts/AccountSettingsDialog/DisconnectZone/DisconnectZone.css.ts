@@ -3,17 +3,17 @@ import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
 /**
- * Box of the disconnection, 16 px inside, its lines 12 px apart. The mockup draws its outline in
- * a warm tint without a token: the strong danger color takes it, as on the card of an account to
- * reconnect.
+ * Box of the disconnection, 16 px inside, its lines 12 px apart, on the danger tint and outlined
+ * in `danger-border` (decisions of 6 December 2026).
  */
 export const zone = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[3],
   padding: vars.space[4],
-  border: `${BORDER_WIDTH} solid ${vars.color.dangerStrong}`,
+  border: `${BORDER_WIDTH} solid ${vars.color.dangerBorder}`,
   borderRadius: vars.radius.lg,
+  background: vars.color.dangerTint,
 });
 
 /** « Déconnecter ce compte », 14 px semibold in the danger color. */
@@ -55,9 +55,9 @@ export const choices = style({
   gap: vars.space[2],
 });
 
-/** « Déconnecter », outlined in the strong danger color, its label in the danger color. */
+/** « Déconnecter », outlined in `danger-border`, its label in the danger color. */
 export const disconnect = style({
-  borderColor: vars.color.dangerStrong,
+  borderColor: vars.color.dangerBorder,
   color: vars.color.danger,
 });
 

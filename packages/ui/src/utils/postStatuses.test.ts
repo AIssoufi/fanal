@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { PILL_STATUSES, POST_STATUSES } from '../constants/postStatuses';
-import { isPillStatus, isPostStatus } from './postStatuses';
+import { EVENT_STATUSES, PILL_STATUSES, POST_STATUSES } from '../constants/postStatuses';
+import { isEventStatus, isPillStatus, isPostStatus } from './postStatuses';
 
 describe('isPostStatus', () => {
   it.each(POST_STATUSES)('accepts "%s"', (status) => {
@@ -25,6 +25,19 @@ describe('isPillStatus', () => {
     'rejects %j',
     (value) => {
       expect(isPillStatus(value)).toBe(false);
+    },
+  );
+});
+
+describe('isEventStatus', () => {
+  it.each(EVENT_STATUSES)('accepts "%s"', (status) => {
+    expect(isEventStatus(status)).toBe(true);
+  });
+
+  it.each(['changes_requested', 'À valider', '', 'toString', undefined, null, 0, {}])(
+    'rejects %j',
+    (value) => {
+      expect(isEventStatus(value)).toBe(false);
     },
   );
 });

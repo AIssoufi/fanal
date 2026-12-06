@@ -91,15 +91,14 @@ export const state = styleVariants({
 });
 
 /**
- * Answer of the network under a failed account, on the surface. The #F1C9B8 border of the
- * mockup takes the danger tint.
+ * Answer of the network under a failed account, on the surface, outlined in `danger-border`.
  */
 export const answer = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[2],
   padding: vars.space[3],
-  border: `${BORDER_WIDTH} solid ${vars.color.dangerTint}`,
+  border: `${BORDER_WIDTH} solid ${vars.color.dangerBorder}`,
   borderRadius: vars.radius.md,
   background: vars.color.surface,
 });

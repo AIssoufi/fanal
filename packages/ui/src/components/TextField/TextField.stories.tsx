@@ -22,6 +22,15 @@ export const Time: Story = {
   args: { label: 'Heure', type: 'time', defaultValue: '09:30' },
 };
 
+/**
+ * On a phone, under 768 px: the field grows to 48 px (`control-xl`), and its text to 16 px
+ * (`field-touch`), under which Safari zooms the page.
+ */
+export const Phone: Story = {
+  args: { label: 'Adresse e-mail', type: 'email', defaultValue: 'lea@maisonlumen.fr' },
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+};
+
 /** A value that cannot change. */
 export const ReadOnly: Story = {
   args: { label: 'Fuseau horaire', type: 'text', readOnly: true, defaultValue: 'Europe/Paris' },

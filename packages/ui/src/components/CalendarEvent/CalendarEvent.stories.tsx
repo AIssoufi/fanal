@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { POST_STATUSES } from '../../constants/postStatuses';
+import { EVENT_STATUSES } from '../../constants/postStatuses';
 import { CalendarEvent } from './CalendarEvent';
 
 /** Stories of the CalendarEvent component, one per state, with the posts of the design system. */
@@ -8,7 +8,7 @@ const meta = {
   title: 'Components/CalendarEvent',
   component: CalendarEvent,
   argTypes: {
-    status: { control: 'inline-radio', options: POST_STATUSES },
+    status: { control: 'inline-radio', options: EVENT_STATUSES },
   },
 } satisfies Meta<typeof CalendarEvent>;
 
@@ -45,6 +45,16 @@ export const Draft: Story = {
 /** A post that a network refused. */
 export const Failed: Story = {
   args: { status: 'failed', time: '10:00', title: 'Ouverture du week-end', networks: ['x'] },
+};
+
+/** A dated post that waits for the review of an admin, on the warning tint. */
+export const PendingReview: Story = {
+  args: {
+    status: 'pending_review',
+    time: '09:30',
+    title: 'Nouvelles suspensions',
+    networks: ['facebook', 'linkedin', 'x'],
+  },
 };
 
 /** The short form of the week, from the CalendarWeek mockup, in a slot of an hour. */

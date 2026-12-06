@@ -1,4 +1,4 @@
-import { POST_STATUS_LABELS, type PostStatus } from '../../constants/postStatuses';
+import { EVENT_STATUS_LABELS, type EventStatus } from '../../constants/postStatuses';
 import { META_SEPARATOR } from '../../constants/separators';
 
 /** Parameters of {@link formatEventMeta}. */
@@ -9,7 +9,7 @@ export interface FormatEventMetaParams {
    */
   time?: unknown;
   /** State of the post. */
-  status: PostStatus;
+  status: EventStatus;
 }
 
 /**
@@ -21,7 +21,7 @@ export interface FormatEventMetaParams {
  * formatEventMeta({ time: '09:30', status: 'published' }); // '09:30 · Publiée'
  */
 export function formatEventMeta({ time, status }: FormatEventMetaParams): string {
-  const label = POST_STATUS_LABELS[status];
+  const label = EVENT_STATUS_LABELS[status];
   const hasTime = typeof time === 'string' && time.trim() !== '';
   return hasTime ? `${time.trim()}${META_SEPARATOR}${label}` : label;
 }

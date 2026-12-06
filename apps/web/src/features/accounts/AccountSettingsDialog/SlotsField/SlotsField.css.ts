@@ -1,5 +1,5 @@
 import { vars } from '@fanal/tokens';
-import { BORDER_WIDTH, FONT_WEIGHT } from '@fanal/ui/styles';
+import { BORDER_WIDTH, FONT_WEIGHT, PHONE_MEDIA } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
 /** Column of the label, the hint, the chips and the time to add, 8 px apart as in the mockup. */
@@ -90,7 +90,10 @@ export const add = style({
   gap: vars.space[2],
 });
 
-/** Time of a new slot, drawn as the controls of the fields. */
+/**
+ * Time of a new slot, drawn as the controls of the fields: on a phone, `control-xl` high, its
+ * text in `field-touch`.
+ */
 export const time = style({
   ...vars.text.body,
   height: vars.size.controlLg,
@@ -101,5 +104,13 @@ export const time = style({
   color: vars.color.ink,
   selectors: {
     '&:disabled': { color: vars.color.inkMuted, background: vars.color.surfaceMuted },
+  },
+  '@media': {
+    [PHONE_MEDIA]: {
+      height: vars.size.controlXl,
+      fontSize: vars.text.fieldTouch.fontSize,
+      lineHeight: vars.text.fieldTouch.lineHeight,
+      letterSpacing: vars.text.fieldTouch.letterSpacing,
+    },
   },
 });

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { Network } from '../../constants/networks';
-import { POST_STATUSES, type PostStatus } from '../../constants/postStatuses';
+import { EVENT_STATUSES, type EventStatus } from '../../constants/postStatuses';
 import { visuallyHidden } from '../../styles/visuallyHidden.css';
 import { CalendarEvent } from './CalendarEvent';
 import { compactTitle, eventRecipe, metaRecipe } from './CalendarEvent.css';
@@ -14,12 +14,21 @@ describe('CalendarEvent', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('renders nothing for a status the design system does not draw', () => {
-    const { container } = render(
-      <CalendarEvent status={'pending_review' as PostStatus} time="09:30" />,
-    );
+  it.each(['changes_requested', 'publishing', ''])(
+    'renders nothing for the status "%s", which the calendar does not draw',
+    (status) => {
+      const { container } = render(<CalendarEvent status={status as EventStatus} time="09:30" />);
 
-    expect(container).toBeEmptyDOMElement();
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
+
+  it('writes « À valider » for a post that waits for its review, in full and compact', () => {
+    const { rerender } = render(<CalendarEvent status="pending_review" time="09:30" />);
+    expect(screen.getByText('09:30 · À valider')).toBeInTheDocument();
+
+    rerender(<CalendarEvent status="pending_review" time="09:30" compact />);
+    expect(screen.getByText('· À valider')).toHaveClass(visuallyHidden);
   });
 
   it('writes the time and the state, the title, and names each network', () => {
@@ -40,7 +49,7 @@ describe('CalendarEvent', () => {
     ]);
   });
 
-  it.each(POST_STATUSES)('applies the look of the "%s" status', (status) => {
+  it.each(EVENT_STATUSES)('applies the look of the "%s" status', (status) => {
     const { container } = render(<CalendarEvent status={status} time="12:00" />);
 
     expect(container.firstElementChild).toHaveClass(eventRecipe.classNames.variants.status[status]);

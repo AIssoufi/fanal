@@ -135,11 +135,12 @@ describe('CalendarPage', () => {
       '10:00 · ProgramméeOuverture du week-end',
       '10:00 · ÉchecOuverture du week-end',
     ]);
-    expect(eventsOf('jeudi 10 décembre')).toEqual(['09:30 · ProgramméeNouvelles suspensions']);
+    expect(eventsOf('jeudi 10 décembre')).toEqual(['09:30 · À validerNouvelles suspensions']);
     expect(eventsOf('jeudi 31 décembre')).toEqual(['16:00 · BrouillonBonne année 2027']);
     expect(networksOf('jeudi 31 décembre')).toEqual(['Facebook', 'LinkedIn', 'TikTok', 'X']);
     expect(eventsOf('lundi 30 novembre')).toEqual([]);
-    expect(counter('Programmées')).toBe('8');
+    // The two posts to review of the month count in no counter.
+    expect(counter('Programmées')).toBe('6');
     expect(counter('Brouillons')).toBe('3');
     expect(counter('Publiées')).toBe('1');
     expect(upcomingItems()).toEqual(UPCOMING);
@@ -267,7 +268,7 @@ describe('CalendarPage', () => {
 
     const grid = screen.getByRole('region', { name: 'Calendrier du mois' });
     expect(grid).toHaveAttribute('aria-busy', 'true');
-    expect(counter('Programmées')).toBe('8');
+    expect(counter('Programmées')).toBe('6');
     release();
     await waitFor(() => {
       expect(grid).toHaveAttribute('aria-busy', 'false');
@@ -284,7 +285,7 @@ describe('CalendarPage', () => {
 
     const main = screen.getByRole('main');
     expect(within(main).queryByRole('link', { name: 'Nouvelle publication' })).toBeNull();
-    expect(counter('Programmées')).toBe('8');
+    expect(counter('Programmées')).toBe('6');
   });
 
   it('shows the server error page when the calendar cannot be read', async () => {

@@ -6,6 +6,7 @@ describe('formatEventMeta', () => {
   it('writes the time, then the state in full', () => {
     expect(formatEventMeta({ time: '09:30', status: 'published' })).toBe('09:30 · Publiée');
     expect(formatEventMeta({ time: '12:00', status: 'scheduled' })).toBe('12:00 · Programmée');
+    expect(formatEventMeta({ time: '10:00', status: 'pending_review' })).toBe('10:00 · À valider');
   });
 
   it('trims the time', () => {

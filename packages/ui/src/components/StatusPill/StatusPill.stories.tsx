@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { POST_STATUSES } from '../../constants/postStatuses';
+import { PILL_STATUSES } from '../../constants/postStatuses';
 import { StatusPill } from './StatusPill';
 
 /** Stories of the StatusPill component, one per state. */
@@ -8,7 +8,7 @@ const meta = {
   title: 'Components/StatusPill',
   component: StatusPill,
   argTypes: {
-    status: { control: 'inline-radio', options: POST_STATUSES },
+    status: { control: 'inline-radio', options: PILL_STATUSES },
   },
 } satisfies Meta<typeof StatusPill>;
 
@@ -37,12 +37,12 @@ export const Failed: Story = {
   args: { status: 'failed' },
 };
 
-/** A post that waits for the review of an admin, on the signal color. */
+/** A post that waits for the review of an admin, on the warning tint. */
 export const PendingReview: Story = {
   args: { status: 'pending_review' },
 };
 
-/** A post that an admin sent back with a comment, on the danger tint. */
+/** A post that an admin sent back with a comment, dashed as the draft it is again. */
 export const ChangesRequested: Story = {
   args: { status: 'changes_requested' },
 };
