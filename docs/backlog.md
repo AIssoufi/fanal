@@ -886,7 +886,7 @@ Statut : fait
 - Les parcours aux deux tailles tournent dans le Chromium du bureau avec une fenêtre de la taille du téléphone ou de la tablette, sans émuler le tactile.
 
 ### T23 Finitions
-Statut : en cours, découpé en huit sous-étapes ; T23a, T23b, T23d, T23e, T23f et T23h faits, T23c en partie, T23g à faire
+Statut : en cours, découpé en huit sous-étapes ; T23a, T23b, T23d, T23e, T23f et T23h faits, T23c en partie, T23g à moitié (contenu fait, mise en forme à faire)
 - [x] Parcours Playwright complets avec axe ; aucune violation sérieuse. (T23a et T23b.)
 - [ ] README complet : présentation, captures, schéma, liens (app, Storybook, doc API), démarrage local. (T23c.)
 - [x] Mentions légales et politique de confidentialité courtes. (T23d.)
@@ -949,9 +949,14 @@ Statut : fait
 - Le chargement des pages à la demande a été essayé puis écarté : il faisait baisser la page de connexion de 89 à 83 sur mobile (détail dans la doc).
 
 #### T23g Gabarit des e-mails
-Statut : à faire, en deux sessions (contenu, puis mise en forme) ; critères dans `docs/maquettes/complements-5-decembre.md`
+Statut : en cours, en deux sessions ; session 1 (contenu) faite, session 2 (mise en forme) à faire ; critères dans `docs/maquettes/complements-5-decembre.md`
 Maquettes : EmailTemplate, Emails.
-- [ ] Les sept e-mails dans le gabarit commun, en HTML et en texte brut, avec leurs variantes.
+- [ ] Les sept e-mails dans le gabarit commun, en HTML et en texte brut, avec leurs variantes. (Session 1 : chaque e-mail est décrit par ses blocs, `EmailContent` de `application/emails/layout.py`, puis écrit en texte brut et en HTML simple, avec les textes de la planche Emails mot pour mot, rangés dans `application/emails/texts.py`. La charge de l'invitation porte `requires_review`, celles des décisions et de l'échec le nom de l'espace, que nomme la raison de l'envoi. Doc : `docs/emails.md`. Reste la session 2 : tableaux et styles en ligne, logo, petits écrans, envoi multipart, aperçu local.)
+
+À valider par Adam (session 1) :
+- Salutation au nom complet, « Bonjour Hugo Martin, », là où la maquette écrit le prénom : choix par défaut des points ouverts, Fanal n'a pas de champ prénom.
+- Textes absents de la planche : ce que permettent les rôles administrateur et lecteur dans l'invitation (« vous inviterez des membres, gérerez les comptes et validerez les publications. », « vous lirez les publications de l’espace, sans en créer. »), repris des variantes de l'e-mail de rôle changé ; seule la phrase du rédacteur est dessinée.
+- Jusqu'à la session 2, le HTML n'a pas de styles et l'envoi ne transmet que le texte brut, écrit dans les logs comme avant.
 
 #### T23h Textes validés
 Statut : fait ; critères dans `docs/maquettes/complements-5-decembre.md`

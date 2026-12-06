@@ -23,20 +23,7 @@ Each member gives its `user_id`, `name`, `email`, `role` (`admin`, `editor` or `
 
 The workspace keeps at least one admin. Demoting the last one, themselves included, answers 409 `last-admin`; the admins are counted under a lock, so two admins who demote each other at the same time cannot both succeed.
 
-A member whose role changes receives an e-mail through the queue, unless they changed it themselves; a change of the review alone sends none:
-
-```
-Objet : Votre rôle sur Fanal a changé
-
-Bonjour Inès Leroy,
-
-Camille Roux a changé votre rôle dans l’espace Maison Lumen : vous êtes maintenant rédacteur.
-
-Pour ouvrir Fanal :
-https://fanal.issoufi.fr/
-
-Fanal
-```
+A member whose role changes receives an e-mail through the queue, unless they changed it themselves; a change of the review alone sends none. It tells the new role and what it allows ([E-mails](emails.md)).
 
 ## Access requests
 
@@ -48,18 +35,7 @@ A viewer who opens a page that needs another role sees the access denied screen 
 
 The admin answers by changing the role in the team, whose change e-mails the viewer (above): that is the e-mail that the mockup promises. A request stores nothing but its attempt and its e-mail, so the team shows no pending request.
 
-```
-Objet : Inès Leroy demande l’accès rédacteur sur Fanal
-
-Bonjour Camille Roux,
-
-Inès Leroy (ines@maisonlumen.fr) a un accès en lecture à l’espace Maison Lumen et demande l’accès rédacteur, pour créer des publications.
-
-Pour lui répondre, ouvrez l’équipe :
-https://fanal.issoufi.fr/comptes
-
-Fanal
-```
+The e-mail to the admin is described in [E-mails](emails.md).
 
 ## Invitations
 
@@ -76,22 +52,7 @@ An unknown, replaced, accepted or expired invitation answers 404 `invitation-not
 
 An account works in one workspace only: the sessions open in the first workspace of the user, and the web app has no way to switch. So the address of a member of the workspace answers 409 `already-member`, and that of an account of another workspace 409 `member-elsewhere`, both when the admin invites it and when the person accepts.
 
-The e-mail, written in French from the payload of its job (`application/emails/messages.py`):
-
-```
-Objet : Camille Roux vous invite sur Fanal
-
-Bonjour,
-
-Camille Roux vous invite à rejoindre l’espace Maison Lumen sur Fanal, avec le rôle rédacteur.
-
-Pour accepter l’invitation, ouvrez ce lien :
-https://fanal.issoufi.fr/invitation?jeton=…
-
-Il reste valable 7 jours et ne sert qu’une fois. Si vous n’attendiez pas cette invitation, ignorez ce message.
-
-Fanal
-```
+The e-mail, written in French from the payload of its job, tells the role and, for an editor whose posts go through a review, that an admin reads them first ([E-mails](emails.md)).
 
 ## Errors
 

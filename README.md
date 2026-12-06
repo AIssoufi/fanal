@@ -106,6 +106,7 @@ The links to the online app, its Storybook and its API documentation will come w
 | [Team](docs/team.md)                                      | English  |
 | [Social accounts](docs/accounts.md)                       | English  |
 | [Queue of jobs](docs/queue.md)                            | English  |
+| [E-mails](docs/emails.md)                                 | English  |
 | [Statistics](docs/stats.md)                               | English  |
 | [Dashboard](docs/dashboard.md)                            | English  |
 | [Navigation](docs/navigation.md)                          | English  |
