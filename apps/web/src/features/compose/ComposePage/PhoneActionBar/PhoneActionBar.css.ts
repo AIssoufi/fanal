@@ -21,3 +21,12 @@ export const bar = style({
 export const button = style({
   width: '100%',
 });
+
+/** Sentence under the button, in the style of a hint, 8 px below it. */
+export const note = style({
+  ...vars.text.caption,
+  margin: 0,
+  marginTop: vars.space[2],
+  color: vars.color.inkMuted,
+  textAlign: 'center',
+});

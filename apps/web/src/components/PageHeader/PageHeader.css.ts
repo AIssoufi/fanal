@@ -44,6 +44,22 @@ export const title = style({
   },
 });
 
+/** Actions of the page, with the sentence under them, aligned on the right. */
+export const side = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-end',
+  gap: vars.space[2],
+});
+
+/** Sentence under the actions, in the style of a hint. */
+export const actionsNote = style({
+  ...vars.text.caption,
+  margin: 0,
+  color: vars.color.inkMuted,
+  textAlign: 'end',
+});
+
 /** Actions of the page, such as the status and the "Enregistrer" button. */
 export const actions = style({
   display: 'flex',

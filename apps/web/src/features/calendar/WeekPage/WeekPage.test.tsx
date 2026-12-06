@@ -215,7 +215,7 @@ describe('WeekPage', () => {
     await user.click(within(detail).getByRole('button', { name: 'Dupliquer' }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Nouvelle publication' }),
+      await screen.findByRole('heading', { level: 1, name: 'Modifier le brouillon' }),
     ).toBeInTheDocument();
     expect(history.location.pathname).toMatch(/^\/publier\/[0-9a-f-]{36}$/u);
     expect(history.location.pathname).not.toContain(IDS.coulisses);

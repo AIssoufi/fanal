@@ -9,6 +9,7 @@ import {
   getAllowedMode,
   getPhonePrimaryLabel,
   getPrimaryLabel,
+  getSubmissionNote,
 } from './review';
 
 /** Request of changes of Camille Roux, as the history of the API gives it. */
@@ -50,6 +51,19 @@ describe('getPrimaryLabel', () => {
     ['draft', false, 'Enregistrer le brouillon'],
   ])('labels %s for a review %s %j', (mode, requiresReview, label) => {
     expect(getPrimaryLabel({ mode, requiresReview })).toBe(label);
+  });
+});
+
+describe('getSubmissionNote', () => {
+  it.each<[ComposeMode, boolean, string | undefined]>([
+    ['schedule', true, 'Un administrateur relira cette publication avant son envoi.'],
+    ['now', true, 'Un administrateur relira cette publication avant son envoi.'],
+    ['draft', true, undefined],
+    ['schedule', false, undefined],
+    ['now', false, undefined],
+    ['draft', false, undefined],
+  ])('writes the sentence of %s for a review %s', (mode, requiresReview, note) => {
+    expect(getSubmissionNote({ mode, requiresReview })).toBe(note);
   });
 });
 
