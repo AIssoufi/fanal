@@ -12,6 +12,13 @@ export const CALENDAR_TEXTS = {
   /** « Semaine du 30 novembre », the title of a week. */
   weekOf: 'Semaine du',
   weekGrid: 'Semaine',
+  /**
+   * Decision of 6 December 2026: row above the hours of the week, for the posts before 08:00. A
+   * non-breaking space keeps « 8 h » on one line in the narrow column of the hours.
+   */
+  beforeHours: 'Avant 8\u00a0h',
+  /** Same decision: row under the hours of the week, for the posts after 19:00. */
+  afterHours: 'Après 19\u00a0h',
   /** « Par Camille Roux », the author of the post detailed in the week. */
   by: 'Par',
   /** « Jeudi 3 décembre à 12 h 00 », the moment of the post detailed in the week. */

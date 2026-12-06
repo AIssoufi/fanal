@@ -16,6 +16,9 @@ import { buildSessionResponse, openTestSession } from '../../../test/session';
 /** Thursday 3 December 2026, 9 h in Paris, the day of the CalendarWeek mockup. */
 const NOW = new Date('2026-12-03T08:00:00Z');
 
+/** Line of the time it is, in the hours of a day, apart from the decorations of the posts. */
+const NOW_LINE_SELECTOR = ':scope > div > [aria-hidden="true"]';
+
 /** Ids of the posts of the mocks that the tests pick. */
 const IDS = {
   failed: '3f0a1b2c-0006-4d5e-9f60-718293a4b5c6',
@@ -137,11 +140,9 @@ describe('WeekPage', () => {
       top: '562px',
       width: 'calc((100% - 8px) / 1)',
     });
-    const nowLine = dayColumn('jeudi 3 décembre').querySelector(':scope > [aria-hidden="true"]');
+    const nowLine = dayColumn('jeudi 3 décembre').querySelector(NOW_LINE_SELECTOR);
     expect(nowLine).toHaveStyle({ top: '56px' });
-    expect(
-      dayColumn('vendredi 4 décembre').querySelector(':scope > [aria-hidden="true"]'),
-    ).toBeNull();
+    expect(dayColumn('vendredi 4 décembre').querySelector(NOW_LINE_SELECTOR)).toBeNull();
   });
 
   it('details the post picked, without « Modifier » once published', async () => {

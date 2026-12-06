@@ -3,7 +3,7 @@ import { BORDER_WIDTH, BORDER_WIDTH_STRONG, FONT_WEIGHT } from '@fanal/ui/styles
 import { style } from '@vanilla-extract/css';
 
 import { HOUR_HEIGHT_PX, LAST_HOUR, FIRST_HOUR } from '../../constants/calendar';
-import { HOURS_WIDTH_PX, WEEK_EVENT_HEIGHT_PX, WEEK_GRID_MIN_WIDTH_PX } from './constants';
+import { HOURS_WIDTH_PX, WEEK_GRID_MIN_WIDTH_PX } from './constants';
 
 /** Height of the hours of a day, 672 px from 08:00 to 20:00. */
 const DAY_HEIGHT = `${String((LAST_HOUR - FIRST_HOUR) * HOUR_HEIGHT_PX)}px`;
@@ -96,17 +96,26 @@ export const hours = style({
   width: HOURS_WIDTH,
 });
 
-/** « 08:00 », at the top right of its hour. */
-export const hour = style({
+/** A name in the column of the hours, at the top right of its row. */
+const hourLabel = style({
   ...vars.text.micro,
   fontWeight: FONT_WEIGHT.regular,
-  height: `${String(HOUR_HEIGHT_PX)}px`,
+  flex: 'none',
   boxSizing: 'border-box',
   paddingTop: vars.space[1],
   paddingRight: vars.space[2],
   textAlign: 'right',
   color: vars.color.inkMuted,
 });
+
+/** « 08:00 », at the top of its hour. */
+export const hour = style([hourLabel, { height: `${String(HOUR_HEIGHT_PX)}px` }]);
+
+/**
+ * « Avant 8 h », at the top of its row like an hour, which may break before « 8 h » in the column
+ * of the hours. Its height, that of its row, comes from the posts of the week.
+ */
+export const offHoursLabel = hourLabel;
 
 /** The seven days, side by side. */
 export const days = style({
@@ -118,55 +127,21 @@ export const days = style({
   listStyle: 'none',
 });
 
-/** A day, ruled by hour, which its posts sit on. */
+/** A day: its row before the hours, its hours, then its row after them. */
 export const day = style({
-  position: 'relative',
   flex: 1,
   minWidth: 0,
-  height: DAY_HEIGHT,
+  display: 'flex',
+  flexDirection: 'column',
   borderLeft: `${BORDER_WIDTH} solid ${vars.color.surfaceSunken}`,
+});
+
+/** Hours of a day, ruled by hour, which its posts sit on. */
+export const dayHours = style({
+  position: 'relative',
+  flex: 'none',
+  height: DAY_HEIGHT,
   background: `repeating-linear-gradient(to bottom, transparent 0 ${String(HOUR_HEIGHT_PX - 1)}px, ${vars.color.surfaceSunken} ${String(HOUR_HEIGHT_PX - 1)}px ${String(HOUR_HEIGHT_PX)}px)`,
-});
-
-/** Posts of a day. */
-export const events = style({
-  margin: 0,
-  padding: 0,
-  listStyle: 'none',
-});
-
-/** Place of a post, set by its time. */
-export const eventItem = style({
-  position: 'absolute',
-  display: 'flex',
-  height: `${String(WEEK_EVENT_HEIGHT_PX)}px`,
-});
-
-/** Button of a post, which details it. */
-export const eventButton = style({
-  flex: 1,
-  minWidth: 0,
-  display: 'flex',
-  padding: 0,
-  border: 0,
-  borderRadius: vars.radius.sm,
-  background: 'none',
-  font: 'inherit',
-  textAlign: 'left',
-  cursor: 'pointer',
-});
-
-/** The event of the kit, as large as its place. */
-export const event = style({
-  flex: 1,
-  minWidth: 0,
-  boxSizing: 'border-box',
-});
-
-/** The post detailed, outlined on the accent color; the 2 px of the mockup take the strong width. */
-export const selectedEvent = style({
-  outline: `${BORDER_WIDTH_STRONG} solid ${vars.color.accent}`,
-  outlineOffset: `calc(-1 * ${BORDER_WIDTH})`,
 });
 
 /** Line of the time it is, across the day of today. */

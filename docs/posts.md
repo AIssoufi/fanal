@@ -198,9 +198,13 @@ detail at the top of the page, as a post of the phone calendar does.
   busy, and the posts of the previous week neither show nor stay in detail.
 - **Hours**: from 08:00 to 20:00, 56 px an hour. Each day shows under its short weekday and its
   number, today on the accent color with the line of the time it is (`dangerStrong`). Each post
-  sits at its time, a post before 08:00 at 08:00 and one after 19:00 at 19:00; posts less than an
-  hour apart share the width of their day, side by side. A post shows its time and its title cut
-  on one line, the short form of `CalendarEvent`, which keeps its state for screen readers.
+  sits at its time, from 08:00 to 19:00; posts less than an hour apart share the width of their
+  day, side by side. A post before 08:00 or after 19:00 is not moved into the hours: a row
+  « Avant 8 h » above them, or « Après 19 h » under them, lists it with its real time, one post
+  under the other (decision of 6 December 2026). Each row shows only when the week has such a
+  post, and takes the height of the day that has the most, so that the days stay aligned. A post
+  shows its time and its title cut on one line, the short form of `CalendarEvent`, which keeps its
+  state for screen readers.
 - **Detail**: each post is a button, pressed and outlined while it is detailed. The detail is that
   of `?publication=`, or else the next post to go out, or else the first one of a past week; a
   click keeps the post picked in the address without a new step of the history. It shows the
