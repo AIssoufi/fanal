@@ -6,6 +6,7 @@ and the reason why it was sent. The same blocks are written as plain text, here,
 `html_layout`, in the same order.
 """
 
+import re
 from dataclasses import dataclass
 
 GREETING = "Bonjour"
@@ -28,6 +29,12 @@ PRIVACY_PAGE_PATH = "/confidentialite"
 
 BLOCK_SEPARATOR = "\n\n"
 """Blank line between two blocks of the plain text."""
+
+FRENCH_SPACES = re.compile(r"(?<=«) | (?=[»:;!?])")
+"""Spaces after « and before », :, ;, ! and ?, which French typography never ends a line on."""
+
+NO_BREAK_SPACE = "\u00a0"
+"""Space that keeps the words on both sides on the same line, in the plain text."""
 
 
 @dataclass(frozen=True)
@@ -83,10 +90,16 @@ def privacy_link(web_app_url: str) -> str:
     return f"{web_app_url}{PRIVACY_PAGE_PATH}"
 
 
+def keep_french_punctuation(text: str) -> str:
+    """Return a plain text whose spaces around French punctuation do not break, so that a narrow
+    screen never leaves « or : alone at the start or the end of a line."""
+    return FRENCH_SPACES.sub(NO_BREAK_SPACE, text)
+
+
 def render_text(*, content: EmailContent, web_app_url: str) -> str:
     """Return the plain text of an e-mail, as the Emails mockup writes it: its blocks in order, one
     blank line apart, the button as « Libellé : » then the link, then « Fanal » and the footer
-    after « -- ».
+    after « -- », its spaces around French punctuation kept with their word.
 
     Args:
         content: Blocks of the e-mail.
@@ -113,4 +126,4 @@ def render_text(*, content: EmailContent, web_app_url: str) -> str:
         ]
     )
     body = BLOCK_SEPARATOR.join(block for block in blocks if block)
-    return f"{body}{BLOCK_SEPARATOR}{footer}\n"
+    return keep_french_punctuation(f"{body}{BLOCK_SEPARATOR}{footer}\n")

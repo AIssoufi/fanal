@@ -68,6 +68,9 @@ class TextStyle:
 DISPLAY_MD = TextStyle(font_size=24, line_height=30, font_weight=600)
 """Token display-md: the title of the e-mail."""
 
+DISPLAY_SM = TextStyle(font_size=20, line_height=26, font_weight=600)
+"""Token display-sm: the title of the e-mail under 480 px."""
+
 WORDMARK = TextStyle(font_size=22, line_height=28, font_weight=700)
 """Token wordmark: the word Fanal beside the logo."""
 
@@ -86,6 +89,7 @@ the mockup."""
 
 TEXT_STYLES = {
     "display-md": DISPLAY_MD,
+    "display-sm": DISPLAY_SM,
     "wordmark": WORDMARK,
     "body-lg": BODY_LG,
     "label": LABEL,
@@ -144,11 +148,8 @@ EMAIL_WIDTH = 600
 """Width of the e-mail, in px, from the EmailTemplate mockup."""
 
 NARROW_SCREEN = 480
-"""Width under which the margins shrink and the button takes the whole width, in px."""
-
-NARROW_TITLE = TextStyle(font_size=21, line_height=26, font_weight=DISPLAY_MD.font_weight)
-"""Title under 480 px: 21 px from the EmailTemplate mockup, which no token has, its line height
-at the ratio of display-md."""
+"""Width under which the margins shrink, the button takes the whole width and the title takes
+display-sm, in px."""
 
 BUTTON_HEIGHT = 48
 """Height of the button, in px, from the EmailTemplate mockup."""

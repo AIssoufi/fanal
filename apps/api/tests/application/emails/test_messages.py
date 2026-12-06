@@ -5,6 +5,7 @@ import uuid
 
 import pytest
 
+from fanal.application.emails.layout import NO_BREAK_SPACE
 from fanal.application.emails.messages import (
     POST_START_LENGTH,
     EmailMessage,
@@ -26,6 +27,7 @@ from fanal.application.emails.messages import (
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 from tests.application.emails.html_reading import read_html
+from tests.application.emails.text_reading import read_text
 
 WEB_APP_URL = "https://fanal.issoufi.fr"
 """Address of the web app in production."""
@@ -94,7 +96,7 @@ def test_writes_the_e_mail_of_a_password_reset_link() -> None:
     link = f"https://fanal.issoufi.fr/mot-de-passe-oublie?jeton={TOKEN}"
     assert message.to == "camille@maisonlumen.fr"
     assert message.subject == "Choisir un nouveau mot de passe Fanal"
-    assert message.text == (
+    assert read_text(message.text) == (
         "Bonjour Camille Roux,\n"
         "\n"
         "Choisissez un nouveau mot de passe\n"
@@ -165,7 +167,7 @@ def test_writes_the_e_mail_of_a_failed_post() -> None:
 
     assert message.to == "hugo@maisonlumen.fr"
     assert message.subject == "Votre publication n’est pas partie sur Facebook et X"
-    assert message.text == (
+    assert read_text(message.text) == (
         "Bonjour Hugo Martin,\n"
         "\n"
         "Publication non envoyée sur Facebook et X\n"
@@ -232,7 +234,7 @@ def test_names_the_networks_of_a_failed_post(networks: list[str], subject: str, 
     message = write_email(payload={**FAILED_PAYLOAD, "networks": networks}, web_app_url=WEB_APP_URL)
 
     assert message.subject == subject
-    assert f"\n\n{title}\n\n" in message.text
+    assert f"\n\n{title}\n\n" in read_text(message.text)
     assert ("h1", title) in html_blocks(message)
 
 
@@ -331,7 +333,7 @@ def test_writes_the_e_mail_of_an_invitation() -> None:
     link = f"https://fanal.issoufi.fr/invitation?jeton={TOKEN}"
     assert message.to == "lea@maisonlumen.fr"
     assert message.subject == "Camille Roux vous invite sur Fanal"
-    assert message.text == (
+    assert read_text(message.text) == (
         "Bonjour,\n"
         "\n"
         "Rejoignez Maison Lumen sur Fanal\n"
@@ -378,7 +380,7 @@ def test_tells_an_editor_invited_with_a_review_that_an_admin_reads_their_posts()
         "vous écrirez et programmerez des publications. Un administrateur relira vos "
         "publications avant leur envoi."
     )
-    assert f"\n\n{sentences}\n\n" in message.text
+    assert f"\n\n{sentences}\n\n" in read_text(message.text)
     assert ("p", sentences) in html_blocks(message)
 
 
@@ -388,7 +390,7 @@ def test_tells_no_review_without_a_true_flag(requires_review: object) -> None:
 
     message = write_email(payload=payload, web_app_url=WEB_APP_URL)
 
-    assert "Un administrateur relira" not in message.text
+    assert "Un administrateur relira" not in read_text(message.text)
 
 
 @pytest.mark.parametrize(
@@ -411,7 +413,9 @@ def test_tells_what_the_role_of_the_invitation_allows(role: Role, sentence: str)
 
     message = write_email(payload=payload, web_app_url=WEB_APP_URL)
 
-    assert sentence in message.text
+    assert sentence in read_text(message.text)
+    assert f"{NO_BREAK_SPACE}: vous " in message.text
+    assert any(sentence in text for _, text in read_html(message.html).blocks)
 
 
 def test_escapes_the_token_of_an_invitation() -> None:
@@ -454,7 +458,7 @@ def test_writes_the_e_mail_of_a_request_of_the_editor_role() -> None:
 
     assert message.to == "camille@maisonlumen.fr"
     assert message.subject == "Paul Garnier demande l’accès rédacteur sur Fanal"
-    assert message.text == (
+    assert read_text(message.text) == (
         "Bonjour Camille Roux,\n"
         "\n"
         "Paul Garnier demande l’accès rédacteur\n"
@@ -523,7 +527,7 @@ def test_writes_the_e_mail_of_a_changed_role() -> None:
 
     assert message.to == "paul@maisonlumen.fr"
     assert message.subject == "Votre rôle sur Fanal a changé"
-    assert message.text == (
+    assert read_text(message.text) == (
         "Bonjour Paul Garnier,\n"
         "\n"
         "Vous êtes maintenant rédacteur\n"
@@ -578,8 +582,8 @@ def test_tells_the_new_role_and_what_it_allows(role: Role, title: str, abilities
 
     message = write_email(payload=payload, web_app_url=WEB_APP_URL)
 
-    assert f"\n\n{title}\n\n" in message.text
-    assert f"Maison Lumen. {abilities}\n" in message.text
+    assert f"\n\n{title}\n\n" in read_text(message.text)
+    assert f"Maison Lumen. {abilities}\n" in read_text(message.text)
     assert ("h1", title) in html_blocks(message)
 
 
@@ -641,7 +645,7 @@ def test_writes_the_e_mail_of_an_approved_post_with_its_comment() -> None:
 
     assert message.to == "hugo@maisonlumen.fr"
     assert message.subject == "Votre publication est validée"
-    assert message.text == (
+    assert read_text(message.text) == (
         "Bonjour Hugo Martin,\n"
         "\n"
         "Publication validée\n"
@@ -678,7 +682,7 @@ def test_writes_the_e_mail_of_an_approved_post_with_its_comment() -> None:
 def test_leaves_out_the_comment_block_of_an_approval_without_one() -> None:
     message = write_email(payload=POST_APPROVED_PAYLOAD, web_app_url=WEB_APP_URL)
 
-    assert message.text == (
+    assert read_text(message.text) == (
         "Bonjour Hugo Martin,\n"
         "\n"
         "Publication validée\n"
@@ -725,7 +729,7 @@ def test_writes_the_e_mail_of_a_request_of_changes() -> None:
 
     assert message.to == "hugo@maisonlumen.fr"
     assert message.subject == "Des modifications sont demandées sur votre publication"
-    assert message.text == (
+    assert read_text(message.text) == (
         "Bonjour Hugo Martin,\n"
         "\n"
         "Modifications demandées\n"
@@ -768,7 +772,7 @@ def test_quotes_a_comment_as_written_and_escapes_it_in_the_html() -> None:
 
     message = write_email(payload=payload, web_app_url=WEB_APP_URL)
 
-    assert "\n\n« Le prix <b>exact</b> & la teinte.\nÀ jeudi. »\n\n" in message.text
+    assert "\n\n« Le prix <b>exact</b> & la teinte.\nÀ jeudi. »\n\n" in read_text(message.text)
     assert ("blockquote", comment) in html_blocks(message)
     assert "Le prix &lt;b&gt;exact&lt;/b&gt; &amp; la teinte.<br>À jeudi.</blockquote>" in (
         message.html
@@ -848,4 +852,6 @@ def test_writes_every_e_mail_as_a_whole_html_document(payload: dict[str, object]
             "style": "display:block;border:0;outline:none",
         }
     ]
-    assert message.text.endswith("Confidentialité : http://localhost:5173/confidentialite\n")
+    assert read_text(message.text).endswith(
+        "Confidentialité : http://localhost:5173/confidentialite\n"
+    )

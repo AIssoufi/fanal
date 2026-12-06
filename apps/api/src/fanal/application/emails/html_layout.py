@@ -6,12 +6,12 @@ head only adds the rules of the screens under 480 px, which the clients that ign
 need: the e-mail shrinks there anyway. The blocks are those of the plain text, in the same order.
 """
 
-import re
 from html import escape
 
 from fanal.application.emails import style
 from fanal.application.emails.layout import (
     FOOTER_SIGNATURE,
+    FRENCH_SPACES,
     PRIVACY_LABEL,
     SIGNATURE,
     EmailContent,
@@ -31,26 +31,18 @@ PRESENTATION = 'role="presentation" cellpadding="0" cellspacing="0" border="0"'
 """Attributes of a layout table, which screen readers skip."""
 
 NARROW_RULES = f"""@media only screen and (max-width: {style.NARROW_SCREEN}px) {{
-  .fanal-page {{ padding: {style.SPACE_4}px 0 !important; }}
-  .fanal-card {{
-    padding: {style.SPACE_6}px {style.SPACE_5}px !important;
-    border-radius: 0 !important;
-    border-left: 0 !important;
-    border-right: 0 !important;
-  }}
-  .fanal-header, .fanal-footer {{
-    padding-left: {style.SPACE_5}px !important;
-    padding-right: {style.SPACE_5}px !important;
-  }}
+  .fanal-page {{ padding: {style.SPACE_5}px {style.SPACE_4}px !important; }}
+  .fanal-card {{ padding: {style.SPACE_5}px !important; }}
   .fanal-title {{
-    font-size: {style.NARROW_TITLE.font_size}px !important;
-    line-height: {style.NARROW_TITLE.line_height}px !important;
+    font-size: {style.DISPLAY_SM.font_size}px !important;
+    line-height: {style.DISPLAY_SM.line_height}px !important;
   }}
   .fanal-button {{ width: 100% !important; }}
   .fanal-button a {{ display: block !important; }}
 }}"""
-"""Rules of the screens under 480 px: smaller margins, the card over the whole width, the button
-over the whole width and the title at 21 px."""
+"""Rules of the screens under 480 px, from the drawings at 360 px of the EmailTemplate mockup: a
+margin of 16 px on each side, the card with its corners and its outline, the button over the
+whole width and the title in display-sm, 20 px."""
 
 
 def css(*declarations: str) -> str:
@@ -58,11 +50,8 @@ def css(*declarations: str) -> str:
     return ";".join(declarations)
 
 
-FRENCH_SPACES = re.compile(r"(?<=«) | (?=[»:;!?])")
-"""Spaces after « and before », :, ;, ! and ?, which French typography never ends a line on."""
-
 NO_BREAK_SPACE = "&nbsp;"
-"""Space that keeps the words on both sides on the same line."""
+"""Space that keeps the words on both sides on the same line, in the HTML."""
 
 
 def keep_french_punctuation(text: str) -> str:
@@ -106,7 +95,7 @@ def render_header(web_app_url: str) -> str:
     )
     logo_cell_style = css(f"padding:0 {style.SPACE_2}px 0 0", "vertical-align:middle")
     return (
-        f'<tr><td class="fanal-header" style="{css(f"padding:0 0 {style.SPACE_5}px")}">'
+        f'<tr><td style="{css(f"padding:0 0 {style.SPACE_5}px")}">'
         f"<table {PRESENTATION}><tr>"
         f'<td style="{logo_cell_style}">{logo}</td>'
         f'<td style="{css("vertical-align:middle", wordmark_style)}">{escape(SIGNATURE)}</td>'
@@ -223,7 +212,7 @@ def render_footer(*, content: EmailContent, web_app_url: str) -> str:
         link_style=css(f"color:{style.INK_MUTED}"),
     )
     return (
-        f'<tr><td class="fanal-footer" style="{footer_style}">'
+        f'<tr><td style="{footer_style}">'
         f"{paragraph(text=content.reason, paragraph_style=reason_style)}"
         f'<p style="{signature_style}">{escape(FOOTER_SIGNATURE)}{FOOTER_SPACER}{privacy}</p>'
         "</td></tr>"

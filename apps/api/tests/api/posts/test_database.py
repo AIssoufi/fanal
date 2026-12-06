@@ -59,6 +59,7 @@ from tests.adapters.security.scheduler_keys import INTERNAL_SECRET
 from tests.api.posts.utils import utc_text
 from tests.api.utils import BASE_URL, assert_problem
 from tests.application.auth.fakes import PASSWORD, START, FixedClock
+from tests.application.emails.text_reading import read_text
 from tests.application.publishing.fakes import RecordingPublisher
 
 pytestmark = pytest.mark.database
@@ -1026,7 +1027,7 @@ def test_tells_the_author_then_sends_again_where_it_failed(
         {"template": "publish_failed"},
     )
     assert "Subject: Votre publication n’est pas partie sur X" in caplog.text
-    assert "publier « Arrivage du jeudi » sur X, malgré 5 tentatives." in caplog.text
+    assert "publier « Arrivage du jeudi » sur X, malgré 5 tentatives." in read_text(caplog.text)
     assert f"http://localhost:5173/publier/{post_id}" in caplog.text
     failed = client.get(f"/posts/{post_id}", headers=camille.headers).json()
     assert [tries_of(target) for target in failed["targets"]] == [

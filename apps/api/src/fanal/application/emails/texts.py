@@ -32,8 +32,8 @@ INVITATION_ABILITIES: dict[Role, str] = {
     Role.ADMIN: "vous inviterez des membres, gérerez les comptes et validerez les publications.",
     Role.VIEWER: "vous lirez les publications de l’espace, sans en créer.",
 }
-"""What the role of an invitation allows, after its name. The mockup writes the editor's only:
-the admin's and the viewer's follow the e-mail of a changed role (à valider par Adam)."""
+"""What the role of an invitation allows, after its name, as the variants of the Emails mockup
+write it for each role."""
 INVITATION_REVIEW = "Un administrateur relira vos publications avant leur envoi."
 """Added after the first sentence, for an editor whose posts go through a review."""
 INVITATION_BUTTON = "Accepter l’invitation"

@@ -12,6 +12,7 @@ from fanal.domain.jobs import JobStatus
 from fanal.domain.posts import PostStatus, RepeatRule, TargetStatus
 from fanal.domain.social_accounts import AccountStatus, Network
 from tests.application.auth.fakes import START
+from tests.application.emails.text_reading import read_text
 from tests.application.jobs.fakes import WEB_APP_URL, Doubles
 from tests.application.publishing.fakes import WORKSPACE_ID
 
@@ -40,7 +41,7 @@ async def test_sends_the_due_e_mails_and_forgets_their_values(doubles: Doubles) 
         "camille@maisonlumen.fr",
         "hugo@maisonlumen.fr",
     ]
-    assert "jeton=token-of-camille" in doubles.sender.sent[0].text
+    assert "jeton=token-of-camille" in read_text(doubles.sender.sent[0].text)
     for job in doubles.jobs.jobs:
         assert (job.status, job.attempts) == (JobStatus.DONE, 1)
         assert job.payload == {"template": "password_reset"}
@@ -210,9 +211,9 @@ async def test_fails_a_target_and_its_post_after_the_fifth_try(doubles: Doubles)
         "Votre publication n’est pas partie sur X",
     )
     assert "Fanal n’a pas pu publier « Arrivage du jeudi » sur X, malgré 5 tentatives." in (
-        email.text
+        read_text(email.text)
     )
-    assert f"{WEB_APP_URL}/publier/{post.id}" in email.text
+    assert f"{WEB_APP_URL}/publier/{post.id}" in read_text(email.text)
 
     doubles.clock.advance(timedelta(hours=1))
     assert await doubles.dispatch() == DispatchReport()
@@ -510,7 +511,7 @@ async def test_names_every_network_that_refused_the_post_in_their_order(
 
     [email] = doubles.sender.sent
     assert email.subject == "Votre publication n’est pas partie sur Facebook, LinkedIn et X"
-    assert "« Nos nouvelles suspensions en verre soufflé… »" in email.text
+    assert "« Nos nouvelles suspensions en verre soufflé… »" in read_text(email.text)
     assert [job.payload for job in doubles.jobs.jobs if job.kind == "send_email"] == [
         {"template": "publish_failed"}
     ]

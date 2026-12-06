@@ -123,16 +123,20 @@ def test_gives_the_button_its_height_and_the_accent_color() -> None:
     assert html.count("<a ") == 3
 
 
-def test_narrows_the_margins_the_button_and_the_title_under_480_px() -> None:
+def test_keeps_the_corners_of_the_card_with_a_margin_of_16_px_under_480_px() -> None:
     html = render_html(content=BARE, subject="Sujet", web_app_url=WEB_APP_URL)
 
     rules = html[html.index("<style>") : html.index("</style>")]
     assert "@media only screen and (max-width: 480px)" in rules
-    assert ".fanal-page { padding: 16px 0 !important; }" in rules
-    assert "font-size: 21px !important;" in rules
+    assert ".fanal-page { padding: 20px 16px !important; }" in rules
+    assert ".fanal-card { padding: 20px !important; }" in rules
+    assert "font-size: 20px !important;" in rules
+    assert "line-height: 26px !important;" in rules
+    assert "border-radius" not in rules
+    assert "border-left" not in rules
     assert ".fanal-button { width: 100% !important; }" in rules
     assert ".fanal-button a { display: block !important; }" in rules
-    for name in ("fanal-page", "fanal-card", "fanal-header", "fanal-title", "fanal-footer"):
+    for name in ("fanal-page", "fanal-card", "fanal-title"):
         assert f'class="{name}"' in html
 
 
