@@ -978,7 +978,7 @@ Maquette : ScreenTexts. Liste : `docs/maquettes/textes.md`.
   - le rôle `status` du bandeau, comme ScreenTexts, plutôt que le rôle `alert` des encarts d'erreur du kit.
 
 ### T27 Décisions de design du 6 décembre
-Statut : en cours, découpé en six sous-étapes (une par session) ; T27a, T27b, T27c et T27f faits
+Statut : en cours, découpé en six sous-étapes (une par session) ; T27a, T27b, T27c, T27d et T27f faits
 Source : `docs/maquettes/decisions-6-decembre.md` (réponse au rapport d'écarts du 6 décembre). Les maquettes, `tokens.json` et les règles de `docs/design-system/README.md` sont déjà à jour ; le code suit.
 
 #### T27a Nouveaux jetons et règles du kit
@@ -1029,10 +1029,15 @@ Statut : fait
 - Écarts notés dans `docs/maquettes/ecarts.md` : 2 lignes.
 
 #### T27d Raccourcis manquants
-Statut : à faire
-- [ ] « Reconnecter » du tableau de bord ouvre directement le dialogue Reconnect du compte, sur `/comptes`.
-- [ ] La période des statistiques est gardée dans l'adresse (`?periode=7j`, `30j`, `90j`).
-- [ ] « Annuler ma décision » s'affiche chaque fois que l'API dit que l'admin connecté peut annuler (`can_cancel_decision`), y compris en rouvrant la publication.
+Statut : fait
+- [x] « Reconnecter » du tableau de bord ouvre directement le dialogue Reconnect du compte, sur `/comptes`.
+- [x] La période des statistiques est gardée dans l'adresse (`?periode=7j`, `30j`, `90j`).
+- [x] « Annuler ma décision » s'affiche chaque fois que l'API dit que l'admin connecté peut annuler (`can_cancel_decision`), y compris en rouvrant la publication.
+- Fait :
+  - « Reconnecter » de la carte « Comptes » et du bandeau de la tablette et du téléphone mène à `/comptes?reconnecter=<id>`, qui ouvre le dialogue de ce compte à sa première étape, pour un admin, une fois la liste lue ; le fermer retire l'id de l'adresse. Un compte inconnu ou un lecteur n'ouvre rien (`router/utils/accounts.ts`, `docs/accounts.md`) ;
+  - statistiques : `router/utils/stats.ts` lit `?periode=` ; la route charge la période de l'adresse, 30 jours sans elle ou pour une valeur inconnue ; un choix remplace l'adresse sans nouvelle étape de l'historique, les chiffres restant affichés, grisés, jusqu'à la réponse (`docs/stats.md`) ;
+  - validation : `getCancellableVerdict` (`utils/history.ts`) reprend la dernière décision de l'historique quand l'API permet de l'annuler et que la publication n'attend pas de nouveau ; l'écran rouvert montre alors la carte de la décision avec « Annuler ma décision », sans y déplacer le focus (`docs/posts.md`).
+- Écarts notés dans `docs/maquettes/ecarts.md` : aucun (le dialogue Reconnect, l'écran Stats et la carte de décision gardent le dessin de leurs maquettes).
 
 #### T27f Garde-fous contre les écarts de design
 Statut : fait
