@@ -26,7 +26,6 @@ import { LegalNoticePage } from '../features/legal/LegalNoticePage/LegalNoticePa
 import { PrivacyPage } from '../features/legal/PrivacyPage/PrivacyPage';
 import { ProfilePage } from '../features/profile/ProfilePage/ProfilePage';
 import { ReviewRoute } from '../features/review/ReviewRoute/ReviewRoute';
-import { DEFAULT_STATS_PERIOD } from '../features/stats/constants/periods';
 import { StatsPage } from '../features/stats/StatsPage/StatsPage';
 import type { RouterContext } from './types';
 import { parseAccountsSearch } from './utils/accounts';
@@ -35,6 +34,7 @@ import { parseLinkTokenSearch } from './utils/linkToken';
 import { parseLoginSearch } from './utils/returnPath';
 import { parseReviewSearch } from './utils/review';
 import { requireSession } from './utils/session';
+import { parseStatsSearch, toStatsPeriod } from './utils/stats';
 
 // Routes of the screen index of `docs/maquettes/README.md`. Each page is a placeholder until its
 // ticket builds the screen.
@@ -222,14 +222,19 @@ const accountSettingsRoute = createRoute({
 });
 
 /**
- * Statistics. The loader reads the 30 days without throwing: a failed read reaches the page, whose
- * query throws a server error to the error page, so that "Réessayer" reads them again.
+ * Statistics, over the period of `?periode=7j`, `30j` or `90j`, 30 days without it. The loader
+ * reads the period of the address without throwing: a failed read reaches the page, whose query
+ * throws a server error to the error page, so that "Réessayer" reads them again. Another period,
+ * picked on the page, is read by the page, which keeps the figures shown until the API answers.
  */
 const statsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/statistiques',
-  loader: ({ context }) =>
-    context.queryClient.query(statsQueryOptions(DEFAULT_STATS_PERIOD)).catch(() => undefined),
+  validateSearch: parseStatsSearch,
+  loader: ({ context, location }) =>
+    context.queryClient
+      .query(statsQueryOptions(toStatsPeriod(parseStatsSearch(location.search))))
+      .catch(() => undefined),
   component: StatsPage,
 });
 

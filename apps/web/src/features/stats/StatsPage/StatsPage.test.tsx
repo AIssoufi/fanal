@@ -91,9 +91,14 @@ describe('StatsPage', () => {
 
   it('shows the figures of another period once the API answers', async () => {
     const user = userEvent.setup();
-    await renderApp({ path: '/statistiques' });
+    const { history } = await renderApp({ path: '/statistiques' });
+    const steps = history.length;
 
     await user.click(periodButton('7 jours'));
+
+    // The period stays in the address, without a new step of the history.
+    expect(history.location.search).toBe('?periode=7j');
+    expect(history.length).toBe(steps);
 
     await waitFor(() => {
       expect(dataLine()).toHaveTextContent('Données de démonstration · 7 derniers jours');
@@ -117,6 +122,23 @@ describe('StatsPage', () => {
     });
     expect(screen.getByText('S36')).toBeInTheDocument();
     expect(dataLine()).toHaveTextContent('Données de démonstration · 3 derniers mois');
+  });
+
+  it('opens the period of the address', async () => {
+    await renderApp({ path: '/statistiques?periode=90j' });
+
+    await waitFor(() => {
+      expect(keyFigures()[0]).toEqual(['Publications', '104']);
+    });
+    expect(periodButton('3 mois')).toHaveAttribute('aria-pressed', 'true');
+    expect(dataLine()).toHaveTextContent('Données de démonstration · 3 derniers mois');
+  });
+
+  it.each(['1an', '7d', ''])('opens the 30 days for the period %j', async (periode) => {
+    await renderApp({ path: `/statistiques?periode=${periode}` });
+
+    expect(periodButton('30 jours')).toHaveAttribute('aria-pressed', 'true');
+    expect(keyFigures()[0]).toEqual(['Publications', '38']);
   });
 
   it('keeps the figures of the period on screen, dimmed, while another one loads', async () => {

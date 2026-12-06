@@ -28,7 +28,7 @@ Each read runs four queries on the workspace alone (`SqlStatsReader`): its accou
 
 ## Screen
 
-`/statistiques` shows the Stats mockup (`apps/web/src/features/stats/`): the route reads the 30 days before the page shows, and a press on « 7 jours » or « 3 mois » keeps the figures on screen, dimmed, until the API answers. The period lives in the page, not in the address: it goes back to 30 days on the next visit.
+`/statistiques` shows the Stats mockup (`apps/web/src/features/stats/`): the route reads the period of the address before the page shows, and a press on « 7 jours » or « 3 mois » keeps the figures on screen, dimmed, until the API answers. The period lives in the address, `?periode=7j`, `30j` or `90j` (`router/utils/stats.ts`), 30 days without it or with an unknown value: it stays on a reload or a shared link, and a press replaces the address without a new step of the history.
 
 - **Key figures**: the posts with « sur 5 comptes », the impressions, the interactions, and the rate, interactions ÷ impressions with one figure after the comma (« 4,4 % », « 0 % » without impression).
 - **Chart**: one bar per day (« ven. ») or per week, numbered as in ISO 8601 (« Sem. 45 » over 30 days, « S38 » over 3 months), the last one in the accent and the others in the accent at 30 %, the light green of the mockup. Assistive technologies read it as one image, named by its summary: « Interactions par semaine sur les 30 derniers jours, de 380 à 510. »

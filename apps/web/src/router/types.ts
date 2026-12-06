@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import type { Network } from '../api/types';
-import type { CALENDAR_VIEWS, CONNECTION_FAILURES } from './constants';
+import type { CALENDAR_VIEWS, CONNECTION_FAILURES, STATS_PERIOD_SLUGS } from './constants';
 
 /** View of the calendar, one of {@link CALENDAR_VIEWS}. */
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];
@@ -34,6 +34,15 @@ export interface AccountsSearch {
   echec?: ConnectionFailure;
   /** Network that answered with the error, such as `linkedin`, beside `echec` only. */
   reseau?: Network;
+}
+
+/** Period of the Stats screen in the address, one of {@link STATS_PERIOD_SLUGS}. */
+export type StatsPeriodSlug = (typeof STATS_PERIOD_SLUGS)[keyof typeof STATS_PERIOD_SLUGS];
+
+/** Search parameters of the Stats screen. */
+export interface StatsSearch {
+  /** Period of the figures; 30 days when missing. */
+  periode?: StatsPeriodSlug;
 }
 
 /** Search parameters of the review page. */
