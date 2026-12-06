@@ -11,7 +11,12 @@ import { useToast } from '../../../../hooks/useToast/useToast';
 import { LAST_ADMIN_PROBLEM } from '../../constants/problems';
 import { TEAM_TEXTS } from '../../constants/texts';
 import { replaceMember, setMemberRole } from '../../utils/members';
-import { formatRoleChanged, formatRoleFailed, getMemberName } from '../../utils/roleChange';
+import {
+  formatOwnRoleChanged,
+  formatRoleChanged,
+  formatRoleFailed,
+  getMemberName,
+} from '../../utils/roleChange';
 
 /** Role to give a member. */
 export interface ChangeRoleParams {
@@ -20,8 +25,8 @@ export interface ChangeRoleParams {
   /** New role of the member. */
   role: Role;
   /**
-   * Whether the member is the signed-in user: no e-mail tells them, so no toast either, and their
-   * session is renewed so that the page follows their new role.
+   * Whether the member is the signed-in user: no e-mail tells them, so their toast says « Vous êtes
+   * maintenant rédacteur. », and their session is renewed so that the page follows their new role.
    *
    * @default false
    */
@@ -54,7 +59,7 @@ function isLastAdminRefusal(error: unknown): boolean {
  * role, and a toast tells that an e-mail informs them. When the change fails, the menu goes back:
  * a 409 `last-admin` shows its reason under the row, any other failure an error toast that offers
  * to try again. When the user changes their own role, their session is renewed, so that the page
- * follows it.
+ * follows it, and a toast tells them their new role.
  *
  * @returns How to change a role, and the state of the changes.
  */
@@ -92,6 +97,10 @@ export function useMemberRole(): MemberRole {
         // A renewal that fails leaves the old role: the API refuses it at the next request, and
         // the session follows then.
         await renewSession().catch(() => null);
+        const ownMessage = formatOwnRoleChanged(member.role);
+        if (ownMessage !== undefined) {
+          showToast({ message: ownMessage });
+        }
         return;
       }
       showToast({ message: formatRoleChanged({ name: getMemberName(member), role: member.role }) });

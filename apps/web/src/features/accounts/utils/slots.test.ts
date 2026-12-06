@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { addSlot, canAddSlot, formatSlotLabel, isSlot, normalizeSlots, removeSlot } from './slots';
+import {
+  addSlot,
+  canAddSlot,
+  formatSlotLabel,
+  formatSlotsLimit,
+  isSlot,
+  normalizeSlots,
+  removeSlot,
+} from './slots';
 
 /** Twelve slots, the most that an account keeps. */
 const FULL = Array.from({ length: 12 }, (_, hour) => `${String(hour + 8).padStart(2, '0')}:00`);
@@ -111,5 +119,11 @@ describe('formatSlotLabel', () => {
 
   it.each(['', '9:30', 'midi'])('keeps %j as it comes', (slot) => {
     expect(formatSlotLabel(slot)).toBe(slot);
+  });
+});
+
+describe('formatSlotsLimit', () => {
+  it('tells the most slots that an account keeps', () => {
+    expect(formatSlotsLimit()).toBe('12 créneaux au plus.');
   });
 });

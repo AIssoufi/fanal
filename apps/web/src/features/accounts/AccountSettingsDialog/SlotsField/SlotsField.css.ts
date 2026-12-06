@@ -21,6 +21,13 @@ export const hint = style({
   color: vars.color.inkMuted,
 });
 
+/** « 12 créneaux au plus. », in place of the new slot, in the style of the hint. */
+export const limit = style({
+  ...vars.text.caption,
+  margin: 0,
+  color: vars.color.inkMuted,
+});
+
 /** Row of the chips, which wraps. */
 export const chips = style({
   display: 'flex',

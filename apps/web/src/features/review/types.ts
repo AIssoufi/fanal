@@ -8,8 +8,11 @@ export type DecisionOutcome = (typeof DECISION_OUTCOMES)[keyof typeof DECISION_O
 
 /** Why « Annuler ma décision » came too late, as the box « Trop tard pour annuler » tells it. */
 export interface CancelRefusal {
-  /** Sentence of the box, such as « La publication est partie le jeudi 10 décembre à 09 h 30. … ». */
+  /** Sentence of the box, such as « La date prévue de la publication est passée. … ». */
   text: string;
-  /** Whether the post went out, which the box then offers to see instead of the dashboard. */
-  isSent: boolean;
+  /**
+   * Whether the planned date of an approved post passed: it went out or failed, and the box then
+   * offers to see it instead of the dashboard.
+   */
+  isPastDate: boolean;
 }

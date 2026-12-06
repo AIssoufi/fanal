@@ -4,6 +4,7 @@ import {
   SLOT_SEPARATOR,
   SLOTS_MAX_COUNT,
 } from '../constants/settings';
+import { ACCOUNT_SETTINGS_TEXTS } from '../constants/texts';
 
 /**
  * Tells whether a value is the time of a slot as the API takes it: `HH:MM` on 24 hours.
@@ -81,4 +82,14 @@ export function removeSlot({ slots = [], slot }: ChangeSlotParams): string[] {
  */
 export function formatSlotLabel(slot: string): string {
   return isSlot(slot) ? slot.replace(SLOT_SEPARATOR, SLOT_LABEL_SEPARATOR) : slot;
+}
+
+/**
+ * Writes the sentence that takes the place of a new slot once the account has as many as the API
+ * keeps.
+ *
+ * @returns « 12 créneaux au plus. ».
+ */
+export function formatSlotsLimit(): string {
+  return `${String(SLOTS_MAX_COUNT)} ${ACCOUNT_SETTINGS_TEXTS.slotsLimitEnd}`;
 }

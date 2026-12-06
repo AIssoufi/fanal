@@ -34,6 +34,11 @@ export const ROLE_CHANGE_TEXTS = {
   changedMiddle: 'est maintenant',
   /** End of the toast of a change. */
   changedEnd: 'Un e-mail l’en informe.',
+  /**
+   * Toast of the change of their own role by an admin, before the new role: « Vous êtes maintenant
+   * rédacteur. » (TeamRoles mockup and `docs/maquettes/decisions-6-decembre.md`).
+   */
+  selfChanged: 'Vous êtes maintenant',
   /** Start of the toast of a change that failed, before the name of the member. */
   failedStart: 'Le rôle de',
   /** End of the toast of a change that failed. */

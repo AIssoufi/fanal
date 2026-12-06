@@ -169,11 +169,11 @@ describe('DecisionCard', () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it('tells that it is too late once the post went out, and offers to see it', async () => {
+  it('tells that the planned date passed, and offers to see the post', async () => {
     const text =
-      'La publication est partie le jeudi 10 décembre à 09 h 30. Votre décision ne peut plus être annulée.';
+      'La date prévue de la publication est passée. Votre décision ne peut plus être annulée.';
     const { container } = await renderWithRouter({
-      ui: <RefusedCard refusal={{ text, isSent: true }} />,
+      ui: <RefusedCard refusal={{ text, isPastDate: true }} />,
     });
 
     await userEvent.click(screen.getByRole('button', { name: 'Annuler ma décision' }));
@@ -192,10 +192,14 @@ describe('DecisionCard', () => {
   it.each([
     [
       'a post taken back',
-      { text: 'Hugo Martin a déjà repris la publication.', isSent: false },
+      { text: 'Hugo Martin a déjà repris la publication.', isPastDate: false },
       'p-1',
     ],
-    ['a post sent without its id', { text: 'La publication est partie.', isSent: true }, undefined],
+    [
+      'a passed date without the id of the post',
+      { text: 'La date prévue de la publication est passée.', isPastDate: true },
+      undefined,
+    ],
   ])('leads back to the dashboard after %s', async (_case, refusal, postId) => {
     await renderWithRouter({
       ui: <DecisionCard verdict="changes_requested" refusal={refusal} postId={postId} />,

@@ -52,7 +52,7 @@ export interface DecisionCardProps {
    * of what happens next; none until the API refuses it.
    */
   refusal?: CancelRefusal;
-  /** Id of the post, which « Voir la publication » opens once it went out. */
+  /** Id of the post, which « Voir la publication » opens once its planned date passed. */
   postId?: string;
   /**
    * Whether the form comes back after a cancelled decision: the focus then moves to its title.
@@ -68,19 +68,19 @@ export interface DecisionCardProps {
 interface CancelRefusalBoxProps {
   /** Why the cancellation came too late. */
   refusal: CancelRefusal;
-  /** Id of the post, which « Voir la publication » opens once it went out. */
+  /** Id of the post, which « Voir la publication » opens once its planned date passed. */
   postId: string;
 }
 
 /**
  * « Trop tard pour annuler » of the ReviewUndo mockup, with the way out: « Voir la publication »
- * once the post went out, « Retour au tableau de bord » otherwise or without the id of the post.
- * The way out takes the focus, which « Annuler ma décision » held before it left. The refusal is
- * required: the card renders this box only once the API refused.
+ * once the planned date passed, « Retour au tableau de bord » otherwise or without the id of the
+ * post. The way out takes the focus, which « Annuler ma décision » held before it left. The
+ * refusal is required: the card renders this box only once the API refused.
  */
 function CancelRefusalBox({ refusal, postId }: CancelRefusalBoxProps) {
   const wayOutRef = useFocusWhen<HTMLAnchorElement>(true);
-  const showsPost = refusal.isSent && postId !== '';
+  const showsPost = refusal.isPastDate && postId !== '';
   return (
     <>
       <Callout tone="danger" title={CANCEL_TEXTS.tooLate} message={refusal.text} />

@@ -219,6 +219,7 @@ describe('useMemberRole', () => {
       expect(screen.getByText('saving:')).toBeInTheDocument();
     });
     expect(screen.queryByText(/est maintenant/u)).toBeNull();
+    expect(await screen.findByText('Vous êtes maintenant rédacteur.')).toBeInTheDocument();
   });
 
   it('changes nothing in an empty cache', async () => {
