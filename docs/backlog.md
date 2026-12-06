@@ -1002,6 +1002,8 @@ Statut : fait
 Statut : à faire
 - [ ] Textes de `docs/maquettes/decisions-6-decembre.md` : « connectés » partout (Comptes et tableau de bord), « Un e-mail prévient Hugo. », toast de bienvenue sans prénom, phrases de rôle de l'invitation, mot de passe incorrect de l'invitation, « Modifier le brouillon » et « Publication » comme titres de l'éditeur, phrase sous « Soumettre pour validation », réponse du Simulateur après le dernier essai, « La date prévue de la publication est passée. Votre décision ne peut plus être annulée. », toast quand un admin change son propre rôle, « 12 créneaux au plus. ».
 - [ ] Barre latérale : entrée « À valider » avec compteur pour les admins (même nom dans le rail).
+- [ ] Calendrier du mois : quatrième compteur « À valider », compteurs en grille de deux sur deux (maquette Calendar ; décisions, partie 6).
+- [ ] Fenêtre « Session expirée » : boutons groupés à droite, « Changer de compte » en bouton secondaire à gauche de « Se reconnecter » (maquette SessionExpired).
 - [ ] Les textes que le rapport donnait comme manquants sont validés tels que codés : retirer leur mention « à valider par Adam » du backlog.
 
 #### T27c Semaine du calendrier hors des heures affichées

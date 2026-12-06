@@ -76,8 +76,9 @@ button{font:inherit}
 </section>
 
 <aside style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px">
-<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:12px">
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px">
 <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">{{countScheduled}}</span><span style="font-size:12px;color:#5B6168">Programmées</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">{{countPending}}</span><span style="font-size:12px;color:#5B6168">À valider</span></div>
 <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">{{countDraft}}</span><span style="font-size:12px;color:#5B6168">Brouillons</span></div>
 <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">{{countDone}}</span><span style="font-size:12px;color:#5B6168">Publiées</span></div>
 </section>
@@ -120,7 +121,7 @@ class Component extends DCLogic {
       { day: 8, time: "09:00", title: "Fil : 5 étapes du verre soufflé", nets: ["x"], status: "draft" },
       { day: 10, time: "09:30", title: "Nouvelles suspensions", nets: ["fb", "li", "x"], status: "scheduled" },
       { day: 12, time: "14:00", title: "Montage d’une suspension", nets: ["yt"], status: "scheduled" },
-      { day: 15, time: "11:00", title: "Idées cadeaux de Noël", nets: ["fb", "li"], status: "scheduled" },
+      { day: 15, time: "11:00", title: "Idées cadeaux de Noël", nets: ["fb", "li"], status: "pending" },
       { day: 17, time: "17:30", title: "Live depuis l’atelier", nets: ["tt", "yt"], status: "draft" },
       { day: 19, time: "10:00", title: "Dernier week-end avant Noël", nets: ["fb", "x"], status: "scheduled" },
       { day: 23, time: "09:00", title: "Horaires des fêtes", nets: ["fb", "li", "x"], status: "scheduled" },
@@ -131,7 +132,8 @@ class Component extends DCLogic {
     const STATUS = {
       done: { label: "Publiée", bg: "#F4F5F3", border: "#E3E5E1", style: "solid", tc: "#5B6168" },
       scheduled: { label: "Programmée", bg: "#E8F2EF", border: "#D5D8D3", style: "solid", tc: "#0B4F47" },
-      draft: { label: "Brouillon", bg: "#FFFFFF", border: "#B9BEB7", style: "dashed", tc: "#5B6168" }
+      draft: { label: "Brouillon", bg: "#FFFFFF", border: "#B9BEB7", style: "dashed", tc: "#5B6168" },
+      pending: { label: "À valider", bg: "#FDF3DF", border: "#FDF3DF", style: "solid", tc: "#6B4A00" }
     };
     const toEvent = (e) => {
       const st = STATUS[e.status];
@@ -174,6 +176,7 @@ class Component extends DCLogic {
       accent, filters, days, upcoming,
       weekdays: ["LUN.", "MAR.", "MER.", "JEU.", "VEN.", "SAM.", "DIM."],
       countScheduled: visible.filter((e) => e.status === "scheduled").length,
+      countPending: visible.filter((e) => e.status === "pending").length,
       countDraft: visible.filter((e) => e.status === "draft").length,
       countDone: visible.filter((e) => e.status === "done").length
     };
