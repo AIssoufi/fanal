@@ -26,7 +26,7 @@ Deux thèmes, Clair (par défaut) et Sombre. Toujours passer par les jetons, jam
 - Action : `accent` est la seule couleur d'action. Un seul bouton `accent` par zone, pour l'action que l'écran sert à faire. Texte posé dessus : `on-accent`.
 - Signal : `signal` (ambre) est la lumière du fanal. Logo, bouton « Nouvelle publication » de la navigation, point de l'élément actif, avatars. Jamais pour une erreur ni un avertissement.
 - Navigation : la barre latérale utilise `nav`, `nav-raised`, `nav-active`, avec `on-nav` et `on-nav-muted`.
-- Alertes : `danger` sur `danger-tint` pour un dépassement de limite, `danger-strong` et `warning` pour les jauges uniquement.
+- Alertes : `danger` sur `danger-tint` pour un dépassement de limite, `danger-strong` et `warning` pour les jauges. Seule exception : `danger-strong` est le fond du bouton Danger, avec `on-danger-strong` dessus.
 - Réseaux : `net-facebook`, `net-linkedin`, `net-youtube`, `net-tiktok`, `net-x`, avec `on-network` pour l'abréviation.
 
 `border-strong` en thème clair reste sous 3:1 sur `surface` (valeur reprise des maquettes). Un champ ou un bouton secondaire doit donc toujours avoir un libellé visible qui l'identifie.
@@ -123,6 +123,13 @@ Ajoutées le 6 décembre 2026, après la comparaison des maquettes avec le code.
 ### Danger
 
 Texte en `danger`, fond en `danger-tint`, bordure en `danger-border`. `danger-strong` sert aux jauges et aux contours de champ en erreur, jamais au texte.
+
+Deux boutons, deux moments d’une même action destructrice :
+
+- **Danger contour** ouvre l’action depuis une page ou un panneau : « Se déconnecter », « Déconnecter », « Quitter la démo ». Il sert aussi d’option destructrice dans une fenêtre dont l’action principale est sûre : « Quitter » à gauche de « Enregistrer le brouillon ». Texte `danger`, bordure `danger-border`, fond `surface`, `danger-tint` au survol.
+- **Danger** la confirme, à droite du pied d’une fenêtre de confirmation, à la place du bouton principal : « Supprimer », « Oui, déconnecter », « Devenir rédacteur ». Fond `danger-strong`, texte `on-danger-strong`, fond `danger` au survol.
+
+Jamais de Danger sans confirmation, jamais deux boutons de danger côte à côte, jamais un bouton principal `accent` dans la même fenêtre qu’un Danger.
 
 ### Fenêtres de dialogue et panneaux
 
