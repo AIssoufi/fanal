@@ -1,6 +1,6 @@
 # Media
 
-A media is an image or a video of the library of a workspace, which its posts can show. The browser sends each file straight to the storage, at an address that the API signs, as the architecture asks for R2. Until R2 is plugged in (T12e), the API keeps the files on its own disk and plays the part of the storage. A post shows up to 4 media of the library, in their order ([Posts](posts.md#rules)), which the « Ajouter un média » dialog of the editor chooses or uploads ([Editor](#editor)).
+A media is an image or a video of the library of a workspace, which its posts can show. The browser sends each file straight to the storage, at an address that the API signs, as the architecture asks: Cloudflare R2 online ([R2](#r2)), the disk of the API on a developer's machine, in the tests and in the CI ([Local storage](#local-storage)). A post shows up to 4 media of the library, in their order ([Posts](posts.md#rules)), which the « Ajouter un média » dialog of the editor chooses or uploads ([Editor](#editor)).
 
 ## Routes
 
@@ -57,4 +57,21 @@ On a developer's machine, in the tests and in the CI, the API keeps the files un
 
 These routes stand in for R2, so they stay out of the OpenAPI document. The sending needs `expires` and `signature` in its query, as given, and the `Content-Type` and the `Content-Length` that the address was signed for: otherwise 403 (`invalid-upload-url`). A body of another length than its `Content-Length` answers 400 (`upload-size-mismatch`) and leaves no file. The file appears once complete; a new sending at the same address replaces it. Reading needs no token, as on a public R2 bucket: the key is the secret. A key that the API never gives answers 404 (`media-file-not-found`), so no path leaves the folder.
 
-Online, Cloud Run forgets its disk at each start: the media need R2 there (T12e) before the editor offers them.
+Online, Cloud Run forgets its disk at each start: the API keeps no file there, R2 does.
+
+## R2
+
+Once its five `R2_` settings are set, the API stores the files in a bucket of Cloudflare R2, `fanal-media` in production; without them, on the disk. A part of them stops the API at start, so that a media never lands on the disk of Cloud Run by mistake.
+
+| Setting                | Value in production                                                  |
+| ---------------------- | -------------------------------------------------------------------- |
+| `R2_ENDPOINT`          | `https://<account id>.r2.cloudflarestorage.com`, the S3 API of R2    |
+| `R2_BUCKET`            | `fanal-media`                                                        |
+| `R2_ACCESS_KEY_ID`     | Key of an API token of R2 limited to the bucket, from Secret Manager |
+| `R2_SECRET_ACCESS_KEY` | Its secret, from Secret Manager                                      |
+| `R2_PUBLIC_URL`        | `https://media.fanal.issoufi.fr`, the custom domain of the bucket    |
+
+- **Sending**: `upload.url` is an address of the S3 API of R2, `PUT /fanal-media/<key>`, signed by the API with Signature Version 4 in its query (`fanal/adapters/storage/presigned_urls.py`), valid 15 minutes. It signs the `Content-Type` and the `Content-Length` of the file: R2 refuses a file of another type or size, as the disk does. The browser sends the length itself, from the file. The address names the access key of the token, never its secret.
+- **Reading**: the `url` of a media is on the custom domain of the bucket, `https://media.fanal.issoufi.fr/<key>`, served by Cloudflare without a token, as on the disk: the key is the secret.
+- **CORS**: the bucket lets `https://fanal.issoufi.fr` send `PUT` with `Content-Type`, and read with `GET` and `HEAD`. The previews of the pull requests use the mocks, and never reach it.
+- The signature follows the example of the documentation of S3, which its tests check. No SDK of AWS: the API only signs addresses, a few tested lines.

@@ -23,8 +23,22 @@ VARIABLES = (
     "RESEND_API_KEY",
     "CLOUD_TASKS_QUEUE",
     "DISPATCH_URL",
+    "R2_ENDPOINT",
+    "R2_BUCKET",
+    "R2_ACCESS_KEY_ID",
+    "R2_SECRET_ACCESS_KEY",
+    "R2_PUBLIC_URL",
 )
 """Environment variables that the settings read."""
+
+R2_VARIABLES = {
+    "R2_ENDPOINT": "https://account.r2.cloudflarestorage.com",
+    "R2_BUCKET": "fanal-media",
+    "R2_ACCESS_KEY_ID": "test-key-id",
+    "R2_SECRET_ACCESS_KEY": "test-secret-key",
+    "R2_PUBLIC_URL": "https://media.fanal.issoufi.fr",
+}
+"""Settings of R2, with values made up for the tests."""
 
 TOKEN_KEY = Fernet.generate_key().decode()
 """Key of the tokens of the networks, drawn for the tests."""
@@ -53,6 +67,8 @@ def test_defaults_without_any_variable() -> None:
     assert settings.media_folder == Path("uploads")
     assert settings.signups_per_hour == 5
     assert settings.resend_api_key is None
+    assert settings.r2_endpoint is None
+    assert settings.r2_secret_access_key is None
 
 
 def test_reads_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -310,3 +326,77 @@ def test_refuses_sign_ups_per_hour_out_of_bounds(
 
     with pytest.raises(ValidationError, match="signups_per_hour"):
         Settings(_env_file=None)
+
+
+def set_r2(monkeypatch: pytest.MonkeyPatch, **changes: str) -> None:
+    """Set the variables of R2, with some values changed."""
+    for name, value in {**R2_VARIABLES, **changes}.items():
+        monkeypatch.setenv(name, value)
+
+
+def test_reads_the_settings_of_r2_without_showing_the_secret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_r2(monkeypatch)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.r2_endpoint == "https://account.r2.cloudflarestorage.com"
+    assert settings.r2_bucket == "fanal-media"
+    assert settings.r2_access_key_id == "test-key-id"
+    assert settings.r2_secret_access_key is not None
+    assert settings.r2_secret_access_key.get_secret_value() == "test-secret-key"
+    assert settings.r2_public_url == "https://media.fanal.issoufi.fr"
+    assert "test-secret-key" not in repr(settings)
+
+
+def test_drops_the_trailing_slash_of_the_addresses_of_r2(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_r2(
+        monkeypatch,
+        R2_ENDPOINT=" https://account.r2.cloudflarestorage.com/ ",
+        R2_PUBLIC_URL="https://media.fanal.issoufi.fr/",
+    )
+
+    settings = Settings(_env_file=None)
+
+    assert settings.r2_endpoint == "https://account.r2.cloudflarestorage.com"
+    assert settings.r2_public_url == "https://media.fanal.issoufi.fr"
+
+
+@pytest.mark.parametrize("name", list(R2_VARIABLES))
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_refuses_a_part_of_the_settings_of_r2(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: str | None
+) -> None:
+    set_r2(monkeypatch)
+    if value is None:
+        monkeypatch.delenv(name)
+    else:
+        monkeypatch.setenv(name, value)
+
+    with pytest.raises(ValidationError, match="together"):
+        Settings(_env_file=None)
+
+
+@pytest.mark.parametrize("name", ["R2_ENDPOINT", "R2_PUBLIC_URL"])
+@pytest.mark.parametrize(
+    "value", ["http://media.fanal.issoufi.fr", "media.fanal.issoufi.fr", "ftp://x"]
+)
+def test_refuses_an_address_of_r2_that_is_not_https(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: str
+) -> None:
+    set_r2(monkeypatch, **{name: value})
+
+    with pytest.raises(ValidationError, match="https://"):
+        Settings(_env_file=None)
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_reads_blank_settings_of_r2_as_none(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    for name in R2_VARIABLES:
+        monkeypatch.setenv(name, value)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.r2_endpoint is None
+    assert settings.r2_public_url is None

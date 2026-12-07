@@ -10,6 +10,9 @@ DRY_RUN=false
 readonly PRODUCTION_API_URL=https://api.fanal.issoufi.fr
 # shellcheck disable=SC2034
 readonly PRODUCTION_WEB_APP_URL=https://fanal.issoufi.fr
+# Public address of the bucket of the media on R2, its custom domain (infra/deploy-api.sh).
+# shellcheck disable=SC2034
+readonly PRODUCTION_MEDIA_URL=https://media.fanal.issoufi.fr
 # Service account that Cloud Scheduler and Cloud Tasks call the /internal routes as
 # (infra/setup-scheduler.sh, infra/setup-cloud-tasks.sh).
 # shellcheck disable=SC2034

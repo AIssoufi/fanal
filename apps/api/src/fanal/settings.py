@@ -34,6 +34,9 @@ INTERNAL_SECRET_MIN_LENGTH = 32
 MAX_SIGNUPS_PER_HOUR = 1_000
 """Most sign-ups per hour and IP address that the settings accept, for the user journeys."""
 
+HTTPS_PREFIX = "https://"
+"""Start of the addresses of R2, which only answers in HTTPS."""
+
 SIMULATOR_MAX_LATENCY_MS = 60_000
 """Longest wait of the Simulator, a minute: past it, a run of the dispatcher would last too long."""
 
@@ -100,6 +103,41 @@ class Settings(BaseSettings):
             "Folder where the API keeps the files of the media on a developer's machine, in "
             "place of R2, such as `uploads`: relative to the folder the API starts in, created "
             "at the first upload."
+        ),
+    )
+
+    r2_endpoint: str | None = Field(
+        default=None,
+        description=(
+            "Address of the S3 API of the Cloudflare account that holds the bucket of the "
+            "media, such as `https://<account id>.r2.cloudflarestorage.com`. With the four "
+            "other `R2_` settings, the media files go to R2; without them, to `MEDIA_FOLDER`."
+        ),
+    )
+
+    r2_bucket: str | None = Field(
+        default=None,
+        description="Bucket of R2 that holds the media files, such as `fanal-media`.",
+    )
+
+    r2_access_key_id: str | None = Field(
+        default=None,
+        description=(
+            "Access key id of the API token of R2 that writes in the bucket. It is written in "
+            "each upload address, so it is no secret."
+        ),
+    )
+
+    r2_secret_access_key: SecretStr | None = Field(
+        default=None,
+        description="Secret access key of the API token of R2, which signs the upload addresses.",
+    )
+
+    r2_public_url: str | None = Field(
+        default=None,
+        description=(
+            "Public address of the bucket, where anyone reads the media files, such as "
+            "`https://media.fanal.issoufi.fr`."
         ),
     )
 
@@ -200,6 +238,11 @@ class Settings(BaseSettings):
         "resend_api_key",
         "cloud_tasks_queue",
         "dispatch_url",
+        "r2_endpoint",
+        "r2_bucket",
+        "r2_access_key_id",
+        "r2_secret_access_key",
+        "r2_public_url",
         mode="before",
     )
     @classmethod
@@ -238,6 +281,45 @@ class Settings(BaseSettings):
         if not isinstance(value, str):
             return value
         return value.strip().rstrip("/")
+
+    @field_validator("r2_endpoint", "r2_public_url")
+    @classmethod
+    def check_https(cls, value: str | None) -> str | None:
+        """Refuse an address of R2 that is not HTTPS, and drop its trailing slash.
+
+        Raises:
+            ValueError: When the address does not start with `https://`.
+        """
+        if value is None:
+            return None
+        address = value.strip().rstrip("/")
+        if not address.startswith(HTTPS_PREFIX):
+            raise ValueError(f"The address must start with {HTTPS_PREFIX}.")
+        return address
+
+    @model_validator(mode="after")
+    def check_r2(self) -> Self:
+        """Refuse a part of the settings of R2 without the others, which would keep the media
+        on the disk of Cloud Run, which forgets them at each start.
+
+        Raises:
+            ValueError: When some `R2_` settings are set, but not all five.
+        """
+        values = (
+            self.r2_endpoint,
+            self.r2_bucket,
+            self.r2_access_key_id,
+            self.r2_secret_access_key,
+            self.r2_public_url,
+        )
+        set_count = sum(value is not None for value in values)
+        is_partly_set = 0 < set_count < len(values)
+        if is_partly_set:
+            raise ValueError(
+                "Set R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and "
+                "R2_PUBLIC_URL together."
+            )
+        return self
 
     @model_validator(mode="after")
     def check_scheduler(self) -> Self:

@@ -243,7 +243,7 @@ Statut : fait
 - [x] Réordonnancement au clavier possible. (« Monter » et « Descendre » sur chaque message, le focus reste sur le message déplacé ; un ajout met le focus dans la nouvelle réponse, un retrait dans le message d'avant. Textes absents de la maquette, tranchés le 6 décembre : « Monter » et « Descendre », noms accessibles « Monter : Réponse 1 » et « Retirer : Réponse 1 ». Choix et écarts à valider par Adam : le texte de la publication se déplace aussi, et le premier message s'appelle toujours « Message principal » ; sans fil, la carte affiche le conseil de la maquette « Sur X, un texte long passe mieux découpé en fil. » et le bouton « Créer un fil », et la fenêtre s'ouvre avec une « Réponse 1 » vide ; singuliers « 1 message dans le fil » et pluriel « 2 messages trop longs pour X », écrits par moi ; les messages vides sont retirés à l'insertion ; les compteurs comptent pour X (280) quels que soient les comptes, comme la maquette ; la maquette Main écrit 112 et 131 pour des textes qui comptent 110 et 129, l'écran donne le vrai compte ; pastilles de 32 px au lieu de 28 et 30 ; un post verrouillé sans fil n'a pas de carte.)
 
 ### T12 Médias
-Statut : en cours, découpé en cinq sous-étapes : les quatre premières se font sans compte en ligne, la dernière attend le compte Cloudflare de `docs/setup-comptes.md` ; T12a, T12b, T12c et T12d faits
+Statut : fait, découpé en cinq sous-étapes : les quatre premières sans compte en ligne, la dernière avec le compte Cloudflare de `docs/setup-comptes.md`
 Maquette : MediaPicker. Architecture : envoi direct vers R2.
 
 #### T12a API des médias et stockage local
@@ -266,9 +266,9 @@ Statut : fait
 - [x] Onglet « Importer » de la fenêtre : glisser-déposer et « Parcourir les fichiers », envoi à l'adresse signée, le média rejoint la bibliothèque et la sélection. (Chaque fichier est vérifié comme l'API le fait, type et taille, puis envoyé : `POST /media/upload-url`, puis `PUT` à l'adresse signée, sans jeton. Les médias reçus passent en tête de la bibliothèque, choisis après les autres jusqu'à 4, et la fenêtre revient sur « Bibliothèque » pour les décrire ; un fichier refusé laisse la fenêtre sur « Importer » avec son message. Les mocks signent des adresses et reçoivent les fichiers ; un parcours Playwright envoie une image à la vraie API. À valider par Adam : le retour sur « Bibliothèque » après l'envoi, la maquette ne montrant pas la suite ; la teinte d'accent de la zone quand des fichiers la survolent ; textes absents des maquettes : « Envoi en cours… » et les messages d'un fichier refusé, qui commencent par son nom entre guillemets : « n’est pas une image ou une vidéo acceptée : JPEG, PNG, WebP, GIF, MP4 ou MOV. », « est vide. », « dépasse la taille permise : 10 Mo pour une image, 200 Mo pour une vidéo. », « n’a pas pu être envoyé. Réessayez. ».)
 
 #### T12e Stockage R2
-Statut : à faire
+Statut : fait
 Prérequis : compte Cloudflare, bucket `fanal-media` et clés de `docs/setup-comptes.md`, accord d'Adam.
-- [ ] Adaptateur R2 en ligne : URL signée de R2, lecture publique des fichiers ; le disque reste en local et en CI.
+- [x] Adaptateur R2 en ligne : URL signée de R2, lecture publique des fichiers ; le disque reste en local et en CI. (Voir `docs/media.md`, « R2 ». Les cinq réglages `R2_` choisissent R2, sans eux le disque ; une partie seulement arrête l'API au démarrage. L'adresse `PUT` de l'API S3 de R2 est signée par l'API (Signature Version 4, sans SDK d'AWS, vérifiée sur l'exemple de la documentation de S3) pour le type et la taille du fichier, 15 minutes. Lecture sur `https://media.fanal.issoufi.fr`, domaine du bucket choisi par Adam le 7 décembre 2026, à connecter dans Cloudflare (`docs/deployment.md`, « First deployment », étape 6). `R2_ENDPOINT` construit depuis le secret GitHub `CLOUDFLARE_ACCOUNT_ID`, les clés lues dans Secret Manager.)
 
 ### T13 File de tâches, répartiteur et Simulateur
 Statut : fait, découpé en six sous-étapes (une par session)

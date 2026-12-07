@@ -25,6 +25,11 @@ Environment:
   SCHEDULER_SERVICE_ACCOUNT  Account that Cloud Scheduler and Cloud Tasks call as (default:
                              fanal-scheduler@<project>)
   SENTRY_DSN                 DSN of the Sentry project of the API (default: none, no tracking)
+  CLOUDFLARE_ACCOUNT_ID      Cloudflare account of the bucket of the media, whose S3 API the
+                             upload addresses lead to (required, except with --dry-run)
+  R2_BUCKET                  Bucket of R2 that holds the media (default: fanal-media)
+  MEDIA_URL                  Public address of the bucket, where the media are read (default:
+                             https://media.fanal.issoufi.fr)
 
 --dry-run prints the commands without running them."
 
@@ -42,6 +47,8 @@ readonly REGISTRY="${REGION}-docker.pkg.dev"
 readonly IMAGE="${REGISTRY}/${PROJECT_ID}/${REPOSITORY}/${SERVICE}:${TAG}"
 readonly API_URL="${API_URL:-$PRODUCTION_API_URL}"
 readonly WEB_APP_URL="${WEB_APP_URL:-$PRODUCTION_WEB_APP_URL}"
+readonly R2_BUCKET="${R2_BUCKET:-fanal-media}"
+readonly MEDIA_URL="${MEDIA_URL:-$PRODUCTION_MEDIA_URL}"
 readonly SCHEDULER_ACCOUNT="${SCHEDULER_SERVICE_ACCOUNT:-${SCHEDULER_ACCOUNT_NAME}@${PROJECT_ID}.iam.gserviceaccount.com}"
 # Queue of Cloud Tasks that wakes the dispatcher (infra/setup-cloud-tasks.sh).
 readonly DISPATCH_QUEUE="projects/${PROJECT_ID}/locations/${REGION}/queues/${DISPATCH_QUEUE_NAME}"
@@ -58,8 +65,16 @@ readonly REQUEST_TIMEOUT=60s
 # Tries of /health after the deployment, a few seconds apart, while the first instance starts.
 readonly HEALTH_ATTEMPTS=10
 
-# Secrets of Secret Manager that the service reads, each as the variable of the same name.
-readonly SECRETS=(DATABASE_URL JWT_SECRET TOKEN_ENCRYPTION_KEY RESEND_API_KEY)
+if [ "$DRY_RUN" = true ]; then
+  readonly ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-ACCOUNT_ID}"
+else
+  readonly ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:?Set CLOUDFLARE_ACCOUNT_ID. See --help.}"
+fi
+
+# Secrets of Secret Manager that the service reads, each as the variable of the same name. The
+# keys of R2 belong to an API token limited to the bucket of the media.
+readonly SECRETS=(DATABASE_URL JWT_SECRET TOKEN_ENCRYPTION_KEY RESEND_API_KEY R2_ACCESS_KEY_ID
+  R2_SECRET_ACCESS_KEY)
 secret_bindings=""
 for secret in "${SECRETS[@]}"; do
   secret_bindings="${secret_bindings:+${secret_bindings},}${secret}=${secret}:latest"
@@ -71,6 +86,9 @@ readonly SECRET_BINDINGS="$secret_bindings"
 environment="^;^SENTRY_ENVIRONMENT=production;WEB_APP_URL=${WEB_APP_URL};CORS_ORIGINS=${WEB_APP_URL}"
 environment="${environment};SCHEDULER_AUDIENCE=${API_URL};SCHEDULER_SERVICE_ACCOUNT=${SCHEDULER_ACCOUNT}"
 environment="${environment};CLOUD_TASKS_QUEUE=${DISPATCH_QUEUE}"
+# The browsers send the media straight to R2, then read them at the public address of the bucket.
+environment="${environment};R2_ENDPOINT=https://${ACCOUNT_ID}.r2.cloudflarestorage.com"
+environment="${environment};R2_BUCKET=${R2_BUCKET};R2_PUBLIC_URL=${MEDIA_URL}"
 # The tasks call the address of the service, as Cloud Scheduler does: it answers before the
 # domain of the API does. The first deployment has none yet, and leaves them that domain.
 if [ "$DRY_RUN" = true ] || exists gcloud run services describe "$SERVICE" \
