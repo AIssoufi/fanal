@@ -1115,6 +1115,11 @@ Statut : fait
 
 Écarts notés dans docs/maquettes/ecarts.md : 9 lignes.
 
+Reprise après le tri du 7 décembre (partie 11 de `decisions-6-decembre.md`), à faire au début du T29c :
+- [ ] Accueil, « Commencer » : les trois étapes empilées sur toute la largeur, numéro, titre et phrase à gauche (320 px), code à droite ; plus aucun défilement du code (SbWelcome).
+- [ ] Page Icônes : état vide « Aucune icône ne porte ce nom. Les noms sont en anglais, comme dans le code. »
+- [ ] Story « Avec icône » de Button, si elle existe : le calendrier, comme dans SbButtonDocs.
+
 #### T29c Pages des composants
 Statut : à faire
 - [ ] Modèle de page commun (SbButtonDocs) pour les 19 composants ; textes de Button repris de la maquette, ceux des autres rédigés depuis leur fiche et listés dans la PR.

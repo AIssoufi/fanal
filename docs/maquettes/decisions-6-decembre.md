@@ -192,3 +192,19 @@ Les 3 lignes notées dans `ecarts.md` pendant le T30, tranchées le 7 décembre.
 | Marge de « Oui, déconnecter » (AccountSettings) : 16 px, contre 20 px pour les autres boutons Danger | Validé : 20 px (`space[5]`) pour tout bouton Danger. AccountSettings corrigée. | Rien à changer |
 | Carte d’un compte à reconnecter (Accounts) et réponse d’un réseau en échec (PublishFailed) gardés tels quels | Validé : ce sont des encadrés de danger, pas des boutons ; « Reconnecter » reste un bouton principal. La liste du T30 les citait à tort. | Rien à changer |
 | Fenêtre « Quitter sans enregistrer ? » (SystemFeedback) jamais codée | **La maquette est retirée.** Le texte en cours est enregistré automatiquement et garde sa place dans l’onglet (`sessionStorage`), même après un changement d’écran ou un rechargement : il n’y a rien à perdre, donc rien à confirmer. SystemFeedback ne montre plus que les bannières, les notifications, les erreurs de champ et les états vides. La règle « Danger contour à côté d’une action principale sûre » reste dans le README, sans exemple. | Rien à changer |
+
+## 11. Écarts relevés au T29b (accueil et fondations du Storybook)
+
+Les 9 lignes notées dans `ecarts.md` pendant le T29b, tranchées le 7 décembre. SbWelcome, SbColors et SbButtonDocs sont corrigées ; `ecarts.md` est vidé.
+
+| Écart | Décision | Code |
+| --- | --- | --- |
+| `on-danger-strong` absent de SbColors, rangé par le code dans le groupe États | Validé : groupe États, juste après `danger-strong`. SbColors montre maintenant 36 cartes. | Rien à changer |
+| Pastilles du bandeau, numéros des étapes et couleurs de la carte Couleurs à 24 px (`badgeSm`) au lieu de 28 | Validé : une valeur hors jetons ne se garde pas. SbWelcome redessinée à 24 px. | Rien à changer |
+| « Commencer » : trois cartes de même largeur, code de l’étape 2 qui défile | **Refusé.** Un code à copier ne doit pas défiler. Les trois étapes s’empilent, chacune sur toute la largeur de la colonne : numéro, titre et phrase dans une colonne de 320 px à gauche, code à droite sur le reste. SbWelcome redessinée. | À faire (T29b, reprise) |
+| Carte Icônes : calendrier à la place de « envoyer », absent du kit | Validé : la page ne montre que des icônes du kit. Même correction dans SbButtonDocs (« Avec icône » devient « Programmer » avec le calendrier). | Rien à changer |
+| Flèches, lien externe et dessins des principes dans `DocIcon`, propre aux pages de documentation | Validé : ces icônes ne servent pas l’app et n’entrent pas dans le kit. | Rien à changer |
+| Page Espacements et rayons, sans maquette | Validée telle que codée, textes compris (« Espacements », « Rayons », colonnes « Jeton », « Exemple », « Usage »). Elle fait foi. | Rien à changer |
+| Page Icônes, sans maquette | Validée, avec une précision : les noms des icônes sont ceux du code, en anglais, et un nom français ne trouve rien. L’état vide devient « Aucune icône ne porte ce nom. Les noms sont en anglais, comme dans le code. » Le champ garde « Rechercher une icône ». | À faire (T29b, reprise) |
+| Page Logo, sans maquette | Validée telle que codée. Pas de lien de téléchargement : les fichiers sont dans le dépôt. | Rien à changer |
+| Page Accessibilité et sa section « Le vérifier », sans maquette | Validée telle que codée. | Rien à changer |
