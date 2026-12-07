@@ -42,6 +42,7 @@ from fanal.composition import (
     dispatch_alarm_of,
     email_sender_of,
     internal_callers_of,
+    media_storage_of,
     simulator_of,
 )
 from fanal.domain.attempts import attempt_limits
@@ -130,6 +131,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         oauth_secret=secret,
         attempt_limits=attempt_limits(signups_per_hour=settings.signups_per_hour),
         dispatch_alarm=dispatch_alarm_of(settings=settings, clock=clock),
+        media_storage=media_storage_of(settings),
     )
     # The web app calls the API from another origin: only the listed origins may read its answers.
     # It reads `Retry-After` to tell how long to wait after a 429, a header browsers hide unless

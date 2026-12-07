@@ -9,20 +9,15 @@ import hmac
 import re
 from collections.abc import AsyncIterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlencode
 
 import anyio
 
+from fanal.adapters.storage.constants import UPLOAD_LIFETIME, UPLOAD_METHOD
 from fanal.application.media.ports import UploadTarget
 from fanal.domain.media import MEDIA_EXTENSIONS
-
-UPLOAD_LIFETIME = timedelta(minutes=15)
-"""How long an upload address stays valid."""
-
-UPLOAD_METHOD = "PUT"
-"""HTTP method that sends a file, as on R2."""
 
 FILES_PATH = "media/files"
 """Path of the files on the API, after its base address."""

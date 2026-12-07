@@ -31,6 +31,7 @@ Coût visé : 0 € par mois. Garde une alerte de budget partout où c'est possi
    - Le domaine issoufi.fr est déjà chez Cloudflare (DNS) : ajouter les projets Pages `fanal-web` et `fanal-storybook`.
    - Sous domaines : fanal, storybook, api (CNAME vers Cloud Run via un domaine mappé).
    - R2 : créer le bucket `fanal-media`, une clé d'API limitée à ce bucket, règle CORS pour fanal.issoufi.fr.
+   - R2, bucket `fanal-media`, Settings, Custom Domains : connecter `media.fanal.issoufi.fr`, l'adresse publique où les navigateurs lisent les médias (T12e).
    - Créer un jeton d'API Cloudflare limité à Pages pour la CI.
 10. **Resend** : compte gratuit, domaine d'envoi `mail.issoufi.fr` avec les enregistrements DNS fournis (SPF, DKIM), clé d'API.
 11. **Sentry** : offre Developer, deux projets (`fanal-web` React, `fanal-api` FastAPI), récupérer les DSN.
@@ -64,7 +65,7 @@ Dans Google Secret Manager (lus par Cloud Run) :
 | R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY | Cloudflare R2 |
 | RESEND_API_KEY | Resend |
 
-L'offre gratuite de Secret Manager compte 6 versions de secret par compte de facturation : ces six secrets la remplissent. Le DSN de l'API est une variable GitHub (ci-dessus). L'adresse de R2 (`R2_ENDPOINT`), qui n'est pas un secret non plus, arrive avec le stockage R2 (T12e).
+L'offre gratuite de Secret Manager compte 6 versions de secret par compte de facturation : ces six secrets la remplissent. Le DSN de l'API est une variable GitHub (ci-dessus). L'adresse de R2 (`R2_ENDPOINT`), qui n'est pas un secret non plus, est construite par `infra/deploy-api.sh` à partir du secret GitHub `CLOUDFLARE_ACCOUNT_ID` (T12e).
 
 ## Plus tard (optionnel)
 

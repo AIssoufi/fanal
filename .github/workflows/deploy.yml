@@ -89,6 +89,8 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
           SENTRY_DSN: ${{ vars.SENTRY_DSN_API }}
+          # Account of the bucket of the media on R2, whose keys are in Secret Manager.
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: infra/deploy-api.sh
 
   pages:

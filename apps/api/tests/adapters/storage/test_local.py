@@ -12,8 +12,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+from fanal.adapters.storage.constants import UPLOAD_LIFETIME
 from fanal.adapters.storage.local import (
-    UPLOAD_LIFETIME,
     LocalMediaFiles,
     LocalMediaStorage,
     SignedUpload,

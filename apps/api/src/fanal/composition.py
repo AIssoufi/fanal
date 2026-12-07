@@ -1,6 +1,6 @@
 """What the API and the command line build alike from the settings: the Simulator, the
-delivery of the e-mails, the alarm of the dispatcher, and the check of the callers of the
-`/internal` routes."""
+delivery of the e-mails, the alarm of the dispatcher, the check of the callers of the
+`/internal` routes, and the storage of the media online."""
 
 from datetime import timedelta
 
@@ -15,6 +15,8 @@ from fanal.adapters.security.internal_callers import (
     InternalCallers,
     SchedulerTokens,
 )
+from fanal.adapters.storage.presigned_urls import AccessKeys
+from fanal.adapters.storage.r2 import R2MediaStorage
 from fanal.application.auth.ports import Clock
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.ports import DispatchAlarm
@@ -85,4 +87,23 @@ def internal_callers_of(settings: Settings) -> InternalCallers:
     return InternalCallers(
         secret=secret.get_secret_value() if secret is not None else None,
         scheduler=scheduler_tokens_of(settings),
+    )
+
+
+def media_storage_of(settings: Settings) -> R2MediaStorage | None:
+    """Return the storage of the media on R2 once its five `R2_` settings are set, or none: the
+    API then keeps the files on its disk, under `MEDIA_FOLDER`."""
+    endpoint = settings.r2_endpoint
+    bucket = settings.r2_bucket
+    key_id = settings.r2_access_key_id
+    secret = settings.r2_secret_access_key
+    public_url = settings.r2_public_url
+    # The settings take the five together (`Settings.check_r2`).
+    if endpoint is None or bucket is None or key_id is None or secret is None or public_url is None:
+        return None
+    return R2MediaStorage(
+        endpoint=endpoint,
+        bucket=bucket,
+        keys=AccessKeys(key_id=key_id, secret=secret.get_secret_value()),
+        public_url=public_url,
     )

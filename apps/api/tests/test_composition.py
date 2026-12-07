@@ -1,6 +1,6 @@
 """Tests of what the API and the command line build from the settings: the Simulator, the
-delivery of the e-mails, the alarm of the dispatcher and the callers of the `/internal`
-routes."""
+delivery of the e-mails, the alarm of the dispatcher, the callers of the `/internal` routes and
+the storage of the media."""
 
 import uuid
 from typing import Any
@@ -13,12 +13,14 @@ from fanal.adapters.clock import SystemClock
 from fanal.adapters.email.demo_filter import DemoAddressFilter
 from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.security.internal_callers import SchedulerTokens
+from fanal.adapters.storage.r2 import R2MediaStorage
 from fanal.application.publishing.ports import PublishError, PublishRequest
 from fanal.composition import (
     dispatch_alarm_of,
     dispatch_url_of,
     email_sender_of,
     internal_callers_of,
+    media_storage_of,
     scheduler_tokens_of,
     simulator_of,
 )
@@ -132,3 +134,28 @@ async def test_accepts_nobody_without_settings() -> None:
 
     assert not await callers.accepts(SECRET, now=NOW)
     assert not await callers.accepts("", now=NOW)
+
+
+R2_SETTINGS = {
+    "r2_endpoint": "https://account.r2.cloudflarestorage.com",
+    "r2_bucket": "fanal-media",
+    "r2_access_key_id": "test-key-id",
+    "r2_secret_access_key": "test-secret-key",
+    "r2_public_url": "https://media.fanal.issoufi.fr",
+}
+"""Settings of R2, with values made up for the tests."""
+
+
+def test_keeps_the_media_on_the_disk_without_r2() -> None:
+    assert media_storage_of(settings_with()) is None
+
+
+def test_stores_the_media_on_r2_with_its_settings() -> None:
+    storage = media_storage_of(settings_with(**R2_SETTINGS))
+
+    assert isinstance(storage, R2MediaStorage)
+    assert storage.public_url("a/b.jpg") == "https://media.fanal.issoufi.fr/a/b.jpg"
+    target = storage.upload_target(key="a/b.jpg", mime_type="image/jpeg", size=1, now=NOW)
+    assert target.url.startswith("https://account.r2.cloudflarestorage.com/fanal-media/a/b.jpg?")
+    assert "test-key-id" in target.url
+    assert "test-secret-key" not in target.url

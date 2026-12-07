@@ -18,6 +18,7 @@ from fanal.application.accounts.ports import TokenCipher
 from fanal.application.auth.ports import AccessTokens, Clock, PasswordHasher
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.ports import DispatchAlarm
+from fanal.application.media.ports import MediaStorage
 from fanal.application.publishing.ports import Publisher
 from fanal.application.stats.ports import StatsSource
 from fanal.domain.attempts import ATTEMPT_LIMITS, AttemptKind, AttemptLimit
@@ -33,7 +34,7 @@ class AppResources:
     access_tokens: AccessTokens
     clock: Clock
     media_files: LocalMediaFiles
-    """Files of the media, on the disk until the R2 storage comes."""
+    """Files of the media on the disk, where they live without `media_storage`."""
     internal_callers: InternalCallers
     """Check of the callers of the `/internal` routes."""
     publisher: Publisher
@@ -55,6 +56,9 @@ class AppResources:
     dispatch_alarm: DispatchAlarm = field(default_factory=SilentAlarm)
     """Wakes the dispatcher at the time of the jobs that a request commits: Cloud Tasks in
     production, nothing elsewhere."""
+    media_storage: MediaStorage | None = None
+    """Storage of the media files online, R2 once its settings are set; none on a developer's
+    machine, in the tests and in the CI, where `media_files` keeps them."""
 
 
 def get_resources(request: Request) -> AppResources:

@@ -9,15 +9,18 @@ from fanal.adapters.database.repositories.accounts import SqlAccountRepository
 from fanal.adapters.database.repositories.media import SqlMediaRepository
 from fanal.adapters.storage.local import LocalMediaStorage
 from fanal.api.dependencies import DatabaseSession, Resources
-from fanal.application.media.ports import MediaServices
+from fanal.application.media.ports import MediaServices, MediaStorage
 
 
-def get_media_storage(request: Request, resources: Resources) -> LocalMediaStorage:
-    """Return the storage of the media files, whose addresses lead to the API of the request."""
+def get_media_storage(request: Request, resources: Resources) -> MediaStorage:
+    """Return the storage of the media files: R2 once its settings are set, otherwise the disk,
+    whose addresses lead to the API of the request."""
+    if resources.media_storage is not None:
+        return resources.media_storage
     return LocalMediaStorage(files=resources.media_files, base_url=str(request.base_url))
 
 
-Storage = Annotated[LocalMediaStorage, Depends(get_media_storage)]
+Storage = Annotated[MediaStorage, Depends(get_media_storage)]
 """Storage of the media files."""
 
 
