@@ -3,6 +3,8 @@ import '../src/styles/global.css';
 
 import type { Decorator, Preview } from '@storybook/react-vite';
 
+import { ComponentDocsPage } from '../src/docs/pages/ComponentPage/ComponentDocsPage';
+
 import {
   DEFAULT_THEME,
   THEME_CLASS_NAMES,
@@ -44,6 +46,8 @@ const preview: Preview = {
   parameters: {
     layout: 'centered',
     a11y: { test: 'error' },
+    // The « Documentation » entry of each component, as the SbButtonDocs mockup lays it out.
+    docs: { page: ComponentDocsPage },
   },
 };
 

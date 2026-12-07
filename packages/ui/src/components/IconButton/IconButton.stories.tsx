@@ -8,9 +8,63 @@ import { IconButton } from './IconButton';
 const meta = {
   title: 'Composants/Actions/IconButton',
   component: IconButton,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Bouton carré de 44 px qui ne contient qu’une icône, pour les barres d’outils et la fermeture des dialogues.',
+      },
+      mockup: 'Main.dc.html',
+      usage: {
+        do: [
+          'Un libellé qui dit l’action : « Gras », « Fermer », « Mois suivant ».',
+          'Contour pour la navigation du calendrier, simple dans une barre d’outils.',
+          '`aria-disabled` et un `title` pour dire pourquoi l’action est indisponible.',
+        ],
+        dont: [
+          'Un libellé qui décrit l’icône (« Croix ») plutôt que l’action (« Fermer »).',
+          'Une action que l’icône seule n’explique pas : préférez un bouton avec libellé.',
+        ],
+      },
+      a11y: [
+        '`aria-label` tiré de `label`, obligatoire : l’icône seule ne dit rien à un lecteur d’écran.',
+        'Carré de 44 px (`control-lg`), icône au trait de 24 px en `currentColor`.',
+        '`disabled` retire le bouton de l’ordre de tabulation ; `aria-disabled` l’y garde et ignore ses clics.',
+        'Focus visible : anneau de 2 px en accent, décalé de 2 px.',
+      ],
+      tokens: [
+        'ink',
+        'ink-soft',
+        'surface',
+        'surface-sunken',
+        'border-strong',
+        'control-lg',
+        'radius-md',
+        'radius-sm',
+      ],
+    },
+  },
   args: { label: 'Fermer', icon: 'close' },
   argTypes: {
-    variant: { control: 'inline-radio', options: ICON_BUTTON_VARIANTS },
+    label: { description: 'Nom accessible : l’action du bouton' },
+    icon: {
+      description: 'Icône dessinée dans le bouton',
+      table: { type: { summary: 'IconName' } },
+    },
+    variant: {
+      control: 'inline-radio',
+      options: ICON_BUTTON_VARIANTS,
+      description: 'Apparence : simple, ou contour pour la navigation du calendrier',
+    },
+    type: {
+      description:
+        'Type natif ; `button` par défaut, pour ne jamais envoyer un formulaire par erreur',
+    },
+    children: {
+      description: 'Contenu dessiné après l’icône, comme le « B » du gras',
+      table: { type: { summary: 'ReactNode' } },
+    },
   },
 } satisfies Meta<typeof IconButton>;
 

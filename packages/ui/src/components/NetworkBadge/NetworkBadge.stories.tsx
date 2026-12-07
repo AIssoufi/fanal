@@ -10,10 +10,60 @@ import * as styles from './NetworkBadge.stories.css';
 const meta = {
   title: 'Composants/Données/NetworkBadge',
   component: NetworkBadge,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Pastille carrée arrondie qui identifie un réseau social par une abréviation sur sa couleur, à la place du logo officiel.',
+      },
+      mockup: 'Accounts.dc.html',
+      usage: {
+        do: [
+          'Le nom du réseau écrit à côté de la pastille.',
+          '`labelled` seulement quand la place manque, comme dans le calendrier.',
+        ],
+        dont: [
+          'Le logo officiel d’un réseau.',
+          'Une pastille seule, sans nom à côté ni `labelled`.',
+        ],
+      },
+      a11y: [
+        'Décorative par défaut (`aria-hidden="true"`) : le nom du réseau est écrit à côté.',
+        'Avec `labelled` : `role="img"`, nommée par le réseau, avec une info-bulle (`title`).',
+      ],
+      tokens: [
+        'net-facebook',
+        'net-linkedin',
+        'net-youtube',
+        'net-tiktok',
+        'net-x',
+        'on-network',
+        'badge-md',
+        'badge-sm',
+        'badge-xs',
+        'radius-sm',
+        'radius-xs',
+      ],
+      variantColumns: 3,
+    },
+  },
   args: { network: 'facebook' },
   argTypes: {
-    network: { control: 'select', options: NETWORK_IDS },
-    size: { control: 'inline-radio', options: NETWORK_BADGE_SIZES },
+    network: {
+      control: 'select',
+      options: NETWORK_IDS,
+      description: 'Réseau à montrer ; un réseau inconnu ne rend rien',
+    },
+    size: {
+      control: 'inline-radio',
+      options: NETWORK_BADGE_SIZES,
+      description: 'Taille : 32, 24 ou 18 px',
+    },
+    labelled: {
+      description: 'Nomme le réseau sur la pastille, quand son nom ne peut pas s’écrire à côté',
+    },
+    className: { description: 'Classe ajoutée à la pastille, pour la placer' },
   },
 } satisfies Meta<typeof NetworkBadge>;
 

@@ -7,9 +7,59 @@ import { Toast } from './Toast';
 const meta = {
   title: 'Composants/Retours/Toast',
   component: Toast,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Message court sur le résultat d’une action, avec un titre et une action facultatifs : « Brouillon enregistré · Annuler ».',
+      },
+      mockup: 'SystemFeedback.dc.html',
+      usage: {
+        do: [
+          'Le résultat d’une action, en quelques mots : « Brouillon enregistré ».',
+          'Une action pour revenir en arrière ou réessayer : « Annuler », « Réessayer ».',
+        ],
+        dont: [
+          'Un état qui dure : utilisez un bandeau (Banner).',
+          'Une question qui attend une réponse : utilisez un dialogue.',
+        ],
+      },
+      a11y: [
+        'Échec annoncé tout de suite (`role="alert"`), les autres poliment (`role="status"`).',
+        'Le point de couleur est décoratif.',
+        'Action de 44 px de haut (`control-lg`) ; focus visible, anneau de 2 px.',
+      ],
+      tokens: [
+        'surface',
+        'ink',
+        'ink-soft',
+        'border',
+        'accent',
+        'danger',
+        'danger-strong',
+        'danger-border',
+        'shadow-raised',
+        'control-lg',
+        'radius-lg',
+        'radius-sm',
+        'radius-full',
+      ],
+      variantColumns: 2,
+    },
+  },
   args: { message: 'Brouillon enregistré', actionLabel: 'Annuler' },
   argTypes: {
-    tone: { control: 'inline-radio', options: TOAST_TONES },
+    message: { description: 'Ce qui s’est passé' },
+    title: { description: 'Ligne courte au-dessus du message, en demi-gras' },
+    tone: {
+      control: 'inline-radio',
+      options: TOAST_TONES,
+      description: 'Ton : `error` pour un échec, annoncé tout de suite',
+    },
+    actionLabel: { description: 'Texte de l’action ; sans lui, pas d’action' },
+    onAction: { description: 'Appelée quand l’utilisateur presse l’action' },
+    className: { description: 'Classe ajoutée au message, pour le placer' },
   },
 } satisfies Meta<typeof Toast>;
 

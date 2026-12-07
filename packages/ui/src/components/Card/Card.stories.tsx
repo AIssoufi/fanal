@@ -9,8 +9,52 @@ import { CARD_TONES } from './constants';
 const meta = {
   title: 'Composants/Données/Card',
   component: Card,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Conteneur d’une section de page sur un sujet, comme « Publier sur », « Contenu » ou « Programmation », avec un titre et une information à droite.',
+      },
+      mockup: 'Main.dc.html',
+      usage: {
+        do: [
+          'Une carte par sujet.',
+          'Un titre de niveau 2 sous le titre de la page, de niveau 3 dans une autre section.',
+          'Le ton sombre pour les encarts « Conseil ».',
+        ],
+        dont: ['Plusieurs sujets dans une même carte.'],
+      },
+      a11y: [
+        'Le titre est un vrai titre (`h2` ou `h3`), pour la navigation par titres.',
+        'Sans titre ni information, la carte n’a pas d’en-tête.',
+      ],
+      tokens: [
+        'surface',
+        'border',
+        'ink',
+        'ink-muted',
+        'nav',
+        'on-nav',
+        'on-nav-muted',
+        'radius-xl',
+      ],
+      variantColumns: 2,
+    },
+  },
   argTypes: {
-    tone: { control: 'inline-radio', options: CARD_TONES },
+    title: { description: 'Titre de la section' },
+    meta: { description: 'Information courte à droite du titre, comme le fuseau horaire' },
+    headingLevel: {
+      description: 'Niveau du titre : 2 sous le titre de la page, 3 dans une autre section',
+    },
+    tone: {
+      control: 'inline-radio',
+      options: CARD_TONES,
+      description: 'Ton : `nav` pour les encarts sombres « Conseil »',
+    },
+    className: { description: 'Classe ajoutée à la carte, pour la placer dans sa page' },
+    children: { description: 'Contenu de la section' },
   },
 } satisfies Meta<typeof Card>;
 

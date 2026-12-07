@@ -1,15 +1,71 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { navBackdrop } from '../../stories/backdrops.css';
+import { PHONE_STORY_FRAME_HEIGHT } from '../../stories/constants';
 import { Button } from './Button';
 import { BUTTON_VARIANTS } from './constants';
 
-/** Stories of the Button component, one per role and state. */
+/** Stories of the Button component, one per role and state, and its page (SbButtonDocs mockup). */
 const meta = {
   title: 'Composants/Actions/Button',
   component: Button,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Déclenche une action : enregistrer, programmer, envoyer. Une seule action principale par écran ; les autres sont secondaires ou discrètes.',
+      },
+      mockup: 'Main.dc.html',
+      usage: {
+        do: [
+          'Un verbe à l’infinitif : « Programmer », « Envoyer l’invitation ».',
+          'Une seule action principale par écran.',
+          '« Chargement » pendant l’appel, au même endroit.',
+          'Danger pour confirmer une suppression dans un dialogue ; Danger contour pour l’ouvrir depuis une page.',
+        ],
+        dont: [
+          'Un lien déguisé en bouton pour naviguer : utilisez un lien.',
+          'Deux boutons principaux côte à côte.',
+          'Désactiver sans dire pourquoi : préférez un message sous le bouton.',
+        ],
+      },
+      a11y: [
+        'Élément `button` natif ; 44 px de haut, 48 px sur téléphone.',
+        'Pendant le chargement : `aria-busy` et `aria-disabled`, le bouton garde le focus.',
+        'Contraste du texte : 6,4:1 sur l’accent, 5,5:1 en Danger, 8,6:1 en Danger contour.',
+        'Focus visible : anneau de 2 px en accent, décalé de 2 px.',
+      ],
+      tokens: [
+        'accent',
+        'on-accent',
+        'border-strong',
+        'danger-strong',
+        'on-danger-strong',
+        'danger',
+        'danger-border',
+        'control-lg',
+        'control-xl',
+        'radius-md',
+      ],
+    },
+  },
   argTypes: {
-    variant: { control: 'inline-radio', options: BUTTON_VARIANTS },
+    children: {
+      description: 'Libellé du bouton',
+      table: { type: { summary: 'ReactNode' } },
+    },
+    variant: {
+      control: 'inline-radio',
+      options: BUTTON_VARIANTS,
+      description: 'Rôle de l’action',
+    },
+    icon: { description: 'Icône avant le libellé', table: { type: { summary: 'IconName' } } },
+    type: {
+      description:
+        'Type natif ; `button` par défaut, pour ne jamais envoyer un formulaire par erreur',
+    },
+    isLoading: { description: 'Action en cours' },
   },
 } satisfies Meta<typeof Button>;
 
@@ -27,7 +83,7 @@ export const Primary: Story = {
 /** The other actions. */
 export const Secondary: Story = {
   name: 'Secondaire',
-  args: { children: 'Enregistrer le brouillon' },
+  args: { children: 'Aperçu' },
 };
 
 /** A minor action in a row. */
@@ -41,17 +97,28 @@ export const Phone: Story = {
   name: 'Téléphone',
   args: { variant: 'primary', children: 'Programmer' },
   globals: { viewport: { value: 'mobile2', isRotated: false } },
+  // On the page of the component, a frame narrower than 768 px gives the button its phone height.
+  parameters: { docs: { story: { inline: false, height: PHONE_STORY_FRAME_HEIGHT } } },
 };
 
-/** Only for "Nouvelle publication", above the sidebar navigation. */
+/**
+ * Only for "Nouvelle publication", above the sidebar navigation, which its story draws behind it.
+ * The page of the component shows it on the page ground, as SbButtonDocs does.
+ */
 export const Signal: Story = {
   name: 'Signal',
   args: { variant: 'signal', icon: 'plus', children: 'Nouvelle publication' },
-  render: (args) => (
-    <div className={navBackdrop}>
-      <Button {...args} />
-    </div>
-  ),
+  render: (args, { viewMode }) => {
+    const isOnDocsPage = viewMode === 'docs';
+    if (isOnDocsPage) {
+      return <Button {...args} />;
+    }
+    return (
+      <div className={navBackdrop}>
+        <Button {...args} />
+      </div>
+    );
+  },
 };
 
 /** Adds an item to a list. */
@@ -75,11 +142,11 @@ export const DangerOutline: Story = {
 /** While its action runs, the button turns grey, shows a turning mark and ignores clicks. */
 export const Loading: Story = {
   name: 'Chargement',
-  args: { isLoading: true, children: 'Ouverture de la démo…' },
+  args: { isLoading: true, children: 'Envoi…' },
 };
 
 /** A disabled button is dimmed and leaves the tab order. */
 export const Disabled: Story = {
   name: 'Désactivé',
-  args: { disabled: true, children: 'Indisponible' },
+  args: { disabled: true, children: 'Programmer' },
 };

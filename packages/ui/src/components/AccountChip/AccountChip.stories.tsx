@@ -9,9 +9,42 @@ import * as styles from './AccountChip.stories.css';
 const meta = {
   title: 'Composants/Données/AccountChip',
   component: AccountChip,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Puce sélectionnable d’un compte social : la pastille du réseau, le nom du compte, puis le réseau et le pseudo.',
+      },
+      mockup: 'Main.dc.html',
+      usage: {
+        do: [
+          'Plusieurs puces dans une grille de colonnes d’au moins 190 px.',
+          'L’état choisi tenu par l’appelant, avec `onSelectedChange`.',
+        ],
+        dont: ['Un choix unique entre deux à quatre options : utilisez SegmentedControl.'],
+      },
+      a11y: [
+        '`button` avec `aria-pressed` : choisie ou non.',
+        'Choisie : contour accent et coche, en plus de l’état annoncé.',
+        'La pastille du réseau est décorative : le réseau est écrit dans la puce.',
+        'Focus visible : anneau de 2 px en accent, décalé de 2 px.',
+      ],
+      tokens: ['surface', 'surface-muted', 'border', 'ink', 'ink-muted', 'accent', 'radius-lg'],
+      variantColumns: 2,
+    },
+  },
   args: { name: 'Maison Lumen', network: 'facebook', handle: '@maisonlumen' },
   argTypes: {
-    network: { control: 'select', options: NETWORK_IDS },
+    name: { description: 'Nom du compte' },
+    network: {
+      control: 'select',
+      options: NETWORK_IDS,
+      description: 'Réseau du compte ; un réseau inconnu ne rend rien',
+    },
+    handle: { description: 'Pseudo du compte' },
+    selected: { description: 'Compte choisi, avec un contour accent et une coche' },
+    onSelectedChange: { description: 'Appelée avec le nouvel état quand la puce est pressée' },
   },
 } satisfies Meta<typeof AccountChip>;
 

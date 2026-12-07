@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
+import { DIALOG_STORY_FRAME_HEIGHT } from '../../stories/constants';
 import { Button } from '../Button/Button';
 import { Icon } from '../Icon/Icon';
 import { NetworkBadge } from '../NetworkBadge/NetworkBadge';
@@ -13,10 +14,79 @@ import * as styles from './Dialog.stories.css';
 const meta = {
   title: 'Composants/Retours/Dialog',
   component: Dialog,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Fenêtre modale sur un voile : la page derrière devient inerte, le focus reste dans la fenêtre et revient à sa place à la fermeture.',
+      },
+      mockup: 'DeleteDraft.dc.html',
+      usage: {
+        do: [
+          'Un titre qui dit le sujet de la fenêtre.',
+          'Les actions en bas, la plus sûre d’abord : « Garder le brouillon », puis « Supprimer ».',
+          'Une alerte pour une question urgente, comme une suppression.',
+        ],
+        dont: [
+          'Une fenêtre pour une information qui peut attendre : préférez un message court.',
+          'Une alerte qui se ferme sans réponse : elle attend une de ses actions.',
+        ],
+      },
+      a11y: [
+        'Élément `dialog` natif ouvert en modal : la page derrière est inerte.',
+        'Nommée par son titre (`aria-labelledby`), décrite par sa description (`aria-describedby`).',
+        'Le focus va au premier contrôle, ou au titre avec `focusTitle`, et revient à sa place à la fermeture.',
+        'Alerte : `role="alertdialog"`, sans fermeture par Échap par défaut.',
+      ],
+      tokens: [
+        'surface',
+        'surface-sunken',
+        'ink',
+        'ink-soft',
+        'nav',
+        'shadow-dialog',
+        'radius-2xl',
+      ],
+      variantColumns: 1,
+      story: { inline: false, height: DIALOG_STORY_FRAME_HEIGHT },
+    },
+  },
   args: { open: true, title: 'Inviter un membre' },
   argTypes: {
-    size: { control: 'inline-radio', options: DIALOG_SIZES },
-    iconPosition: { control: 'inline-radio', options: DIALOG_ICON_POSITIONS },
+    open: {
+      description:
+        'Fenêtre ouverte ; l’appelant tient cet état et le remet à `false` dans `onClose`',
+    },
+    onClose: {
+      description: 'Appelée quand l’utilisateur demande la fermeture : bouton, Échap, navigateur',
+    },
+    title: { description: 'Titre de la fenêtre, son nom accessible' },
+    icon: { description: 'Marque décorative, au-dessus du titre ou à côté' },
+    iconPosition: {
+      control: 'inline-radio',
+      options: DIALOG_ICON_POSITIONS,
+      description: 'Place de la marque : au-dessus du titre, ou à côté',
+    },
+    description: { description: 'Phrase sous le titre ; pour une alerte, la question posée' },
+    children: { description: 'Contenu de la fenêtre, comme un formulaire' },
+    actions: { description: 'Boutons du bas, le plus sûr d’abord' },
+    alert: {
+      description: 'Alerte (`alertdialog`) pour une question urgente, comme une suppression',
+    },
+    dismissible: {
+      description: 'Fermeture par le bouton et par Échap ; non par défaut pour une alerte',
+    },
+    size: {
+      control: 'inline-radio',
+      options: DIALOG_SIZES,
+      description: 'Largeur : 480, 560, 640 ou 860 px',
+    },
+    focusTitle: {
+      description:
+        'Le titre prend le focus à l’ouverture, pour une fenêtre qui rapporte d’abord ce qui s’est passé',
+    },
+    className: { description: 'Classe ajoutée à la fenêtre' },
   },
 } satisfies Meta<typeof Dialog>;
 

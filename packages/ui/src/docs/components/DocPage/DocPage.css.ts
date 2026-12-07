@@ -1,8 +1,13 @@
 import { vars } from '@fanal/tokens';
-import { globalStyle, style } from '@vanilla-extract/css';
+import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 
 import { FONT_WEIGHT } from '../../../styles/constants';
-import { DOC_PAGE_MAX_WIDTH_PX, EYEBROW_LETTER_SPACING, STORYBOOK_DOCS_FRAME } from './constants';
+import {
+  DOC_PAGE_MAX_WIDTH_PX,
+  EYEBROW_LETTER_SPACING,
+  NARROW_DOC_PAGE_MAX_WIDTH_PX,
+  STORYBOOK_DOCS_FRAME,
+} from './constants';
 
 /** The white page, 40 px around the text, as in the SbWelcome and SbColors mockups. */
 export const page = style({
@@ -19,13 +24,18 @@ export const page = style({
 globalStyle(`${STORYBOOK_DOCS_FRAME.wrapper}:has(${page})`, { padding: 0 });
 globalStyle(`${STORYBOOK_DOCS_FRAME.content}:has(${page})`, { maxWidth: 'none' });
 
-/** The column of the page, 40 px between its sections. */
-export const article = style({
+/** Base of the column of the page, 40 px between its sections. */
+const articleBase = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.space[10],
   width: '100%',
-  maxWidth: DOC_PAGE_MAX_WIDTH_PX,
+});
+
+/** The column of the page: 1040 px at most, or 1000 px for the page of a component. */
+export const article = styleVariants({
+  regular: [articleBase, { maxWidth: DOC_PAGE_MAX_WIDTH_PX }],
+  narrow: [articleBase, { maxWidth: NARROW_DOC_PAGE_MAX_WIDTH_PX }],
 });
 
 /** Small capitals, title and lede of the page. */

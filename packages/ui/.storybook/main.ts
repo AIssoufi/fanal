@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { defineMain } from '@storybook/react-vite/node';
 
-import { MANAGER_FONT_FILES, STORY_ORDER } from './constants';
+import { DOCS_ENTRY_NAME, MANAGER_FONT_FILES, STORY_ORDER } from './constants';
 import { copyFiles } from './utils/copyFiles';
 
 /** Folder of this file. */
@@ -37,6 +37,8 @@ export default defineMain({
   framework: '@storybook/react-vite',
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(ts|tsx)'],
   addons: ['@storybook/addon-a11y', '@storybook/addon-docs'],
+  // Name of the page of each component in the sidebar, above its stories (SbButtonDocs mockup).
+  docs: { defaultName: DOCS_ENTRY_NAME },
   // Date of the foot of the Accueil page (src/docs/pages/WelcomePage/sources.ts).
   env: (config) => ({ ...config, STORYBOOK_BUILD_TIME: new Date().toISOString() }),
   storySorts: [{ order: STORY_ORDER }],

@@ -47,8 +47,12 @@ export const STORYBOOK_PATH_SEPARATOR = ' / ';
 /** Between the component and its story, in the tab titles of Fanal UI. */
 export const TAB_NAME_SEPARATOR = ' · ';
 
-/** Name of a documentation page of its own, left out of the tab title: « Accueil – Fanal UI ». */
-export const DOCS_ENTRY_NAME = 'Docs';
+/**
+ * Name of the documentation entries, such as the page of a component above its stories
+ * (SbButtonDocs mockup). It is left out of the tab title: « Accueil – Fanal UI », « Button – Fanal
+ * UI ».
+ */
+export const DOCS_ENTRY_NAME = 'Documentation';
 
 /**
  * Order of the sidebar (`storySorts` of main.ts), from `docs/maquettes/storybook.md`: the pages,

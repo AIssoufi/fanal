@@ -1093,7 +1093,7 @@ Source : `docs/maquettes/decisions-6-decembre.md`, partie 7.
 - Écarts notés dans `docs/maquettes/ecarts.md` : aucun (les trois titres viennent de la décision).
 
 ### T29 Refonte du Storybook
-Statut : en cours, en trois sous-étapes (une par session) ; T29a fait
+Statut : fait, en trois sous-étapes (une par session) : T29a, T29b et T29c faits
 Maquettes : SbWelcome, SbColors, SbTypography, SbButtonDocs, SbStory, SbBrand. Spécification : `docs/maquettes/storybook.md`. Ressources : `docs/design-system/assets/storybook/`.
 
 #### T29a Interface et navigation
@@ -1123,9 +1123,11 @@ Reprise après le tri du 7 décembre (partie 11 de `decisions-6-decembre.md`), �
 Écarts notés dans docs/maquettes/ecarts.md pendant la reprise : 1 ligne.
 
 #### T29c Pages des composants
-Statut : à faire
-- [ ] Modèle de page commun (SbButtonDocs) pour les 19 composants ; textes de Button repris de la maquette, ceux des autres rédigés depuis leur fiche et listés dans la PR.
-- [ ] Tableau « Propriétés » en français, écrit par nous à partir des `argTypes` (pas le bloc `ArgTypes` de Storybook).
+Statut : fait
+- [x] Modèle de page commun (SbButtonDocs) pour les 19 composants ; textes de Button repris de la maquette, ceux des autres rédigés depuis leur fiche et listés dans la PR. (Page partagée `parameters.docs.page` de `.storybook/preview.tsx`, dans `packages/ui/src/docs/pages/ComponentPage` ; entrée « Documentation » de chaque composant, des pages Icônes et Logo aussi. Les libellés des stories Secondaire, Chargement et Désactivé de Button suivent la maquette : « Aperçu », « Envoi… », « Programmer ». `componentDocs.test.ts` exige de chaque composant sa page complète.)
+- [x] Tableau « Propriétés » en français, écrit par nous à partir des `argTypes` (pas le bloc `ArgTypes` de Storybook). (Types et valeurs par défaut extraits par Storybook, descriptions françaises dans les `argTypes` des stories, une par propriété du composant.)
+
+Écarts notés dans docs/maquettes/ecarts.md : 11 lignes.
 
 ### T30 Boutons de danger
 Statut : fait

@@ -7,6 +7,7 @@ describe('DocIcon', () => {
   it.each<[DocIconName, string]>([
     ['arrowRight', '2'],
     ['externalLink', '2'],
+    ['code', '2'],
     ['token', '1.8'],
     ['accessibility', '1.8'],
     ['document', '1.8'],

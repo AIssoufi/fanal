@@ -8,6 +8,43 @@ import { BANNER_TONES } from './constants';
 const meta = {
   title: 'Composants/Retours/Banner',
   component: Banner,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Bandeau pleine largeur qui signale un état de l’application, comme une connexion perdue. Il reste tant que l’état dure, contrairement au message court.',
+      },
+      mockup: 'SystemFeedback.dc.html',
+      usage: {
+        do: [
+          'Un état qui dure, avec une action pour en sortir : « Réessayer ».',
+          'Le ton succès quand l’état prend fin.',
+        ],
+        dont: [
+          'Le résultat d’une action : utilisez un message court (Toast).',
+          'L’échec d’un bouton précis : utilisez un encadré (Callout) sous ce bouton.',
+        ],
+      },
+      a11y: [
+        'Annoncé poliment (`role="status"`).',
+        'L’icône est décorative : le message dit l’état.',
+        'Action de 44 px de haut (`control-lg`) ; focus visible, anneau de 2 px.',
+      ],
+      tokens: [
+        'nav',
+        'on-nav',
+        'nav-active',
+        'signal',
+        'accent-tint',
+        'on-accent-tint',
+        'control-lg',
+        'radius-lg',
+        'radius-sm',
+      ],
+      variantColumns: 1,
+    },
+  },
   args: {
     message:
       'Connexion perdue. Vos modifications restent sur cet appareil et partiront au retour du réseau.',
@@ -15,8 +52,21 @@ const meta = {
     actionLabel: 'Réessayer',
   },
   argTypes: {
-    tone: { control: 'inline-radio', options: BANNER_TONES },
-    icon: { control: 'select', options: ICON_NAMES },
+    message: { description: 'État à signaler' },
+    tone: {
+      control: 'inline-radio',
+      options: BANNER_TONES,
+      description: 'Ton : `notice` pour un état qui dure, `success` pour un état terminé',
+    },
+    icon: {
+      control: 'select',
+      options: ICON_NAMES,
+      description: 'Icône avant le message, décorative',
+      table: { type: { summary: 'IconName' } },
+    },
+    actionLabel: { description: 'Texte de l’action ; sans lui, pas d’action' },
+    onAction: { description: 'Appelée quand l’utilisateur presse l’action' },
+    className: { description: 'Classe ajoutée au bandeau, pour le placer' },
   },
 } satisfies Meta<typeof Banner>;
 

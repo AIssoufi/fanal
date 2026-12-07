@@ -9,8 +9,8 @@ const ARROW_STROKE_WIDTH = 2;
 const DRAWING_STROKE_WIDTH = 1.8;
 
 /**
- * Drawings of the documentation pages that the kit has no icon for, from the SbWelcome mockup,
- * on the 24 px grid of the kit.
+ * Drawings of the documentation pages that the kit has no icon for, from the SbWelcome and
+ * SbButtonDocs mockups, on the 24 px grid of the kit.
  */
 const DOC_ICON_SHAPES = {
   arrowRight: { strokeWidth: ARROW_STROKE_WIDTH, shape: <path d="M5 12h14M13 6l6 6-6 6" /> },
@@ -18,6 +18,7 @@ const DOC_ICON_SHAPES = {
     strokeWidth: ARROW_STROKE_WIDTH,
     shape: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
   },
+  code: { strokeWidth: ARROW_STROKE_WIDTH, shape: <path d="M8 8l-4 4 4 4M16 8l4 4-4 4" /> },
   token: {
     strokeWidth: DRAWING_STROKE_WIDTH,
     shape: <rect x="3" y="3" width="18" height="18" rx="3" />,
