@@ -38,36 +38,38 @@ The preview of the web app answers the API with the mocks of `apps/web/src/mocks
 
 `infra/deploy-api.sh` gives the Cloud Run service all its settings at each deployment, so the script is their only source:
 
-| Variable                    | Value                                                             | From                                                       |
-| --------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------- |
-| `DATABASE_URL`              | Address of the `main` branch of Neon, `postgresql+psycopg://…`    | Secret Manager                                             |
-| `JWT_SECRET`                | Signing key of the access tokens                                  | Secret Manager                                             |
-| `TOKEN_ENCRYPTION_KEY`      | Key of the tokens of the networks                                 | Secret Manager                                             |
-| `RESEND_API_KEY`            | Key of the Resend API                                             | Secret Manager                                             |
-| `SENTRY_DSN`                | DSN of the Sentry project `fanal-api`                             | GitHub variable `SENTRY_DSN_API`                           |
-| `SENTRY_ENVIRONMENT`        | `production`                                                      | The script                                                 |
-| `WEB_APP_URL`               | `https://fanal.issoufi.fr`                                        | The script                                                 |
-| `CORS_ORIGINS`              | `https://fanal.issoufi.fr`                                        | The script                                                 |
-| `SCHEDULER_AUDIENCE`        | `https://api.fanal.issoufi.fr`                                    | The script                                                 |
-| `SCHEDULER_SERVICE_ACCOUNT` | `fanal-scheduler@<project>.iam.gserviceaccount.com`               | The script                                                 |
-| `CLOUD_TASKS_QUEUE`         | `projects/<project>/locations/europe-west1/queues/fanal-dispatch` | The script                                                 |
-| `DISPATCH_URL`              | `<address of the service on Cloud Run>/internal/dispatch`         | The script, from Cloud Run                                 |
-| `R2_ENDPOINT`               | `https://<account id>.r2.cloudflarestorage.com`                   | The script, from the GitHub secret `CLOUDFLARE_ACCOUNT_ID` |
-| `R2_BUCKET`                 | `fanal-media`                                                     | The script                                                 |
-| `R2_ACCESS_KEY_ID`          | Key of the API token of R2, limited to the bucket                 | Secret Manager                                             |
-| `R2_SECRET_ACCESS_KEY`      | Its secret                                                        | Secret Manager                                             |
-| `R2_PUBLIC_URL`             | `https://media.fanal.issoufi.fr`, the custom domain of the bucket | The script                                                 |
+| Variable                    | Value                                                                        | From                                                       |
+| --------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `DATABASE_URL`              | Address of the `main` branch of Neon, `postgresql+psycopg://…`               | Secret Manager                                             |
+| `JWT_SECRET`                | Signing key of the access tokens                                             | Secret Manager                                             |
+| `TOKEN_ENCRYPTION_KEY`      | Key of the tokens of the networks                                            | Secret Manager                                             |
+| `RESEND_API_KEY`            | Key of the Resend API                                                        | Secret Manager                                             |
+| `SENTRY_DSN`                | DSN of the Sentry project `fanal-api`                                        | GitHub variable `SENTRY_DSN_API`                           |
+| `SENTRY_ENVIRONMENT`        | `production`                                                                 | The script                                                 |
+| `WEB_APP_URL`               | `https://fanal.issoufi.fr`                                                   | The script                                                 |
+| `CORS_ORIGINS`              | `https://fanal.issoufi.fr`                                                   | The script                                                 |
+| `SCHEDULER_AUDIENCE`        | `https://api.fanal.issoufi.fr`                                               | The script                                                 |
+| `SCHEDULER_SERVICE_ACCOUNT` | `fanal-scheduler@<project>.iam.gserviceaccount.com`                          | The script                                                 |
+| `CLOUD_TASKS_QUEUE`         | `projects/<project>/locations/europe-west1/queues/fanal-dispatch`            | The script                                                 |
+| `DISPATCH_URL`              | `<address of the service on Cloud Run>/internal/dispatch`                    | The script, from Cloud Run                                 |
+| `R2_ENDPOINT`               | `https://<account id>.r2.cloudflarestorage.com`                              | The script, from the GitHub secret `CLOUDFLARE_ACCOUNT_ID` |
+| `R2_BUCKET`                 | `fanal-media`                                                                | The script                                                 |
+| `R2_ACCESS_KEY_ID`          | Key of the API token of R2, limited to the bucket                            | GitHub variable `R2_ACCESS_KEY_ID`                         |
+| `R2_SECRET_ACCESS_KEY`      | Its secret                                                                   | Secret Manager                                             |
+| `R2_PUBLIC_URL`             | `https://media.fanal.issoufi.fr`, the custom domain of the bucket            | The script                                                 |
+| `GOOGLE_CLIENT_ID`          | Id of the OAuth client of Google, `<number>-<id>.apps.googleusercontent.com` | GitHub variable `GOOGLE_CLIENT_ID`                         |
+| `GOOGLE_CLIENT_SECRET`      | Its secret                                                                   | Secret Manager                                             |
 
 `INTERNAL_SECRET` stays unset: only Cloud Scheduler and Cloud Tasks call the `/internal` routes. The web app gets its settings when it is built, in the Pages job: `VITE_API_URL=https://api.fanal.issoufi.fr`, `VITE_SENTRY_ENVIRONMENT=production` and `VITE_SENTRY_DSN` from the GitHub variable `SENTRY_DSN_WEB`.
 
-A DSN of Sentry is no secret, since the one of the web app is written in its JavaScript: both are GitHub variables, in plain text, rather than secrets of Secret Manager, whose free tier holds 6 versions per billing account. The other values of GitHub are secrets: `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `NEON_API_KEY` and `NEON_PROJECT_ID`, for the branches of the pull requests ([docs/setup-comptes.md](setup-comptes.md)).
+A DSN of Sentry is no secret, since the one of the web app is written in its JavaScript: both are GitHub variables, in plain text, rather than secrets of Secret Manager, whose free tier holds 6 versions per billing account. So are the key of the API token of R2 and the id of the OAuth client of Google, which open nothing without their secrets: `R2_ACCESS_KEY_ID` and `GOOGLE_CLIENT_ID`. The other values of GitHub are secrets: `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `NEON_API_KEY` and `NEON_PROJECT_ID`, for the branches of the pull requests ([docs/setup-comptes.md](setup-comptes.md)).
 
 ## First deployment
 
 Once, after the accounts of [docs/setup-comptes.md](setup-comptes.md), with the gcloud CLI signed in as an owner of the project:
 
 1. `GCP_PROJECT_ID=fanal-demo infra/setup-wif.sh`, which lets `fanal-deployer` read the address of the database, to migrate it. A second run changes nothing else.
-2. The GitHub variables `SENTRY_DSN_WEB` and `SENTRY_DSN_API`, the DSNs of the two Sentry projects: `gh variable set SENTRY_DSN_WEB`.
+2. The GitHub variables `SENTRY_DSN_WEB` and `SENTRY_DSN_API`, the DSNs of the two Sentry projects, `R2_ACCESS_KEY_ID`, the key of the API token of R2, and `GOOGLE_CLIENT_ID`, with the secret `GOOGLE_CLIENT_SECRET` ([Sign-in with Google](#sign-in-with-google)): `gh variable set SENTRY_DSN_WEB`.
 3. A merge to `main`, or Deploy run by hand: the database gets its tables, the API answers on its address of Cloud Run, the web app and Storybook on their domains.
 4. `GCP_PROJECT_ID=fanal-demo infra/setup-scheduler.sh`: the service account of Cloud Scheduler and its three jobs. Then `gcloud scheduler jobs run fanal-demo-reset --project fanal-demo --location europe-west1` writes the demo at once, rather than the next night.
 5. `GCP_PROJECT_ID=fanal-demo infra/setup-cloud-tasks.sh`: the queue of Cloud Tasks and the rights of the API on it. Until then, each wake-up fails, logged as an error, and the hourly pass of Cloud Scheduler runs the jobs.
@@ -75,6 +77,19 @@ Once, after the accounts of [docs/setup-comptes.md](setup-comptes.md), with the 
 7. The domain of the API: `gcloud domains verify issoufi.fr` (a TXT record on Cloudflare) if the domain is not verified yet for the Google account of gcloud (`gcloud domains list-user-verified --project fanal-demo` lists it once it is; a domain verified with another Google account does not count), `gcloud components install beta`, then `GCP_PROJECT_ID=fanal-demo infra/map-api-domain.sh`, which prints the record to add on Cloudflare: `api.fanal` as a CNAME of `ghs.googlehosted.com`, DNS only (grey cloud), so that Google can issue its certificate, within minutes to a day.
 
 Until step 7 ends, the web app cannot reach the API: it calls `https://api.fanal.issoufi.fr`.
+
+## Sign-in with Google
+
+"Continuer avec Google" needs an OAuth client of Google in the project `fanal-demo` ([Authentication](authentication.md#sign-in-with-google)):
+
+1. Google Auth Platform, Branding: the consent screen, for External users, with the name Fanal, the logo and the address of support. The API asks for `openid email` only, which needs no review by Google: publish the app (Audience, Publish app), or only its test users can sign in.
+2. Clients, Create client, of the type "Web application", whose authorized redirect URIs are `https://api.fanal.issoufi.fr/auth/google/callback` and `http://localhost:8000/auth/google/callback`. No JavaScript origin: the browser never talks to Google on its own.
+3. Its id, a GitHub variable: `gh variable set GOOGLE_CLIENT_ID`. Its secret, typed in a terminal and never written in a file: `gcloud secrets create GOOGLE_CLIENT_SECRET --project fanal-demo --replication-policy automatic --data-file=-`, then the secret and Ctrl-D.
+4. A deployment gives both to the API, which then answers `POST /auth/google` with the page of Google. On a developer's machine, the same client works with both in `apps/api/.env`.
+
+### A secret that becomes a plain variable
+
+gcloud applies the plain variables of a deployment before its secrets: it refuses to set a name that the running service reads from Secret Manager (`Cannot update environment variable [R2_ACCESS_KEY_ID] to string literal because it has already been set with a different type`). Such a move takes one change of the service by hand, before the merge of the new script: export it (`gcloud run services describe fanal-api --project fanal-demo --region europe-west1 --format export > service.yaml`), replace the `valueFrom` of the variable with its `value`, then `gcloud run services replace service.yaml`. The next deployment finds the plain variable and keeps it. `R2_ACCESS_KEY_ID` moved this way on December 7, 2026 (T25c), to leave its version of Secret Manager to `GOOGLE_CLIENT_SECRET`.
 
 ## API image
 
@@ -139,7 +154,7 @@ Workload Identity Federation lets the workflows of `AIssoufi/fanal`, and of no o
 - Cloud Run: no instance while idle (the first request after a quiet period is slower), two at most, 1 vCPU and 512 MiB, CPU billed only while a request runs.
 - Artifact Registry: its free tier holds 0.5 GB, so the repository keeps the last 5 images and deletes the older ones.
 - Cloud Scheduler: 3 jobs per billing account, all used by Fanal. The billing account is shared with other projects: a job of theirs would cost $0.10 a month.
-- Secret Manager: 6 secret versions per billing account, all used by Fanal: a new secret, or a new version of one, costs $0.06 a month while it lives.
+- Secret Manager: 6 secret versions per billing account, all used by Fanal: a new secret, or a new version of one, costs $0.06 a month while it lives. A version replaced by a new one is destroyed, not only disabled: a disabled version still counts.
 - Cloud Tasks: 1 million operations per month per billing account. A wake-up each minute, at most, makes about 45,000.
 - R2: 10 GB of storage, 1 million writes and 10 million reads per month, no charge for the traffic out. A media weighs 10 MiB at most, a video 200 MiB.
 - Neon: 100 CU-hours of compute per month, and the database stays awake 5 minutes after each query. A call to the dispatcher each minute would keep it awake for good and run out of it in the middle of the month, hence a call at the time of each job, and one each hour ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md)). It holds 10 branches: `main`, and one per open pull request ([Database](database.md#branch-of-each-pull-request)), whose migrations wake it about 5 minutes at each push.

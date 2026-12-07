@@ -63,13 +63,13 @@ Online, Cloud Run forgets its disk at each start: the API keeps no file there, R
 
 Once its five `R2_` settings are set, the API stores the files in a bucket of Cloudflare R2, `fanal-media` in production; without them, on the disk. A part of them stops the API at start, so that a media never lands on the disk of Cloud Run by mistake.
 
-| Setting                | Value in production                                                  |
-| ---------------------- | -------------------------------------------------------------------- |
-| `R2_ENDPOINT`          | `https://<account id>.r2.cloudflarestorage.com`, the S3 API of R2    |
-| `R2_BUCKET`            | `fanal-media`                                                        |
-| `R2_ACCESS_KEY_ID`     | Key of an API token of R2 limited to the bucket, from Secret Manager |
-| `R2_SECRET_ACCESS_KEY` | Its secret, from Secret Manager                                      |
-| `R2_PUBLIC_URL`        | `https://media.fanal.issoufi.fr`, the custom domain of the bucket    |
+| Setting                | Value in production                                                     |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `R2_ENDPOINT`          | `https://<account id>.r2.cloudflarestorage.com`, the S3 API of R2       |
+| `R2_BUCKET`            | `fanal-media`                                                           |
+| `R2_ACCESS_KEY_ID`     | Key of an API token of R2 limited to the bucket, from a GitHub variable |
+| `R2_SECRET_ACCESS_KEY` | Its secret, from Secret Manager                                         |
+| `R2_PUBLIC_URL`        | `https://media.fanal.issoufi.fr`, the custom domain of the bucket       |
 
 - **Sending**: `upload.url` is an address of the S3 API of R2, `PUT /fanal-media/<key>`, signed by the API with Signature Version 4 in its query (`fanal/adapters/storage/presigned_urls.py`), valid 15 minutes. It signs the `Content-Type` and the `Content-Length` of the file: R2 refuses a file of another type or size, as the disk does. The browser sends the length itself, from the file. The address names the access key of the token, never its secret.
 - **Reading**: the `url` of a media is on the custom domain of the bucket, `https://media.fanal.issoufi.fr/<key>`, served by Cloudflare without a token, as on the disk: the key is the secret.

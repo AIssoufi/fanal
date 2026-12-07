@@ -89,8 +89,12 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
           SENTRY_DSN: ${{ vars.SENTRY_DSN_API }}
-          # Account of the bucket of the media on R2, whose keys are in Secret Manager.
+          # Account of the bucket of the media on R2, and the id of its key, whose secret is in
+          # Secret Manager.
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ vars.R2_ACCESS_KEY_ID }}
+          # OAuth client of Google that signs users in, whose secret is in Secret Manager.
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
         run: infra/deploy-api.sh
 
   pages:
