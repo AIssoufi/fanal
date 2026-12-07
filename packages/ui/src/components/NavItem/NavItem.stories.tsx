@@ -11,7 +11,44 @@ import * as styles from './NavItem.stories.css';
 const meta = {
   title: 'Composants/Navigation/NavItem',
   component: NavItem,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Lien de la barre latérale, avec un point signal sur la page courante et un compteur facultatif à droite.',
+      },
+      mockup: 'Sidebar.dc.html',
+      usage: {
+        do: [
+          '`aria-current="page"` sur l’élément de la page courante.',
+          'Un compteur pour le nombre d’éléments derrière le lien : brouillons, comptes.',
+        ],
+        dont: ['Un élément de navigation pour une action : utilisez un bouton.'],
+      },
+      a11y: [
+        'Lien `a` natif ; la page courante porte `aria-current="page"`.',
+        '44 px de haut (`control-lg`).',
+        'Focus visible : anneau de 2 px en accent, décalé de 2 px.',
+      ],
+      tokens: [
+        'on-nav',
+        'on-nav-muted',
+        'nav-active',
+        'signal',
+        'control-lg',
+        'radius-md',
+        'radius-full',
+      ],
+      variantColumns: 2,
+    },
+  },
   args: { href: '#', children: 'Tableau de bord' },
+  argTypes: {
+    children: { description: 'Libellé du lien', table: { type: { summary: 'ReactNode' } } },
+    current: { description: 'Page courante (`aria-current="page"`)' },
+    count: { description: 'Nombre d’éléments derrière le lien, comme les brouillons' },
+  },
   decorators: [
     (Story) => (
       <nav className={navColumn} aria-label="Navigation principale">

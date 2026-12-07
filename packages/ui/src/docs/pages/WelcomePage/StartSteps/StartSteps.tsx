@@ -8,8 +8,9 @@ export interface StartStepsProps {
 }
 
 /**
- * The numbered steps of « Commencer » on the Accueil page (SbWelcome mockup): a title, what the
- * step does and its code.
+ * The numbered steps of « Commencer » on the Accueil page (SbWelcome mockup), one under the
+ * other: a title and what the step does on the left, its code on the right, wrapped rather than
+ * scrolled. In a narrow column, the title and the sentence move above the code.
  */
 export function StartSteps({ steps = [] }: StartStepsProps) {
   if (steps.length === 0) {
@@ -19,13 +20,15 @@ export function StartSteps({ steps = [] }: StartStepsProps) {
     <ol className={styles.steps}>
       {steps.map((step, index) => (
         <li key={step.title} className={styles.step}>
-          <span className={styles.heading}>
-            <span className={styles.number} aria-hidden="true">
-              {index + 1}
+          <div className={styles.intro}>
+            <span className={styles.heading}>
+              <span className={styles.number} aria-hidden="true">
+                {index + 1}
+              </span>
+              <span className={styles.title}>{step.title}</span>
             </span>
-            <span className={styles.title}>{step.title}</span>
-          </span>
-          <p className={styles.text}>{step.text}</p>
+            <p className={styles.text}>{step.text}</p>
+          </div>
           <pre className={styles.code}>
             <code>{step.code}</code>
           </pre>

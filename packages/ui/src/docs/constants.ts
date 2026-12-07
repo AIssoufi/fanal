@@ -31,3 +31,9 @@ export const DESIGN_SYSTEM_README_HEADINGS = {
   accessibility: 'Accessibilité',
   designRules: 'Règles de conception',
 } as const;
+
+/** Address of the repository of Fanal on GitHub. */
+export const REPOSITORY_URL = 'https://github.com/AIssoufi/fanal';
+
+/** Address of a file of the main branch of the repository, before its path from the root. */
+export const REPOSITORY_FILE_URL = `${REPOSITORY_URL}/blob/main/`;

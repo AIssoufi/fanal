@@ -7,8 +7,55 @@ import { CalendarEvent } from './CalendarEvent';
 const meta = {
   title: 'Composants/Données/CalendarEvent',
   component: CalendarEvent,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Publication dans une case du calendrier : son heure et son état, son titre, puis une pastille nommée par réseau. La forme compacte, pour la vue semaine, garde l’heure et le titre.',
+      },
+      mockup: 'Calendar.dc.html',
+      usage: {
+        do: [
+          'Une heure déjà écrite dans le fuseau de l’utilisateur : « 09:30 ».',
+          'La forme compacte dans les heures de la vue semaine.',
+        ],
+        dont: ['Un état hors du calendrier : utilisez StatusPill.'],
+      },
+      a11y: [
+        'Pastilles des réseaux nommées (`role="img"`), faute de place pour leur nom.',
+        'Forme compacte : l’état reste lu par les lecteurs d’écran, masqué à l’écran.',
+      ],
+      tokens: [
+        'ground',
+        'surface',
+        'border',
+        'ink',
+        'ink-muted',
+        'draft-border',
+        'accent-tint',
+        'on-accent-tint',
+        'warning-tint',
+        'on-warning-tint',
+        'danger-tint',
+        'danger',
+        'radius-sm',
+      ],
+    },
+  },
   argTypes: {
-    status: { control: 'inline-radio', options: EVENT_STATUSES },
+    status: {
+      control: 'inline-radio',
+      options: EVENT_STATUSES,
+      description: 'État de la publication ; un état inconnu ne rend rien',
+    },
+    time: { description: 'Heure de publication, déjà écrite dans le fuseau de l’utilisateur' },
+    title: { description: 'Titre de la publication' },
+    networks: {
+      description: 'Réseaux de la publication ; les inconnus et les doublons sont écartés',
+    },
+    compact: { description: 'Forme courte de la vue semaine : l’heure et le titre sur une ligne' },
+    className: { description: 'Classe ajoutée à l’évènement, pour le placer dans sa case' },
   },
 } satisfies Meta<typeof CalendarEvent>;
 

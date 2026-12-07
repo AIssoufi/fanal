@@ -7,8 +7,49 @@ import { StatusPill } from './StatusPill';
 const meta = {
   title: 'Composants/Données/StatusPill',
   component: StatusPill,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Étiquette courte qui écrit l’état d’une publication en toutes lettres, renforcé par sa couleur et, pour un brouillon, par un contour pointillé.',
+      },
+      mockup: 'Drafts.dc.html',
+      usage: {
+        do: [
+          'L’état écrit en toutes lettres : « Programmée », « À valider ».',
+          'Dans les listes de publications, à côté de leur titre.',
+        ],
+        dont: [
+          'La couleur seule pour dire l’état.',
+          'Une étiquette dans une case du calendrier : utilisez CalendarEvent.',
+        ],
+      },
+      a11y: ['L’état est écrit : la couleur et le pointillé ne sont pas les seuls repères.'],
+      tokens: [
+        'ground',
+        'surface',
+        'ink-soft',
+        'ink-muted',
+        'border',
+        'draft-border',
+        'accent-tint',
+        'on-accent-tint',
+        'warning-tint',
+        'on-warning-tint',
+        'danger-tint',
+        'danger',
+        'radius-full',
+      ],
+    },
+  },
   argTypes: {
-    status: { control: 'inline-radio', options: PILL_STATUSES },
+    status: {
+      control: 'inline-radio',
+      options: PILL_STATUSES,
+      description: 'État de la publication',
+    },
+    className: { description: 'Classe ajoutée à l’étiquette, pour la placer' },
   },
 } satisfies Meta<typeof StatusPill>;
 

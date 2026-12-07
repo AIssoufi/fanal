@@ -6,6 +6,9 @@ import { ICON_NAMES } from '../../../components/Icon/utils';
 import { findAxeViolations } from '../../test/axe';
 import { IconsPage } from './IconsPage';
 
+/** Empty state of the search, from part 11 of decisions-6-decembre.md. */
+const NO_MATCH_TEXT = 'Aucune icône ne porte ce nom. Les noms sont en anglais, comme dans le code.';
+
 describe('IconsPage', () => {
   it('shows the stroke, the iconography of the README and every icon of the kit', async () => {
     const { container } = render(<IconsPage />);
@@ -34,18 +37,18 @@ describe('IconsPage', () => {
     ]);
   });
 
-  it('tells when no icon matches', async () => {
+  it('tells when no icon matches, a French name included', async () => {
     render(<IconsPage />);
 
     await userEvent.type(screen.getByRole('searchbox'), 'fusée');
 
-    expect(screen.getByRole('status')).toHaveTextContent('Aucune icône ne porte ce nom.');
+    expect(screen.getByRole('status')).toHaveTextContent(NO_MATCH_TEXT);
     expect(screen.queryByRole('list')).toBeNull();
   });
 
   it('renders without icons or README', () => {
     render(<IconsPage names={[]} readme="" />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Aucune icône ne porte ce nom.');
+    expect(screen.getByRole('status')).toHaveTextContent(NO_MATCH_TEXT);
   });
 });

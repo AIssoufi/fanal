@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { findAxeViolations } from '../../test/axe';
 import { DocPage } from './DocPage';
+import * as styles from './DocPage.css';
 
 describe('DocPage', () => {
   it('shows the small capitals, the title, the lede and the sections', async () => {
@@ -39,9 +40,18 @@ describe('DocPage', () => {
     expect(screen.getByText('Contenu')).toBeInTheDocument();
   });
 
+  it('narrows the column for the page of a component', () => {
+    const { container, rerender } = render(<DocPage>Contenu</DocPage>);
+    expect(container.querySelector('article')).toHaveClass(styles.article.regular);
+
+    rerender(<DocPage narrow>Contenu</DocPage>);
+    expect(container.querySelector('article')).toHaveClass(styles.article.narrow);
+  });
+
   it('renders without props', () => {
     const { container } = render(<DocPage />);
 
     expect(container.querySelector('article')).toBeEmptyDOMElement();
+    expect(container.querySelector('article')).toHaveClass(styles.article.regular);
   });
 });

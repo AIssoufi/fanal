@@ -6,6 +6,30 @@ import { Spinner } from './Spinner';
 const meta = {
   title: 'Composants/Retours/Spinner',
   component: Spinner,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Marque qui tourne pendant une attente, comme dans un bouton qui envoie sa requête, dans la couleur du texte autour.',
+      },
+      mockup: 'DemoAccess.dc.html',
+      usage: {
+        do: [
+          'Dans un bouton en chargement, à la place de son icône.',
+          'Avec un texte qui dit l’attente, ou dans un conteneur `aria-busy`.',
+        ],
+        dont: ['Une marque seule, sans texte ni `aria-busy` : l’attente ne serait pas annoncée.'],
+      },
+      a11y: [
+        'Décorative (`aria-hidden`) : le texte voisin ou l’`aria-busy` du conteneur dit l’attente.',
+        'Ne tourne plus quand l’utilisateur demande moins d’animations.',
+      ],
+    },
+  },
+  argTypes: {
+    className: { description: 'Classe ajoutée à la marque, pour changer sa taille ou sa couleur' },
+  },
 } satisfies Meta<typeof Spinner>;
 
 export default meta;

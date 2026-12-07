@@ -7,6 +7,7 @@
 | Web components and code | Vitest, Testing Library, jsdom, MSW                 | Next to the code: `App/App.test.tsx`                                                                                  | `pnpm test`     |
 | Web pages accessibility | Vitest, axe-core, jsdom                             | In the page test: `findAxeViolations(container)`                                                                      | `pnpm test`     |
 | UI kit stories          | Vitest, axe-core, jsdom                             | `packages/ui/src/test/stories.a11y.test.tsx`                                                                          | `pnpm test`     |
+| UI kit component pages  | Vitest, TypeScript compiler API                     | `packages/ui/src/test/componentDocs.test.ts`                                                                          | `pnpm test`     |
 | API                     | pytest, FastAPI `TestClient`                        | `apps/api/tests/`, mirroring `src/fanal/`: `test_*.py`                                                                | `pnpm api:test` |
 | API with the database   | pytest, Postgres of `DATABASE_URL`                  | `apps/api/tests/`, marked `database`                                                                                  | `pnpm api:test` |
 | User journeys           | Playwright, axe-core, Chromium, the API on Postgres | `apps/web/e2e/`: `navigation.spec.ts`, `auth.spec.ts`, `publishing.spec.ts`, `responsive.spec.ts` (phone and tablet)… | `pnpm e2e`      |
@@ -14,6 +15,8 @@
 The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config.
 
 Every Storybook story is rendered and checked with axe, in the light and the dark theme, through the decorators of `packages/ui/.storybook/preview.tsx`: a new story is covered without any extra test. jsdom computes no colors, so contrast is checked in Storybook's accessibility panel and in the user journeys, which run in a real browser.
+
+Every component of the « Composants » group has its « Documentation » page (`docs/maquettes/storybook.md`, « Page d’un composant »), drawn from the `parameters.docs` and the `argTypes` of its stories (`componentDocs.test.ts`): the `autodocs` tag, a French description, advice, accessibility lines, a mockup of `docs/maquettes`, tokens of `tokens.json`, and a French `description` in the `argTypes` for each property that the component declares itself. A component, or a property, added without them fails the tests.
 
 The title of every story file and of every documentation page (`.mdx`) must appear in the sidebar order of `packages/ui/.storybook/constants.ts` (`storyOrder.test.ts`): a component or a page added without its place in the order fails the tests. The documentation pages of `packages/ui/src/docs` are React components with their own tests, axe included, and their MDX files only place them in the sidebar.
 

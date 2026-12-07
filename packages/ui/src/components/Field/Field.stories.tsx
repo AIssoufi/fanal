@@ -18,7 +18,58 @@ const TIME_ZONE_CHOICES = [
 const meta = {
   title: 'Composants/Formulaires/Field',
   component: Field,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Cadre d’un champ de formulaire : le libellé au-dessus, le contrôle, puis l’aide ou l’erreur en dessous. Pour un contrôle que le kit n’offre pas, comme un menu.',
+      },
+      mockup: 'Profile.dc.html',
+      usage: {
+        do: [
+          'Un libellé visible pour chaque champ.',
+          'Une erreur qui dit quoi faire pour corriger.',
+          'TextField ou TextArea pour la saisie de texte ; Field pour les autres contrôles.',
+        ],
+        dont: [
+          'Un texte indicatif dans le contrôle à la place du libellé.',
+          'La couleur seule pour signaler une erreur.',
+        ],
+      },
+      a11y: [
+        'Libellé `label` relié au contrôle par son `id`, généré s’il manque.',
+        'Aide ou erreur reliée au contrôle par `aria-describedby` ; en erreur, `aria-invalid="true"`.',
+        'Contrôle de 44 px de haut (`control-lg`), 48 px sur téléphone.',
+      ],
+      tokens: [
+        'surface',
+        'ground',
+        'ink',
+        'ink-soft',
+        'ink-muted',
+        'border-strong',
+        'danger',
+        'danger-strong',
+        'control-lg',
+        'control-xl',
+        'radius-md',
+      ],
+      variantColumns: 2,
+    },
+  },
   args: { label: 'Fuseau horaire' },
+  argTypes: {
+    label: { description: 'Libellé visible, au-dessus du contrôle' },
+    hint: { description: 'Aide sous le contrôle, remplacée par l’erreur' },
+    error: { description: 'Erreur à corriger, écrite comme ce qu’il faut faire' },
+    id: { description: 'Id du contrôle ; généré s’il manque' },
+    className: { description: 'Classe ajoutée au cadre, pour placer le champ dans son formulaire' },
+    children: {
+      description: 'Rend le contrôle, avec les attributs qui le relient au libellé et à l’aide',
+      table: { type: { summary: '(controlProps) => ReactNode' } },
+    },
+  },
   render: (args) => (
     <Field {...args}>
       {(controlProps) => (
