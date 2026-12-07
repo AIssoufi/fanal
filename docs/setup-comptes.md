@@ -54,6 +54,8 @@ Dans GitHub toujours, en variables (même écran, onglet Variables) : un DSN n'e
 | --- | --- |
 | SENTRY_DSN_WEB | Sentry, DSN du projet `fanal-web` |
 | SENTRY_DSN_API | Sentry, DSN du projet `fanal-api` |
+| R2_ACCESS_KEY_ID | Cloudflare R2, clé du jeton d'API limité au bucket (inutile sans son secret) |
+| GOOGLE_CLIENT_ID | Google Cloud, identifiant du client OAuth (point 14) |
 
 Dans Google Secret Manager (lus par Cloud Run) :
 
@@ -62,13 +64,14 @@ Dans Google Secret Manager (lus par Cloud Run) :
 | DATABASE_URL | URL Neon de la branche main |
 | JWT_SECRET | 64 caractères aléatoires (`openssl rand -hex 32`) |
 | TOKEN_ENCRYPTION_KEY | clé Fernet (`cd apps/api && uv run fanal token-key`) ; ne plus la changer ensuite, sinon les comptes connectés sont à reconnecter |
-| R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY | Cloudflare R2 |
+| R2_SECRET_ACCESS_KEY | Cloudflare R2, secret du jeton d'API |
+| GOOGLE_CLIENT_SECRET | Google Cloud, secret du client OAuth (point 14) |
 | RESEND_API_KEY | Resend |
 
-L'offre gratuite de Secret Manager compte 6 versions de secret par compte de facturation : ces six secrets la remplissent. Le DSN de l'API est une variable GitHub (ci-dessus). L'adresse de R2 (`R2_ENDPOINT`), qui n'est pas un secret non plus, est construite par `infra/deploy-api.sh` à partir du secret GitHub `CLOUDFLARE_ACCOUNT_ID` (T12e).
+L'offre gratuite de Secret Manager compte 6 versions de secret par compte de facturation : ces six secrets la remplissent. Le DSN de l'API, la clé de R2 et l'identifiant du client Google sont des variables GitHub (ci-dessus) : `R2_ACCESS_KEY_ID` y est passée le 7 décembre 2026 pour laisser sa place à `GOOGLE_CLIENT_SECRET` (T25c). L'adresse de R2 (`R2_ENDPOINT`), qui n'est pas un secret non plus, est construite par `infra/deploy-api.sh` à partir du secret GitHub `CLOUDFLARE_ACCOUNT_ID` (T12e).
 
 ## Plus tard (optionnel)
 
 12. **LinkedIn** (ticket T18) : application sur le portail développeur LinkedIn, produits « Sign In with LinkedIn using OpenID Connect » et « Share on LinkedIn », URL de retour `https://api.fanal.issoufi.fr/accounts/callback/linkedin`.
 13. **X** (ticket T24) : uniquement si tu acceptes le coût à l'usage.
-14. **Google OAuth** (ticket T25) : écran de consentement et identifiants dans le projet Google Cloud.
+14. **Google OAuth** (ticket T25) : écran de consentement et client OAuth « Application Web » dans le projet `fanal-demo`, URI de redirection `https://api.fanal.issoufi.fr/auth/google/callback` et `http://localhost:8000/auth/google/callback` ; étapes dans `docs/deployment.md` (« Sign-in with Google »).

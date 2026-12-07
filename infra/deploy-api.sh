@@ -28,6 +28,10 @@ Environment:
   CLOUDFLARE_ACCOUNT_ID      Cloudflare account of the bucket of the media, whose S3 API the
                              upload addresses lead to (required, except with --dry-run)
   R2_BUCKET                  Bucket of R2 that holds the media (default: fanal-media)
+  R2_ACCESS_KEY_ID           Key of the API token of R2, limited to the bucket; its secret
+                             stays in Secret Manager (required, except with --dry-run)
+  GOOGLE_CLIENT_ID           Id of the OAuth client of Google that signs users in; its secret
+                             is in Secret Manager (required, except with --dry-run)
   MEDIA_URL                  Public address of the bucket, where the media are read (default:
                              https://media.fanal.issoufi.fr)
 
@@ -67,14 +71,19 @@ readonly HEALTH_ATTEMPTS=10
 
 if [ "$DRY_RUN" = true ]; then
   readonly ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-ACCOUNT_ID}"
+  readonly R2_KEY_ID="${R2_ACCESS_KEY_ID:-R2_ACCESS_KEY_ID}"
+  readonly GOOGLE_ID="${GOOGLE_CLIENT_ID:-GOOGLE_CLIENT_ID}"
 else
   readonly ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:?Set CLOUDFLARE_ACCOUNT_ID. See --help.}"
+  readonly R2_KEY_ID="${R2_ACCESS_KEY_ID:?Set R2_ACCESS_KEY_ID. See --help.}"
+  readonly GOOGLE_ID="${GOOGLE_CLIENT_ID:?Set GOOGLE_CLIENT_ID. See --help.}"
 fi
 
-# Secrets of Secret Manager that the service reads, each as the variable of the same name. The
-# keys of R2 belong to an API token limited to the bucket of the media.
-readonly SECRETS=(DATABASE_URL JWT_SECRET TOKEN_ENCRYPTION_KEY RESEND_API_KEY R2_ACCESS_KEY_ID
-  R2_SECRET_ACCESS_KEY)
+# Secrets of Secret Manager that the service reads, each as the variable of the same name. Its
+# free tier holds 6 versions: the ids of R2 and Google, useless without their secrets, are plain
+# variables. The keys of R2 belong to an API token limited to the bucket of the media.
+readonly SECRETS=(DATABASE_URL JWT_SECRET TOKEN_ENCRYPTION_KEY RESEND_API_KEY R2_SECRET_ACCESS_KEY
+  GOOGLE_CLIENT_SECRET)
 secret_bindings=""
 for secret in "${SECRETS[@]}"; do
   secret_bindings="${secret_bindings:+${secret_bindings},}${secret}=${secret}:latest"
@@ -89,6 +98,9 @@ environment="${environment};CLOUD_TASKS_QUEUE=${DISPATCH_QUEUE}"
 # The browsers send the media straight to R2, then read them at the public address of the bucket.
 environment="${environment};R2_ENDPOINT=https://${ACCOUNT_ID}.r2.cloudflarestorage.com"
 environment="${environment};R2_BUCKET=${R2_BUCKET};R2_PUBLIC_URL=${MEDIA_URL}"
+environment="${environment};R2_ACCESS_KEY_ID=${R2_KEY_ID}"
+# Google sends the browser back to /auth/google/callback on the domain of the API.
+environment="${environment};GOOGLE_CLIENT_ID=${GOOGLE_ID}"
 # The tasks call the address of the service, as Cloud Scheduler does: it answers before the
 # domain of the API does. The first deployment has none yet, and leaves them that domain.
 if [ "$DRY_RUN" = true ] || exists gcloud run services describe "$SERVICE" \
