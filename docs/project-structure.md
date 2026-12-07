@@ -37,11 +37,13 @@ fanal/
 │       │   └── cli.py       command line `fanal`: `seed` writes the demo workspace, `dispatch` runs the due jobs
 │       └── tests/           pytest suites, mirroring src/fanal/
 ├── packages/
-│   ├── tokens/              @fanal/tokens: theme generated from the design tokens
+│   ├── tokens/              @fanal/tokens: theme generated from the design tokens, published on npm
 │   │   ├── scripts/         generator: reads tokens.json, writes src/generated/
-│   │   └── src/             theme contract, light and dark themes, fonts
-│   └── ui/                  @fanal/ui: base components and Storybook
+│   │   ├── src/             theme contract, light and dark themes, fonts
+│   │   └── vite.package.config.ts  build of the published package (dist/), with tsconfig.package.json
+│   └── ui/                  @fanal/ui: base components and Storybook, published on npm
 │       ├── .storybook/      Storybook settings: interface theme, tab titles, sidebar order, themes toolbar, a11y addon
+│       ├── vite.package.config.ts  build of the published package (dist/), from the build of @fanal/tokens
 │       └── src/
 │           ├── components/  one folder per component, with its test and stories
 │           ├── constants/   networks, character limits and post states shared by components
@@ -51,11 +53,14 @@ fanal/
 │           └── utils/       helpers shared by several components
 ├── docs/                    documentation, mockups, design system, ADRs, backlog, screenshots of the README
 ├── infra/                   Deployment scripts: Google Cloud setup, API, Pages, Scheduler, Cloud Tasks, domain, Neon branches
+├── scripts/
+│   └── check-packages/      `pnpm packages:check`: packs the npm packages and builds an app with them, see ci.md
+├── LICENSE                  PolyForm Noncommercial 1.0.0, for the whole repository and the npm packages
 ├── docker-compose.yml       local Postgres 16
 ├── eslint.config.js         ESLint for every workspace
 ├── release-please-config.json  release components, with .release-please-manifest.json
 ├── tsconfig.base.json       TypeScript options shared by every workspace
-└── vitest.config.ts         runs the tests of every workspace
+└── vitest.config.ts         runs the tests of every workspace and of scripts/
 ```
 
 ## Layers of the API

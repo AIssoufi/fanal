@@ -1183,4 +1183,20 @@ Prérequis : maquette du design de l'étape qui suit Google ; révision par Adam
 - [ ] Une adresse vérifiée par Google sans compte Fanal mène à une étape d'inscription, qui demande ce que Google ne donne pas : le nom de l'espace de travail et l'acceptation des conditions d'utilisation. Le compte est créé sans mot de passe et la session s'ouvre, comme après une inscription.
 
 ### T26 Publication de @fanal/ui sur npm
-Statut : à faire. Changesets, paquet public, documentation d'installation.
+Statut : T26a fait, T26b à faire. Découpé en deux sous-étapes : la première sans compte en ligne, la seconde avec le compte npm d'Adam.
+Décisions d'Adam du 7 décembre 2026 (ADR 0011) : release-please, déjà en place depuis le T02, versionne et publiera les paquets, au lieu de Changesets ; `@fanal/tokens` est publié avec `@fanal/ui` ; tout le dépôt passe sous licence PolyForm Noncommercial 1.0.0, pour que personne ne puisse copier ou revendre son travail librement.
+
+#### T26a Paquets publiables
+Statut : fait
+- [x] Build de bibliothèque de `@fanal/tokens` et de `@fanal/ui` (`build:package`) : JavaScript, CSS compilé et types dans `dist/`, sans compilateur vanilla-extract chez l'application. Les points d'entrée restent les sources dans le dépôt ; `publishConfig` les remplace à l'emballage. (Le build de `@fanal/ui` lit celui de `@fanal/tokens`, sinon les variables CSS du contrat changeraient de nom. Styles importés par l'application : `@fanal/tokens/theme.css`, `@fanal/ui/components.css`, `@fanal/ui/global.css`.)
+- [x] Paquets publics (`private` retiré), licence PolyForm Noncommercial (`LICENSE` à la racine, copiée dans chaque paquet par pnpm), dépôt, page d'accueil et mots clés dans les manifestes.
+- [x] Documentation d'installation : `packages/ui/README.md` et `packages/tokens/README.md`, futures pages npm ; ADR 0011 ; `docs/ci.md` (« npm packages »).
+- [x] `pnpm packages:check`, lancé par le job « Packages » de la CI : emballe les deux paquets, vérifie les archives (ni source ni test, aucune plage `workspace:`, chaque export présent), puis les installe avec npm dans une application hors du monorepo qui vérifie ses types et se construit avec Vite ; échoue si le CSS lit une variable que le thème ne déclare pas.
+
+Écarts notés dans docs/maquettes/ecarts.md : aucun.
+
+#### T26b Publication depuis la CI
+Statut : à faire
+Prérequis : compte npm d'Adam avec la double authentification et organisation `fanal` (`docs/setup-comptes.md`, point 15) ; accord d'Adam pour la première publication et pour les réglages sur npm.
+- [ ] Le workflow de release publie `@fanal/tokens` puis `@fanal/ui` sur npm quand release-please crée leur release, par la publication de confiance de npm (OIDC, sans jeton) et avec la provenance ; `pnpm packages:check` passe avant. Première publication vérifiée par une installation depuis le registre.
+- [ ] Décider avec Adam si le contrôle « Packages » devient obligatoire pour fusionner dans `main`.

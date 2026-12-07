@@ -29,6 +29,16 @@ Run it after any change to `tokens.json`, and commit the generated module: a tes
 
 `python3 docs/maquettes/check_tokens.py` checks that the mockups use only the colors, text sizes, spacings and radii of `tokens.json`, and exits with 1 otherwise. It needs no dependency, and the CI runs it on every pull request ([CI](ci.md)).
 
+## npm packages
+
+| Command                                     | Purpose                                                                                                              |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `pnpm --filter @fanal/tokens build:package` | Build the published `@fanal/tokens` in `packages/tokens/dist`: JavaScript, theme CSS, types                          |
+| `pnpm --filter @fanal/ui build:package`     | Build the published `@fanal/ui` in `packages/ui/dist`, from the build of `@fanal/tokens`                             |
+| `pnpm packages:check`                       | Pack both packages, check the tarballs, then install them in an app outside the monorepo that type-checks and builds |
+
+`pnpm packages:check` needs the npm registry, for React, TypeScript and Vite, and takes about 20 seconds. Details in [CI and releases](ci.md#npm-packages).
+
 ## API
 
 | Command              | Same as, from `apps/api`                              | Purpose                                  |

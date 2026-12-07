@@ -12,7 +12,7 @@
 | API with the database   | pytest, Postgres of `DATABASE_URL`                  | `apps/api/tests/`, marked `database`                                                                                  | `pnpm api:test` |
 | User journeys           | Playwright, axe-core, Chromium, the API on Postgres | `apps/web/e2e/`: `navigation.spec.ts`, `auth.spec.ts`, `publishing.spec.ts`, `responsive.spec.ts` (phone and tablet)… | `pnpm e2e`      |
 
-The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config.
+The root `vitest.config.ts` runs every workspace as a Vitest project, each with its own config, and the root `scripts` folder, in Node with the defaults.
 
 Every Storybook story is rendered and checked with axe, in the light and the dark theme, through the decorators of `packages/ui/.storybook/preview.tsx`: a new story is covered without any extra test. jsdom computes no colors, so contrast is checked in Storybook's accessibility panel and in the user journeys, which run in a real browser.
 
