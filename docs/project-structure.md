@@ -45,7 +45,7 @@ fanal/
 │       └── src/
 │           ├── components/  one folder per component, with its test and stories
 │           ├── constants/   networks, character limits and post states shared by components
-│           ├── foundations/ stories of the design tokens
+│           ├── docs/        documentation pages of the Storybook (MDX): Accueil, foundations generated from tokens.json, guides from the README of the design system
 │           ├── stories/     backdrops shared by the stories, such as the dark sidebar
 │           ├── styles/      reset, global styles, border widths, font weights, hidden text
 │           └── utils/       helpers shared by several components

@@ -1110,8 +1110,10 @@ Reprise après le tri du 6 décembre (partie 9 de `decisions-6-decembre.md`), su
 - [x] Après déploiement de l'aperçu de la PR, puis de storybook.issoufi.fr : l'onglet montre l'icône Fanal ; `/favicon.svg`, `/favicon-32.png`, `/favicon.ico` et `/apple-touch-icon.png` renvoient les fichiers de `docs/design-system/assets/storybook/`.
 
 #### T29b Accueil et fondations
-Statut : à faire
-- [ ] `@storybook/addon-docs` ; page Accueil ; pages Couleurs, Typographie, Espacements et rayons générées depuis `tokens.json` ; Icônes ; Logo ; Règles de conception importées du README ; Accessibilité.
+Statut : fait
+- [x] `@storybook/addon-docs` ; page Accueil ; pages Couleurs, Typographie, Espacements et rayons générées depuis `tokens.json` ; Icônes ; Logo ; Règles de conception importées du README ; Accessibilité.
+
+Écarts notés dans docs/maquettes/ecarts.md : 9 lignes.
 
 #### T29c Pages des composants
 Statut : à faire
