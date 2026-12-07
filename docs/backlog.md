@@ -1156,7 +1156,7 @@ Décision : partie 9 de `docs/maquettes/decisions-6-decembre.md`. Règle « Dang
 Statut : à faire. Payant à l'usage : ne pas commencer sans accord d'Adam. Les comptes de l'espace de démo restent sur le Simulateur (`docs/demo.md`, T21a).
 
 ### T25 Connexion avec Google
-Statut : en cours, découpé en trois sous-étapes : les deux premières sans compte en ligne, la dernière avec le client OAuth de Google qu'Adam crée.
+Statut : T25a à T25c faits, T25d à faire. Découpé en sous-étapes : les deux premières sans compte en ligne, la troisième avec le client OAuth de Google, la quatrième en attente d'une maquette.
 OpenID Connect, lien avec un compte existant par e-mail vérifié. Décisions d'Adam du 7 décembre 2026 : une adresse Google sans compte Fanal est refusée, sans créer de compte ; Authlib est écarté au profit de PyJWT et des clés de Google que l'API lit déjà pour Cloud Scheduler (ADR 0010) ; `GOOGLE_CLIENT_SECRET` prend dans Secret Manager la place de `R2_ACCESS_KEY_ID`, qui devient une variable GitHub.
 
 #### T25a Connexion Google dans l'API
@@ -1171,9 +1171,16 @@ Statut : fait
 Écarts notés dans docs/maquettes/ecarts.md : 3 lignes.
 
 #### T25c Client OAuth de Google en ligne
-Statut : à faire
+Statut : fait
 Prérequis : écran de consentement et client OAuth « Application Web » créés par Adam dans le projet `fanal-demo`, accord d'Adam pour les actions sur Secret Manager et GitHub.
-- [ ] `R2_ACCESS_KEY_ID` passe de Secret Manager à une variable GitHub ; `GOOGLE_CLIENT_SECRET` prend sa place, `GOOGLE_CLIENT_ID` en variable ; le déploiement les donne à Cloud Run ; connexion vérifiée en production.
+- [x] `R2_ACCESS_KEY_ID` passe de Secret Manager à une variable GitHub ; `GOOGLE_CLIENT_SECRET` prend sa place, `GOOGLE_CLIENT_ID` en variable ; le déploiement les donne à Cloud Run ; connexion vérifiée en production.
+
+Fait le 7 décembre 2026 avec l'accord d'Adam : écran de consentement publié (`openid email`, sans validation par Google), client « Fanal API », secret saisi par Adam dans Secret Manager (le premier, affiché dans un terminal, a été remplacé puis supprimé), bascule unique du service pour `R2_ACCESS_KEY_ID` (`docs/deployment.md`), secret `R2_ACCESS_KEY_ID` supprimé, 6 versions dans Secret Manager. Connexion vérifiée par Adam en production, avec un compte Fanal créé d'abord à son adresse Gmail.
+
+#### T25d Inscription avec Google
+Statut : à faire
+Prérequis : maquette du design de l'étape qui suit Google ; révision par Adam de sa décision du 7 décembre 2026, qui refuse une adresse Google sans compte Fanal. Demande d'Adam du 7 décembre 2026, après la vérification de T25c : il a fallu créer d'abord un compte avec un mot de passe à son adresse Gmail.
+- [ ] Une adresse vérifiée par Google sans compte Fanal mène à une étape d'inscription, qui demande ce que Google ne donne pas : le nom de l'espace de travail et l'acceptation des conditions d'utilisation. Le compte est créé sans mot de passe et la session s'ouvre, comme après une inscription.
 
 ### T26 Publication de @fanal/ui sur npm
 Statut : à faire. Changesets, paquet public, documentation d'installation.
