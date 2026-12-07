@@ -2,6 +2,7 @@ import { APP_URL } from '../../../../.storybook/constants';
 import type { IconName } from '../../../components/Icon/types';
 import type { PillStatus } from '../../../constants/postStatuses';
 import type { DocIconName } from '../../components/DocIcon/DocIcon';
+import { REPOSITORY_URL } from '../../constants';
 
 /** First group of the titles of the components in the sidebar. */
 export const COMPONENTS_ROOT = 'Composants';
@@ -164,7 +165,7 @@ export const FOOTER = {
 export const FOOTER_LINKS = [
   { label: 'Application', href: APP_URL },
   { label: 'Documentation de l’API', href: 'https://api.fanal.issoufi.fr/docs' },
-  { label: 'Dépôt GitHub', href: 'https://github.com/AIssoufi/fanal' },
+  { label: 'Dépôt GitHub', href: REPOSITORY_URL },
 ] as const;
 
 /** Time zone of the date of the foot, as the app shows dates. */

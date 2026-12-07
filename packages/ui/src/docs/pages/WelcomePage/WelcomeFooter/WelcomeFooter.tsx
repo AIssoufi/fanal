@@ -1,5 +1,5 @@
 import { BRAND_NAME } from '../../../../../.storybook/constants';
-import { DocIcon } from '../../../components/DocIcon/DocIcon';
+import { DocExternalLink } from '../../../components/DocExternalLink/DocExternalLink';
 import { FOOTER } from '../constants';
 import * as styles from './WelcomeFooter.css';
 
@@ -37,16 +37,9 @@ export function WelcomeFooter({ version = '', updatedOn = '', links = [] }: Welc
       {links.length > 0 && (
         <nav className={styles.links} aria-label={FOOTER.linksLabel}>
           {links.map((link) => (
-            <a
-              key={link.href}
-              className={styles.link}
-              href={link.href}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <DocExternalLink key={link.href} href={link.href}>
               {link.label}
-              <DocIcon name="externalLink" className={styles.icon} />
-            </a>
+            </DocExternalLink>
           ))}
         </nav>
       )}

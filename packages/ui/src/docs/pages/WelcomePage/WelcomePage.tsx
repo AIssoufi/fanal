@@ -17,7 +17,7 @@ import { StartSteps } from './StartSteps/StartSteps';
 import { countComponents, formatComponentCount, formatUpdateDate } from './utils';
 import { WelcomeFooter } from './WelcomeFooter/WelcomeFooter';
 import { WelcomeHero } from './WelcomeHero/WelcomeHero';
-import { WelcomeSection } from './WelcomeSection/WelcomeSection';
+import { DocSection } from '../../components/DocSection/DocSection';
 
 /** Props of {@link WelcomePage}. */
 export interface WelcomePageProps {
@@ -57,21 +57,21 @@ export function WelcomePage({
         browseTitle={groups[0]?.firstTitle}
         appUrl={appUrl}
       />
-      <WelcomeSection title={START.title} lede={START.lede}>
+      <DocSection title={START.title} lede={START.lede}>
         <StartSteps steps={START.steps} />
-      </WelcomeSection>
-      <WelcomeSection title={FOUNDATIONS.title} lede={FOUNDATIONS.lede}>
+      </DocSection>
+      <DocSection title={FOUNDATIONS.title} lede={FOUNDATIONS.lede}>
         <FoundationCards />
-      </WelcomeSection>
-      <WelcomeSection
+      </DocSection>
+      <DocSection
         title={COMPONENTS.title}
         lede={formatComponentCount(componentCount) + COMPONENTS.ledeEnd}
       >
         <ComponentGroupCards groups={groups} />
-      </WelcomeSection>
-      <WelcomeSection title={PRINCIPLES.title}>
+      </DocSection>
+      <DocSection title={PRINCIPLES.title}>
         <PrincipleCards principles={PRINCIPLES.items} />
-      </WelcomeSection>
+      </DocSection>
       <WelcomeFooter version={version} updatedOn={formatUpdateDate(builtAt)} links={FOOTER_LINKS} />
     </DocPage>
   );
