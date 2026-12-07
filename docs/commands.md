@@ -57,19 +57,20 @@ Format the Python code with `uv run ruff format .` from `apps/api`.
 
 ## API image and deployment
 
-| Command                                                                                 | Purpose                                                                                                      |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `docker build --tag fanal-api apps/api`                                                 | Build the production image of the API                                                                        |
-| `infra/check-api-image.sh fanal-api`                                                    | Start the image with another `PORT`, check `/health` and that it does not run as root                        |
-| `GCP_PROJECT_ID=<project> infra/deploy-api.sh --dry-run`                                | Print the commands that build, push and deploy the API on Cloud Run                                          |
-| `GCP_PROJECT_ID=<project> infra/setup-wif.sh --dry-run`                                 | Print the one-time setup of Google Cloud, to review before Adam runs it                                      |
-| `GCP_PROJECT_ID=<project> infra/setup-scheduler.sh --dry-run`                           | Print the creation of the three jobs of Cloud Scheduler and of their service account                         |
-| `GCP_PROJECT_ID=<project> infra/setup-cloud-tasks.sh --dry-run`                         | Print the creation of the queue of Cloud Tasks that wakes the dispatcher, and of the rights of the API on it |
-| `GCP_PROJECT_ID=<project> infra/map-api-domain.sh --dry-run`                            | Print the mapping of `api.fanal.issoufi.fr` to the Cloud Run service                                         |
-| `PAGES_PROJECT=fanal-web PAGES_DIRECTORY=apps/web/dist infra/deploy-pages.sh --dry-run` | Print the upload of a built site to Cloudflare Pages                                                         |
-| `pnpm --filter @fanal/web build:mocks`                                                  | Build the web app that answers with the mocks of the API, as the previews of the pull requests               |
+| Command                                                                                  | Purpose                                                                                                      |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `docker build --tag fanal-api apps/api`                                                  | Build the production image of the API                                                                        |
+| `infra/check-api-image.sh fanal-api`                                                     | Start the image with another `PORT`, check `/health` and that it does not run as root                        |
+| `GCP_PROJECT_ID=<project> infra/deploy-api.sh --dry-run`                                 | Print the commands that build, push and deploy the API on Cloud Run                                          |
+| `GCP_PROJECT_ID=<project> infra/setup-wif.sh --dry-run`                                  | Print the one-time setup of Google Cloud, to review before Adam runs it                                      |
+| `GCP_PROJECT_ID=<project> infra/setup-scheduler.sh --dry-run`                            | Print the creation of the three jobs of Cloud Scheduler and of their service account                         |
+| `GCP_PROJECT_ID=<project> infra/setup-cloud-tasks.sh --dry-run`                          | Print the creation of the queue of Cloud Tasks that wakes the dispatcher, and of the rights of the API on it |
+| `GCP_PROJECT_ID=<project> infra/map-api-domain.sh --dry-run`                             | Print the mapping of `api.fanal.issoufi.fr` to the Cloud Run service                                         |
+| `PAGES_PROJECT=fanal-web PAGES_DIRECTORY=apps/web/dist infra/deploy-pages.sh --dry-run`  | Print the upload of a built site to Cloudflare Pages                                                         |
+| `NEON_PROJECT_ID=<project> PULL_REQUEST=<number> infra/neon-branch.sh prepare --dry-run` | Print the requests that copy `main` into the branch of Neon of a pull request (`delete`: that delete it)     |
+| `pnpm --filter @fanal/web build:mocks`                                                   | Build the web app that answers with the mocks of the API, as the previews of the pull requests               |
 
-The workflow `.github/workflows/deploy.yml` deploys `main` and `.github/workflows/preview.yml` each pull request: details in [Deployment](deployment.md).
+The workflow `.github/workflows/deploy.yml` deploys `main`, `.github/workflows/preview.yml` each pull request, and `.github/workflows/neon-branch.yml` migrates the branch of Neon of each pull request: details in [Deployment](deployment.md).
 
 ## API types
 
