@@ -11,10 +11,11 @@ from fanal.adapters.database.repositories.attempts import SqlAttemptLog
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.password_resets import SqlPasswordResetRepository
 from fanal.adapters.database.repositories.sessions import SqlSessionRepository
+from fanal.adapters.security.sign_in_seal import JwtSignInSeal
 from fanal.api.auth.cookies import REFRESH_COOKIE_NAME
 from fanal.api.dependencies import DatabaseSession, Resources
 from fanal.application.auth.errors import InvalidAccessTokenError
-from fanal.application.auth.ports import AccessClaims, AuthServices
+from fanal.application.auth.ports import AccessClaims, AuthServices, GoogleSignInServices
 
 
 def get_auth_services(session: DatabaseSession, resources: Resources) -> AuthServices:
@@ -43,6 +44,21 @@ def get_client_ip(request: Request) -> str | None:
 
 Services = Annotated[AuthServices, Depends(get_auth_services)]
 """Dependencies of the use cases of the authentication."""
+
+
+def get_google_services(resources: Resources) -> GoogleSignInServices | None:
+    """Return what the sign-in with Google needs, or none without the OAuth client of Google."""
+    if resources.google_accounts is None:
+        return None
+    return GoogleSignInServices(
+        google=resources.google_accounts,
+        seal=JwtSignInSeal(secret=resources.oauth_secret),
+        clock=resources.clock,
+    )
+
+
+GoogleServices = Annotated[GoogleSignInServices | None, Depends(get_google_services)]
+"""Dependencies of the sign-in with Google; none when it is off."""
 
 ClientIp = Annotated[str | None, Depends(get_client_ip)]
 """IP address of the visitor."""

@@ -1,6 +1,6 @@
 """What the API and the command line build alike from the settings: the Simulator, the
 delivery of the e-mails, the alarm of the dispatcher, the check of the callers of the
-`/internal` routes, and the storage of the media online."""
+`/internal` routes, the storage of the media online, and the sign-in with Google."""
 
 from datetime import timedelta
 
@@ -9,12 +9,10 @@ from fanal.adapters.alarm.silent import SilentAlarm
 from fanal.adapters.email.demo_filter import DemoAddressFilter
 from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.email.resend_sender import ResendEmailSender
+from fanal.adapters.oauth.google import GoogleOpenIdAccounts
 from fanal.adapters.publishers.simulator import SimulatorPublisher
-from fanal.adapters.security.internal_callers import (
-    GoogleSigningKeys,
-    InternalCallers,
-    SchedulerTokens,
-)
+from fanal.adapters.security.google_keys import GoogleSigningKeys
+from fanal.adapters.security.internal_callers import InternalCallers, SchedulerTokens
 from fanal.adapters.storage.presigned_urls import AccessKeys
 from fanal.adapters.storage.r2 import R2MediaStorage
 from fanal.application.auth.ports import Clock
@@ -106,4 +104,19 @@ def media_storage_of(settings: Settings) -> R2MediaStorage | None:
         bucket=bucket,
         keys=AccessKeys(key_id=key_id, secret=secret.get_secret_value()),
         public_url=public_url,
+    )
+
+
+def google_accounts_of(settings: Settings) -> GoogleOpenIdAccounts | None:
+    """Return the sign-in with Google once its OAuth client is set, or none: "Continuer avec
+    Google" then tells that it is off."""
+    client_id = settings.google_client_id
+    client_secret = settings.google_client_secret
+    # The settings take the two together (`Settings.check_google`).
+    if client_id is None or client_secret is None:
+        return None
+    return GoogleOpenIdAccounts(
+        client_id=client_id,
+        client_secret=client_secret.get_secret_value(),
+        keys=GoogleSigningKeys(),
     )

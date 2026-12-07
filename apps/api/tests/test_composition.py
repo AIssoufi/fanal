@@ -12,6 +12,7 @@ from fanal.adapters.alarm.silent import SilentAlarm
 from fanal.adapters.clock import SystemClock
 from fanal.adapters.email.demo_filter import DemoAddressFilter
 from fanal.adapters.email.logging_sender import LoggingEmailSender
+from fanal.adapters.oauth.google import GoogleOpenIdAccounts
 from fanal.adapters.security.internal_callers import SchedulerTokens
 from fanal.adapters.storage.r2 import R2MediaStorage
 from fanal.application.publishing.ports import PublishError, PublishRequest
@@ -19,6 +20,7 @@ from fanal.composition import (
     dispatch_alarm_of,
     dispatch_url_of,
     email_sender_of,
+    google_accounts_of,
     internal_callers_of,
     media_storage_of,
     scheduler_tokens_of,
@@ -159,3 +161,30 @@ def test_stores_the_media_on_r2_with_its_settings() -> None:
     assert target.url.startswith("https://account.r2.cloudflarestorage.com/fanal-media/a/b.jpg?")
     assert "test-key-id" in target.url
     assert "test-secret-key" not in target.url
+
+
+GOOGLE_CLIENT_SECRET = "client-secret-of-the-tests"  # noqa: S105 (secret of the tests)
+"""Secret of the OAuth client of Google of the tests."""
+
+
+def test_keeps_the_sign_in_with_google_off_without_its_client() -> None:
+    assert google_accounts_of(settings_with()) is None
+
+
+def test_signs_in_with_google_through_its_client() -> None:
+    google = google_accounts_of(
+        settings_with(
+            google_client_id="1234-fanal.apps.googleusercontent.com",
+            google_client_secret=GOOGLE_CLIENT_SECRET,
+        )
+    )
+
+    assert isinstance(google, GoogleOpenIdAccounts)
+    url = google.authorization_url(
+        redirect_uri="https://api.fanal.test/auth/google/callback",
+        state="state",
+        nonce="nonce",
+        code_challenge="challenge",
+    )
+    assert "client_id=1234-fanal.apps.googleusercontent.com" in url
+    assert GOOGLE_CLIENT_SECRET not in url

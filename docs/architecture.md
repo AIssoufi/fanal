@@ -157,7 +157,7 @@ OAuth 2.0 avec PKCE et state ; jetons chiffrés en base avec une clé hors base.
 
 - Argon2id ; règles : 8 caractères minimum, un chiffre, une majuscule.
 - JWT d’accès 15 minutes en mémoire côté front ; jeton de renouvellement en cookie httpOnly, Secure, SameSite=Lax, tournant, stocké haché.
-- Google (OpenID Connect, Authlib) en option.
+- Google (OpenID Connect, sans Authlib : ADR 0010) en option, pour un compte existant à la même adresse vérifiée.
 - Mot de passe oublié : lien à usage unique valable une heure ; changement de mot de passe = fermeture des autres sessions.
 - Rôles admin, editor, viewer + « validation requise » ; vérifiés dans les cas d’usage.
 - CORS limité au front, limite de tentatives sur /auth, CSP via Cloudflare Pages.

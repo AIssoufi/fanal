@@ -1146,7 +1146,22 @@ Décision : partie 9 de `docs/maquettes/decisions-6-decembre.md`. Règle « Dang
 Statut : à faire. Payant à l'usage : ne pas commencer sans accord d'Adam. Les comptes de l'espace de démo restent sur le Simulateur (`docs/demo.md`, T21a).
 
 ### T25 Connexion avec Google
-Statut : à faire. OpenID Connect avec Authlib, lien avec un compte existant par e-mail vérifié.
+Statut : en cours, découpé en trois sous-étapes : les deux premières sans compte en ligne, la dernière avec le client OAuth de Google qu'Adam crée.
+OpenID Connect, lien avec un compte existant par e-mail vérifié. Décisions d'Adam du 7 décembre 2026 : une adresse Google sans compte Fanal est refusée, sans créer de compte ; Authlib est écarté au profit de PyJWT et des clés de Google que l'API lit déjà pour Cloud Scheduler (ADR 0010) ; `GOOGLE_CLIENT_SECRET` prend dans Secret Manager la place de `R2_ACCESS_KEY_ID`, qui devient une variable GitHub.
+
+#### T25a Connexion Google dans l'API
+Statut : fait
+- [x] `GET /auth/google` envoie le navigateur chez Google (code d'autorisation, PKCE, `state`, `nonce`), avec l'état dans un cookie signé de dix minutes. `GET /auth/google/callback` vérifie l'état, échange le code, valide le jeton d'identité (signature par les clés de Google, émetteur, audience, expiration, nonce), puis ouvre une session sur le compte de l'adresse vérifiée et renvoie le navigateur à l'application web ; un échec la renvoie sur `/connexion?echec=<raison>`. (Voir `docs/authentication.md`, « Sign-in with Google ». Cookie `fanal_google_sign_in`, JWT signé par une clé dérivée de `JWT_SECRET`, limité à `/auth/google`, rien en base. Google propose tous les comptes du navigateur (`prompt=select_account`) et ne donne que l'identifiant et l'adresse (`openid email`). L'adresse est comparée sans casse ; le compte de démo partagé n'est jamais connecté par Google ; une connexion réussie oublie les échecs de l'adresse, comme un mot de passe juste. Raisons : `refus`, `expire`, `compte-inconnu`, `sans-espace`, `indisponible`, `erreur`, avec `retour` sauf pour le tableau de bord, que la page demandée remplace quand elle sortirait de l'application.)
+- [x] Actif seulement avec `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`, ensemble ; sans eux, `/connexion?echec=indisponible`. (L'un sans l'autre arrête l'API au démarrage.)
+
+#### T25b Bouton « Continuer avec Google »
+Statut : à faire
+- [ ] Le bouton et son séparateur des maquettes Login et MobileLogin, qui suivent « Rester connecté sur cet ordinateur » et la page de `retour` ; le message de chaque échec sur `/connexion`. Avec les mocks, sans API, le bouton connecte le compte de démo des mocks.
+
+#### T25c Client OAuth de Google en ligne
+Statut : à faire
+Prérequis : écran de consentement et client OAuth « Application Web » créés par Adam dans le projet `fanal-demo`, accord d'Adam pour les actions sur Secret Manager et GitHub.
+- [ ] `R2_ACCESS_KEY_ID` passe de Secret Manager à une variable GitHub ; `GOOGLE_CLIENT_SECRET` prend sa place, `GOOGLE_CLIENT_ID` en variable ; le déploiement les donne à Cloud Run ; connexion vérifiée en production.
 
 ### T26 Publication de @fanal/ui sur npm
 Statut : à faire. Changesets, paquet public, documentation d'installation.

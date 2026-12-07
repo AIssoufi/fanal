@@ -1,5 +1,6 @@
-"""Tests of the whole cycle of a session on Postgres: sign-up, renewal, sign-in, sign-out, the
-reset of a forgotten password, the profile, and what the database keeps of them."""
+"""Tests of the whole cycle of a session on Postgres: sign-up, renewal, sign-in, with a password
+or with Google, sign-out, the reset of a forgotten password, the profile, and what the database
+keeps of them."""
 
 import hashlib
 from collections.abc import Iterator
@@ -39,6 +40,7 @@ from fanal.main import create_app
 from fanal.settings import Settings
 from tests.adapters.database.utils import DatabaseFactory, alembic_config
 from tests.application.auth.fakes import PASSWORD, START, FixedClock
+from tests.application.auth.google_fakes import FakeGoogle, query_of
 from tests.application.jobs.fakes import RecordingAlarm
 
 pytestmark = pytest.mark.database
@@ -493,3 +495,29 @@ def test_changes_the_password_and_closes_the_other_sessions(
     profile = database_client.get("/me", headers=bearer(renewal)).json()
     started_at, changed_at = profile["session_started_at"], profile["password_changed_at"]
     assert (started_at, changed_at) == ("2026-12-03T09:00:00Z", "2026-12-03T09:01:00Z")
+
+
+def test_signs_in_with_google_on_the_account_of_the_address(
+    database_client: TestClient, db: Session
+) -> None:
+    database_client.post("/auth/signup", json=SIGNUP)
+    database_client.cookies.clear()
+    app = database_client.app
+    assert isinstance(app, FastAPI)
+    app.state.resources = replace(app.state.resources, google_accounts=FakeGoogle())
+    start = database_client.get("/auth/google", params={"remember": "true"}, follow_redirects=False)
+    state = query_of(start.headers["location"])["state"]
+
+    response = database_client.get(
+        "/auth/google/callback",
+        params={"state": state, "code": "4/0A-code"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == HTTPStatus.SEE_OTHER
+    token = cookie_of(response)
+    persistent = [session for session in sessions(db) if session.token_hash == sha256(token)]
+    assert [session.persistent for session in persistent] == [True]
+    renewal = refresh_with(database_client, token)
+    assert renewal.status_code == HTTPStatus.OK
+    assert renewal.json()["user"]["email"] == EMAIL

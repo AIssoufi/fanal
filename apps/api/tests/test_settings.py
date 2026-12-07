@@ -400,3 +400,60 @@ def test_reads_blank_settings_of_r2_as_none(monkeypatch: pytest.MonkeyPatch, val
 
     assert settings.r2_endpoint is None
     assert settings.r2_public_url is None
+
+
+GOOGLE_VARIABLES = {
+    "GOOGLE_CLIENT_ID": "1234-fanal.apps.googleusercontent.com",
+    "GOOGLE_CLIENT_SECRET": "client-secret-of-the-tests",
+}
+"""Variables of the OAuth client of Google, with values made up for the tests."""
+
+
+def test_reads_the_client_of_google_without_showing_its_secret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name, value in GOOGLE_VARIABLES.items():
+        monkeypatch.setenv(name, value)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.google_client_id == "1234-fanal.apps.googleusercontent.com"
+    assert settings.google_client_secret is not None
+    assert settings.google_client_secret.get_secret_value() == "client-secret-of-the-tests"
+    assert "client-secret-of-the-tests" not in repr(settings)
+
+
+def test_keeps_the_sign_in_with_google_off_by_default() -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.google_client_id is None
+    assert settings.google_client_secret is None
+
+
+@pytest.mark.parametrize("name", list(GOOGLE_VARIABLES))
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_refuses_the_client_of_google_without_its_secret_or_the_reverse(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: str | None
+) -> None:
+    for variable, variable_value in GOOGLE_VARIABLES.items():
+        monkeypatch.setenv(variable, variable_value)
+    if value is None:
+        monkeypatch.delenv(name)
+    else:
+        monkeypatch.setenv(name, value)
+
+    with pytest.raises(ValidationError, match="GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET"):
+        Settings(_env_file=None)
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_reads_a_blank_client_of_google_as_none(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    for name in GOOGLE_VARIABLES:
+        monkeypatch.setenv(name, value)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.google_client_id is None
+    assert settings.google_client_secret is None

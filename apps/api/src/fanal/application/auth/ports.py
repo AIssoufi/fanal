@@ -342,3 +342,82 @@ class AuthServices:
         default_factory=lambda: ATTEMPT_LIMITS
     )
     """Limit of each kind of attempt, from the settings of the API."""
+
+
+@dataclass(frozen=True)
+class GoogleIdentity:
+    """Who Google says signed in, from the identity token that it signed."""
+
+    subject: str
+    """Id of the Google account, which never changes (`sub`)."""
+    email: str
+    email_verified: bool
+    """Whether Google checked that the account owns the address."""
+
+
+class GoogleSignInError(Exception):
+    """Google refused the code, could not be reached, or gave an identity token that is not
+    valid. Its message tells why, for the logs; it never holds a code or a token."""
+
+
+class GoogleAccounts(Protocol):
+    """Google, as the provider of OpenID Connect that signs users in."""
+
+    def authorization_url(
+        self, *, redirect_uri: str, state: str, nonce: str, code_challenge: str
+    ) -> str:
+        """Return the address of Google where the user picks their account, which sends the
+        browser back to `redirect_uri` with the state and a code."""
+        ...
+
+    async def identity_of(
+        self, *, code: str, code_verifier: str, redirect_uri: str, nonce: str, now: datetime
+    ) -> GoogleIdentity:
+        """Exchange a code with its PKCE verifier, check the identity token that Google answers
+        with, and return the identity that it holds.
+
+        Raises:
+            GoogleSignInError: When Google refuses the code or cannot be reached, or when the
+                token is not signed by Google, not for Fanal, expired at `now`, or of another
+                nonce.
+        """
+        ...
+
+
+@dataclass(frozen=True)
+class PendingGoogleSignIn:
+    """A sign-in with Google on its way, from the start until Google sends the browser back."""
+
+    state: str
+    """Random value that Google sends back, which ties its answer to this browser."""
+    nonce: str
+    """Random value that the identity token must hold, which ties it to this sign-in."""
+    code_verifier: str
+    """PKCE verifier, without which the code is worth nothing."""
+    persistent: bool
+    """Whether the user chose to stay signed in."""
+    return_path: str
+    """Page of the web app to open once signed in, such as `/calendrier`."""
+    expires_at: datetime
+
+
+class PendingSignInSeal(Protocol):
+    """Seals a pending sign-in for the cookie of the browser, which keeps it on the way."""
+
+    def seal(self, pending: PendingGoogleSignIn) -> str:
+        """Return the pending sign-in as a value that no one can change without the key."""
+        ...
+
+    def unseal(self, value: str, *, now: datetime) -> PendingGoogleSignIn | None:
+        """Return the pending sign-in of a sealed value, or none when it was changed, sealed
+        with another key, or expired at `now`."""
+        ...
+
+
+@dataclass(frozen=True)
+class GoogleSignInServices:
+    """What a sign-in with Google needs besides the accounts and the sessions."""
+
+    google: GoogleAccounts
+    seal: PendingSignInSeal
+    clock: Clock

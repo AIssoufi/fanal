@@ -1,16 +1,18 @@
 # Authentication
 
-The API signs users up and in by itself, without an outside provider ([ADR 0005](adr/0005-auth-maison.md), French): passwords hashed with Argon2id, a short-lived access token kept in memory by the web app, and a refresh token in a cookie that scripts cannot read. A user who forgot their password receives a link by e-mail; a signed-in user changes their profile and their password through `/me`.
+The API signs users up and in by itself, without an outside provider ([ADR 0005](adr/0005-auth-maison.md), French): passwords hashed with Argon2id, a short-lived access token kept in memory by the web app, and a refresh token in a cookie that scripts cannot read. A user who forgot their password receives a link by e-mail; a signed-in user changes their profile and their password through `/me`. An account may also sign in with Google, at the same address ([Sign-in with Google](#sign-in-with-google)).
 
 ## Routes
 
-| Route                | Does                                                                             | Answers                 |
-| -------------------- | -------------------------------------------------------------------------------- | ----------------------- |
-| `POST /auth/signup`  | Creates the user, their workspace and makes them its admin, then opens a session | 201, 409, 422, 429      |
-| `POST /auth/login`   | Opens a session on the first workspace of the user                               | 200, 401, 403, 422, 429 |
-| `POST /auth/demo`    | Opens a session of the shared demo account, without a password ([Demo](demo.md)) | 200, 429, 503           |
-| `POST /auth/refresh` | Replaces the refresh token of the cookie and returns a new access token          | 200, 401                |
-| `POST /auth/logout`  | Closes the session of the cookie and drops the cookie                            | 204                     |
+| Route                       | Does                                                                                                      | Answers                 |
+| --------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `POST /auth/signup`         | Creates the user, their workspace and makes them its admin, then opens a session                          | 201, 409, 422, 429      |
+| `POST /auth/login`          | Opens a session on the first workspace of the user                                                        | 200, 401, 403, 422, 429 |
+| `POST /auth/demo`           | Opens a session of the shared demo account, without a password ([Demo](demo.md))                          | 200, 429, 503           |
+| `POST /auth/refresh`        | Replaces the refresh token of the cookie and returns a new access token                                   | 200, 401                |
+| `POST /auth/logout`         | Closes the session of the cookie and drops the cookie                                                     | 204                     |
+| `GET /auth/google`          | Sends the browser to Google, with the sign-in on its way in a cookie                                      | 303, 422                |
+| `GET /auth/google/callback` | Opens a session on the account of the address that Google verified, then sends the browser to the web app | 303, 422, 503           |
 
 | Route                               | Does                                                                                                                 | Answers                 |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------- |
@@ -33,6 +35,27 @@ The routes that open a session return the access token, its lifetime (`expires_i
 - Two renewals with the same token run one after the other (the row is locked, `SELECT … FOR UPDATE`): the second one sees a replaced token. The web app must therefore renew once at a time, across its tabs too (T07b).
 
 The cookie needs the API on the same site as the web app: `api.fanal.issoufi.fr` and `fanal.issoufi.fr` share `issoufi.fr`, and `localhost:8000` and `localhost:5173` share `localhost`. A pull request preview on another domain, such as `*.pages.dev`, would not send it.
+
+## Sign-in with Google
+
+"Continuer avec Google" signs in an account that exists, at the address that Google verified ([ADR 0010](adr/0010-connexion-google-sans-authlib.md), French). Google makes no account: an address without one is refused. It gives no more than the password reset already does, a link sent to the same address.
+
+- **Start**: the button leads the browser to `GET /auth/google?remember=<bool>&return_path=<page>`, as a link rather than a request of a script. The API draws a state, a nonce and a PKCE verifier, keeps them with the choice to stay signed in and the page to come back to in the `fanal_google_sign_in` cookie, then sends the browser to Google, which offers every account of the browser (`prompt=select_account`) and asks for the id and the address alone (`openid email`). The cookie is a JWT signed with a key derived from `JWT_SECRET`, valid ten minutes, `HttpOnly`, `Secure`, `SameSite=Lax`, and sent to `/auth/google` only. Nothing is stored in the database: only the browser that started the sign-in can end it.
+- **End**: Google sends the browser back to `GET /auth/google/callback`. Without the cookie, with another state, or after ten minutes, the sign-in has expired. Otherwise the API exchanges the code with the verifier and the secret of the client, then checks the identity token that Google answers with: signed by a key of Google (the keys that check Cloud Scheduler, `adapters/security/google_keys.py`), issued by `accounts.google.com`, for the client of Fanal (`aud`, and `azp` when present), not expired, and holding the nonce of the cookie. Google must have verified the address (`email_verified`).
+- **Session**: the address leads to its account, in any case, and the session opens on its first workspace, as a sign-in with a password does, lasting as the user chose at the start. It forgets the failed sign-ins of the address. The shared demo account is never signed in with Google. The cookie of the start serves once: the end drops it.
+- **Back to the web app**: once signed in, the browser goes to `<WEB_APP_URL><page>`, the dashboard `/` by default, with the refresh token in its cookie; the web app restores the session with `POST /auth/refresh`, as after a reload. Otherwise it goes to `<WEB_APP_URL>/connexion?echec=<reason>`, with `&retour=<page>` unless the page is the dashboard.
+- **Page to come back to**: a path of the web app only, starting with a single `/`, 2000 characters at most, without control characters; anything else leads to the dashboard (`api/auth/google_redirects.py`), as `retour` does in the web app.
+- **Limits**: no attempt is counted. Google limits its own pages, and no password can be guessed through these routes.
+- **Client of Google**: an OAuth client of the type "Web application" of the Google Cloud project, whose authorized redirect URIs hold the callback of each API that uses it, such as `http://localhost:8000/auth/google/callback` on a developer's machine. Without it, both routes lead to `/connexion?echec=indisponible`.
+
+| `echec`          | When                                                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `refus`          | The user closed the page of Google without picking an account (`access_denied`)                                         |
+| `expire`         | No cookie of the start, another state, or more than ten minutes                                                         |
+| `compte-inconnu` | No account of Fanal uses the address, or it is the address of the shared demo account                                   |
+| `sans-espace`    | The account belongs to no workspace                                                                                     |
+| `indisponible`   | The API has no OAuth client of Google                                                                                   |
+| `erreur`         | Another error of Google, a code that Google refused, Google out of reach, a token not valid, or an address not verified |
 
 ## Rules of the forms
 
@@ -117,19 +140,21 @@ The other errors, such as an unknown route, have the type `about:blank`. A 422 n
 
 ## Settings
 
-| Variable           | Purpose                                                                                                                                                                                                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WEB_APP_URL`      | Address of the web app, where the links of the e-mails lead, such as `https://fanal.issoufi.fr`. `http://localhost:5173` by default.                                                                                                                                                                          |
-| `JWT_SECRET`       | Key that signs the access tokens, 32 characters or more (`openssl rand -hex 32`). Leave it empty on a local machine: the API draws one at each start and logs a warning; the web app then renews its token. In production, it comes from Secret Manager ([Deployment](deployment.md#settings-of-production)). |
-| `SIGNUPS_PER_HOUR` | Sign-ups that an IP address may make in an hour, an account made from an invitation included: 5 by default, from 1 to 1000. Leave it unset in production. Only the API of the user journeys raises it, to 50, since they all sign up from the loopback ([Testing](testing.md#writing-user-journeys)).         |
+| Variable               | Purpose                                                                                                                                                                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WEB_APP_URL`          | Address of the web app, where the links of the e-mails lead, such as `https://fanal.issoufi.fr`. `http://localhost:5173` by default.                                                                                                                                                                          |
+| `JWT_SECRET`           | Key that signs the access tokens, 32 characters or more (`openssl rand -hex 32`). Leave it empty on a local machine: the API draws one at each start and logs a warning; the web app then renews its token. In production, it comes from Secret Manager ([Deployment](deployment.md#settings-of-production)). |
+| `GOOGLE_CLIENT_ID`     | Id of the OAuth client of Google that signs users in, such as `1234-abcd.apps.googleusercontent.com`, set with `GOOGLE_CLIENT_SECRET`. Leave both empty, as `.env.example` does: "Continuer avec Google" then tells that it is off. Production has none until T25c.                                           |
+| `GOOGLE_CLIENT_SECRET` | Secret of that client, sent with each code.                                                                                                                                                                                                                                                                   |
+| `SIGNUPS_PER_HOUR`     | Sign-ups that an IP address may make in an hour, an account made from an invitation included: 5 by default, from 1 to 1000. Leave it unset in production. Only the API of the user journeys raises it, to 50, since they all sign up from the loopback ([Testing](testing.md#writing-user-journeys)).         |
 
 ## Code
 
-| Layer     | Where                                                                                                                                                                                                                                                                             |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain    | `domain/passwords.py`, `domain/users.py`, `domain/sessions.py`, `domain/attempts.py`, `domain/password_resets.py`, `domain/demo.py`                                                                                                                                               |
-| Use cases | `application/auth/`: `signup.py`, `login.py`, `demo_session.py`, `refresh_session.py`, `logout.py`, `request_password_reset.py`, `read_password_reset.py`, `reset_password.py`, their interfaces in `ports.py`; `application/profile/`; `application/emails/` (texts and sending) |
-| Adapters  | `adapters/security/` (Argon2id, JWT), `adapters/database/repositories/`, `adapters/email/` (logs)                                                                                                                                                                                 |
-| HTTP      | `api/auth/` (routes, bodies, cookie, access token, problems), `api/profile/` (`/me`), `api/problems.py`                                                                                                                                                                           |
+| Layer     | Where                                                                                                                                                                                                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Domain    | `domain/passwords.py`, `domain/users.py`, `domain/sessions.py`, `domain/attempts.py`, `domain/password_resets.py`, `domain/demo.py`                                                                                                                                                                    |
+| Use cases | `application/auth/`: `signup.py`, `login.py`, `google_sign_in.py`, `demo_session.py`, `refresh_session.py`, `logout.py`, `request_password_reset.py`, `read_password_reset.py`, `reset_password.py`, their interfaces in `ports.py`; `application/profile/`; `application/emails/` (texts and sending) |
+| Adapters  | `adapters/security/` (Argon2id, JWT, the seal of a sign-in with Google, the keys of Google), `adapters/oauth/google.py` (client of Google), `adapters/database/repositories/`, `adapters/email/` (logs)                                                                                                |
+| HTTP      | `api/auth/` (routes, bodies, cookie, access token, problems; `google.py` and `google_redirects.py` for Google), `api/profile/` (`/me`), `api/problems.py`                                                                                                                                              |
 
-The use cases are tested on in-memory doubles (`tests/application/auth/fakes.py`), the routes on the same doubles (`tests/api/auth/`, `tests/api/profile/`), then the whole cycle on Postgres (`tests/api/auth/test_database.py`).
+The use cases are tested on in-memory doubles (`tests/application/auth/fakes.py`, with a Google of the tests in `google_fakes.py`), the routes on the same doubles (`tests/api/auth/`, `tests/api/profile/`), the client of Google against a token endpoint simulated with httpx and RSA keys drawn by the tests (`tests/adapters/oauth/test_google.py`), then the whole cycle on Postgres (`tests/api/auth/test_database.py`).

@@ -141,6 +141,20 @@ class Settings(BaseSettings):
         ),
     )
 
+    google_client_id: str | None = Field(
+        default=None,
+        description=(
+            "Id of the OAuth client of the Google Cloud project, of the type Web application, "
+            "such as `1234-abcd.apps.googleusercontent.com`. With `GOOGLE_CLIENT_SECRET`, "
+            '"Continuer avec Google" signs users in; without them, it tells that it is off.'
+        ),
+    )
+
+    google_client_secret: SecretStr | None = Field(
+        default=None,
+        description="Secret of the OAuth client of Google, sent with each code.",
+    )
+
     signups_per_hour: int = Field(
         default=DEFAULT_SIGNUPS_PER_HOUR,
         ge=1,
@@ -243,6 +257,8 @@ class Settings(BaseSettings):
         "r2_access_key_id",
         "r2_secret_access_key",
         "r2_public_url",
+        "google_client_id",
+        "google_client_secret",
         mode="before",
     )
     @classmethod
@@ -319,6 +335,19 @@ class Settings(BaseSettings):
                 "Set R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and "
                 "R2_PUBLIC_URL together."
             )
+        return self
+
+    @model_validator(mode="after")
+    def check_google(self) -> Self:
+        """Refuse the id of the OAuth client of Google without its secret, or the reverse.
+
+        Raises:
+            ValueError: When only one of the two is set.
+        """
+        has_id = self.google_client_id is not None
+        has_secret = self.google_client_secret is not None
+        if has_id != has_secret:
+            raise ValueError("Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET together.")
         return self
 
     @model_validator(mode="after")

@@ -15,7 +15,7 @@ from fanal.adapters.security.internal_callers import InternalCallers
 from fanal.adapters.storage.local import LocalMediaFiles
 from fanal.api.problems import ProblemError
 from fanal.application.accounts.ports import TokenCipher
-from fanal.application.auth.ports import AccessTokens, Clock, PasswordHasher
+from fanal.application.auth.ports import AccessTokens, Clock, GoogleAccounts, PasswordHasher
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.ports import DispatchAlarm
 from fanal.application.media.ports import MediaStorage
@@ -48,7 +48,8 @@ class AppResources:
     token_cipher: TokenCipher
     """Encryption of the tokens of the social networks."""
     oauth_secret: str
-    """Secret from which the Simulator derives the key of its authorization codes."""
+    """Secret from which the Simulator derives the key of its authorization codes, and the
+    sign-in with Google the key of its cookie."""
     attempt_limits: Mapping[AttemptKind, AttemptLimit] = field(
         default_factory=lambda: ATTEMPT_LIMITS
     )
@@ -59,6 +60,8 @@ class AppResources:
     media_storage: MediaStorage | None = None
     """Storage of the media files online, R2 once its settings are set; none on a developer's
     machine, in the tests and in the CI, where `media_files` keeps them."""
+    google_accounts: GoogleAccounts | None = None
+    """Sign-in with Google, once its OAuth client is set; none otherwise."""
 
 
 def get_resources(request: Request) -> AppResources:

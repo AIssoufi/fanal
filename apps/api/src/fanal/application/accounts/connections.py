@@ -16,15 +16,17 @@ from fanal.application.accounts.errors import (
 from fanal.application.accounts.ports import ConnectionServices, PendingConnection
 from fanal.application.auth.ports import AccessClaims, SessionIdentity
 from fanal.application.auth.tokens import draw_token, hash_token
-from fanal.domain.oauth import CONNECTION_LIFETIME, VERIFIER_BYTES, code_challenge_of
+from fanal.domain.oauth import (
+    ACCESS_DENIED,
+    CONNECTION_LIFETIME,
+    VERIFIER_BYTES,
+    code_challenge_of,
+)
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 
 RedirectUri = Callable[[Network], str]
 """Address of the API that a network sends the user back to, by network."""
-
-ACCESS_DENIED = "access_denied"
-"""Error that a network sends back when the user refused (RFC 6749, section 4.1.2.1)."""
 
 
 class ConnectionFailure(StrEnum):

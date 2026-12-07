@@ -1,0 +1,266 @@
+"""Tests of the routes of the sign-in with Google, on in-memory doubles and a Google of the tests:
+the redirects, the cookies, and the page of the web app that each end leads to."""
+
+from http import HTTPStatus
+from http.cookies import SimpleCookie
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from httpx2 import Response
+
+from fanal.api.auth.cookies import REFRESH_COOKIE_NAME
+from fanal.api.auth.dependencies import get_google_services
+from fanal.api.auth.google_redirects import GOOGLE_COOKIE_NAME
+from fanal.domain.sessions import PERSISTENT_SESSION_LIFETIME
+from fanal.main import create_app
+from fanal.settings import Settings
+from tests.api.utils import BASE_URL, assert_problem
+from tests.application.auth.fakes import FakeServices, FakeUser
+from tests.application.auth.google_fakes import (
+    CAMILLE,
+    GOOGLE_PAGE,
+    FakeGoogle,
+    google_services_of,
+    query_of,
+)
+
+WEB_APP_URL = "https://fanal.test"
+"""Address of the web app of the tests."""
+
+CALLBACK = "/auth/google/callback"
+"""Route that Google sends the browser back to."""
+
+RETURN_PATH = "/calendrier?vue=semaine"
+"""Page that the user asked for before signing in."""
+
+
+@pytest.fixture
+def settings(settings: Settings) -> Settings:
+    """Settings of a test, with the address of the web app of the tests."""
+    settings.web_app_url = WEB_APP_URL
+    return settings
+
+
+@pytest.fixture
+def google() -> FakeGoogle:
+    """Google of the tests, which gives the identity of Camille for any code."""
+    return FakeGoogle()
+
+
+@pytest.fixture
+def client(auth_client: TestClient, fakes: FakeServices, google: FakeGoogle) -> TestClient:
+    """Client of an application whose sign-in with Google runs on the Google of the tests."""
+    app = auth_client.app
+    assert isinstance(app, FastAPI)
+    app.dependency_overrides[get_google_services] = lambda: google_services_of(
+        google=google, fakes=fakes
+    )
+    return auth_client
+
+
+@pytest.fixture
+def camille(fakes: FakeServices) -> FakeUser:
+    """Camille Roux, admin of Maison Lumen, at the address of her Google account."""
+    return fakes.accounts.add_user(email=CAMILLE.email)
+
+
+def cookie_of(response: Response, name: str) -> SimpleCookie:
+    """Return the cookie of a name that a response sets."""
+    [header] = [
+        value for value in response.headers.get_list("set-cookie") if value.startswith(f"{name}=")
+    ]
+    cookie = SimpleCookie()
+    cookie.load(header)
+    return cookie
+
+
+def start(client: TestClient, **params: str) -> Response:
+    """Follow "Continuer avec Google", without following the redirect to Google."""
+    return client.get("/auth/google", params=params, follow_redirects=False)
+
+
+def come_back(client: TestClient, **params: str) -> Response:
+    """Come back from Google to the API, without following the redirect to the web app."""
+    return client.get(CALLBACK, params=params, follow_redirects=False)
+
+
+def sign_in(client: TestClient, **params: str) -> Response:
+    """Start a sign-in, then come back from Google with its state and a code."""
+    state = query_of(start(client, **params).headers["location"])["state"]
+    return come_back(client, state=state, code="4/0AeaYSHB-code")
+
+
+def failure_of(response: Response) -> dict[str, list[str]]:
+    """Return the query of the sign-in page that a failure leads to."""
+    location = urlsplit(response.headers["location"])
+    assert f"{location.scheme}://{location.netloc}{location.path}" == f"{WEB_APP_URL}/connexion"
+    return parse_qs(location.query)
+
+
+def test_sends_the_browser_to_google_with_the_sign_in_in_a_cookie(
+    client: TestClient, google: FakeGoogle
+) -> None:
+    response = start(client, return_path=RETURN_PATH)
+
+    assert response.status_code == HTTPStatus.SEE_OTHER
+    location = response.headers["location"]
+    assert location.startswith(f"{GOOGLE_PAGE}?")
+    assert query_of(location)["redirect_uri"] == f"{BASE_URL}{CALLBACK}"
+    cookie = cookie_of(response, GOOGLE_COOKIE_NAME)[GOOGLE_COOKIE_NAME]
+    assert cookie["path"] == "/auth/google"
+    assert cookie["max-age"] == "600"
+    assert cookie["httponly"]
+    assert cookie["secure"]
+    assert cookie["samesite"].lower() == "lax"
+
+
+def test_tells_the_web_app_when_the_sign_in_with_google_is_off(auth_client: TestClient) -> None:
+    response = start(auth_client, return_path=RETURN_PATH)
+
+    assert response.status_code == HTTPStatus.SEE_OTHER
+    assert failure_of(response) == {"echec": ["indisponible"], "retour": [RETURN_PATH]}
+    assert "set-cookie" not in response.headers
+
+
+def test_starts_without_a_database(
+    settings: Settings, fakes: FakeServices, google: FakeGoogle
+) -> None:
+    app = create_app(settings)
+    app.dependency_overrides[get_google_services] = lambda: google_services_of(
+        google=google, fakes=fakes
+    )
+
+    with TestClient(app, base_url=BASE_URL) as plain:
+        response = start(plain)
+
+    assert response.status_code == HTTPStatus.SEE_OTHER
+    assert response.headers["location"].startswith(f"{GOOGLE_PAGE}?")
+
+
+def test_opens_a_session_and_the_page_asked_for(
+    client: TestClient, fakes: FakeServices, camille: FakeUser
+) -> None:
+    response = sign_in(client, return_path=RETURN_PATH)
+
+    assert response.status_code == HTTPStatus.SEE_OTHER
+    assert response.headers["location"] == f"{WEB_APP_URL}{RETURN_PATH}"
+    refresh = cookie_of(response, REFRESH_COOKIE_NAME)[REFRESH_COOKIE_NAME]
+    assert refresh["path"] == "/auth"
+    assert refresh["httponly"]
+    assert not refresh["max-age"]
+    assert cookie_of(response, GOOGLE_COOKIE_NAME)[GOOGLE_COOKIE_NAME]["max-age"] == "0"
+    [session] = fakes.sessions.valid()
+    assert session.user_id == camille.id
+
+
+def test_opens_the_dashboard_without_a_page_asked_for(
+    client: TestClient, camille: FakeUser
+) -> None:
+    response = sign_in(client)
+
+    assert response.headers["location"] == f"{WEB_APP_URL}/"
+
+
+def test_keeps_the_session_when_the_user_chose_to_stay_signed_in(
+    client: TestClient, fakes: FakeServices, camille: FakeUser
+) -> None:
+    response = sign_in(client, remember="true")
+
+    refresh = cookie_of(response, REFRESH_COOKIE_NAME)[REFRESH_COOKIE_NAME]
+    assert refresh["max-age"] == str(int(PERSISTENT_SESSION_LIFETIME.total_seconds()))
+    [session] = fakes.sessions.valid()
+    assert session.persistent
+
+
+def test_renews_the_session_that_google_opened(client: TestClient, camille: FakeUser) -> None:
+    sign_in(client)
+
+    response = client.post("/auth/refresh")
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()["user"]["email"] == CAMILLE.email
+
+
+@pytest.mark.parametrize(
+    "return_path", ["//evil.example", "/\\evil.example", "https://evil.example", "calendrier"]
+)
+def test_opens_the_dashboard_rather_than_another_site(
+    client: TestClient, camille: FakeUser, return_path: str
+) -> None:
+    response = sign_in(client, return_path=return_path)
+
+    assert response.headers["location"] == f"{WEB_APP_URL}/"
+
+
+def test_refuses_a_browser_that_did_not_start_the_sign_in(
+    client: TestClient, google: FakeGoogle, camille: FakeUser
+) -> None:
+    state = query_of(start(client).headers["location"])["state"]
+    client.cookies.clear()
+
+    response = come_back(client, state=state, code="4/0AeaYSHB-code")
+
+    assert failure_of(response) == {"echec": ["expire"]}
+    assert google.exchanges == []
+
+
+def test_serves_the_cookie_of_the_start_once(
+    client: TestClient, fakes: FakeServices, camille: FakeUser
+) -> None:
+    state = query_of(start(client).headers["location"])["state"]
+    come_back(client, state=state, code="4/0AeaYSHB-code")
+
+    response = come_back(client, state=state, code="4/0AeaYSHB-code")
+
+    assert failure_of(response) == {"echec": ["expire"]}
+    assert len(fakes.sessions.valid()) == 1
+
+
+def test_tells_that_the_user_refused(client: TestClient, camille: FakeUser) -> None:
+    state = query_of(start(client, return_path=RETURN_PATH).headers["location"])["state"]
+
+    response = come_back(client, state=state, error="access_denied")
+
+    assert failure_of(response) == {"echec": ["refus"], "retour": [RETURN_PATH]}
+    assert cookie_of(response, GOOGLE_COOKIE_NAME)[GOOGLE_COOKIE_NAME]["max-age"] == "0"
+
+
+def test_tells_an_address_without_an_account(client: TestClient, fakes: FakeServices) -> None:
+    response = sign_in(client)
+
+    assert failure_of(response) == {"echec": ["compte-inconnu"]}
+    assert fakes.sessions.valid() == []
+    assert REFRESH_COOKIE_NAME not in response.headers.get("set-cookie", "")
+
+
+def test_tells_an_account_without_a_workspace(client: TestClient, fakes: FakeServices) -> None:
+    fakes.accounts.add_user(email=CAMILLE.email, workspace=None)
+
+    response = sign_in(client)
+
+    assert failure_of(response) == {"echec": ["sans-espace"]}
+
+
+def test_tells_a_failure_of_google(
+    client: TestClient, google: FakeGoogle, camille: FakeUser
+) -> None:
+    google.error = "Google refused the code: invalid_grant."
+
+    response = sign_in(client, return_path="/brouillons")
+
+    assert failure_of(response) == {"echec": ["erreur"], "retour": ["/brouillons"]}
+
+
+def test_ends_a_sign_in_while_the_sign_in_with_google_is_off(auth_client: TestClient) -> None:
+    response = come_back(auth_client, state="state", code="4/0AeaYSHB-code")
+
+    assert failure_of(response) == {"echec": ["indisponible"]}
+
+
+def test_answers_503_without_a_database(settings: Settings) -> None:
+    with TestClient(create_app(settings), base_url=BASE_URL) as plain:
+        response = come_back(plain, state="state", code="4/0AeaYSHB-code")
+
+    assert_problem(response, status=HTTPStatus.SERVICE_UNAVAILABLE, code="database-unavailable")
