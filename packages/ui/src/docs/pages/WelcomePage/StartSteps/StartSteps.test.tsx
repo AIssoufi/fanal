@@ -20,6 +20,16 @@ describe('StartSteps', () => {
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
+  it('puts the number, the title and the sentence apart from the code', () => {
+    render(<StartSteps steps={START.steps} />);
+
+    const [intro, code] = Array.from(screen.getAllByRole('listitem')[1]?.children ?? []);
+    expect(intro).toHaveTextContent(
+      '2Charger le thèmePolices, styles de base et classe du thème sur la racine.',
+    );
+    expect(code?.tagName).toBe('PRE');
+  });
+
   it('renders nothing without steps', () => {
     const { container } = render(<StartSteps />);
 

@@ -1116,9 +1116,11 @@ Statut : fait
 Écarts notés dans docs/maquettes/ecarts.md : 9 lignes.
 
 Reprise après le tri du 7 décembre (partie 11 de `decisions-6-decembre.md`), à faire au début du T29c :
-- [ ] Accueil, « Commencer » : les trois étapes empilées sur toute la largeur, numéro, titre et phrase à gauche (320 px), code à droite ; plus aucun défilement du code (SbWelcome).
-- [ ] Page Icônes : état vide « Aucune icône ne porte ce nom. Les noms sont en anglais, comme dans le code. »
-- [ ] Story « Avec icône » de Button, si elle existe : le calendrier, comme dans SbButtonDocs.
+- [x] Accueil, « Commencer » : les trois étapes empilées sur toute la largeur, numéro, titre et phrase à gauche (320 px), code à droite ; plus aucun défilement du code (SbWelcome). Les lignes longues du code passent à la ligne ; une étape de moins de 664 px met numéro, titre et phrase au-dessus du code.
+- [x] Page Icônes : état vide « Aucune icône ne porte ce nom. Les noms sont en anglais, comme dans le code. »
+- [x] Story « Avec icône » de Button, si elle existe : le calendrier, comme dans SbButtonDocs. Button n’a pas cette story (liste de `storybook.md`) : rien à changer.
+
+Écarts notés dans docs/maquettes/ecarts.md pendant la reprise : 1 ligne.
 
 #### T29c Pages des composants
 Statut : à faire
