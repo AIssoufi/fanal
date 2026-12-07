@@ -1130,12 +1130,14 @@ Statut : fait
 Écarts notés dans docs/maquettes/ecarts.md : 11 lignes.
 
 #### T29d Bloc de code en français
-Statut : à faire
+Statut : fait
 Décision : partie 12 de `docs/maquettes/decisions-6-decembre.md`. Maquette : SbButtonDocs (aperçu, état ouvert). Spécification : point 5 de « Page d’un composant » dans `docs/maquettes/storybook.md`.
-- [ ] Remplacer le bloc `Source` de Storybook, sous la barre de l’aperçu, par un bloc à nous : fond `nav`, texte `surface`, monospace 13 px, retour à la ligne, aucun défilement horizontal.
-- [ ] Bouton « Copier » en haut à droite du bloc, 44 px de haut, texte `on-nav-muted`, icône de copie ; après la copie, « Copié » pendant 2 secondes, annoncé par une zone `aria-live="polite"`.
-- [ ] Le texte copié est la source de la story fournie par Storybook, sans changement.
-- [ ] Tests : ouverture et fermeture du code, copie, retour de « Copié » à « Copier ». Aucun texte anglais ne reste sur les pages de composant.
+- [x] Remplacer le bloc `Source` de Storybook, sous la barre de l’aperçu, par un bloc à nous : fond `nav`, texte `surface`, monospace 13 px, retour à la ligne, aucun défilement horizontal.
+- [x] Bouton « Copier » en haut à droite du bloc, 44 px de haut, texte `on-nav-muted`, icône de copie ; après la copie, « Copié » pendant 2 secondes, annoncé par une zone `aria-live="polite"`.
+- [x] Le texte copié est la source de la story fournie par Storybook, sans changement.
+- [x] Tests : ouverture et fermeture du code, copie, retour de « Copié » à « Copier ». Aucun texte anglais ne reste sur les pages de composant.
+
+Écarts notés dans docs/maquettes/ecarts.md : 5 lignes.
 
 ### T30 Boutons de danger
 Statut : fait

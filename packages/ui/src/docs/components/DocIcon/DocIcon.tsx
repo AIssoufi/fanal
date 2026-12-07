@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { ICON_GRID_SIZE_PX } from '../../../components/Icon/constants';
 
-/** Stroke width of the arrows and links of the SbWelcome mockup, in grid units. */
+/** Stroke width of the arrows, links, code and copy drawings of the mockups, in grid units. */
 const ARROW_STROKE_WIDTH = 2;
 
 /** Stroke width of the drawings of the SbWelcome mockup, as the icons of the kit. */
@@ -19,6 +19,15 @@ const DOC_ICON_SHAPES = {
     shape: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
   },
   code: { strokeWidth: ARROW_STROKE_WIDTH, shape: <path d="M8 8l-4 4 4 4M16 8l4 4-4 4" /> },
+  copy: {
+    strokeWidth: ARROW_STROKE_WIDTH,
+    shape: (
+      <>
+        <rect x="9" y="9" width="11" height="11" rx="2" />
+        <path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3" />
+      </>
+    ),
+  },
   token: {
     strokeWidth: DRAWING_STROKE_WIDTH,
     shape: <rect x="3" y="3" width="18" height="18" rx="3" />,

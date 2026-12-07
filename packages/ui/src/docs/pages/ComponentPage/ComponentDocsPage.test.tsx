@@ -1,5 +1,6 @@
 import { DocsContext, useOf } from '@storybook/addon-docs/blocks';
 import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import type { ContextType } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -72,7 +73,7 @@ afterEach(() => {
 });
 
 describe('ComponentDocsPage', () => {
-  it('lays out the stories and the docs parameters of the component', () => {
+  it('lays out the stories and the docs parameters of the component', async () => {
     vi.mocked(useComponentDocgen).mockReturnValue({
       argTypes: { isLoading: { table: { type: { summary: 'boolean' } } } },
       isLoading: false,
@@ -93,7 +94,8 @@ describe('ComponentDocsPage', () => {
       'P',
       'D',
     ]);
-    expect(screen.getByText('code P')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Afficher le code' }));
+    expect(screen.getByText('code P', { ignore: 'script, style, [hidden] *' })).toBeVisible();
     expect(screen.getByText('Discret')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'boolean' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Action en cours' })).toBeInTheDocument();
@@ -107,6 +109,7 @@ describe('ComponentDocsPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'X' })).toBeInTheDocument();
     expect(screen.queryByTestId('story')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
   });

@@ -8,7 +8,7 @@ import {
   FONT_WEIGHT,
 } from '../../../../styles/constants';
 import { STORYBOOK_FRAMED_STORY } from '../constants';
-import { PREVIEW_STAGE_MIN_HEIGHT_PX, STORYBOOK_SOURCE_CLASS } from './constants';
+import { PREVIEW_STAGE_MIN_HEIGHT_PX } from './constants';
 
 /** The frame of the story, its bar and its code. */
 export const frame = style({
@@ -77,16 +77,4 @@ export const codeIcon = style({
   flexShrink: 0,
   width: vars.space[4],
   height: vars.space[4],
-});
-
-/** The code of the story, under the bar. */
-export const code = style({
-  borderTop: `${BORDER_WIDTH} solid ${vars.color.border}`,
-});
-
-// The code block of Storybook fills the bottom of the frame, without its own margins and corners.
-globalStyle(`${code} > ${STORYBOOK_SOURCE_CLASS}`, {
-  margin: 0,
-  borderRadius: 0,
-  boxShadow: 'none',
 });
