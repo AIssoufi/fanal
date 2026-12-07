@@ -1,9 +1,12 @@
 import { http, HttpResponse } from 'msw/http';
 
+import { DASHBOARD_PATH } from '../../router/constants';
+import { isReturnPath } from '../../router/utils/returnPath';
 import { apiUrl } from '../utils';
 import {
   ACCEPTED_STATUS,
   CREATED_STATUS,
+  DEMO_ACCOUNT,
   DEMO_VISITOR,
   MOCK_PROBLEMS,
   NO_CONTENT_STATUS,
@@ -34,8 +37,10 @@ import {
  * creates an account, and the refresh token turns at each renewal, a replaced one closing every
  * session of its user. A request for a password reset link stores a new link instead of sending
  * an e-mail, and the demo account starts with one (`DEMO_RESET_TOKEN`); a link serves once, never
- * expires, and closes every session of its account. The cookie lives in the state of the mocks
- * (`mockAuthState`). The mocks count no attempts, so they never answer 429.
+ * expires, and closes every session of its account. There is no Google: « Continuer avec Google »
+ * signs the demo account in at once and answers the page to come back to, which opens in the app.
+ * The cookie lives in the state of the mocks (`mockAuthState`). The mocks count no attempts, so
+ * they never answer 429.
  */
 export const authHandlers = [
   http.post(apiUrl('/auth/signup'), async ({ request }) => {
@@ -81,6 +86,18 @@ export const authHandlers = [
     return HttpResponse.json(
       openMockSession({ state: mockAuthState, account: visitor, persistent: false }),
     );
+  }),
+
+  http.post(apiUrl('/auth/google'), async ({ request }) => {
+    const { remember, return_path: returnPath } = readBodyMembers(await readJson(request));
+    const account = findMockAccount({ state: mockAuthState, email: DEMO_ACCOUNT.email });
+    if (!account) {
+      return problemResponse({ problem: MOCK_PROBLEMS.googleSignInUnavailable });
+    }
+    openMockSession({ state: mockAuthState, account, persistent: remember === true });
+    // As the API, which sends the browser to the dashboard for any page that would leave the app.
+    const page = isReturnPath(returnPath) ? returnPath : DASHBOARD_PATH;
+    return HttpResponse.json({ authorize_url: page });
   }),
 
   http.post(apiUrl('/auth/refresh'), () => {

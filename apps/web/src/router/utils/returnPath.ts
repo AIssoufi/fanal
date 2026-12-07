@@ -1,5 +1,6 @@
 import { DASHBOARD_PATH, RETURN_PATH_ORIGIN } from '../constants';
 import type { LoginSearch } from '../types';
+import { isGoogleSignInFailure } from './googleSignIn';
 
 /**
  * Tells whether a value is a page of the app to go back to: a path from the root, with its
@@ -38,15 +39,21 @@ export function toLoginSearch(returnPath: unknown): LoginSearch {
 
 /**
  * Reads the search parameters of the sign-in page from the address, keeping only a page of the
- * app to go back to.
+ * app to go back to and a reason of a failed sign-in with Google that the API writes.
  *
  * The router merges the search parameters that a route validates over those of the address as
- * they came: a refused `retour` would stay unless the result sets it, so it is always there,
- * `undefined` when missing or refused.
+ * they came: a refused `retour` or `echec` would stay unless the result sets it, so both are
+ * always there, `undefined` when missing or refused.
  *
  * @param search Search parameters of the address, as the router parses them.
- * @returns The page to open once signed in, `undefined` when missing or refused.
+ * @returns The page to open once signed in and the reason of the failure, each `undefined` when
+ *   missing or refused.
+ * @example parseLoginSearch({ retour: '/brouillons', echec: 'refus' }) // { retour: '/brouillons', echec: 'refus' }
  */
 export function parseLoginSearch(search: Record<string, unknown>): LoginSearch {
-  return { retour: toLoginSearch(search.retour).retour };
+  const { echec } = search;
+  return {
+    retour: toLoginSearch(search.retour).retour,
+    echec: isGoogleSignInFailure(echec) ? echec : undefined,
+  };
 }

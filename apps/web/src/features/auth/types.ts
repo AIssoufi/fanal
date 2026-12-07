@@ -1,3 +1,4 @@
+import type { GoogleSignInFailure } from '../../router/types';
 import type { PASSWORD_RULE_LABELS } from './constants/rules';
 
 /** Rule that a name breaks, named as the API names it in a 422. */
@@ -129,3 +130,9 @@ export type PasswordRuleState = 'empty' | 'met' | 'unmet';
  * sessions left the connection (429), or the API failed or could not be reached.
  */
 export type DemoError = 'unavailable' | 'tooMany' | 'failed';
+
+/**
+ * Why a sign-in with Google failed: a reason that the API wrote in the address once back from
+ * Google, or `unreachable` when its start could not reach the API, or the API failed (5xx).
+ */
+export type GoogleSignInError = GoogleSignInFailure | 'unreachable';

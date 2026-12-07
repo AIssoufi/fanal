@@ -11,25 +11,26 @@ import { FormAlert } from '../FormAlert/FormAlert';
 import { BrandPanel } from './BrandPanel/BrandPanel';
 import { LOGIN_TEXTS } from './constants';
 import { DemoBox } from './DemoBox/DemoBox';
+import { GoogleSignIn } from './GoogleSignIn/GoogleSignIn';
 import { useLoginForm } from '../hooks/useLoginForm/useLoginForm';
 import * as styles from './LoginPage.css';
 import { PasswordInput } from '../PasswordInput/PasswordInput';
 
 /**
- * Sign-in page (`/connexion`), from the Login mockup: the brand panel, then the form with the
- * address, the password and "Rester connecté sur cet ordinateur", then the box "Découvrir sans
- * compte". Phones show the form alone, under a small brand, as in the structure of MobileLogin.
- * The fields are checked with the rules of the API when sent; once signed in, the app opens the
- * page of the `retour` parameter, which a signed-in page asked for without a session left there,
- * or else the dashboard. "Essayer la démo" always opens the dashboard: the page of `retour`
- * belongs to another account.
- *
- * "Continuer avec Google" and its separator wait for the Google sign-in (ticket T25).
+ * Sign-in page (`/connexion`), from the Login mockup: the brand panel, then "Continuer avec
+ * Google" and its separator, the form with the address, the password and "Rester connecté sur cet
+ * ordinateur", then the box "Découvrir sans compte". Phones show the form alone, under a small
+ * brand, as in the structure of MobileLogin. The fields are checked with the rules of the API when
+ * sent; once signed in, the app opens the page of the `retour` parameter, which a signed-in page
+ * asked for without a session left there, or else the dashboard. The sign-in with Google takes
+ * the box and the page of `retour` with it, and tells under its button why it failed when the API
+ * sends the browser back with `echec`. "Essayer la démo" always opens the dashboard: the page of
+ * `retour` belongs to another account.
  */
 export function LoginPage() {
   useDocumentTitle(PAGES.login.documentTitle);
   const navigate = useNavigate();
-  const { retour } = useSearch({ from: '/public/connexion' });
+  const { retour, echec } = useSearch({ from: '/public/connexion' });
   const { form, formError, submit } = useLoginForm({
     onSignedIn: () => navigate({ href: retour ?? AFTER_LOGIN_PATH, replace: true }),
   });
@@ -49,6 +50,11 @@ export function LoginPage() {
             <h1 className={styles.title}>{PAGES.login.title}</h1>
             <p className={styles.subtitle}>{LOGIN_TEXTS.subtitle}</p>
           </div>
+          <GoogleSignIn
+            getRemember={() => form.getValues('remember')}
+            returnPath={retour}
+            failure={echec}
+          />
           <form noValidate className={styles.form} onSubmit={(event) => void submit(event)}>
             <TextField
               {...form.register('email')}

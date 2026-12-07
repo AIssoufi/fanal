@@ -1,7 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import type { Network } from '../api/types';
-import type { CALENDAR_VIEWS, CONNECTION_FAILURES, STATS_PERIOD_SLUGS } from './constants';
+import type {
+  CALENDAR_VIEWS,
+  CONNECTION_FAILURES,
+  GOOGLE_SIGN_IN_FAILURES,
+  STATS_PERIOD_SLUGS,
+} from './constants';
 
 /** View of the calendar, one of {@link CALENDAR_VIEWS}. */
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];
@@ -57,6 +62,9 @@ export interface RouterContext {
   queryClient: QueryClient;
 }
 
+/** Reason of a failed sign-in with Google, in `?echec=` of the sign-in page. */
+export type GoogleSignInFailure = (typeof GOOGLE_SIGN_IN_FAILURES)[number];
+
 /** Search parameters of the sign-in page. */
 export interface LoginSearch {
   /**
@@ -64,6 +72,8 @@ export interface LoginSearch {
    * "/calendrier?vue=semaine"; the dashboard when missing.
    */
   retour?: string;
+  /** Why the last sign-in with Google failed, when the API sent the browser back with it. */
+  echec?: GoogleSignInFailure;
 }
 
 /** Search parameters of a page opened by the link of an e-mail: password reset or invitation. */

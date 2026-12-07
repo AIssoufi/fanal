@@ -76,6 +76,24 @@ describe('parseLoginSearch', () => {
     });
   });
 
+  it('reads the reason of a failed sign-in with Google, with or without a page', () => {
+    expect(parseLoginSearch({ echec: 'compte-inconnu', retour: '/brouillons' })).toEqual({
+      retour: '/brouillons',
+      echec: 'compte-inconnu',
+    });
+    expect(parseLoginSearch({ echec: 'refus' })).toEqual({ echec: 'refus' });
+  });
+
+  it.each([['access_denied'], ['Refus'], [404], [['refus']]])(
+    'sets the unknown reason %j to undefined, over the value of the address',
+    (echec) => {
+      const search = parseLoginSearch({ echec });
+
+      expect(search).toHaveProperty('echec', undefined);
+      expect({ echec, ...search }.echec).toBeUndefined();
+    },
+  );
+
   it('gives nothing without parameters', () => {
     expect(parseLoginSearch({})).toEqual({});
   });

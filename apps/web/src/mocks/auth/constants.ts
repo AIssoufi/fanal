@@ -69,6 +69,11 @@ export const MOCK_PROBLEMS = {
     title: 'Invalid password reset link',
   },
   demoUnavailable: { status: 503, code: 'demo-unavailable', title: 'Demo unavailable' },
+  googleSignInUnavailable: {
+    status: 503,
+    code: 'google-sign-in-unavailable',
+    title: 'Sign-in with Google unavailable',
+  },
 } as const;
 
 /** Start of the tokens of the password reset links of the mocks, followed by a number. */

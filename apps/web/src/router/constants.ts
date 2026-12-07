@@ -60,6 +60,20 @@ export const ACCOUNT_ID_PATTERN = POST_ID_PATTERN;
  */
 export const CONNECTION_FAILURES = ['refus', 'expire', 'erreur'] as const;
 
+/**
+ * Reasons of a failed sign-in with Google, which the API writes in `?echec=` of the sign-in page:
+ * the user left the page of Google, the sign-in expired, no account uses the address, the account
+ * has no workspace, the API has no client of Google, or another failure.
+ */
+export const GOOGLE_SIGN_IN_FAILURES = [
+  'refus',
+  'expire',
+  'compte-inconnu',
+  'sans-espace',
+  'indisponible',
+  'erreur',
+] as const;
+
 /** Address of the dashboard, where the app goes once signed in when no other page waits. */
 export const DASHBOARD_PATH = '/';
 

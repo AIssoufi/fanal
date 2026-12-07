@@ -94,6 +94,22 @@ test.describe('Sign-up and sign-in', () => {
     await expect(page).toHaveURL('/connexion');
   });
 
+  test('tells that the sign-in with Google is off, and keeps the form at hand', async ({
+    page,
+  }) => {
+    await page.goto(LOGIN_PAGE.path);
+    await page.getByRole('button', { name: 'Continuer avec Google' }).click();
+
+    await expect(
+      page.getByText(
+        'La connexion avec Google n’est pas disponible pour le moment. Connectez-vous avec votre e-mail.',
+      ),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continuer avec Google' })).toBeEnabled();
+    await expect(page.getByLabel('Adresse e-mail')).toBeVisible();
+    await expect(page).toHaveURL(LOGIN_PAGE.path);
+  });
+
   test('tells that an unknown invitation link no longer works, and leads back to the sign-in', async ({
     page,
   }) => {

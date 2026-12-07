@@ -76,6 +76,52 @@ describe('POST /auth/demo of the mocks', () => {
   });
 });
 
+describe('POST /auth/google of the mocks', () => {
+  it('signs the demo account in at once and answers the page to come back to', async () => {
+    const { status, body } = await send({
+      route: '/auth/google',
+      body: { remember: true, return_path: '/calendrier?vue=semaine' },
+    });
+
+    expect(status).toBe(200);
+    expect(body).toEqual({ authorize_url: '/calendrier?vue=semaine' });
+    expect(mockAuthState.cookie).toBe('mock-refresh-1');
+    const session = await send({ route: '/auth/refresh' });
+    expect(session.body).toMatchObject({ user: { email: DEMO_ACCOUNT.email } });
+    expect(mockAuthState.refreshTokens.get('mock-refresh-2')?.persistent).toBe(true);
+  });
+
+  it.each([
+    ['without a body', undefined],
+    ['without a page', { remember: false }],
+    ['with a page of another site', { return_path: '//evil.example' }],
+    ['with a page that is not a path', { return_path: 'https://evil.example/' }],
+    ['with a page of another type', { return_path: 12, remember: 'yes' }],
+    ['with a body that is not an object', ['/brouillons']],
+  ])('answers the dashboard %s, for a session that ends with the browser', async (_case, body) => {
+    const { status, body: answer } = await send({ route: '/auth/google', body });
+
+    expect(status).toBe(200);
+    expect(answer).toEqual({ authorize_url: '/' });
+    expect(mockAuthState.refreshTokens.get('mock-refresh-1')?.persistent).toBe(false);
+  });
+
+  it('answers 503 google-sign-in-unavailable without the demo account', async () => {
+    mockAuthState.accounts = mockAuthState.accounts.filter(
+      ({ email }) => email !== DEMO_ACCOUNT.email,
+    );
+
+    const { status, type, body } = await send({ route: '/auth/google', body: {} });
+
+    expect(status).toBe(503);
+    expect(type).toBe('application/problem+json');
+    expect(body).toMatchObject({
+      type: 'https://fanal.issoufi.fr/problems/google-sign-in-unavailable',
+    });
+    expect(mockAuthState.cookie).toBeUndefined();
+  });
+});
+
 describe('POST /auth/login of the mocks', () => {
   it('signs the demo account in, in any case', async () => {
     const { status, body } = await send({

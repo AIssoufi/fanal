@@ -101,6 +101,9 @@ export default defineConfig({
         // Empty: the API draws its own signing key, and sends no error to Sentry.
         JWT_SECRET: '',
         SENTRY_DSN: '',
+        // Empty: the sign-in with Google stays off, whatever the `.env` of the API says.
+        GOOGLE_CLIENT_ID: '',
+        GOOGLE_CLIENT_SECRET: '',
         SIGNUPS_PER_HOUR: String(E2E_SIGNUPS_PER_HOUR),
       },
       url: `${API_URL}/health`,

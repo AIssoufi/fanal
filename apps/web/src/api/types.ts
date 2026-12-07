@@ -9,6 +9,12 @@ export type SessionResponse = components['schemas']['SessionResponse'];
 /** Body of the sign-in, `POST /auth/login`. */
 export type LoginRequest = components['schemas']['LoginRequest'];
 
+/** Body of the start of a sign-in with Google, `POST /auth/google`. */
+export type GoogleSignInRequest = components['schemas']['GoogleSignInRequest'];
+
+/** Page of Google where a sign-in with Google goes on, as `POST /auth/google` answers it. */
+export type GoogleAuthorizationResponse = components['schemas']['GoogleAuthorizationResponse'];
+
 /** Body of the sign-up, `POST /auth/signup`. */
 export type SignUpRequest = components['schemas']['SignUpRequest'];
 
