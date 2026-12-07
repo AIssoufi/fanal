@@ -35,8 +35,10 @@ copyFiles({ from: INTER_FILES_DIR, to: MANAGER_FONTS_DIR, files: MANAGER_FONT_FI
  */
 export default defineMain({
   framework: '@storybook/react-vite',
-  stories: ['../src/**/*.stories.@(ts|tsx)'],
-  addons: ['@storybook/addon-a11y'],
+  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(ts|tsx)'],
+  addons: ['@storybook/addon-a11y', '@storybook/addon-docs'],
+  // Date of the foot of the Accueil page (src/docs/pages/WelcomePage/sources.ts).
+  env: (config) => ({ ...config, STORYBOOK_BUILD_TIME: new Date().toISOString() }),
   storySorts: [{ order: STORY_ORDER }],
   staticDirs: [
     { from: BRAND_ASSETS_DIR, to: '/' },
