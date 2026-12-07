@@ -1,11 +1,10 @@
-"""Routes of the sign-in with Google: the start, where "Continuer avec Google" leads the browser,
-and the end, where Google sends it back. Both answer with a redirect, never with a body: the
-browser goes through them, not a script of the web app."""
+"""Routes of the sign-in with Google: the start, which "Continuer avec Google" calls, and the end,
+where Google sends the browser back, which answers with a redirect to the web app."""
 
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import RedirectResponse
 
 from fanal.api.auth.cookies import set_refresh_cookie
@@ -22,8 +21,10 @@ from fanal.api.auth.google_redirects import (
     set_google_cookie,
     web_page_of,
 )
+from fanal.api.auth.schemas import GoogleAuthorizationResponse, GoogleSignInRequest
 from fanal.api.dependencies import Resources
 from fanal.api.problems import problem_responses
+from fanal.application.auth.errors import GoogleSignInUnavailableError
 from fanal.application.auth.google_sign_in import (
     GoogleCallback,
     GoogleSignInFailure,
@@ -34,70 +35,36 @@ from fanal.application.auth.google_sign_in import (
 router = APIRouter(prefix="/auth/google", tags=["auth"])
 
 
-@router.get(
+@router.post(
     "",
     name=START_ROUTE,
-    summary="Sign in with Google",
+    summary="Start a sign-in with Google",
     description=(
-        'Where "Continuer avec Google" leads the browser, as a link rather than a request of a '
-        "script. The API keeps the sign-in in the `fanal_google_sign_in` cookie (`HttpOnly`, "
-        "`Secure`, `SameSite=Lax`, path `/auth/google`, ten minutes), then sends the browser to "
-        "Google, where the user picks their account. Without the OAuth client of Google "
-        "(`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), it sends the browser to the sign-in "
-        "page of the web app instead: `/connexion?echec=indisponible`. Needs no access token."
+        'What "Continuer avec Google" calls: the API keeps the sign-in in the '
+        "`fanal_google_sign_in` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path "
+        "`/auth/google`, ten minutes), and answers the page of Google where the user picks "
+        "their account, where the web app sends the browser. Google then sends it back to "
+        "`GET /auth/google/callback`, with the cookie. Needs no access token. Without the OAuth "
+        "client of Google (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), 503 "
+        "`google-sign-in-unavailable`."
     ),
-    response_class=RedirectResponse,
-    status_code=HTTPStatus.SEE_OTHER,
-    responses={
-        HTTPStatus.SEE_OTHER.value: {
-            "description": (
-                "To Google, or to the sign-in page of the web app when the sign-in with Google "
-                "is off."
-            )
-        },
-        **problem_responses(HTTPStatus.UNPROCESSABLE_CONTENT),
-    },
+    response_description="The page of Google.",
+    responses=problem_responses(HTTPStatus.UNPROCESSABLE_CONTENT, HTTPStatus.SERVICE_UNAVAILABLE),
 )
 async def start_google_sign_in(
-    request: Request,
-    resources: Resources,
-    google: GoogleServices,
-    remember: Annotated[
-        bool,
-        Query(
-            description=(
-                'Whether the user ticked "Rester connecté sur cet ordinateur": the session '
-                "then lasts 30 days without activity, and the cookie outlives the browser."
-            )
-        ),
-    ] = False,
-    return_path: Annotated[
-        str | None,
-        Query(
-            description=(
-                "Page of the web app to open once signed in, such as `/calendrier?vue=semaine`: "
-                "the dashboard when missing, or when it would lead out of the web app."
-            ),
-            examples=["/calendrier?vue=semaine"],
-        ),
-    ] = None,
-) -> RedirectResponse:
-    """Send the browser to Google, or back to the sign-in page when the sign-in is off."""
-    path = return_path_of(return_path)
+    body: GoogleSignInRequest, request: Request, response: Response, google: GoogleServices
+) -> GoogleAuthorizationResponse:
+    """Keep a new sign-in with Google in its cookie, and return the page of Google."""
     if google is None:
-        page = login_page_of(
-            web_app_url=resources.web_app_url, failure=UNAVAILABLE_VALUE, return_path=path
-        )
-        return RedirectResponse(page, status_code=HTTPStatus.SEE_OTHER)
+        raise GoogleSignInUnavailableError
     start = begin_google_sign_in(
-        persistent=remember,
-        return_path=path,
+        persistent=body.remember,
+        return_path=return_path_of(body.return_path),
         redirect_uri=str(request.url_for(CALLBACK_ROUTE)),
         services=google,
     )
-    response = RedirectResponse(start.authorization_url, status_code=HTTPStatus.SEE_OTHER)
     set_google_cookie(response, start.sealed)
-    return response
+    return GoogleAuthorizationResponse(authorize_url=start.authorization_url)
 
 
 @router.get(

@@ -20,6 +20,7 @@ export const AUTH_PROBLEM_CODES = {
   alreadyMember: 'already-member',
   memberElsewhere: 'member-elsewhere',
   demoUnavailable: 'demo-unavailable',
+  googleSignInUnavailable: 'google-sign-in-unavailable',
 } as const;
 
 /** Status of the answer of the API to too many attempts. */

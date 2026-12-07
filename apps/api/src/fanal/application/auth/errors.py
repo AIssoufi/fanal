@@ -65,6 +65,13 @@ class WrongPasswordError(AuthError):
         super().__init__("The current password is wrong.")
 
 
+class GoogleSignInUnavailableError(AuthError):
+    """The API has no OAuth client of Google, so no one can sign in with Google."""
+
+    def __init__(self) -> None:
+        super().__init__("The sign-in with Google is off on this API: sign in with a password.")
+
+
 class DemoUnavailableError(AuthError):
     """The shared account of the demo is missing, or belongs to no workspace: the demo data
     is not there, as before its first seed."""

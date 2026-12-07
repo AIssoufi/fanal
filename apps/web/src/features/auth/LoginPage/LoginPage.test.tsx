@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
 
 import { sessionStore } from '../../../api/session/store';
+import { mockAuthState } from '../../../mocks/auth/state';
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
 import { findAxeViolations } from '../../../test/axe';
@@ -54,7 +55,7 @@ describe('LoginPage', () => {
       screen.getByRole('checkbox', { name: 'Rester connecté sur cet ordinateur' }),
     ).toBeChecked();
     expect(screen.getByText('Pas encore de compte ?')).toBeInTheDocument();
-    expect(screen.queryByText('Continuer avec Google')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuer avec Google' })).toBeInTheDocument();
     expect(document.title).toBe('Fanal, connexion');
     expect(await findAxeViolations(container)).toEqual([]);
   });
@@ -219,6 +220,58 @@ describe('LoginPage', () => {
       );
     });
     expect(password).toHaveFocus();
+  });
+
+  it('puts « Continuer avec Google » and its separator between the heading and the form', async () => {
+    await renderApp({ path: '/connexion' });
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Se connecter' });
+    const google = screen.getByRole('button', { name: 'Continuer avec Google' });
+    const separator = screen.getByText('ou avec votre e-mail');
+    const email = screen.getByLabelText('Adresse e-mail');
+    expect(heading.compareDocumentPosition(google)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(google.compareDocumentPosition(separator)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(separator.compareDocumentPosition(email)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(email.closest('form')).not.toContainElement(google);
+  });
+
+  it('signs in with Google, with the choice of the box, and opens the page asked for', async () => {
+    const user = userEvent.setup();
+    const { history } = await renderApp({ path: '/connexion?retour=%2Fbrouillons' });
+
+    await user.click(screen.getByRole('checkbox', { name: 'Rester connecté sur cet ordinateur' }));
+    await user.click(screen.getByRole('button', { name: 'Continuer avec Google' }));
+
+    await waitFor(() => {
+      expect(history.location.pathname).toBe('/brouillons');
+    });
+    await waitFor(() => {
+      expect(sessionStore.getState().session?.user.name).toBe('Camille Roux');
+    });
+    expect(mockAuthState.refreshTokens.get('mock-refresh-1')?.persistent).toBe(false);
+  });
+
+  it('tells why the sign-in with Google failed, and drops the reason from the address', async () => {
+    const { history } = await renderApp({
+      path: '/connexion?echec=compte-inconnu&retour=%2Fbrouillons',
+    });
+
+    expect(
+      await screen.findByText(
+        'Aucun compte Fanal n’utilise cette adresse Google. Créez d’abord un compte avec cette adresse.',
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(history.location.search).toBe('?retour=%2Fbrouillons');
+    });
+    expect(history.location.pathname).toBe('/connexion');
+  });
+
+  it('ignores a reason of the address that the API does not write', async () => {
+    await renderApp({ path: '/connexion?echec=access_denied' });
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('puts the box of the demo between "Se connecter" and the link to the sign-up', async () => {

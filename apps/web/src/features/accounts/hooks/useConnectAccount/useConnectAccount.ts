@@ -7,7 +7,7 @@ import { ACCOUNTS_QUERY_KEY } from '../../../../api/constants';
 import type { AuthorizationResponse, Network } from '../../../../api/types';
 import { useToast } from '../../../../hooks/useToast/useToast';
 import { ACCOUNTS_TEXTS, FAILURE_MESSAGES, RECONNECT_TEXTS } from '../../constants/texts';
-import { followAuthorization } from '../../utils/navigation';
+import { followAuthorization } from '../../../../utils/navigation';
 
 /** What {@link useConnectAccount} gives to the ConnectAccount and Reconnect dialogs. */
 export interface AccountConnection {

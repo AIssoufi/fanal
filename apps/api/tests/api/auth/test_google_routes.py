@@ -76,9 +76,16 @@ def cookie_of(response: Response, name: str) -> SimpleCookie:
     return cookie
 
 
-def start(client: TestClient, **params: str) -> Response:
-    """Follow "Continuer avec Google", without following the redirect to Google."""
-    return client.get("/auth/google", params=params, follow_redirects=False)
+def start(client: TestClient, **body: object) -> Response:
+    """Press "Continuer avec Google": the API answers the page of Google."""
+    return client.post("/auth/google", json=body)
+
+
+def google_page_of(response: Response) -> str:
+    """Return the page of Google that a start answers."""
+    url = response.json()["authorize_url"]
+    assert isinstance(url, str)
+    return url
 
 
 def come_back(client: TestClient, **params: str) -> Response:
@@ -86,9 +93,9 @@ def come_back(client: TestClient, **params: str) -> Response:
     return client.get(CALLBACK, params=params, follow_redirects=False)
 
 
-def sign_in(client: TestClient, **params: str) -> Response:
+def sign_in(client: TestClient, **body: object) -> Response:
     """Start a sign-in, then come back from Google with its state and a code."""
-    state = query_of(start(client, **params).headers["location"])["state"]
+    state = query_of(google_page_of(start(client, **body)))["state"]
     return come_back(client, state=state, code="4/0AeaYSHB-code")
 
 
@@ -104,8 +111,8 @@ def test_sends_the_browser_to_google_with_the_sign_in_in_a_cookie(
 ) -> None:
     response = start(client, return_path=RETURN_PATH)
 
-    assert response.status_code == HTTPStatus.SEE_OTHER
-    location = response.headers["location"]
+    assert response.status_code == HTTPStatus.OK
+    location = google_page_of(response)
     assert location.startswith(f"{GOOGLE_PAGE}?")
     assert query_of(location)["redirect_uri"] == f"{BASE_URL}{CALLBACK}"
     cookie = cookie_of(response, GOOGLE_COOKIE_NAME)[GOOGLE_COOKIE_NAME]
@@ -116,12 +123,29 @@ def test_sends_the_browser_to_google_with_the_sign_in_in_a_cookie(
     assert cookie["samesite"].lower() == "lax"
 
 
-def test_tells_the_web_app_when_the_sign_in_with_google_is_off(auth_client: TestClient) -> None:
+def test_answers_503_when_the_sign_in_with_google_is_off(auth_client: TestClient) -> None:
     response = start(auth_client, return_path=RETURN_PATH)
 
-    assert response.status_code == HTTPStatus.SEE_OTHER
-    assert failure_of(response) == {"echec": ["indisponible"], "retour": [RETURN_PATH]}
+    assert_problem(
+        response, status=HTTPStatus.SERVICE_UNAVAILABLE, code="google-sign-in-unavailable"
+    )
     assert "set-cookie" not in response.headers
+
+
+@pytest.mark.parametrize(
+    "body", [{"remember": "maybe"}, {"return_path": 12}, {"remember": None}, []]
+)
+def test_refuses_a_body_of_other_types(client: TestClient, body: object) -> None:
+    response = client.post("/auth/google", json=body)
+
+    assert_problem(response, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
+    assert "set-cookie" not in response.headers
+
+
+def test_refuses_a_start_without_a_body(client: TestClient) -> None:
+    response = client.post("/auth/google")
+
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
 
 
 def test_starts_without_a_database(
@@ -135,8 +159,8 @@ def test_starts_without_a_database(
     with TestClient(app, base_url=BASE_URL) as plain:
         response = start(plain)
 
-    assert response.status_code == HTTPStatus.SEE_OTHER
-    assert response.headers["location"].startswith(f"{GOOGLE_PAGE}?")
+    assert response.status_code == HTTPStatus.OK
+    assert google_page_of(response).startswith(f"{GOOGLE_PAGE}?")
 
 
 def test_opens_a_session_and_the_page_asked_for(
@@ -166,7 +190,7 @@ def test_opens_the_dashboard_without_a_page_asked_for(
 def test_keeps_the_session_when_the_user_chose_to_stay_signed_in(
     client: TestClient, fakes: FakeServices, camille: FakeUser
 ) -> None:
-    response = sign_in(client, remember="true")
+    response = sign_in(client, remember=True)
 
     refresh = cookie_of(response, REFRESH_COOKIE_NAME)[REFRESH_COOKIE_NAME]
     assert refresh["max-age"] == str(int(PERSISTENT_SESSION_LIFETIME.total_seconds()))
@@ -197,7 +221,7 @@ def test_opens_the_dashboard_rather_than_another_site(
 def test_refuses_a_browser_that_did_not_start_the_sign_in(
     client: TestClient, google: FakeGoogle, camille: FakeUser
 ) -> None:
-    state = query_of(start(client).headers["location"])["state"]
+    state = query_of(google_page_of(start(client)))["state"]
     client.cookies.clear()
 
     response = come_back(client, state=state, code="4/0AeaYSHB-code")
@@ -209,7 +233,7 @@ def test_refuses_a_browser_that_did_not_start_the_sign_in(
 def test_serves_the_cookie_of_the_start_once(
     client: TestClient, fakes: FakeServices, camille: FakeUser
 ) -> None:
-    state = query_of(start(client).headers["location"])["state"]
+    state = query_of(google_page_of(start(client)))["state"]
     come_back(client, state=state, code="4/0AeaYSHB-code")
 
     response = come_back(client, state=state, code="4/0AeaYSHB-code")
@@ -219,7 +243,7 @@ def test_serves_the_cookie_of_the_start_once(
 
 
 def test_tells_that_the_user_refused(client: TestClient, camille: FakeUser) -> None:
-    state = query_of(start(client, return_path=RETURN_PATH).headers["location"])["state"]
+    state = query_of(google_page_of(start(client, return_path=RETURN_PATH)))["state"]
 
     response = come_back(client, state=state, error="access_denied")
 

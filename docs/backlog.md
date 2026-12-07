@@ -1165,8 +1165,10 @@ Statut : fait
 - [x] Actif seulement avec `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`, ensemble ; sans eux, `/connexion?echec=indisponible`. (L'un sans l'autre arrête l'API au démarrage.)
 
 #### T25b Bouton « Continuer avec Google »
-Statut : à faire
-- [ ] Le bouton et son séparateur des maquettes Login et MobileLogin, qui suivent « Rester connecté sur cet ordinateur » et la page de `retour` ; le message de chaque échec sur `/connexion`. Avec les mocks, sans API, le bouton connecte le compte de démo des mocks.
+Statut : fait
+- [x] Le bouton et son séparateur des maquettes Login et MobileLogin, qui suivent « Rester connecté sur cet ordinateur » et la page de `retour` ; le message de chaque échec sur `/connexion`. Avec les mocks, sans API, le bouton connecte le compte de démo des mocks.
+
+Écarts notés dans docs/maquettes/ecarts.md : 3 lignes.
 
 #### T25c Client OAuth de Google en ligne
 Statut : à faire

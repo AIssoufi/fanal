@@ -3,6 +3,8 @@ import { queryOptions } from '@tanstack/react-query';
 import { authClient } from './authClient';
 import { PASSWORD_RESET_LINK_QUERY_KEY } from './constants';
 import type {
+  GoogleAuthorizationResponse,
+  GoogleSignInRequest,
   LoginRequest,
   PasswordResetAccount,
   PasswordResetConfirmRequest,
@@ -38,6 +40,23 @@ export async function logIn(body: LoginRequest): Promise<SessionResponse> {
  */
 export async function openDemoSession(): Promise<SessionResponse> {
   return readApiData<SessionResponse>(await authClient.POST('/auth/demo'));
+}
+
+/**
+ * Starts a sign-in with Google (`POST /auth/google`): the API keeps the sign-in on its way in a
+ * cookie and answers the page of Google where the browser goes next. Google then sends the
+ * browser back to the API, which opens the session and sends it on to the page of `return_path`.
+ *
+ * @param body Whether to stay signed in on this computer, and the page of the app to open once
+ *   signed in.
+ * @returns The page of Google, or a page of the app itself with the mocks.
+ * @throws {ApiError} 503 `google-sign-in-unavailable` when the API has no client of Google, 422.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function startGoogleSignIn(
+  body: GoogleSignInRequest,
+): Promise<GoogleAuthorizationResponse> {
+  return readApiData<GoogleAuthorizationResponse>(await authClient.POST('/auth/google', { body }));
 }
 
 /**

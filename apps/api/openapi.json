@@ -465,51 +465,33 @@
       }
     },
     "/auth/google": {
-      "get": {
+      "post": {
         "tags": [
           "auth"
         ],
-        "summary": "Sign in with Google",
-        "description": "Where \"Continuer avec Google\" leads the browser, as a link rather than a request of a script. The API keeps the sign-in in the `fanal_google_sign_in` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google`, ten minutes), then sends the browser to Google, where the user picks their account. Without the OAuth client of Google (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), it sends the browser to the sign-in page of the web app instead: `/connexion?echec=indisponible`. Needs no access token.",
-        "operationId": "start_google_sign_in_auth_google_get",
-        "parameters": [
-          {
-            "name": "remember",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "Whether the user ticked \"Rester connecté sur cet ordinateur\": the session then lasts 30 days without activity, and the cookie outlives the browser.",
-              "default": false,
-              "title": "Remember"
-            },
-            "description": "Whether the user ticked \"Rester connecté sur cet ordinateur\": the session then lasts 30 days without activity, and the cookie outlives the browser."
+        "summary": "Start a sign-in with Google",
+        "description": "What \"Continuer avec Google\" calls: the API keeps the sign-in in the `fanal_google_sign_in` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google`, ten minutes), and answers the page of Google where the user picks their account, where the web app sends the browser. Google then sends it back to `GET /auth/google/callback`, with the cookie. Needs no access token. Without the OAuth client of Google (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), 503 `google-sign-in-unavailable`.",
+        "operationId": "start_google_sign_in_auth_google_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignInRequest"
+              }
+            }
           },
-          {
-            "name": "return_path",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Page of the web app to open once signed in, such as `/calendrier?vue=semaine`: the dashboard when missing, or when it would lead out of the web app.",
-              "examples": [
-                "/calendrier?vue=semaine"
-              ],
-              "title": "Return Path"
-            },
-            "description": "Page of the web app to open once signed in, such as `/calendrier?vue=semaine`: the dashboard when missing, or when it would lead out of the web app."
-          }
-        ],
+          "required": true
+        },
         "responses": {
-          "303": {
-            "description": "To Google, or to the sign-in page of the web app when the sign-in with Google is off."
+          "200": {
+            "description": "The page of Google.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleAuthorizationResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Unprocessable Content",
@@ -517,6 +499,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -4225,6 +4217,58 @@
         ],
         "title": "ChartBarResponse",
         "description": "One bar of the chart of the interactions: a day, or a week cut to the period."
+      },
+      "GoogleAuthorizationResponse": {
+        "properties": {
+          "authorize_url": {
+            "type": "string",
+            "title": "Authorize Url",
+            "description": "Page of Google, with the state, the nonce and the PKCE challenge of the sign-in. The web app sends the browser there; Google then sends it back to `GET /auth/google/callback` within ten minutes.",
+            "examples": [
+              "https://accounts.google.com/o/oauth2/v2/auth?client_id=1234-abcd.apps.googleusercontent.com&redirect_uri=https%3A%2F%2Fapi.fanal.issoufi.fr%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=openid+email&state=Xy3kQ9&nonce=Lm7pR2&code_challenge=E9Melhoa&code_challenge_method=S256&prompt=select_account"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "authorize_url"
+        ],
+        "title": "GoogleAuthorizationResponse",
+        "description": "Address of Google where the user picks their account."
+      },
+      "GoogleSignInRequest": {
+        "properties": {
+          "remember": {
+            "type": "boolean",
+            "title": "Remember",
+            "description": "Box \"Rester connecté sur cet ordinateur\" when the button is pressed: the session then lasts 30 days without activity, instead of ending with the browser.",
+            "default": false
+          },
+          "return_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Path",
+            "description": "Page of the web app to open once signed in, with its search: the dashboard when missing, or when it would lead out of the web app.",
+            "examples": [
+              "/calendrier?vue=semaine"
+            ]
+          }
+        },
+        "type": "object",
+        "title": "GoogleSignInRequest",
+        "description": "Button \"Continuer avec Google\" of the sign-in page.",
+        "examples": [
+          {
+            "remember": true,
+            "return_path": "/calendrier?vue=semaine"
+          }
+        ]
       },
       "Granularity": {
         "type": "string",

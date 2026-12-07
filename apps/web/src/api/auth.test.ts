@@ -18,6 +18,7 @@ import {
   refreshSession,
   requestPasswordReset,
   signUp,
+  startGoogleSignIn,
 } from './auth';
 
 /** Sign-in of the demo account. */
@@ -78,6 +79,38 @@ describe('logIn', () => {
     server.use(http.post(apiUrl('/auth/login'), () => HttpResponse.error()));
 
     await expect(logIn(DEMO_LOGIN)).rejects.toBeInstanceOf(TypeError);
+  });
+});
+
+describe('startGoogleSignIn', () => {
+  it('answers the page where the sign-in goes on, a page of the app with the mocks', async () => {
+    const answer = await startGoogleSignIn({ remember: false, return_path: '/brouillons' });
+
+    expect(answer).toEqual({ authorize_url: '/brouillons' });
+  });
+
+  it('throws the problem of an API without the sign-in with Google', async () => {
+    server.use(
+      http.post(apiUrl('/auth/google'), () =>
+        HttpResponse.json(
+          { type: 'https://fanal.issoufi.fr/problems/google-sign-in-unavailable', status: 503 },
+          { status: 503, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+
+    const error: unknown = await startGoogleSignIn({ remember: false }).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 503 });
+  });
+
+  it('throws a TypeError when the API cannot be reached', async () => {
+    server.use(http.post(apiUrl('/auth/google'), () => HttpResponse.error()));
+
+    await expect(startGoogleSignIn({ remember: true })).rejects.toBeInstanceOf(TypeError);
   });
 });
 
