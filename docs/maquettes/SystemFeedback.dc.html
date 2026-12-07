@@ -14,10 +14,10 @@ body{margin:0}
 button,input,textarea{font:inherit}
 </style>
 </helmet>
-<div style="width:1200px;height:1120px;box-sizing:border-box;padding:40px;background:#F4F5F3;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;flex-direction:column;gap:24px">
+<div style="width:1200px;height:880px;box-sizing:border-box;padding:40px;background:#F4F5F3;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;flex-direction:column;gap:24px">
 <header style="display:flex;flex-direction:column;gap:8px">
 <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Messages système</h1>
-<p style="margin:0;font-size:14px;color:#5B6168">Bannières, notifications, erreurs de champ, états vides et confirmations, communs à tous les écrans.</p>
+<p style="margin:0;font-size:14px;color:#5B6168">Bannières, notifications, erreurs de champ et états vides, communs à tous les écrans.</p>
 </header>
 <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:32px;align-items:start">
 
@@ -85,23 +85,11 @@ button,input,textarea{font:inherit}
 <span style="max-width:340px;font-size:14px;line-height:1.5;color:#3E444A">Les statistiques arrivent environ une heure après la première publication sur un compte.</span>
 </div>
 </section>
-
-<section style="display:flex;flex-direction:column;gap:12px">
-<h2 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em">QUITTER SANS ENREGISTRER</h2>
-<div role="alertdialog" aria-labelledby="fb-leave" style="display:flex;flex-direction:column;gap:12px;padding:24px 24px;border-radius:18px;background:#FFFFFF;box-shadow:0 24px 60px rgba(0,0,0,0.16);border:1px solid #E3E5E1">
-<h3 id="fb-leave" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Quitter sans enregistrer ?</h3>
-<p style="margin:0;font-size:14px;line-height:1.5;color:#3E444A">Votre texte n’a pas été enregistré en brouillon. Si vous quittez, il sera perdu.</p>
-<div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px">
-<button type="button" style="height:44px;padding:0 16px;border-radius:10px;border:1px solid #E3A58C;background:#FFFFFF;color:#8A2B0C;font-size:14px;font-weight:600;cursor:pointer">Quitter</button>
-<button type="button" style="height:44px;padding:0 16px;border-radius:10px;border:0;background:#0F6B60;color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer">Enregistrer le brouillon</button>
-</div>
-</div>
-</section>
 </div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1120}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":880}}'>
 class Component extends DCLogic {
   renderVals() {
     return {};

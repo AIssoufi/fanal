@@ -182,3 +182,13 @@ Les 7 lignes notées dans `ecarts.md` pendant le T29a, tranchées le 6 décembre
 | Story « Principal » de Field : menu « Fuseau horaire » du Profil | Validé. | Rien à changer |
 
 Ajout hors écarts : le site garde l’icône de Fanal partout. `favicon.ico` (16, 32 et 48 px, tiré de `favicon.svg`) rejoint les ressources, pour les anciens navigateurs, les favoris et les lecteurs de flux qui demandent `/favicon.ico` sans lire la page. Le site en ligne montre encore l’ancien Storybook : l’icône n’y apparaîtra qu’une fois le T29a fusionné et déployé, et cette vérification fait partie de la reprise.
+
+## 10. Écarts relevés au T30 (boutons de danger)
+
+Les 3 lignes notées dans `ecarts.md` pendant le T30, tranchées le 7 décembre. `ecarts.md` est vidé.
+
+| Écart | Décision | Code |
+| --- | --- | --- |
+| Marge de « Oui, déconnecter » (AccountSettings) : 16 px, contre 20 px pour les autres boutons Danger | Validé : 20 px (`space[5]`) pour tout bouton Danger. AccountSettings corrigée. | Rien à changer |
+| Carte d’un compte à reconnecter (Accounts) et réponse d’un réseau en échec (PublishFailed) gardés tels quels | Validé : ce sont des encadrés de danger, pas des boutons ; « Reconnecter » reste un bouton principal. La liste du T30 les citait à tort. | Rien à changer |
+| Fenêtre « Quitter sans enregistrer ? » (SystemFeedback) jamais codée | **La maquette est retirée.** Le texte en cours est enregistré automatiquement et garde sa place dans l’onglet (`sessionStorage`), même après un changement d’écran ou un rechargement : il n’y a rien à perdre, donc rien à confirmer. SystemFeedback ne montre plus que les bannières, les notifications, les erreurs de champ et les états vides. La règle « Danger contour à côté d’une action principale sûre » reste dans le README, sans exemple. | Rien à changer |

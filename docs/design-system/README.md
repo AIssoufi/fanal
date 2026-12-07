@@ -126,7 +126,7 @@ Texte en `danger`, fond en `danger-tint`, bordure en `danger-border`. `danger-st
 
 Deux boutons, deux moments d’une même action destructrice :
 
-- **Danger contour** ouvre l’action depuis une page ou un panneau : « Se déconnecter », « Déconnecter », « Quitter la démo ». Il sert aussi d’option destructrice dans une fenêtre dont l’action principale est sûre : « Quitter » à gauche de « Enregistrer le brouillon ». Texte `danger`, bordure `danger-border`, fond `surface`, `danger-tint` au survol.
+- **Danger contour** ouvre l’action depuis une page ou un panneau : « Se déconnecter », « Déconnecter », « Quitter la démo ». Il sert aussi d’option destructrice dans une fenêtre dont l’action principale est sûre. Texte `danger`, bordure `danger-border`, fond `surface`, `danger-tint` au survol.
 - **Danger** la confirme, à droite du pied d’une fenêtre de confirmation, à la place du bouton principal : « Supprimer », « Oui, déconnecter », « Devenir rédacteur ». Fond `danger-strong`, texte `on-danger-strong`, fond `danger` au survol.
 
 Jamais de Danger sans confirmation, jamais deux boutons de danger côte à côte, jamais un bouton principal `accent` dans la même fenêtre qu’un Danger.
