@@ -208,3 +208,22 @@ Les 9 lignes notées dans `ecarts.md` pendant le T29b, tranchées le 7 décembre
 | Page Icônes, sans maquette | Validée, avec une précision : les noms des icônes sont ceux du code, en anglais, et un nom français ne trouve rien. L’état vide devient « Aucune icône ne porte ce nom. Les noms sont en anglais, comme dans le code. » Le champ garde « Rechercher une icône ». | À faire (T29b, reprise) |
 | Page Logo, sans maquette | Validée telle que codée. Pas de lien de téléchargement : les fichiers sont dans le dépôt. | Rien à changer |
 | Page Accessibilité et sa section « Le vérifier », sans maquette | Validée telle que codée. | Rien à changer |
+
+## 12. Écarts relevés à la reprise du T29b et au T29c (pages des composants)
+
+Les 12 lignes notées dans `ecarts.md`, tranchées le 7 décembre. SbButtonDocs est corrigée ; `ecarts.md` est vidé.
+
+| Écart | Décision | Code |
+| --- | --- | --- |
+| « Commencer » en colonne étroite : sous 664 px, texte au-dessus du code, écart de 12 px | Validé. | Rien à changer |
+| Barre de l’aperçu : « Thème clair » sans « 1440 px » | Validé : une largeur affichée doit être vraie. Maquette corrigée. | Rien à changer |
+| « Afficher le code » haut de 44 px, toute la hauteur de la barre | Validé. Maquette corrigée. | Rien à changer |
+| « Masquer le code » quand le code est ouvert | Validé. La maquette montre maintenant l’état ouvert. | Rien à changer |
+| Bloc de code de Storybook avec son bouton « Copy » | **Refusé.** Les pages de documentation sont à nous et entièrement en français. Le code s’affiche dans notre propre bloc, collé sous la barre : fond `nav`, texte `surface`, police monospace de 13 px, retour à la ligne comme sur l’Accueil, jamais de défilement horizontal. Bouton « Copier » en haut à droite, 44 px de haut, texte `on-nav-muted`. Après un clic, il affiche « Copié » pendant 2 secondes, annoncé aux lecteurs d’écran. Le texte copié est la source de la story que Storybook fournit déjà. | À faire (T29d) |
+| Aperçu de 200 px et tuiles de 96 px au minimum, marge de 8 px dans les tuiles | Validé : une story plus haute agrandit son cadre. Maquette corrigée. | Rien à changer |
+| Variantes de Button : les 10 stories, sans « Avec icône » ni « Pleine largeur » | Validé : la grille montre les vraies stories. Maquette corrigée, dans l’ordre de `storybook.md`. | Rien à changer |
+| « Propriétés » : phrase raccourcie, vraies propriétés, valeurs des types dans l’ordre alphabétique | Validé. Maquette corrigée (`type` ajouté, `fullWidth` retiré). | Rien à changer |
+| Pastilles de « Jetons utilisés » à 24 px (`badge-sm`) | Validé, comme sur l’Accueil. Maquette corrigée. | Rien à changer |
+| Description tirée de `parameters.docs.description.component`, en français | Validé : les commentaires du code restent en anglais. `storybook.md` corrigé. | Rien à changer |
+| Liens : pas de « Fiche du design system » pour les 9 composants sans fiche ; maquette choisie par composant | Validé, liste comprise. Un lien n’apparaît que s’il mène quelque part. | Rien à changer |
+| Pages des 18 autres composants sur le modèle de Button (colonnes des variantes, cadre de 480 px des dialogues, cadre étroit des stories « Téléphone ») | Validé. | Rien à changer |

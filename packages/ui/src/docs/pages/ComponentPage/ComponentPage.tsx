@@ -31,7 +31,7 @@ export interface ComponentPageProps {
   links?: readonly ComponentLink[];
   /** The main story, rendered; the frame is left out without it. */
   story?: ReactNode;
-  /** The code of the main story, shown on demand. */
+  /** Element that renders the code of the main story in a `pre`, shown on demand. */
   code?: ReactNode;
   /** Every story, for the « Variantes » grid. */
   variants?: readonly VariantItem[];

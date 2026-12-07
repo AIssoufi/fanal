@@ -42,7 +42,8 @@ export function ComponentDocsPage() {
         sheetPaths: SHEET_PATHS,
       })}
       story={primary && <Story of={primary.storyExport} />}
-      code={primary && <Source of={primary.storyExport} dark />}
+      // Storybook computes the code of the story; the page shows its text in a block of its own.
+      code={primary && <Source of={primary.storyExport} />}
       variants={storyExports.map(({ id, name: storyName, storyExport }) => ({
         id,
         name: storyName,

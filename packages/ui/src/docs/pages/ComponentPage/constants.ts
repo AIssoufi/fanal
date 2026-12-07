@@ -19,6 +19,10 @@ export const PREVIEW_TEXTS = {
   theme: 'Thème clair',
   showCode: 'Afficher le code',
   hideCode: 'Masquer le code',
+  /** Button at the top right of the code. */
+  copy: 'Copier',
+  /** What the button says, and the page announces, for two seconds after a copy. */
+  copied: 'Copié',
 } as const;
 
 /** Titles of the sections of the page, in their order (SbButtonDocs mockup). */
