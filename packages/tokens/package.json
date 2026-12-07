@@ -1,27 +1,64 @@
 {
   "name": "@fanal/tokens",
   "version": "0.1.0",
-  "private": true,
   "description": "Fanal design tokens: vanilla-extract theme contract and themes generated from docs/design-system/tokens.json",
+  "keywords": [
+    "design-tokens",
+    "theme",
+    "vanilla-extract",
+    "fanal"
+  ],
+  "homepage": "https://storybook.issoufi.fr",
+  "bugs": "https://github.com/AIssoufi/fanal/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AIssoufi/fanal.git",
+    "directory": "packages/tokens"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "Adam Issoufi",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./fonts": "./src/fonts.ts",
     "./values": "./src/generated/tokens.ts"
   },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./fonts": {
+        "types": "./dist/fonts.d.ts",
+        "default": "./dist/fonts.js"
+      },
+      "./values": {
+        "types": "./dist/generated/tokens.d.ts",
+        "default": "./dist/values.js"
+      },
+      "./theme.css": "./dist/theme.css"
+    }
+  },
   "scripts": {
     "generate": "node scripts/generate-tokens.ts",
     "build": "pnpm run generate",
+    "build:package": "vite build --config vite.package.config.ts && tsc -p tsconfig.package.json",
+    "prepack": "pnpm run build:package",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
-    "@fontsource/space-grotesk": "^5.3.0",
-    "@vanilla-extract/css": "^1.21.3"
+    "@fontsource/space-grotesk": "^5.3.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "@vanilla-extract/css": "^1.21.3",
     "@vanilla-extract/vite-plugin": "^5.2.6",
     "typescript": "~6.0.3",
     "vite": "^8.4.1",
