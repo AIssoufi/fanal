@@ -115,7 +115,7 @@ Prérequis : T05d. Trois problèmes antérieurs relevés au T05d, le 6 décembre
 - Écarts notés dans `docs/maquettes/ecarts.md` : aucun (aucun écran ne change d'aspect).
 
 ### T06 Base de données, migrations et données de démo
-Statut : en cours, découpé en trois sous-étapes : les deux premières se font sans compte en ligne, la dernière attend le compte Neon de `docs/setup-comptes.md`
+Statut : fait, découpé en trois sous-étapes : les deux premières sans compte en ligne, la dernière avec le compte Neon de `docs/setup-comptes.md`
 Architecture : « Base de données ».
 
 #### T06a Schéma, migrations et machine à états
@@ -129,9 +129,9 @@ Statut : fait
 - [x] Script de seed idempotent : espace Maison Lumen, trois membres (admin, editor avec validation requise, viewer), comptes réseaux simulés, une trentaine de publications réparties sur le mois en cours (brouillons, programmées, publiées, une en échec) cohérentes avec les maquettes. (`pnpm api:seed`, voir `docs/database.md`. Avec l'accord d'Adam : 30 publications sur les quatre semaines passées et les quatre à venir plutôt que sur le seul mois en cours, comptées depuis le lundi de la semaine du seed ; lancé le 3 décembre 2026, le seed redonne les dates des maquettes et les 38 publications sur 30 jours des statistiques. Migration `posts.title`, facultatif, pour les titres des maquettes. Le lecteur, Paul Garnier, et les publications de novembre sont inventés. Deux publications attendent une validation, comme sur le tableau de bord, alors que le calendrier les montre programmées.)
 
 #### T06c Branche Neon par PR
-Statut : à faire
+Statut : fait
 Prérequis : compte Neon de `docs/setup-comptes.md`, clé d'API en secret GitHub, accord d'Adam.
-- [ ] Branche Neon par PR dans la CI, migrée puis supprimée à la fermeture de la PR.
+- [x] Branche Neon par PR dans la CI, migrée puis supprimée à la fermeture de la PR. (Workflow `neon-branch.yml` et script `infra/neon-branch.sh` : branche `pr-<numéro>` copiée de `main`, données comprises, recopiée à chaque push, puis migrations et `alembic check` ; supprimée à la fermeture. L’adresse de la branche, qui porte le mot de passe de production, est masquée dans les logs du dépôt public : l’action officielle de Neon ne la masquait pas. Avec l’accord d’Adam, « Neon migrations » est un contrôle obligatoire pour fusionner dans `main`, comme Web, API et E2E ; voir `docs/database.md`.)
 
 ## Phase 2 : comptes et publications
 

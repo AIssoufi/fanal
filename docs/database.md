@@ -56,6 +56,18 @@ Run from `apps/api`, with `DATABASE_URL` in `apps/api/.env` or the environment:
 - Migration files start with their date, then a random revision id: `2026_12_03_7822c43bc24a_create_the_tables_of_fanal.py`.
 - The CI applies the migrations to its database, then runs `alembic check`.
 - The API image holds no migration: the deployment workflow runs them on Neon before each new version of the API ([Deployment](deployment.md#workflows)).
+- Each pull request runs its migrations on a copy of the data of production first, its own branch of Neon ([below](#branch-of-each-pull-request)).
+
+### Branch of each pull request
+
+`.github/workflows/neon-branch.yml` gives each pull request of the repository its branch of the Neon project, `pr-<number>`, through `infra/neon-branch.sh`:
+
+- At each push, the branch copies `main` again, the branch of production, data included. The « Neon migrations » job then runs the migrations of the pull request on it, followed by `alembic check`. A migration that fails on the data of production, such as a `NOT NULL` column without a default added to a table that holds rows, fails this check before the merge, rather than the deployment after it.
+- When the pull request closes, merged or not, the « Neon branch deletion » job deletes the branch.
+- A branch copies the roles of its parent, passwords included. The script never prints the address of the branch: it masks it in the logs, then gives it to the migrations as `DATABASE_URL`.
+- The pull requests of a fork get no secrets, so no branch.
+- The free tier of Neon holds 10 branches, `main` included, so up to 9 pull requests open at once. A branch left behind by a failed deletion goes with a new run of the deletion job (Actions, the run of the closing, Re-run jobs), or by hand: `NEON_PROJECT_ID=<project> NEON_API_KEY=<key> PULL_REQUEST=<number> infra/neon-branch.sh delete`.
+- « Neon migrations » must pass before a merge into `main`, with the three jobs of the CI (choice of Adam, 7 December 2026); the deletion job is not required. The address is a direct connection to the branch, not through the pooler of Neon, as Neon advises for migrations.
 
 ## Demo data
 

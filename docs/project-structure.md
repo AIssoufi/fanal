@@ -5,7 +5,7 @@ A pnpm monorepo: each app and package has its own folder, dependencies and versi
 ```
 fanal/
 ├── .claude/skills/          skills of the coding agent, such as design-deviations
-├── .github/workflows/       CI, release-please, deployment and previews, see ci.md
+├── .github/workflows/       CI, release-please, deployment, previews and Neon branches, see ci.md
 ├── apps/
 │   ├── web/                 @fanal/web: React app built with Vite
 │   │   ├── e2e/             Playwright user journeys, with the mockup copy and helpers they share
@@ -50,7 +50,7 @@ fanal/
 │           ├── styles/      reset, global styles, border widths, font weights, hidden text
 │           └── utils/       helpers shared by several components
 ├── docs/                    documentation, mockups, design system, ADRs, backlog, screenshots of the README
-├── infra/                   Deployment scripts: Google Cloud setup, API, Pages, Scheduler, Cloud Tasks, domain
+├── infra/                   Deployment scripts: Google Cloud setup, API, Pages, Scheduler, Cloud Tasks, domain, Neon branches
 ├── docker-compose.yml       local Postgres 16
 ├── eslint.config.js         ESLint for every workspace
 ├── release-please-config.json  release components, with .release-please-manifest.json

@@ -15,10 +15,11 @@ Each push to `main` deploys Fanal once its CI passed, and each pull request gets
 
 ## Workflows
 
-| Workflow                        | Runs                                                         | Does                                                                                                                                                                 |
-| ------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/deploy.yml`  | Once the CI of a push to `main` passed, or by hand on `main` | API job: migrations on Neon, then `infra/deploy-api.sh`, which ends on `/health`. Pages job: builds the web app and Storybook, then `infra/deploy-pages.sh` for each |
-| `.github/workflows/preview.yml` | On each pull request of the repository                       | Builds the web app in the `mocks` mode and Storybook, deploys both as previews of Pages, and writes their addresses in a comment of the pull request                 |
+| Workflow                            | Runs                                                         | Does                                                                                                                                                                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/deploy.yml`      | Once the CI of a push to `main` passed, or by hand on `main` | API job: migrations on Neon, then `infra/deploy-api.sh`, which ends on `/health`. Pages job: builds the web app and Storybook, then `infra/deploy-pages.sh` for each                                                                    |
+| `.github/workflows/preview.yml`     | On each pull request of the repository                       | Builds the web app in the `mocks` mode and Storybook, deploys both as previews of Pages, and writes their addresses in a comment of the pull request                                                                                    |
+| `.github/workflows/neon-branch.yml` | On each pull request of the repository, and when it closes   | `infra/neon-branch.sh` copies `main` into the branch `pr-<number>` of Neon, then the migrations of the pull request run on it; the branch is deleted when the pull request closes ([Database](database.md#branch-of-each-pull-request)) |
 
 - **Order**: the deployment starts from a green CI of `main` only, at the commit that CI tested. A push to `main` cancels the CI of the one before, so an older commit never deploys after a newer one. Deployments run one at a time and are never stopped halfway.
 - **Migrations**: they run from the runner, before the new API, with the address of the database that the workflow reads from Secret Manager and masks in its logs. Each migration must keep the running API working, since the previous version serves the requests until the new one is up.
@@ -53,7 +54,7 @@ The preview of the web app answers the API with the mocks of `apps/web/src/mocks
 
 `INTERNAL_SECRET` stays unset: only Cloud Scheduler and Cloud Tasks call the `/internal` routes. The web app gets its settings when it is built, in the Pages job: `VITE_API_URL=https://api.fanal.issoufi.fr`, `VITE_SENTRY_ENVIRONMENT=production` and `VITE_SENTRY_DSN` from the GitHub variable `SENTRY_DSN_WEB`.
 
-A DSN of Sentry is no secret, since the one of the web app is written in its JavaScript: both are GitHub variables, in plain text, rather than secrets of Secret Manager, whose free tier holds 6 versions per billing account. The other values of GitHub are secrets: `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` ([docs/setup-comptes.md](setup-comptes.md)).
+A DSN of Sentry is no secret, since the one of the web app is written in its JavaScript: both are GitHub variables, in plain text, rather than secrets of Secret Manager, whose free tier holds 6 versions per billing account. The other values of GitHub are secrets: `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `NEON_API_KEY` and `NEON_PROJECT_ID`, for the branches of the pull requests ([docs/setup-comptes.md](setup-comptes.md)).
 
 ## First deployment
 
@@ -91,17 +92,18 @@ infra/check-api-image.sh fanal-api
 
 ## Scripts
 
-| Script                       | Who runs it                              | Purpose                                                                                                                          |
-| ---------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `infra/setup-wif.sh`         | Adam, once, after reading it             | Enable the APIs, create the Artifact Registry repository, the two service accounts, their roles and Workload Identity Federation |
-| `infra/deploy-api.sh`        | The deployment workflow, or Adam by hand | Build and push the image, deploy the Cloud Run service with the settings of production, check `/health`                          |
-| `infra/deploy-pages.sh`      | The deployment and preview workflows     | Upload a built site to a project of Cloudflare Pages, on its production branch or as a preview                                   |
-| `infra/setup-scheduler.sh`   | Adam, after the first deployment         | Create or update the service account of Cloud Scheduler and its three jobs                                                       |
-| `infra/setup-cloud-tasks.sh` | Adam, after `infra/setup-scheduler.sh`   | Enable Cloud Tasks, create or update the queue `fanal-dispatch` and the rights of `fanal-api-runtime` on it                      |
-| `infra/map-api-domain.sh`    | Adam, once, after the first deployment   | Map `api.fanal.issoufi.fr` to the Cloud Run service and print its DNS record                                                     |
-| `infra/check-api-image.sh`   | The CI, or anyone with Docker            | Start the image and check `/health`                                                                                              |
+| Script                       | Who runs it                               | Purpose                                                                                                                                      |
+| ---------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `infra/setup-wif.sh`         | Adam, once, after reading it              | Enable the APIs, create the Artifact Registry repository, the two service accounts, their roles and Workload Identity Federation             |
+| `infra/deploy-api.sh`        | The deployment workflow, or Adam by hand  | Build and push the image, deploy the Cloud Run service with the settings of production, check `/health`                                      |
+| `infra/deploy-pages.sh`      | The deployment and preview workflows      | Upload a built site to a project of Cloudflare Pages, on its production branch or as a preview                                               |
+| `infra/setup-scheduler.sh`   | Adam, after the first deployment          | Create or update the service account of Cloud Scheduler and its three jobs                                                                   |
+| `infra/setup-cloud-tasks.sh` | Adam, after `infra/setup-scheduler.sh`    | Enable Cloud Tasks, create or update the queue `fanal-dispatch` and the rights of `fanal-api-runtime` on it                                  |
+| `infra/map-api-domain.sh`    | Adam, once, after the first deployment    | Map `api.fanal.issoufi.fr` to the Cloud Run service and print its DNS record                                                                 |
+| `infra/neon-branch.sh`       | The Neon branch workflow, or Adam by hand | Create the branch of Neon of a pull request from `main`, or copy `main` into it again, then give its address to the migrations; or delete it |
+| `infra/check-api-image.sh`   | The CI, or anyone with Docker             | Start the image and check `/health`                                                                                                          |
 
-Each script but the last takes `--help`, and `--dry-run`, which prints the commands without running them:
+Each script but the last takes `--help`, and `--dry-run`, which prints the commands, or the requests to the API of Neon, without running them:
 
 ```bash
 GCP_PROJECT_ID=fanal-demo infra/setup-wif.sh --dry-run
@@ -110,6 +112,7 @@ GCP_PROJECT_ID=fanal-demo infra/setup-scheduler.sh --dry-run
 GCP_PROJECT_ID=fanal-demo infra/setup-cloud-tasks.sh --dry-run
 GCP_PROJECT_ID=fanal-demo infra/map-api-domain.sh --dry-run
 PAGES_PROJECT=fanal-web PAGES_DIRECTORY=apps/web/dist infra/deploy-pages.sh --dry-run
+NEON_PROJECT_ID=<project> PULL_REQUEST=125 infra/neon-branch.sh prepare --dry-run
 ```
 
 The addresses and names of production that several scripts share sit in `infra/lib.sh`. The CI checks the scripts with ShellCheck.
@@ -131,7 +134,7 @@ Workload Identity Federation lets the workflows of `AIssoufi/fanal`, and of no o
 - Cloud Scheduler: 3 jobs per billing account, all used by Fanal. The billing account is shared with other projects: a job of theirs would cost $0.10 a month.
 - Secret Manager: 6 secret versions per billing account, all used by Fanal: a new secret, or a new version of one, costs $0.06 a month while it lives.
 - Cloud Tasks: 1 million operations per month per billing account. A wake-up each minute, at most, makes about 45,000.
-- Neon: 100 CU-hours of compute per month, and the database stays awake 5 minutes after each query. A call to the dispatcher each minute would keep it awake for good and run out of it in the middle of the month, hence a call at the time of each job, and one each hour ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md)).
+- Neon: 100 CU-hours of compute per month, and the database stays awake 5 minutes after each query. A call to the dispatcher each minute would keep it awake for good and run out of it in the middle of the month, hence a call at the time of each job, and one each hour ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md)). It holds 10 branches: `main`, and one per open pull request ([Database](database.md#branch-of-each-pull-request)), whose migrations wake it about 5 minutes at each push.
 
 ## Error tracking
 

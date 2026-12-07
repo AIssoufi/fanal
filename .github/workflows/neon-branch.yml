@@ -1,0 +1,80 @@
+name: Neon branch
+
+# Gives each pull request its branch of the Neon database, pr-<number>, a copy of the branch main
+# of production, data included, and runs the migrations of the pull request on it: a migration
+# that fails on the data of production fails here, before the merge. The branch copies main again
+# at each push, and is deleted when the pull request closes. See docs/database.md.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+# The runs of a pull request wait for each other rather than stop halfway, so a deletion always
+# ends, and never meets a reset in progress.
+concurrency:
+  group: neon-branch-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PULL_REQUEST: ${{ github.event.pull_request.number }}
+
+jobs:
+  migrate:
+    name: Neon migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The pull requests of a fork get no secrets, so no branch.
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Installs uv; uv then installs the Python version of apps/api/.python-version.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: apps/api
+          enable-cache: true
+          # Relative to working-directory.
+          cache-dependency-glob: uv.lock
+
+      - run: uv sync --locked
+        working-directory: apps/api
+
+      # Creates the branch, or copies main into it again, then gives its address to the next step
+      # as DATABASE_URL, masked in the logs: it holds the password of production.
+      - name: Copy main into the branch of the pull request
+        run: infra/neon-branch.sh prepare
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+
+      # As the deployment does on main, then the check of the CI: the models hold no change that
+      # the migrations miss.
+      - name: Migrate the branch
+        working-directory: apps/api
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+
+  delete:
+    name: Neon branch deletion
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Delete the branch of the pull request
+        run: infra/neon-branch.sh delete
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
