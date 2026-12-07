@@ -67,7 +67,7 @@ Les dates sont stockées en UTC côté API et affichées dans le fuseau de l’u
 - Ses pages de documentation (addon docs, `packages/ui/src/docs`) : un accueil, des pages de fondations générées depuis `tokens.json` et des guides tirés du README du design system, sans copie à maintenir.
 - Publié sur Cloudflare Pages (storybook.fanal.issoufi.fr), avec prévisualisation par pull request.
 - Les jetons sont générés depuis `docs/design-system/tokens.json` (paquet `@fanal/tokens` ou directement dans `@fanal/ui`).
-- Aucun registre privé. Publication publique sur npm possible en fin de projet, avec Changesets.
+- Aucun registre privé. `@fanal/ui` et `@fanal/tokens` publiés sur npm par release-please, sous licence PolyForm Noncommercial (ADR 0011).
 
 ## Back-end et API
 
@@ -191,7 +191,7 @@ fanal/
   .github/workflows/     CI et déploiement
 ```
 
-Chaque ensemble a son dossier, ses dépendances et sa version : il peut sortir du dépôt sans réécriture. Workspaces pnpm, paquets marqués private. release-please gère les versions Node et Python.
+Chaque ensemble a son dossier, ses dépendances et sa version : il peut sortir du dépôt sans réécriture. Workspaces pnpm : l’application web est marquée private, `@fanal/ui` et `@fanal/tokens` sont publiables sur npm (ADR 0011). release-please gère les versions Node et Python.
 
 | Niveau | Outils |
 | --- | --- |

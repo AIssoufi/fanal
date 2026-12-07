@@ -38,9 +38,10 @@ apps/api/            API FastAPI (pyproject.toml, uv)
   src/fanal/application/   cas d'usage, un fichier par action
   src/fanal/adapters/      SQLAlchemy, R2, Resend, connecteurs réseaux
   src/fanal/api/           routeurs, schémas, dépendances, auth
-packages/ui/         @fanal/ui : composants, recipes, Storybook
-packages/tokens/     @fanal/tokens : thème vanilla-extract généré depuis tokens.json
+packages/ui/         @fanal/ui : composants, recipes, Storybook ; publiable sur npm (ADR 0011)
+packages/tokens/     @fanal/tokens : thème vanilla-extract généré depuis tokens.json ; publiable sur npm
 infra/               scripts gcloud (Cloud Run, Scheduler, Secret Manager)
+scripts/             contrôle des paquets npm (check-packages)
 docs/                maquettes, design system, architecture, backlog, ADR
 ```
 
@@ -55,6 +56,7 @@ pnpm e2e              # vide la base fanal_e2e, y écrit la démo, API (8010), b
 pnpm lint && pnpm typecheck   # eslint + prettier --check ; tsc strict racine et paquets
 pnpm format           # prettier --write
 pnpm --filter @fanal/tokens generate   # régénère packages/tokens/src/generated/tokens.ts (commité) depuis tokens.json
+pnpm packages:check   # emballe @fanal/tokens et @fanal/ui comme npm les recevrait, puis les installe dans une appli hors du monorepo qui vérifie ses types et se construit (registre npm requis, job Packages de la CI) ; build publié d'un paquet : pnpm --filter <paquet> build:package
 python3 docs/maquettes/check_tokens.py   # les maquettes n'emploient que les valeurs de tokens.json ; lancé par la CI (job Web) à chaque PR, un échec la bloque
 pnpm api:dev          # = cd apps/api && uv run fastapi dev src/fanal/main.py (8000, /docs)
 pnpm api:lint && pnpm api:typecheck   # ruff check + ruff format --check ; mypy strict

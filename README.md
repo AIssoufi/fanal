@@ -134,3 +134,7 @@ In development, the web app answers its API requests with mocks: sign in with `c
 ## Author
 
 [Adam Issoufi](https://github.com/AIssoufi)
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE): free for any noncommercial purpose, such as personal projects, study, research or the work of a noncommercial organization. Any commercial use needs the agreement of the author. The UI kit and its tokens, `@fanal/ui` and `@fanal/tokens`, are ready for npm under the same license ([npm packages](docs/ci.md#npm-packages)).

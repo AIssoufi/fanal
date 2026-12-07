@@ -5,5 +5,11 @@
     "jsx": "react-jsx",
     "types": ["node", "vite/client"]
   },
-  "include": ["src", ".storybook/**/*.ts", ".storybook/**/*.tsx", "vite.config.ts"]
+  "include": [
+    "src",
+    ".storybook/**/*.ts",
+    ".storybook/**/*.tsx",
+    "vite.config.ts",
+    "vite.package.config.ts"
+  ]
 }

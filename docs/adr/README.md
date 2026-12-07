@@ -12,3 +12,4 @@ Un fichier par décision, numéroté. Pour changer une décision, ajouter un nou
 - [0008 L'application web en un seul paquet JavaScript](0008-un-seul-paquet-javascript.md)
 - [0009 Répartiteur réveillé à l'heure de chaque tâche, plus un passage de secours](0009-repartiteur-reveille-a-l-heure.md)
 - [0010 Connexion avec Google sans Authlib](0010-connexion-google-sans-authlib.md)
+- [0011 @fanal/ui et @fanal/tokens publiés sur npm par release-please](0011-paquets-npm-avec-release-please.md)
