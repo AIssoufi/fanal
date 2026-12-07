@@ -13,6 +13,7 @@ from fanal.application.auth.errors import (
     DemoAccountLockedError,
     DemoUnavailableError,
     EmailTakenError,
+    GoogleSignInUnavailableError,
     InvalidAccessTokenError,
     InvalidCredentialsError,
     InvalidResetLinkError,
@@ -98,6 +99,13 @@ def problem_for(error: AuthError) -> ProblemError:
                 status=HTTPStatus.SERVICE_UNAVAILABLE,
                 code="demo-unavailable",
                 title="Demo unavailable",
+                detail=str(error),
+            )
+        case GoogleSignInUnavailableError():
+            return ProblemError(
+                status=HTTPStatus.SERVICE_UNAVAILABLE,
+                code="google-sign-in-unavailable",
+                title="Sign-in with Google unavailable",
                 detail=str(error),
             )
         case DemoAccountLockedError():

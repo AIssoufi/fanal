@@ -191,13 +191,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Sign in with Google
-         * @description Where "Continuer avec Google" leads the browser, as a link rather than a request of a script. The API keeps the sign-in in the `fanal_google_sign_in` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google`, ten minutes), then sends the browser to Google, where the user picks their account. Without the OAuth client of Google (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), it sends the browser to the sign-in page of the web app instead: `/connexion?echec=indisponible`. Needs no access token.
-         */
-        get: operations["start_google_sign_in_auth_google_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        /**
+         * Start a sign-in with Google
+         * @description What "Continuer avec Google" calls: the API keeps the sign-in in the `fanal_google_sign_in` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google`, ten minutes), and answers the page of Google where the user picks their account, where the web app sends the browser. Google then sends it back to `GET /auth/google/callback`, with the cookie. Needs no access token. Without the OAuth client of Google (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), 503 `google-sign-in-unavailable`.
+         */
+        post: operations["start_google_sign_in_auth_google_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1062,6 +1062,40 @@ export interface components {
              * @example 470
              */
             interactions: number;
+        };
+        /**
+         * GoogleAuthorizationResponse
+         * @description Address of Google where the user picks their account.
+         */
+        GoogleAuthorizationResponse: {
+            /**
+             * Authorize Url
+             * @description Page of Google, with the state, the nonce and the PKCE challenge of the sign-in. The web app sends the browser there; Google then sends it back to `GET /auth/google/callback` within ten minutes.
+             * @example https://accounts.google.com/o/oauth2/v2/auth?client_id=1234-abcd.apps.googleusercontent.com&redirect_uri=https%3A%2F%2Fapi.fanal.issoufi.fr%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=openid+email&state=Xy3kQ9&nonce=Lm7pR2&code_challenge=E9Melhoa&code_challenge_method=S256&prompt=select_account
+             */
+            authorize_url: string;
+        };
+        /**
+         * GoogleSignInRequest
+         * @description Button "Continuer avec Google" of the sign-in page.
+         * @example {
+         *       "remember": true,
+         *       "return_path": "/calendrier?vue=semaine"
+         *     }
+         */
+        GoogleSignInRequest: {
+            /**
+             * Remember
+             * @description Box "Rester connecté sur cet ordinateur" when the button is pressed: the session then lasts 30 days without activity, instead of ending with the browser.
+             * @default false
+             */
+            remember: boolean;
+            /**
+             * Return Path
+             * @description Page of the web app to open once signed in, with its search: the dashboard when missing, or when it would lead out of the web app.
+             * @example /calendrier?vue=semaine
+             */
+            return_path?: string | null;
         };
         /**
          * Granularity
@@ -2729,26 +2763,27 @@ export interface operations {
             };
         };
     };
-    start_google_sign_in_auth_google_get: {
+    start_google_sign_in_auth_google_post: {
         parameters: {
-            query?: {
-                /** @description Whether the user ticked "Rester connecté sur cet ordinateur": the session then lasts 30 days without activity, and the cookie outlives the browser. */
-                remember?: boolean;
-                /** @description Page of the web app to open once signed in, such as `/calendrier?vue=semaine`: the dashboard when missing, or when it would lead out of the web app. */
-                return_path?: string | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleSignInRequest"];
+            };
+        };
         responses: {
-            /** @description To Google, or to the sign-in page of the web app when the sign-in with Google is off. */
-            303: {
+            /** @description The page of Google. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["GoogleAuthorizationResponse"];
+                };
             };
             /** @description Unprocessable Content */
             422: {
@@ -2757,6 +2792,15 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };

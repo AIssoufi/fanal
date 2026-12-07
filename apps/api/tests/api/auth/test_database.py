@@ -505,8 +505,8 @@ def test_signs_in_with_google_on_the_account_of_the_address(
     app = database_client.app
     assert isinstance(app, FastAPI)
     app.state.resources = replace(app.state.resources, google_accounts=FakeGoogle())
-    start = database_client.get("/auth/google", params={"remember": "true"}, follow_redirects=False)
-    state = query_of(start.headers["location"])["state"]
+    start = database_client.post("/auth/google", json={"remember": True})
+    state = query_of(start.json()["authorize_url"])["state"]
 
     response = database_client.get(
         "/auth/google/callback",

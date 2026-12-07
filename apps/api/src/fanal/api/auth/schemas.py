@@ -28,6 +28,13 @@ EXAMPLE_EMAIL = "camille@maisonlumen.fr"
 EXAMPLE_PASSWORD = "Lanterne2026"  # noqa: S105 (example of the API documentation, of no account)
 EXAMPLE_WORKSPACE = "Maison Lumen"
 EXAMPLE_RESET_TOKEN = "q3J5mV0sZ8xL1tR7wC2nB6yK4hD9fG0aP5eU8iO3jM"  # noqa: S105 (of no link)
+EXAMPLE_RETURN_PATH = "/calendrier?vue=semaine"
+EXAMPLE_GOOGLE_URL = (
+    "https://accounts.google.com/o/oauth2/v2/auth?client_id=1234-abcd.apps.googleusercontent.com"
+    "&redirect_uri=https%3A%2F%2Fapi.fanal.issoufi.fr%2Fauth%2Fgoogle%2Fcallback"
+    "&response_type=code&scope=openid+email&state=Xy3kQ9&nonce=Lm7pR2&code_challenge=E9Melhoa"
+    "&code_challenge_method=S256&prompt=select_account"
+)
 
 RESET_TOKEN_MAX_LENGTH = 64
 """Longest token of a password reset link that the API reads: those it hands out have 43
@@ -155,6 +162,43 @@ class LoginRequest(BaseModel):
             'Box "Rester connecté sur cet ordinateur": the session then lasts 30 days without '
             "activity, instead of ending with the browser."
         ),
+    )
+
+
+class GoogleSignInRequest(BaseModel):
+    """Button "Continuer avec Google" of the sign-in page."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"remember": True, "return_path": EXAMPLE_RETURN_PATH}]}
+    )
+
+    remember: bool = Field(
+        default=False,
+        description=(
+            'Box "Rester connecté sur cet ordinateur" when the button is pressed: the session '
+            "then lasts 30 days without activity, instead of ending with the browser."
+        ),
+    )
+    return_path: str | None = Field(
+        default=None,
+        description=(
+            "Page of the web app to open once signed in, with its search: the dashboard when "
+            "missing, or when it would lead out of the web app."
+        ),
+        examples=[EXAMPLE_RETURN_PATH],
+    )
+
+
+class GoogleAuthorizationResponse(BaseModel):
+    """Address of Google where the user picks their account."""
+
+    authorize_url: str = Field(
+        description=(
+            "Page of Google, with the state, the nonce and the PKCE challenge of the sign-in. "
+            "The web app sends the browser there; Google then sends it back to "
+            "`GET /auth/google/callback` within ten minutes."
+        ),
+        examples=[EXAMPLE_GOOGLE_URL],
     )
 
 
