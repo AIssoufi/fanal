@@ -1171,9 +1171,11 @@ Statut : fait
 Écarts notés dans docs/maquettes/ecarts.md : 3 lignes.
 
 #### T25c Client OAuth de Google en ligne
-Statut : à faire
+Statut : fait
 Prérequis : écran de consentement et client OAuth « Application Web » créés par Adam dans le projet `fanal-demo`, accord d'Adam pour les actions sur Secret Manager et GitHub.
-- [ ] `R2_ACCESS_KEY_ID` passe de Secret Manager à une variable GitHub ; `GOOGLE_CLIENT_SECRET` prend sa place, `GOOGLE_CLIENT_ID` en variable ; le déploiement les donne à Cloud Run ; connexion vérifiée en production.
+- [x] `R2_ACCESS_KEY_ID` passe de Secret Manager à une variable GitHub ; `GOOGLE_CLIENT_SECRET` prend sa place, `GOOGLE_CLIENT_ID` en variable ; le déploiement les donne à Cloud Run ; connexion vérifiée en production.
+
+Fait le 7 décembre 2026 avec l'accord d'Adam : écran de consentement publié (`openid email`, sans validation par Google), client « Fanal API », secret saisi par Adam dans Secret Manager (le premier, affiché dans un terminal, a été remplacé puis supprimé), bascule unique du service pour `R2_ACCESS_KEY_ID` (`docs/deployment.md`), secret `R2_ACCESS_KEY_ID` supprimé, 6 versions dans Secret Manager. Connexion vérifiée par Adam en production, avec un compte Fanal créé d'abord à son adresse Gmail.
 
 ### T26 Publication de @fanal/ui sur npm
 Statut : à faire. Changesets, paquet public, documentation d'installation.
