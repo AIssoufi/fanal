@@ -184,6 +184,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign in with Google
+         * @description Where "Continuer avec Google" leads the browser, as a link rather than a request of a script. The API keeps the sign-in in the `fanal_google_sign_in` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google`, ten minutes), then sends the browser to Google, where the user picks their account. Without the OAuth client of Google (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), it sends the browser to the sign-in page of the web app instead: `/connexion?echec=indisponible`. Needs no access token.
+         */
+        get: operations["start_google_sign_in_auth_google_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * End a sign-in with Google
+         * @description Where Google sends the browser back, with the state of the sign-in and a code, or an error such as `access_denied`. With the cookie of the start and its state, the API exchanges the code, checks the identity token of Google (its signature, issuer, audience, expiry and nonce), then opens a session on the account of the address that Google verified, in its first workspace, as `POST /auth/login` does. The refresh token goes in the `fanal_refresh` cookie, and the browser to the page asked for at the start, or the dashboard of the web app, which then renews the session with `POST /auth/refresh`. Otherwise, the browser goes to the sign-in page: `/connexion?echec=refus` when the user refused, `expire` without the cookie of the start, with another state or after ten minutes, `compte-inconnu` when no account uses the address, `sans-espace` when the account belongs to no workspace, `indisponible` without the OAuth client of Google, `erreur` otherwise; `retour` keeps the page asked for. Google signs in only an account that exists, and never the shared demo account. The cookie of the start serves once.
+         */
+        get: operations["end_google_sign_in_auth_google_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -2668,6 +2708,81 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    start_google_sign_in_auth_google_get: {
+        parameters: {
+            query?: {
+                /** @description Whether the user ticked "Rester connecté sur cet ordinateur": the session then lasts 30 days without activity, and the cookie outlives the browser. */
+                remember?: boolean;
+                /** @description Page of the web app to open once signed in, such as `/calendrier?vue=semaine`: the dashboard when missing, or when it would lead out of the web app. */
+                return_path?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To Google, or to the sign-in page of the web app when the sign-in with Google is off. */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+        };
+    };
+    end_google_sign_in_auth_google_callback_get: {
+        parameters: {
+            query?: {
+                /** @description State of the sign-in. */
+                state?: string | null;
+                /** @description Code that Google gave. */
+                code?: string | null;
+                /** @description Error of Google, such as `access_denied`. */
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the web app, signed in, or to its sign-in page. */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unprocessable Content */
             422: {

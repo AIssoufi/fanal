@@ -1,0 +1,169 @@
+"""Sign-in with Google, with OpenID Connect: the start, which sends the browser to Google, and the
+end, when Google sends it back with a code, which opens a session on the account of the address
+that Google verified.
+
+Google signs in only an account that exists: an address without one is refused, and no account
+is made. Google gives no more than the password reset already does, a link sent to the same
+address.
+"""
+
+import hmac
+import logging
+import secrets
+from dataclasses import dataclass
+from enum import StrEnum
+
+from fanal.application.auth.attempts import AttemptKey
+from fanal.application.auth.ports import (
+    AuthServices,
+    GoogleSignInError,
+    GoogleSignInServices,
+    PendingGoogleSignIn,
+    SessionGrant,
+)
+from fanal.application.auth.sessions import open_session
+from fanal.application.auth.tokens import draw_token
+from fanal.domain.attempts import AttemptKind
+from fanal.domain.demo import is_demo_visitor
+from fanal.domain.oauth import ACCESS_DENIED, SIGN_IN_LIFETIME, VERIFIER_BYTES, code_challenge_of
+from fanal.domain.users import normalize_email
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class GoogleSignInStart:
+    """Start of a sign-in with Google: where to send the browser, and what it keeps meanwhile."""
+
+    authorization_url: str
+    sealed: str
+    """The pending sign-in, sealed for the cookie of the browser."""
+
+
+class GoogleSignInFailure(StrEnum):
+    """Why a sign-in with Google opened no session."""
+
+    REFUSED = "refused"
+    """The user closed the page of Google without picking an account."""
+    EXPIRED = "expired"
+    """The browser came back without the cookie of the start, with another state, or too late."""
+    UNKNOWN_ACCOUNT = "unknown-account"
+    """No account of Fanal uses the address of the Google account."""
+    NO_WORKSPACE = "no-workspace"
+    """The account belongs to no workspace."""
+    FAILED = "failed"
+    """Google sent another error, refused the code or could not be reached, its token was not
+    valid, or it did not verify the address."""
+
+
+@dataclass(frozen=True)
+class GoogleCallback:
+    """What the browser brings back from Google."""
+
+    sealed: str | None
+    """Value of the cookie of the start, or none when the browser does not send it."""
+    state: str | None
+    code: str | None
+    error: str | None
+    """Error of Google, such as `access_denied` when the user refused."""
+    redirect_uri: str
+    """Address of the API that Google sent the browser back to, which the code is tied to."""
+
+
+@dataclass(frozen=True)
+class GoogleSignInOutcome:
+    """End of a sign-in with Google: the session it opened, or why it failed."""
+
+    return_path: str | None
+    """Page of the web app that the start asked for, or none when the browser came back
+    without it."""
+    grant: SessionGrant | None = None
+    failure: GoogleSignInFailure | None = None
+
+
+def begin_google_sign_in(
+    *, persistent: bool, return_path: str, redirect_uri: str, services: GoogleSignInServices
+) -> GoogleSignInStart:
+    """Draw the state, the nonce and the PKCE verifier of a new sign-in, and return the address
+    of Google with the pending sign-in sealed for the cookie of the browser.
+
+    Nothing is stored: the cookie alone carries the sign-in, so that only the browser that
+    started it can end it.
+    """
+    verifier = secrets.token_urlsafe(VERIFIER_BYTES)
+    pending = PendingGoogleSignIn(
+        state=draw_token(),
+        nonce=draw_token(),
+        code_verifier=verifier,
+        persistent=persistent,
+        return_path=return_path,
+        expires_at=services.clock.now() + SIGN_IN_LIFETIME,
+    )
+    url = services.google.authorization_url(
+        redirect_uri=redirect_uri,
+        state=pending.state,
+        nonce=pending.nonce,
+        code_challenge=code_challenge_of(verifier),
+    )
+    return GoogleSignInStart(authorization_url=url, sealed=services.seal.seal(pending))
+
+
+def is_same_state(pending: PendingGoogleSignIn, state: str | None) -> bool:
+    """Tell whether Google sent back the state of the pending sign-in, in constant time."""
+    return state is not None and hmac.compare_digest(pending.state, state)
+
+
+async def finish_google_sign_in(
+    *, callback: GoogleCallback, google: GoogleSignInServices, auth: AuthServices
+) -> GoogleSignInOutcome:
+    """Check what the browser brings back, exchange the code, then open a session on the account
+    of the verified address, in its first workspace, as a sign-in with its password would.
+
+    The session lasts as the user chose at the start. A success forgets the failed sign-ins of
+    the address. The shared demo account, which belongs to no one, is never signed in this way.
+    """
+    now = auth.clock.now()
+    pending = None if callback.sealed is None else google.seal.unseal(callback.sealed, now=now)
+    if pending is None or not is_same_state(pending, callback.state):
+        return GoogleSignInOutcome(
+            return_path=None if pending is None else pending.return_path,
+            failure=GoogleSignInFailure.EXPIRED,
+        )
+
+    def failure(reason: GoogleSignInFailure) -> GoogleSignInOutcome:
+        return GoogleSignInOutcome(return_path=pending.return_path, failure=reason)
+
+    if callback.error == ACCESS_DENIED:
+        return failure(GoogleSignInFailure.REFUSED)
+    if callback.error is not None or not callback.code:
+        logger.warning("Google sent the browser back with the error %r.", callback.error)
+        return failure(GoogleSignInFailure.FAILED)
+    try:
+        identity = await google.google.identity_of(
+            code=callback.code,
+            code_verifier=pending.code_verifier,
+            redirect_uri=callback.redirect_uri,
+            nonce=pending.nonce,
+            now=now,
+        )
+    except GoogleSignInError as error:
+        logger.warning("A sign-in with Google failed: %s", error)
+        return failure(GoogleSignInFailure.FAILED)
+    if not identity.email_verified:
+        logger.warning("Google did not verify the address of an account that signed in.")
+        return failure(GoogleSignInFailure.FAILED)
+
+    email = normalize_email(identity.email)
+    user = None if is_demo_visitor(email) else await auth.accounts.find_user_by_email(email)
+    if user is None:
+        return failure(GoogleSignInFailure.UNKNOWN_ACCOUNT)
+    session_identity = await auth.accounts.find_identity(user.id)
+    if session_identity is None:
+        return failure(GoogleSignInFailure.NO_WORKSPACE)
+    key = AttemptKey(AttemptKind.LOGIN_FAILURE_BY_EMAIL, email)
+    await auth.attempts.clear(kind=key.kind, key_hash=key.key_hash)
+    grant = await open_session(
+        services=auth, identity=session_identity, persistent=pending.persistent, now=now
+    )
+    await auth.unit_of_work.commit()
+    return GoogleSignInOutcome(return_path=pending.return_path, grant=grant)

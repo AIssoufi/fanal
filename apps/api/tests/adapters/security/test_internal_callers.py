@@ -14,8 +14,8 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from jwt.algorithms import RSAAlgorithm
 
+from fanal.adapters.security.google_keys import GoogleSigningKeys
 from fanal.adapters.security.internal_callers import (
-    GoogleSigningKeys,
     InternalCallers,
     SchedulerKeysUnavailableError,
     SchedulerTokens,

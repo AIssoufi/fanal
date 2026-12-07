@@ -20,6 +20,7 @@ from fanal.adapters.storage.local import LocalMediaFiles
 from fanal.api.accounts.errors import install_account_error_handler
 from fanal.api.accounts.router import router as accounts_router
 from fanal.api.auth.errors import RETRY_AFTER_HEADER, install_auth_error_handler
+from fanal.api.auth.google import router as google_sign_in_router
 from fanal.api.auth.router import router as auth_router
 from fanal.api.dependencies import AppResources
 from fanal.api.health import router as health_router
@@ -41,6 +42,7 @@ from fanal.api.team.router import access_requests_router, invitations_router, me
 from fanal.composition import (
     dispatch_alarm_of,
     email_sender_of,
+    google_accounts_of,
     internal_callers_of,
     media_storage_of,
     simulator_of,
@@ -132,6 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         attempt_limits=attempt_limits(signups_per_hour=settings.signups_per_hour),
         dispatch_alarm=dispatch_alarm_of(settings=settings, clock=clock),
         media_storage=media_storage_of(settings),
+        google_accounts=google_accounts_of(settings),
     )
     # The web app calls the API from another origin: only the listed origins may read its answers.
     # It reads `Retry-After` to tell how long to wait after a 429, a header browsers hide unless
@@ -152,6 +155,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_account_error_handler(app)
     app.include_router(health_router)
     app.include_router(auth_router)
+    app.include_router(google_sign_in_router)
     app.include_router(profile_router)
     app.include_router(posts_router)
     app.include_router(hashtags_router)
