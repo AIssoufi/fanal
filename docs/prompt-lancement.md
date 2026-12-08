@@ -1,46 +1,31 @@
 # Lancer l'agent
 
-## Première session
+Les tickets sont les issues GitHub de `AIssoufi/fanal`. Une session maître les distribue ; chaque ticket a sa propre session, son worktree et sa branche `issue-<numéro>`.
 
-Dans le dossier `fanal` (kit extrait, CLAUDE.md à la racine) :
+## Session maître
+
+Dans la copie principale du dépôt, sur `main` :
 
 ```
 claude
 ```
 
-Puis colle ce message :
+Puis `/repo-master`. Le maître lance une session par ticket prêt, c'est-à-dire une issue ouverte sans les étiquettes `needs-owner`, `needs-designer` ni `blocked`, avec la seule consigne « Traite le ticket issue-135. ». Il valide le plan de chaque session (`CLAUDE.md`, « Validation des plans par la session maître »), te transmet ce qui revient à toi et range les worktrees fusionnés.
+
+## Un ticket sans maître
 
 ```
-Tu travailles sur Fanal. Lis CLAUDE.md, puis docs/architecture.md, docs/backlog.md et docs/maquettes/README.md.
-
-Ensuite, traite le ticket T01 uniquement :
-1. Propose ton plan (fichiers, dépendances, commandes) et attends mon accord.
-2. Réalise le ticket, tests compris.
-3. Vérifie lint, typecheck et tests.
-4. Coche les critères dans docs/backlog.md, passe T01 à « fait » et fais un commit local.
-5. Résume ce qui est fait en quelques lignes.
-
-Ne crée pas de dépôt distant et ne lance aucune commande cloud sans me demander.
+Traite le ticket issue-135.
 ```
 
-## Sessions suivantes
+La session propose son plan et attend ton accord. Pour qu'elle enchaîne sans attendre, ajoute : « sans attendre de validation du plan ».
 
-Un ticket par session. Fais `/clear` entre deux tickets, puis :
+## Nouveau ticket
 
-```
-Lis CLAUDE.md et docs/backlog.md. Prends le premier ticket au statut « à faire », lis les maquettes et sections d'architecture qu'il cite, propose ton plan et attends mon accord.
-```
-
-Si tu veux qu'il enchaîne sans attendre ta validation du plan :
-
-```
-Prends le premier ticket « à faire » et réalise le de bout en bout sans attendre de validation du plan. Arrête toi à la fin du ticket.
-```
+Une issue en français : le contexte, les prérequis, puis les critères en cases à cocher. Étiquette `needs-owner` tant qu'il attend ton accord ou un compte en ligne, `needs-designer` tant qu'il attend une maquette : le maître ne le lance qu'une fois l'étiquette retirée.
 
 ## Conseils
 
-- Modèle : Sonnet pour les tickets courants (T01, T04, T08, T09, T14, T22), Opus pour les parties délicates (T03, T07, T13, T15, T17).
-- Si la session s'arrête en plein ticket (limite atteinte), relance avec : « Reprends le ticket en cours : regarde git status et le backlog, termine ce qui manque. »
-- Après chaque ticket qui touche un écran, ouvre l'app et compare toi même avec la maquette avant de passer au suivant.
-- Si un ticket dérape, `git reset --hard` sur le dernier commit et relance avec un plan plus petit.
-- Quand l'agent propose de créer le dépôt GitHub ou de déployer, vérifie que `docs/setup-comptes.md` est fait pour l'étape concernée.
+- Si une session s'arrête en plein ticket, relance-la dans son worktree : « Reprends le ticket issue-135 : regarde git status et la pull request, termine ce qui manque. »
+- Après chaque ticket qui touche un écran, ouvre l'app et compare toi-même avec la maquette.
+- Quand une session propose de déployer ou d'agir sur un compte en ligne, vérifie que `docs/setup-comptes.md` est fait pour l'étape concernée.
