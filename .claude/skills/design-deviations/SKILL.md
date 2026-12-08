@@ -46,10 +46,10 @@ A row of T27a, before the design settled it:
 - Add rows at the end of the table, one per choice: a choice repeated on several screens is one row that lists them.
 - Never delete or rewrite a row, even one of an earlier ticket: only the design empties the table, when it settles the rows. Its decisions go in a document of `docs/maquettes/` and in the tickets that apply them, and it updates the line « Dernier tri » under the table.
 
-## Backlog, pull request and summary
+## Ticket, pull request and summary
 
-- The table replaces the « à valider par Adam » lists in `docs/backlog.md`. In the section of the ticket, one line gives the number of rows it added (`Écarts notés dans docs/maquettes/ecarts.md : 3 lignes.`), or says it added none.
-- The body of the pull request lists the rows added, by screen and what was coded.
+- The table replaces the « à valider par Adam » notes of the former backlog. The tickets are GitHub issues: never write the choices in the issue.
+- The body of the pull request gives the number of rows the ticket added (`Écarts notés dans docs/maquettes/ecarts.md : 3 lignes.`), or says it added none, then lists them, by screen and what was coded.
 - The summary of the ticket for Adam names them too.
 
 ## The check of the mockups

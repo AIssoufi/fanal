@@ -187,7 +187,7 @@ fanal/
   packages/ui/           @fanal/ui : composants + Storybook
   packages/tokens/       @fanal/tokens : jetons du design system
   infra/                 scripts de déploiement Cloud Run et Cloud Scheduler
-  docs/                  maquettes, design system, architecture, backlog, ADR
+  docs/                  maquettes, design system, architecture, ADR
   .github/workflows/     CI et déploiement
 ```
 
@@ -209,4 +209,4 @@ CI : sur chaque PR, qualité + tests + image Docker + branche Neon + prévisuali
 - API en Python (FastAPI).
 - X : connecteur simulé par défaut, connecteur réel en ticket optionnel.
 - Sous-domaines : fanal.issoufi.fr, storybook.fanal.issoufi.fr, api.fanal.issoufi.fr.
-- Connexion Google : ticket optionnel en fin de backlog.
+- Connexion Google : faite (T25) ; l’inscription avec Google attend l’issue #135.

@@ -14,7 +14,7 @@ Ce fichier est relu à chaque session. Il prime sur tes habitudes par défaut.
 | Écarts au design | `docs/maquettes/ecarts.md` | Tout choix de design fait en codant, absent des maquettes ou contraire à elles, y est noté au moment où il est fait (skill `design-deviations`). |
 | Composants de base | `docs/design-system/components/*/README.md` | API et variantes à respecter dans `@fanal/ui`. |
 | Architecture, données, API | `docs/architecture.md` | En cas de doute, ce document tranche. Une décision contraire passe par un ADR. |
-| Travail à faire | `docs/backlog.md` | Un ticket à la fois, dans l'ordre. |
+| Travail à faire | issues GitHub de `AIssoufi/fanal` | Un ticket par issue, écrit en français ; plusieurs tickets avancent en même temps, chacun dans son worktree. Plus de backlog local : l'ancien `docs/backlog.md` (T01 à T30) reste lisible par `git show 0f98e40:docs/backlog.md`. |
 | Décisions passées | `docs/adr/` | Lire avant de remettre un choix en question. |
 
 Lecture des maquettes : voir `docs/maquettes/README.md`.
@@ -42,7 +42,7 @@ packages/ui/         @fanal/ui : composants, recipes, Storybook ; publiable sur 
 packages/tokens/     @fanal/tokens : thème vanilla-extract généré depuis tokens.json ; publiable sur npm
 infra/               scripts gcloud (Cloud Run, Scheduler, Secret Manager)
 scripts/             contrôle des paquets npm (check-packages)
-docs/                maquettes, design system, architecture, backlog, ADR
+docs/                maquettes, design system, architecture, ADR
 ```
 
 ## Commandes (à tenir à jour ici ; détail dans `docs/commands.md`)
@@ -105,29 +105,43 @@ cd apps/api && uv run fanal preview-emails  # les sept e-mails en HTML, texte br
 
 ## Git
 
-- Branche par ticket : `t07-connexion`, `t13-file-de-taches`, etc.
+- Un worktree Worktrunk par ticket, sur une branche nommée d'après sa clé, `issue-<numéro>` (`issue-135`), jamais dans la copie principale du dépôt (skill `ticket-worktree`). Les anciennes branches `t07-connexion` datent du backlog local.
 - Commits au format Conventional Commits, en anglais court : `feat(web): add login screen`.
-- Une pull request par ticket, description avec le lien vers le ticket et la liste des critères cochés.
-- Titre de PR au nom du ticket, jamais au format Conventional Commits (`T02 Continuous integration and releases`) : il finit dans le corps du commit de fusion, et release-please compterait le changement deux fois. Fusion par commit de fusion (`gh pr merge <n> --merge`), CI verte obligatoire (`docs/ci.md`).
+- Une pull request par ticket ; sa description commence par `Closes #<numéro>`, puis donne la liste des critères cochés et les lignes ajoutées à `docs/maquettes/ecarts.md`.
+- Titre de PR au nom du ticket, jamais au format Conventional Commits (`#135 Sign-up with Google`) : il finit dans le corps du commit de fusion, et release-please compterait le changement deux fois. Fusion par commit de fusion (`gh pr merge <n> --merge --body "Closes #<numéro>"`), CI verte obligatoire (`docs/ci.md`).
 
 ## Façon de travailler
 
-1. Lire le ticket dans `docs/backlog.md`, puis les maquettes et sections d'architecture qu'il cite.
-2. Écrire un plan court (fichiers touchés, tests prévus, écarts au design attendus) et attendre la validation d'Adam avant de coder, sauf s'il a demandé d'enchaîner.
-3. Coder par petites étapes, tests compris. Chaque choix de design absent des maquettes ou contraire à elles devient une ligne de `docs/maquettes/ecarts.md` au moment où il est fait, et non une mention « à valider par Adam » dans le backlog : suivre la skill `design-deviations` (`.claude/skills/design-deviations/SKILL.md`).
+1. Lire le ticket (`gh issue view <numéro> --comments`), puis les maquettes et sections d'architecture qu'il cite.
+2. Écrire un plan court (fichiers touchés, tests prévus, écarts au design attendus, dépendance nouvelle et sa raison) et le faire valider avant de coder :
+   - session lancée par la session maître (`$TICKET_MASTER` défini) : poster le plan en commentaire de l'issue (`gh issue comment <numéro> --body-file <plan>`), l'annoncer au maître avec `~/.claude/skills/ticket-worker/scripts/report.sh "PLAN: issue-135 <lien du commentaire>"`, puis finir le tour : la réponse du maître réveille la session. `PLAN OK` : coder. `PLAN À REVOIR` et ses points : corriger le plan, le poster et l'annoncer de la même façon ;
+   - session ouverte par Adam, sans maître : attendre sa validation, sauf s'il a demandé d'enchaîner.
+3. Coder par petites étapes, tests compris. Chaque choix de design absent des maquettes ou contraire à elles devient une ligne de `docs/maquettes/ecarts.md` au moment où il est fait, et non une mention « à valider par Adam » dans le ticket : suivre la skill `design-deviations` (`.claude/skills/design-deviations/SKILL.md`).
 4. Vérifier : lint, typecheck, tests unitaires et d'intégration au vert. Pour un écran, comparer avec la maquette.
-5. Cocher les critères dans `docs/backlog.md`, passer le statut du ticket à « fait », commiter.
-6. Résumer en quelques lignes : ce qui est fait, ce qui reste, les lignes ajoutées à `docs/maquettes/ecarts.md`.
+5. Cocher les critères dans la description de l'issue, commiter ; la pull request ferme l'issue à la fusion.
+6. Résumer en quelques lignes : ce qui est fait, ce qui reste, les lignes ajoutées à `docs/maquettes/ecarts.md`. Lancée par le maître, la session lui envoie la ligne `DONE:` ou `WAITING:` de la skill `ticket-worker`.
 
-Ne commence jamais le ticket suivant dans la même session si le contexte est déjà chargé : propose plutôt de faire `/clear`.
+Une session ne traite qu'un ticket : le suivant part dans une autre session.
 
-Si un ticket est trop gros pour une session, découpe le en sous étapes dans le backlog et termine proprement la première.
+Si un ticket est trop gros pour une session, découpe-le en sous-issues de son issue, une par sous-étape, et termine proprement la première ; l'issue parente reste ouverte jusqu'à la dernière.
+
+### Validation des plans par la session maître
+
+La session maître (skill `repo-master`) valide le plan de chaque session de ticket qu'elle a lancée. Elle lit le commentaire du plan et l'issue, jamais le code, et vérifie :
+
+- que chaque critère du ticket est couvert et a ses tests ;
+- que les écarts au design attendus sont annoncés ;
+- qu'une dépendance absente de la pile technique a sa raison ;
+- que le plan suit `docs/architecture.md` et les ADR, ou prévoit l'ADR qui en change ;
+- qu'il ne touche pas les mêmes fichiers qu'un autre ticket en cours, sinon elle le dit dans sa réponse.
+
+Elle répond dans l'espace cmux du ticket : `PLAN OK: issue-135`, ou `PLAN À REVOIR: issue-135` suivi des points. Un plan qui demande une action sur un compte en ligne, un service payant, un secret ou une décision qui revient à Adam n'est pas validé par le maître : il le transmet à Adam et attend sa réponse.
 
 ## Interdits
 
 - Écrire un secret, un mot de passe ou une clé dans le dépôt. Utiliser `.env` (ignoré) et `.env.example` (valeurs factices).
 - Activer un service payant, ou une option payante d'un service gratuit, sans accord explicite.
-- Créer le dépôt distant, pousser, ouvrir une PR, lancer `gcloud`, `wrangler` ou toute action sur un compte en ligne sans accord explicite dans la session.
+- Lancer `gcloud`, `wrangler` ou toute action sur un compte en ligne sans accord explicite d'Adam dans la session. Seule exception, décidée par Adam le 8 décembre 2026 : une session de ticket pousse la branche de son ticket, ouvre sa pull request et la fusionne quand la CI est verte, sans demander ; les issues de ses sous-étapes aussi.
 - Modifier les fichiers `.dc.html`, `canvas.json` ou le contenu de `docs/design-system/` (ce sont des références). Seule la table des routes de `docs/maquettes/README.md` peut évoluer, avec accord.
 - Désactiver un test, un contrôle de lint ou de type pour faire passer la CI.
 - Inventer des textes d'interface absents des maquettes sans les noter dans `docs/maquettes/ecarts.md`.

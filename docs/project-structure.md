@@ -51,7 +51,7 @@ fanal/
 │           ├── stories/     backdrops and frame heights shared by the stories, such as the dark sidebar
 │           ├── styles/      reset, global styles, border widths, font weights, hidden text
 │           └── utils/       helpers shared by several components
-├── docs/                    documentation, mockups, design system, ADRs, backlog, screenshots of the README
+├── docs/                    documentation, mockups, design system, ADRs, screenshots of the README
 ├── infra/                   Deployment scripts: Google Cloud setup, API, Pages, Scheduler, Cloud Tasks, domain, Neon branches
 ├── scripts/
 │   └── check-packages/      `pnpm packages:check`: packs the npm packages and builds an app with them, see ci.md

@@ -125,7 +125,7 @@ In development, the web app answers its API requests with mocks: sign in with `c
 | [Demo](docs/demo.md)                                      | English  |
 | [Architecture](docs/architecture.md)                      | French   |
 | [Architecture decisions](docs/adr/README.md)              | French   |
-| [Backlog](docs/backlog.md)                                | French   |
+| [Tickets](https://github.com/AIssoufi/fanal/issues)       | French   |
 | [Design system](docs/design-system/README.md)             | French   |
 | [Mockups](docs/maquettes/README.md)                       | French   |
 | [Online accounts to set up](docs/setup-comptes.md)        | French   |

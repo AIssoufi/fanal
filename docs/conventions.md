@@ -2,7 +2,7 @@
 
 ## Git
 
-- One ticket of the [backlog](backlog.md) per branch, named `tNN-<short-name>`: `t01-monorepo-tooling`.
+- One ticket, a GitHub issue of the repository, per branch, in its own Worktrunk worktree, on a branch named after its key: `issue-135`. Older branches (`t01-monorepo-tooling`) come from the backlog file the issues replaced.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org), in short English: `feat(web): add login screen`.
 - One pull request per ticket, linking the ticket and listing its checked criteria.
 - The pull request is titled after its ticket, not as a conventional commit: `T02 Continuous integration and releases`.
@@ -12,7 +12,7 @@
 
 - Code, comments, commits, pull requests and these docs are in English.
 - The interface is in French, copied word for word from the [mockups](maquettes/README.md), with no emoji.
-- The reference material of the project (architecture, backlog, ADRs, design system, mockups) is in French.
+- The reference material of the project (architecture, ADRs, design system, mockups) and the tickets are in French.
 
 ## Code quality
 
