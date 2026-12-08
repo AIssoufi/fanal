@@ -1,6 +1,6 @@
 # Database
 
-Postgres 16: a Docker container on a developer's machine (`docker compose up -d db`) and in the CI, Neon online. The API reaches it through `DATABASE_URL`, an SQLAlchemy URL with the psycopg driver (`postgresql+psycopg://…`). The [architecture](architecture.md#base-de-données) gives the role of each table.
+Postgres 16: a Docker container on a developer's machine (`docker compose up -d db`) and in the CI, Neon online. The API reaches it through `DATABASE_URL`, an SQLAlchemy URL with the psycopg driver (`postgresql+psycopg://…`). The [architecture](architecture.md#database) gives the role of each table.
 
 | What                                                 | Where                                                             |
 | ---------------------------------------------------- | ----------------------------------------------------------------- |

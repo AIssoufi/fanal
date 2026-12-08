@@ -1,6 +1,6 @@
 # Authentication
 
-The API signs users up and in by itself, without an outside provider ([ADR 0005](adr/0005-auth-maison.md), French): passwords hashed with Argon2id, a short-lived access token kept in memory by the web app, and a refresh token in a cookie that scripts cannot read. A user who forgot their password receives a link by e-mail; a signed-in user changes their profile and their password through `/me`. An account may also sign in with Google, at the same address ([Sign-in with Google](#sign-in-with-google)).
+The API signs users up and in by itself, without an outside provider ([ADR 0005](adr/0005-in-house-authentication.md)): passwords hashed with Argon2id, a short-lived access token kept in memory by the web app, and a refresh token in a cookie that scripts cannot read. A user who forgot their password receives a link by e-mail; a signed-in user changes their profile and their password through `/me`. An account may also sign in with Google, at the same address ([Sign-in with Google](#sign-in-with-google)).
 
 ## Routes
 
@@ -38,7 +38,7 @@ The cookie needs the API on the same site as the web app: `api.fanal.issoufi.fr`
 
 ## Sign-in with Google
 
-"Continuer avec Google" signs in an account that exists, at the address that Google verified ([ADR 0010](adr/0010-connexion-google-sans-authlib.md), French). Google makes no account: an address without one is refused. It gives no more than the password reset already does, a link sent to the same address.
+"Continuer avec Google" signs in an account that exists, at the address that Google verified ([ADR 0010](adr/0010-google-sign-in-without-authlib.md)). Google makes no account: an address without one is refused. It gives no more than the password reset already does, a link sent to the same address.
 
 - **Start**: the button sends `POST /auth/google` with `{"remember": <bool>, "return_path": "<page>"}`, through `authClient`, as `POST /accounts/connect` does for the networks. The API draws a state, a nonce and a PKCE verifier, keeps them with the choice to stay signed in and the page to come back to in the `fanal_google_sign_in` cookie, then sends the browser to Google, which offers every account of the browser (`prompt=select_account`) and asks for the id and the address alone (`openid email`). The cookie is a JWT signed with a key derived from `JWT_SECRET`, valid ten minutes, `HttpOnly`, `Secure`, `SameSite=Lax`, and sent to `/auth/google` only; the API sets it on its answer, `{"authorize_url": "<page of Google>"}`, and the web app then sends the browser there. Nothing is stored in the database: only the browser that started the sign-in can end it.
 - **End**: Google sends the browser back to `GET /auth/google/callback`. Without the cookie, with another state, or after ten minutes, the sign-in has expired. Otherwise the API exchanges the code with the verifier and the secret of the client, then checks the identity token that Google answers with: signed by a key of Google (the keys that check Cloud Scheduler, `adapters/security/google_keys.py`), issued by `accounts.google.com`, for the client of Fanal (`aud`, and `azp` when present), not expired, and holding the nonce of the cookie. Google must have verified the address (`email_verified`).

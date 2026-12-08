@@ -11,10 +11,6 @@ apps/api
 # Reference material from the preparation kit: read, never reformatted
 docs/maquettes
 docs/design-system
-docs/adr
-docs/architecture.md
-docs/prompt-lancement.md
-docs/setup-comptes.md
 CLAUDE.md
 
 # Generated from docs/design-system/tokens.json

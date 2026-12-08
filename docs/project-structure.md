@@ -1,6 +1,6 @@
 # Project structure
 
-A pnpm monorepo: each app and package has its own folder, dependencies and version, so it can leave the repository without a rewrite ([ADR 0001](adr/0001-monorepo-pnpm.md)).
+A pnpm monorepo: each app and package has its own folder, dependencies and version, so it can leave the repository without a rewrite ([ADR 0001](adr/0001-pnpm-monorepo.md)).
 
 ```
 fanal/
@@ -65,4 +65,4 @@ fanal/
 
 ## Layers of the API
 
-Each layer depends only on the ones above it in the tree. The domain never imports FastAPI or SQLAlchemy; use cases receive repositories, clock and publisher through interfaces. Details in [Architecture](architecture.md) (French).
+Each layer depends only on the ones above it in the tree. The domain never imports FastAPI or SQLAlchemy; use cases receive repositories, clock and publisher through interfaces. Details in [Architecture](architecture.md).

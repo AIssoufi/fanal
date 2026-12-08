@@ -1,15 +1,15 @@
-# ADR 0007 : Storybook 11 au lieu de Storybook 8
+# ADR 0007: Storybook 11 instead of Storybook 8
 
-Statut : accepté, 3 décembre 2026
+Status: accepted, 3 December 2026
 
-## Contexte
+## Context
 
-La pile prévoyait Storybook 8 pour le kit UI. Le projet a démarré avec Vite 8, et Storybook 8 n'accepte que Vite 4 à 6.
+The stack planned Storybook 8 for the UI kit. The project started with Vite 8, and Storybook 8 accepts only Vite 4 to 6.
 
-## Décision
+## Decision
 
-Storybook 11, la version courante, qui accepte Vite 8, avec les addons a11y et thèmes. Le kit UI et l'application partagent la même version de Vite.
+Storybook 11, the current version, which accepts Vite 8, with the a11y and themes addons. The UI kit and the app share the same version of Vite.
 
-## Conséquences
+## Consequences
 
-Une seule chaîne d'outils à maintenir, sur des versions qui reçoivent encore des correctifs. La configuration suit la documentation de Storybook 11, pas celle de la version 8.
+A single toolchain to maintain, on versions that still receive fixes. The configuration follows the documentation of Storybook 11, not that of version 8.
