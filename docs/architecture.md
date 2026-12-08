@@ -65,7 +65,7 @@ Dates are stored in UTC by the API and shown in the time zone of the user (Europ
 - The components live in the `@fanal/ui` package, which the app imports as a dependency.
 - Storybook is set up in this package: stories per state (normal, hover, disabled, error), controls, the a11y addon. Its interface takes the colors of Fanal and its navigation is in French, in the order of `docs/maquettes/storybook.md`.
 - Its documentation pages (docs addon, `packages/ui/src/docs`): a home page, foundation pages generated from `tokens.json` and guides drawn from the README of the design system, without a copy to maintain.
-- Published on Cloudflare Pages (storybook.fanal.issoufi.fr), with a preview per pull request.
+- Published on Cloudflare Pages (storybook.issoufi.fr), with a preview per pull request.
 - The tokens are generated from `docs/design-system/tokens.json` (the `@fanal/tokens` package, or straight in `@fanal/ui`).
 - No private registry. `@fanal/ui` and `@fanal/tokens` published on npm by release-please, under the PolyForm Noncommercial license (ADR 0011).
 
@@ -208,5 +208,5 @@ CI: on each pull request, quality + tests + Docker image + Neon branch + preview
 
 - API in Python (FastAPI).
 - X: simulated connector by default, real connector in an optional ticket.
-- Subdomains: fanal.issoufi.fr, storybook.fanal.issoufi.fr, api.fanal.issoufi.fr.
+- Subdomains: fanal.issoufi.fr, storybook.issoufi.fr, api.fanal.issoufi.fr.
 - Sign-in with Google: done (T25); sign-up with Google waits for issue #135.
