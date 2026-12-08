@@ -1,15 +1,15 @@
-# ADR 0006 : Styles avec vanilla-extract
+# ADR 0006: Styles with vanilla-extract
 
-Statut : accepté, 3 décembre 2026
+Status: accepted, 3 December 2026
 
-## Contexte
+## Context
 
-Les styles doivent utiliser les jetons du design system de façon vérifiable, gérer un thème sombre, et ne rien coûter à l'exécution. Les CSS Modules étaient l'autre option sérieuse.
+Styles must use the tokens of the design system in a way that can be checked, handle a dark theme, and cost nothing at run time. CSS Modules were the other serious option.
 
-## Décision
+## Decision
 
-vanilla-extract : contrat de thème généré depuis tokens.json, thèmes clair et sombre, recipes pour les variantes des composants.
+vanilla-extract: a theme contract generated from tokens.json, light and dark themes, recipes for the variants of the components.
 
-## Conséquences
+## Consequences
 
-Un jeton mal nommé casse la compilation. Aucun coût dans le navigateur. Configuration de build un peu plus lourde (plugin Vite et Storybook) que des CSS Modules.
+A misnamed token breaks the build. No cost in the browser. A build setup a little heavier (Vite and Storybook plugins) than CSS Modules.

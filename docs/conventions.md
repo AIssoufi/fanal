@@ -10,9 +10,9 @@
 
 ## Language
 
-- Code, comments, commits, pull requests and these docs are in English.
-- The interface is in French, copied word for word from the [mockups](maquettes/README.md), with no emoji.
-- The reference material of the project (architecture, ADRs, design system, mockups) and the tickets are in French.
+- Code, comments, commits, pull requests and the docs, the architecture and its ADRs included, are in English.
+- The interface is in French, copied word for word from the [mockups](maquettes/README.md), with no emoji. A doc that quotes an interface text keeps it in French: "Essayer la démo".
+- Only the design material stays in French: the [design system](design-system/README.md), the [mockups](maquettes/README.md) and their deviations (`docs/maquettes/ecarts.md`). So do the tickets and `CLAUDE.md`, the instructions of the coding agent.
 
 ## Code quality
 

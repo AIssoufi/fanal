@@ -1,15 +1,15 @@
-# ADR 0003 : Postgres chez Neon
+# ADR 0003: Postgres on Neon
 
-Statut : accepté, 3 décembre 2026
+Status: accepted, 3 December 2026
 
-## Contexte
+## Context
 
-Il faut une base gratuite qui ne se met pas en pause durablement et qui permet une base par pull request.
+The project needs a free database that does not pause for long and that allows one database per pull request.
 
-## Décision
+## Decision
 
-Postgres 16 chez Neon (offre gratuite, région Francfort). Branche Neon créée par la CI pour chaque PR. Conteneur Postgres en local et pour les tests.
+Postgres 16 on Neon (free plan, Frankfurt region). A Neon branch created by the CI for each pull request. A Postgres container on a developer's machine and for the tests.
 
-## Conséquences
+## Consequences
 
-Premier appel plus lent après 5 minutes sans activité. Limite de 1 Go et de 100 heures de calcul par mois, largement suffisante pour une démo. Supabase écarté car son offre gratuite met le projet en pause après une semaine sans activité.
+The first call is slower after 5 minutes without activity. A limit of 1 GB and of 100 hours of compute per month, far enough for a demo. Supabase was turned down because its free plan pauses the project after a week without activity.

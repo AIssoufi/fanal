@@ -1,6 +1,6 @@
 # Deployment
 
-Each push to `main` deploys Fanal once its CI passed, and each pull request gets a preview. Every service stays in its free tier: see "Hébergement et coûts" in the [architecture](architecture.md) (French). No script of `infra/` runs a cloud command without Adam's agreement.
+Each push to `main` deploys Fanal once its CI passed, and each pull request gets a preview. Every service stays in its free tier: see the [hosting and costs](architecture.md#hosting-and-costs) of the architecture. No script of `infra/` runs a cloud command without Adam's agreement.
 
 | Part      | Where                                                    | Address                        |
 | --------- | -------------------------------------------------------- | ------------------------------ |

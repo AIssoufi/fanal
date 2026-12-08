@@ -1,78 +1,78 @@
-# Comptes à préparer (à faire par Adam)
+# Online accounts to set up (for Adam to do)
 
-L'agent ne crée aucun compte et ne lance aucune commande cloud sans accord. Cette liste est à faire à la main, idéalement avant le ticket T05. Les tickets T01 à T04 se font sans aucun compte en ligne.
+The agent creates no account and runs no cloud command without agreement. This list is to do by hand, ideally before ticket T05. Tickets T01 to T04 need no online account.
 
-Coût visé : 0 € par mois. Garde une alerte de budget partout où c'est possible.
+Target cost: €0 a month. Keep a budget alert wherever possible.
 
-## Avant de lancer l'agent
+## Before launching the agent
 
-1. **Claude Code** installé et connecté (`claude` dans un terminal).
-2. **Outils locaux** : Git, Node 22 (via nvm ou fnm), pnpm 9 (`corepack enable`), Python 3.13 et uv, Docker Desktop.
-3. **GitHub CLI** connecté : `gh auth login`.
-4. Un dossier vide `fanal`, dans lequel tu extrais ce kit (CLAUDE.md doit être à la racine).
+1. **Claude Code** installed and signed in (`claude` in a terminal).
+2. **Local tools**: Git, Node 22 (through nvm or fnm), pnpm 9 (`corepack enable`), Python 3.13 and uv, Docker Desktop.
+3. **GitHub CLI** signed in: `gh auth login`.
+4. An empty `fanal` folder, in which you extract this kit (CLAUDE.md must be at the root).
 
-## Avant le ticket T02 (CI)
+## Before ticket T02 (CI)
 
-5. **GitHub** : créer le dépôt privé `fanal` (ou laisser l'agent le faire avec `gh repo create fanal --private --source . --push` quand il te le propose).
-6. Activer la protection de la branche `main` : PR obligatoire, CI verte obligatoire.
+5. **GitHub**: create the private `fanal` repository (or let the agent do it with `gh repo create fanal --private --source . --push` when it offers to).
+6. Turn on the protection of the `main` branch: pull request required, green CI required.
 
-## Avant le ticket T05 (déploiement)
+## Before ticket T05 (deployment)
 
 7. **Google Cloud**
-   - Créer un projet `fanal-demo`, rattacher un compte de facturation (obligatoire même pour l'offre gratuite).
-   - Créer une alerte de budget à 1 € avec e-mail.
-   - Activer les API Cloud Run, Artifact Registry, Cloud Scheduler, Secret Manager, IAM Credentials.
-   - Région : europe-west1.
-   - Workload Identity Federation pour GitHub : l'agent prépare le script `infra/setup-wif.sh`, tu le relis puis tu le lances toi-même.
+   - Create a `fanal-demo` project and attach a billing account to it (required even for the free tier).
+   - Create a budget alert at €1, with an e-mail.
+   - Turn on the Cloud Run, Artifact Registry, Cloud Scheduler, Secret Manager and IAM Credentials APIs.
+   - Region: europe-west1.
+   - Workload Identity Federation for GitHub: the agent writes the `infra/setup-wif.sh` script, you review it, then run it yourself.
 8. **Neon**
-   - Compte gratuit, projet `fanal`, région Francfort (aws-eu-central-1), Postgres 16.
-   - Récupérer l'URL de connexion de la branche `main` et une clé d'API Neon pour les branches de PR.
+   - A free account, a `fanal` project, Frankfurt region (aws-eu-central-1), Postgres 16.
+   - Get the connection URL of the `main` branch, and a Neon API key for the branches of the pull requests.
 9. **Cloudflare**
-   - Le domaine issoufi.fr est déjà chez Cloudflare (DNS) : ajouter les projets Pages `fanal-web` et `fanal-storybook`.
-   - Sous domaines : fanal, storybook, api (CNAME vers Cloud Run via un domaine mappé).
-   - R2 : créer le bucket `fanal-media`, une clé d'API limitée à ce bucket, règle CORS pour fanal.issoufi.fr.
-   - R2, bucket `fanal-media`, Settings, Custom Domains : connecter `media.fanal.issoufi.fr`, l'adresse publique où les navigateurs lisent les médias (T12e).
-   - Créer un jeton d'API Cloudflare limité à Pages pour la CI.
-10. **Resend** : compte gratuit, domaine d'envoi `mail.issoufi.fr` avec les enregistrements DNS fournis (SPF, DKIM), clé d'API.
-11. **Sentry** : offre Developer, deux projets (`fanal-web` React, `fanal-api` FastAPI), récupérer les DSN.
+   - The issoufi.fr domain is already on Cloudflare (DNS): add the `fanal-web` and `fanal-storybook` Pages projects.
+   - Subdomains: fanal, storybook, api (CNAME to Cloud Run through a mapped domain).
+   - R2: create the `fanal-media` bucket, an API key limited to this bucket, and a CORS rule for fanal.issoufi.fr.
+   - R2, `fanal-media` bucket, Settings, Custom Domains: connect `media.fanal.issoufi.fr`, the public address where browsers read the media (T12e).
+   - Create a Cloudflare API token limited to Pages, for the CI.
+10. **Resend**: a free account, the `mail.issoufi.fr` sending domain with the DNS records it gives (SPF, DKIM), an API key.
+11. **Sentry**: the Developer plan, two projects (`fanal-web` React, `fanal-api` FastAPI), get their DSNs.
 
-## Secrets à déposer
+## Secrets to store
 
-Dans GitHub (Settings, Secrets and variables, Actions) :
+In GitHub (Settings, Secrets and variables, Actions):
 
-| Nom | Origine |
-| --- | --- |
-| GCP_PROJECT_ID, GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT | Google Cloud |
-| NEON_API_KEY, NEON_PROJECT_ID | Neon |
-| CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID | Cloudflare |
-| SENTRY_AUTH_TOKEN | Sentry (envoi des sourcemaps) |
-| RELEASE_PLEASE_TOKEN | GitHub : jeton fin limité au dépôt `fanal`, Contents et Pull requests en écriture (voir `docs/ci.md`) |
+| Name                                                  | Origin                                                                                                                      |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| GCP_PROJECT_ID, GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT | Google Cloud                                                                                                                |
+| NEON_API_KEY, NEON_PROJECT_ID                         | Neon                                                                                                                        |
+| CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID           | Cloudflare                                                                                                                  |
+| SENTRY_AUTH_TOKEN                                     | Sentry (upload of the source maps)                                                                                          |
+| RELEASE_PLEASE_TOKEN                                  | GitHub: a fine-grained token limited to the `fanal` repository, with Contents and Pull requests in write (see `docs/ci.md`) |
 
-Dans GitHub toujours, en variables (même écran, onglet Variables) : un DSN n'est pas un secret, celui du front figure dans son JavaScript (décision du 6 décembre 2026, voir `docs/deployment.md`).
+Still in GitHub, as variables (same screen, Variables tab): a DSN is no secret, since the one of the front end is written in its JavaScript (decision of 6 December 2026, see `docs/deployment.md`).
 
-| Nom | Origine |
-| --- | --- |
-| SENTRY_DSN_WEB | Sentry, DSN du projet `fanal-web` |
-| SENTRY_DSN_API | Sentry, DSN du projet `fanal-api` |
-| R2_ACCESS_KEY_ID | Cloudflare R2, clé du jeton d'API limité au bucket (inutile sans son secret) |
-| GOOGLE_CLIENT_ID | Google Cloud, identifiant du client OAuth (point 14) |
+| Name             | Origin                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| SENTRY_DSN_WEB   | Sentry, DSN of the `fanal-web` project                                                 |
+| SENTRY_DSN_API   | Sentry, DSN of the `fanal-api` project                                                 |
+| R2_ACCESS_KEY_ID | Cloudflare R2, key of the API token limited to the bucket (useless without its secret) |
+| GOOGLE_CLIENT_ID | Google Cloud, id of the OAuth client (step 14)                                         |
 
-Dans Google Secret Manager (lus par Cloud Run) :
+In Google Secret Manager (read by Cloud Run):
 
-| Nom | Contenu |
-| --- | --- |
-| DATABASE_URL | URL Neon de la branche main |
-| JWT_SECRET | 64 caractères aléatoires (`openssl rand -hex 32`) |
-| TOKEN_ENCRYPTION_KEY | clé Fernet (`cd apps/api && uv run fanal token-key`) ; ne plus la changer ensuite, sinon les comptes connectés sont à reconnecter |
-| R2_SECRET_ACCESS_KEY | Cloudflare R2, secret du jeton d'API |
-| GOOGLE_CLIENT_SECRET | Google Cloud, secret du client OAuth (point 14) |
-| RESEND_API_KEY | Resend |
+| Name                 | Content                                                                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| DATABASE_URL         | Neon URL of the main branch                                                                                                              |
+| JWT_SECRET           | 64 random characters (`openssl rand -hex 32`)                                                                                            |
+| TOKEN_ENCRYPTION_KEY | a Fernet key (`cd apps/api && uv run fanal token-key`); never change it afterwards, or the connected accounts have to be connected again |
+| R2_SECRET_ACCESS_KEY | Cloudflare R2, secret of the API token                                                                                                   |
+| GOOGLE_CLIENT_SECRET | Google Cloud, secret of the OAuth client (step 14)                                                                                       |
+| RESEND_API_KEY       | Resend                                                                                                                                   |
 
-L'offre gratuite de Secret Manager compte 6 versions de secret par compte de facturation : ces six secrets la remplissent. Le DSN de l'API, la clé de R2 et l'identifiant du client Google sont des variables GitHub (ci-dessus) : `R2_ACCESS_KEY_ID` y est passée le 7 décembre 2026 pour laisser sa place à `GOOGLE_CLIENT_SECRET` (T25c). L'adresse de R2 (`R2_ENDPOINT`), qui n'est pas un secret non plus, est construite par `infra/deploy-api.sh` à partir du secret GitHub `CLOUDFLARE_ACCOUNT_ID` (T12e).
+The free tier of Secret Manager counts 6 secret versions per billing account: these six secrets fill it. The DSN of the API, the key of R2 and the id of the Google client are GitHub variables (above): `R2_ACCESS_KEY_ID` moved there on 7 December 2026 to make room for `GOOGLE_CLIENT_SECRET` (T25c). The address of R2 (`R2_ENDPOINT`), which is no secret either, is built by `infra/deploy-api.sh` from the `CLOUDFLARE_ACCOUNT_ID` GitHub secret (T12e).
 
-## Plus tard (optionnel)
+## Later (optional)
 
-12. **LinkedIn** (ticket T18) : application sur le portail développeur LinkedIn, produits « Sign In with LinkedIn using OpenID Connect » et « Share on LinkedIn », URL de retour `https://api.fanal.issoufi.fr/accounts/callback/linkedin`.
-13. **X** (ticket T24) : uniquement si tu acceptes le coût à l'usage.
-14. **Google OAuth** (ticket T25) : écran de consentement et client OAuth « Application Web » dans le projet `fanal-demo`, URI de redirection `https://api.fanal.issoufi.fr/auth/google/callback` et `http://localhost:8000/auth/google/callback` ; étapes dans `docs/deployment.md` (« Sign-in with Google »).
-15. **npm** (ticket T26b) : compte gratuit sur npmjs.com avec la double authentification, puis une organisation `fanal` (offre gratuite, paquets publics) pour le scope `@fanal`. Aucun jeton à créer : le workflow de release publie par la publication de confiance de npm (OIDC), à configurer sur chaque paquet au T26b, qui en écrit les étapes dans `docs/ci.md` (« npm packages »).
+12. **LinkedIn** (ticket T18): an app on the LinkedIn developer portal, with the "Sign In with LinkedIn using OpenID Connect" and "Share on LinkedIn" products, and the redirect URL `https://api.fanal.issoufi.fr/accounts/callback/linkedin`.
+13. **X** (ticket T24): only if you accept the pay-per-use cost.
+14. **Google OAuth** (ticket T25): a consent screen and a "Web application" OAuth client in the `fanal-demo` project, with the redirect URIs `https://api.fanal.issoufi.fr/auth/google/callback` and `http://localhost:8000/auth/google/callback`; steps in `docs/deployment.md` ("Sign-in with Google").
+15. **npm** (ticket T26b): a free account on npmjs.com with two-factor authentication, then a `fanal` organization (free plan, public packages) for the `@fanal` scope. No token to create: the release workflow publishes through the trusted publishing of npm (OIDC), to set up on each package in T26b, which writes its steps in `docs/ci.md` ("npm packages").

@@ -1,17 +1,17 @@
-# ADR 0008 : L'application web en un seul paquet JavaScript
+# ADR 0008: The web app in a single JavaScript bundle
 
-Statut : accepté, 5 décembre 2026
+Status: accepted, 5 December 2026
 
-## Contexte
+## Context
 
-Le build de l'application web produit un paquet JavaScript de 735 ko, 228 ko compressé, que la page de connexion charge en entier. Charger chaque page à la demande (`lazyRouteComponent` de TanStack Router) est la pratique habituelle pour l'alléger. La revue des performances du T23f l'a mesuré avec Lighthouse, sur mobile (4G lente simulée) et sur bureau (`docs/performance.md`).
+The build of the web app makes a JavaScript bundle of 735 kB, 228 kB compressed, which the sign-in page loads in full. Loading each page on demand (`lazyRouteComponent` of TanStack Router) is the usual way to make it lighter. The performance review of T23f measured it with Lighthouse, on mobile (simulated slow 4G) and on desktop (`docs/performance.md`).
 
-## Décision
+## Decision
 
-Les pages restent dans le paquet principal, sans découpage par route. Seuls les modules qu'une configuration écarte se chargent à part : les mocks de l'API en développement et le SDK de Sentry quand un DSN est défini. Les polices du premier écran sont préchargées depuis `index.html`.
+The pages stay in the main bundle, without a split by route. Only the modules that a configuration leaves out load apart: the mocks of the API in development, and the SDK of Sentry when a DSN is set. The fonts of the first screen are preloaded from `index.html`.
 
-## Conséquences
+## Consequences
 
-Le découpage faisait passer le paquet principal de 228 à 83 ko compressés, mais en une trentaine de petits fichiers, presque tous demandés dès la page de connexion, et le tableau de bord attendait son propre fichier une fois la route connue : sur mobile, la connexion tombait de 89 à 83 et le premier affichage du tableau de bord passait de 1,1 à 2,2 s. Sans découpage, avec les polices préchargées, la connexion est à 92 et le tableau de bord à 100.
+The split brought the main bundle from 228 to 83 kB compressed, but in about thirty small files, nearly all requested from the sign-in page on, and the dashboard waited for its own file once the route was known: on mobile, the sign-in page fell from 89 to 83 and the first paint of the dashboard went from 1.1 to 2.2 s. Without the split, with the fonts preloaded, the sign-in page scores 92 and the dashboard 100.
 
-Chaque nouvel écran alourdit la première visite. À revoir si le paquet grossit nettement, ou avec un rendu serveur des pages publiques : mesurer de nouveau avant de changer, comme le décrit `docs/performance.md`.
+Each new screen makes the first visit heavier. To review if the bundle grows markedly, or with a server rendering of the public pages: measure again before changing, as `docs/performance.md` describes.

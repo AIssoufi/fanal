@@ -1,212 +1,212 @@
-# Fanal, architecture applicative
+# Fanal, application architecture
 
-Version du 3 décembre 2026. Source : document d’architecture Fanal (Adam Issoufi).
+Version of 3 December 2026. Source: the architecture document of Fanal (Adam Issoufi).
 
-## Objectifs et contraintes
+## Goals and constraints
 
-Fanal tourne pour 0 € par mois : un front React sur Cloudflare Pages, une API Python (FastAPI) sur Cloud Run, une base Postgres chez Neon et des services annexes pris dans leurs offres gratuites. Seule la publication réelle sur X serait payante, et elle reste optionnelle.
+Fanal runs for €0 a month: a React front end on Cloudflare Pages, a Python API (FastAPI) on Cloud Run, a Postgres database on Neon and side services taken in their free tiers. Only real publishing on X would cost money, and it stays optional.
 
-L’application sert de démonstration technique. Elle doit montrer trois choses à un recruteur :
+The app is a technical demo. It must show three things to a recruiter:
 
-- un front React soigné, branché sur le design system Fanal, testé et accessible ;
-- un back structuré : API typée, règles métier isolées, file de tâches fiable, tests ;
-- une mise en production propre : déploiement automatique, prévisualisation par pull request, suivi des erreurs.
+- a polished React front end, plugged into the Fanal design system, tested and accessible;
+- a structured back end: a typed API, isolated business rules, a reliable queue of jobs, tests;
+- a clean release to production: automatic deployment, a preview per pull request, error tracking.
 
-| Brique | Dans la démo | Pourquoi |
-| --- | --- | --- |
-| Comptes, connexion, rôles, équipe | Réel | Cœur de la démonstration back |
-| Publications, brouillons, fil, validation | Réel | Données en base, règles métier testées |
-| Médias | Réel | Stockés dans Cloudflare R2 |
-| Programmation à l’heure prévue | Réel | File de tâches en base, répartiteur réveillé à l’heure de chaque tâche (ADR 0009) |
-| Publication sur LinkedIn (profil personnel) | Réel, en option | Accès en libre service et gratuit |
-| Publication sur X | Réel, en option payante | API facturée à l’usage, sans offre gratuite |
-| Facebook, YouTube, TikTok | Simulé | Connecteur « Simulateur » qui imite une publication et ses statistiques |
-| Statistiques | Simulées, réelles pour LinkedIn si possible | Le Simulateur génère des chiffres crédibles chaque jour |
+| Part                                      | In the demo                              | Why                                                                                |
+| ----------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| Accounts, sign-in, roles, team            | Real                                     | Core of the back-end demo                                                          |
+| Posts, drafts, threads, review            | Real                                     | Data in the database, tested business rules                                        |
+| Media                                     | Real                                     | Stored in Cloudflare R2                                                            |
+| Scheduling at the planned time            | Real                                     | Queue of jobs in the database, dispatcher woken at the time of each job (ADR 0009) |
+| Publishing on LinkedIn (personal profile) | Real, optional                           | Self-service and free access                                                       |
+| Publishing on X                           | Real, a paid option                      | Pay-per-use API, without a free tier                                               |
+| Facebook, YouTube, TikTok                 | Simulated                                | The Simulator connector, which mimics a post and its statistics                    |
+| Statistics                                | Simulated, real for LinkedIn if possible | The Simulator makes believable figures each day                                    |
 
-Un compte de démonstration, remis à zéro chaque nuit, permet à un visiteur d’essayer l’app sans créer de compte.
+A demo account, reset every night, lets a visitor try the app without creating an account.
 
-## Vue d’ensemble
+## Overview
 
 ```mermaid
 flowchart LR
-  SPA["Application React<br/>Vite, TypeScript, TanStack<br/>Cloudflare Pages"] -- REST --> API["API FastAPI (Python)<br/>Docker sur Cloud Run"]
-  API -- SQL --> DB[("Postgres (Neon)<br/>données + file de tâches")]
-  SPA -- "envoi direct (URL signée)" --> R2["Cloudflare R2<br/>images et vidéos"]
-  SCHED["Cloud Scheduler<br/>secours, stats, reset démo"] -- "POST /internal/dispatch" --> DISP["Répartiteur<br/>même image que l’API"]
-  TASKS["Cloud Tasks<br/>à l’heure de chaque tâche"] -- "POST /internal/dispatch" --> DISP
-  DISP -- "tâches dues (SKIP LOCKED)" --> DB
-  DISP -- publie --> CONN["Connecteurs réseaux<br/>Simulateur, LinkedIn, X"]
+  SPA["React app<br/>Vite, TypeScript, TanStack<br/>Cloudflare Pages"] -- REST --> API["FastAPI API (Python)<br/>Docker on Cloud Run"]
+  API -- SQL --> DB[("Postgres (Neon)<br/>data + queue of jobs")]
+  SPA -- "direct upload (signed URL)" --> R2["Cloudflare R2<br/>images and videos"]
+  SCHED["Cloud Scheduler<br/>safety run, stats, demo reset"] -- "POST /internal/dispatch" --> DISP["Dispatcher<br/>same image as the API"]
+  TASKS["Cloud Tasks<br/>at the time of each job"] -- "POST /internal/dispatch" --> DISP
+  DISP -- "due jobs (SKIP LOCKED)" --> DB
+  DISP -- publishes --> CONN["Network connectors<br/>Simulator, LinkedIn, X"]
   DISP -- e-mails --> MAIL["Resend"]
 ```
 
-Le navigateur ne parle qu’à l’API, seule à toucher la base. Les médias partent directement dans R2 grâce à une URL signée par l’API. À l’heure de chaque tâche, Cloud Tasks réveille le répartiteur, qui publie les tâches dues et envoie les e-mails ; Cloud Scheduler le réveille aussi en secours (ADR 0009 : toutes les 15 minutes jusqu’au T05d, puis toutes les heures).
+The browser talks to the API only, the one part that reaches the database. Media go straight to R2 through a URL that the API signs. At the time of each job, Cloud Tasks wakes the dispatcher, which publishes the due jobs and sends the e-mails; Cloud Scheduler also wakes it as a safety net (ADR 0009: every 15 minutes until T05d, then every hour).
 
-## Front-end
+## Front end
 
-Application React en TypeScript, construite avec Vite, servie comme site statique par Cloudflare Pages (fanal.issoufi.fr).
+A React app in TypeScript, built with Vite, served as a static site by Cloudflare Pages (fanal.issoufi.fr).
 
-| Besoin | Choix | Raison |
-| --- | --- | --- |
-| Routage | TanStack Router | Routes typées, paramètres de recherche validés |
-| Données serveur | TanStack Query | Cache, rechargement, mises à jour optimistes |
-| Formulaires | React Hook Form + Zod | Validation alignée sur celle de l’API |
-| Client API | Types générés depuis l’OpenAPI de FastAPI (openapi-typescript) | Un changement d’API casse la compilation du front |
-| Styles | vanilla-extract : contrat de thème généré depuis tokens.json, recipes pour les variantes | Jetons typés, aucun coût dans le navigateur, thème sombre vérifié par TypeScript |
-| État local | useState, et un petit store Zustand pour le brouillon en cours | Le texte en cours survit à un changement d’écran |
-| Maquettage des appels | MSW | Front développable et testable sans l’API |
-| Tests | Vitest + Testing Library, Playwright pour les parcours | Unitaires rapides, parcours complets sur la prévisualisation |
+| Need         | Choice                                                                               | Reason                                                                 |
+| ------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Routing      | TanStack Router                                                                      | Typed routes, validated search parameters                              |
+| Server data  | TanStack Query                                                                       | Cache, refetching, optimistic updates                                  |
+| Forms        | React Hook Form + Zod                                                                | Validation in line with that of the API                                |
+| API client   | Types generated from the OpenAPI schema of FastAPI (openapi-typescript)              | A change of the API breaks the build of the front end                  |
+| Styles       | vanilla-extract: theme contract generated from tokens.json, recipes for the variants | Typed tokens, no cost in the browser, dark theme checked by TypeScript |
+| Local state  | useState, and a small Zustand store for the draft being written                      | The text being written survives a change of screen                     |
+| Mocked calls | MSW                                                                                  | A front end that can be developed and tested without the API           |
+| Tests        | Vitest + Testing Library, Playwright for the journeys                                | Fast unit tests, full journeys on the preview                          |
 
-Code rangé par fonctionnalité : auth, compose (création, fil, médias), calendar, drafts, review, accounts, team, stats, profile. Les composants génériques vivent dans `@fanal/ui`.
+Code grouped by feature: auth, compose (creation, threads, media), calendar, drafts, review, accounts, team, stats, profile. The generic components live in `@fanal/ui`.
 
-Les dates sont stockées en UTC côté API et affichées dans le fuseau de l’utilisateur (Europe/Paris par défaut).
+Dates are stored in UTC by the API and shown in the time zone of the user (Europe/Paris by default).
 
-### Design system et Storybook
+### Design system and Storybook
 
-- Les composants vivent dans le paquet `@fanal/ui`, importé par l’app comme une dépendance.
-- Storybook est configuré dans ce paquet : stories par état (normal, survol, désactivé, erreur), contrôles, addon a11y. Son interface prend les couleurs de Fanal et sa navigation est en français, dans l’ordre de `docs/maquettes/storybook.md`.
-- Ses pages de documentation (addon docs, `packages/ui/src/docs`) : un accueil, des pages de fondations générées depuis `tokens.json` et des guides tirés du README du design system, sans copie à maintenir.
-- Publié sur Cloudflare Pages (storybook.fanal.issoufi.fr), avec prévisualisation par pull request.
-- Les jetons sont générés depuis `docs/design-system/tokens.json` (paquet `@fanal/tokens` ou directement dans `@fanal/ui`).
-- Aucun registre privé. `@fanal/ui` et `@fanal/tokens` publiés sur npm par release-please, sous licence PolyForm Noncommercial (ADR 0011).
+- The components live in the `@fanal/ui` package, which the app imports as a dependency.
+- Storybook is set up in this package: stories per state (normal, hover, disabled, error), controls, the a11y addon. Its interface takes the colors of Fanal and its navigation is in French, in the order of `docs/maquettes/storybook.md`.
+- Its documentation pages (docs addon, `packages/ui/src/docs`): a home page, foundation pages generated from `tokens.json` and guides drawn from the README of the design system, without a copy to maintain.
+- Published on Cloudflare Pages (storybook.fanal.issoufi.fr), with a preview per pull request.
+- The tokens are generated from `docs/design-system/tokens.json` (the `@fanal/tokens` package, or straight in `@fanal/ui`).
+- No private registry. `@fanal/ui` and `@fanal/tokens` published on npm by release-please, under the PolyForm Noncommercial license (ADR 0011).
 
-## Back-end et API
+## Back end and API
 
-Python, FastAPI, Pydantic v2, SQLAlchemy 2, migrations Alembic. Image Docker déployée sur Cloud Run.
+Python, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic migrations. A Docker image deployed on Cloud Run.
 
-Architecture en couches :
+Layered architecture:
 
-1. **domain** : entités et règles pures (limites de caractères par réseau, statuts et transitions, droits par rôle).
-2. **application** : cas d’usage, un par action de l’interface. Ils dépendent d’interfaces, jamais d’une technologie.
-3. **adapters** : dépôts SQLAlchemy, stockage R2, e-mails, connecteurs réseaux.
-4. **api** : routeurs FastAPI, schémas, authentification.
+1. **domain**: entities and pure rules (character limits per network, statuses and transitions, rights per role).
+2. **application**: use cases, one per action of the interface. They depend on interfaces, never on a technology.
+3. **adapters**: SQLAlchemy repositories, R2 storage, e-mails, network connectors.
+4. **api**: FastAPI routers, schemas, authentication.
 
-| Ressource | Routes principales | Écrans |
-| --- | --- | --- |
-| auth | POST /auth/signup, /auth/login, /auth/refresh, /auth/logout, /auth/password-reset, /auth/password-reset/check, /auth/password-reset/confirm | Connexion, Créer un compte, Mot de passe oublié |
-| posts | GET et POST /posts, PATCH et DELETE /posts/{id}, POST /posts/{id}/schedule, /publish-now, /submit, /approve, /request-changes, GET /posts/{id}/history | Nouvelle publication, Créer un fil, Brouillons, Relire |
-| calendar | GET /calendar?from=&to=&networks= | Calendrier mois et semaine |
-| media | POST /media/upload-url, GET /media, PATCH /media/{id} | Ajouter un média |
+| Resource | Main routes                                                                                                                                                   | Screens                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| auth     | POST /auth/signup, /auth/login, /auth/refresh, /auth/logout, /auth/password-reset, /auth/password-reset/check, /auth/password-reset/confirm                   | Connexion, Créer un compte, Mot de passe oublié         |
+| posts    | GET and POST /posts, PATCH and DELETE /posts/{id}, POST /posts/{id}/schedule, /publish-now, /submit, /approve, /request-changes, GET /posts/{id}/history      | Nouvelle publication, Créer un fil, Brouillons, Relire  |
+| calendar | GET /calendar?from=&to=&networks=                                                                                                                             | Calendrier, month and week                              |
+| media    | POST /media/upload-url, GET /media, PATCH /media/{id}                                                                                                         | Ajouter un média                                        |
 | accounts | GET /accounts, POST /accounts/connect/{network}, GET /accounts/callback/{network}, PATCH /accounts/{id}, POST /accounts/{id}/reconnect, DELETE /accounts/{id} | Comptes, Connecter, Reconnecter, Paramètres d’un compte |
-| team | GET /members, PATCH /members/{id}, POST /invitations, GET /invitations/{token}, POST /invitations/{token}/accept, POST /access-requests | Comptes et équipe, Inviter un membre, Accès refusé |
-| stats | GET /stats?period=7d, 30d ou 90d | Statistiques, Tableau de bord |
-| me | GET et PATCH /me, POST /me/password | Mon profil |
-| internal | POST /internal/dispatch, POST /internal/demo-reset | Appelés par Cloud Scheduler |
+| team     | GET /members, PATCH /members/{id}, POST /invitations, GET /invitations/{token}, POST /invitations/{token}/accept, POST /access-requests                       | Comptes et équipe, Inviter un membre, Accès refusé      |
+| stats    | GET /stats?period=7d, 30d or 90d                                                                                                                              | Statistiques, Tableau de bord                           |
+| me       | GET and PATCH /me, POST /me/password                                                                                                                          | Mon profil                                              |
+| internal | POST /internal/dispatch, POST /internal/demo-reset                                                                                                            | Called by Cloud Scheduler                               |
 
-Erreurs au format JSON « problem details » (RFC 9457).
+Errors in the JSON "problem details" format (RFC 9457).
 
-### Documentation de l’API
+### API documentation
 
-- `/docs` (Swagger UI, avec Authorize par JWT), `/redoc`, `/openapi.json`.
-- Description, exemples et erreurs sur chaque route, regroupées par ressource.
-- Routes `/internal` masquées (`include_in_schema=False`).
-- Doc publique en production, sur `/docs` et `/redoc`. Pas de doc statique à part (décision d'Adam du 5 décembre 2026, T23e).
+- `/docs` (Swagger UI, with Authorize by JWT), `/redoc`, `/openapi.json`.
+- A description, examples and errors on each route, grouped by resource.
+- `/internal` routes hidden (`include_in_schema=False`).
+- Public documentation in production, on `/docs` and `/redoc`. No separate static documentation (decision of Adam of 5 December 2026, T23e).
 
-## Base de données
+## Database
 
-Postgres chez Neon (offre gratuite : 1 Go et 100 heures de calcul par mois par projet, 10 branches, veille après 5 minutes). Préféré à Supabase, dont l’offre gratuite met le projet en pause après une semaine d’inactivité.
+Postgres on Neon (free plan: 1 GB and 100 hours of compute per month per project, 10 branches, sleep after 5 minutes). Preferred to Supabase, whose free plan pauses the project after a week without activity.
 
-| Table | Rôle | Champs clés |
-| --- | --- | --- |
-| workspaces | Espace de travail d’une marque | id, name |
-| users | Personnes inscrites | id, email, password_hash, name, locale, timezone, password_changed_at |
-| memberships | Lien personne ↔ espace | workspace_id, user_id, role (admin, editor, viewer), requires_review |
-| invitations | Invitations en attente | email, role, token_hash, expires_at |
-| refresh_tokens | Sessions ouvertes | user_id, token_hash, expires_at, revoked_at, replaced_at, persistent, session_id, session_started_at |
-| password_resets | Liens de mot de passe oublié, valables une heure | user_id, token_hash, expires_at |
-| auth_attempts | Tentatives de connexion et d’inscription, comptées contre les limites | kind, key_hash, attempted_at |
-| social_accounts | Comptes réseaux connectés | workspace_id, network, display_name, handle, token_encrypted, expires_at, status, settings |
-| account_connections | Connexions de comptes en cours, dix minutes (T17a) | workspace_id, user_id, network, account_id, state_hash, code_verifier_encrypted, redirect_uri, expires_at |
-| posts | Une publication | workspace_id, author_id, title, body, status, scheduled_at, repeat_rule |
-| thread_items | Messages suivants d’un fil | post_id, position, body |
-| post_targets | Une publication sur un compte | post_id, social_account_id, status, external_id, published_at, last_error, attempts, first_attempt_at, last_attempt_at |
-| media, post_media | Fichiers et leur ordre | name, r2_key, mime_type, size, alt_text, position |
-| submissions | Soumissions d’une publication aux admins, pour son historique | post_id, submitter_id, created_at |
-| reviews | Décisions de relecture | post_id, reviewer_id, decision, comment |
-| jobs | File de tâches | kind, payload, run_at, status, attempts, locked_at, last_error |
-| stats_daily | Chiffres par jour et par cible | post_target_id, day, impressions, interactions |
+| Table               | Role                                                     | Key fields                                                                                                             |
+| ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| workspaces          | Workspace of a brand                                     | id, name                                                                                                               |
+| users               | People who signed up                                     | id, email, password_hash, name, locale, timezone, password_changed_at                                                  |
+| memberships         | Link between a person and a workspace                    | workspace_id, user_id, role (admin, editor, viewer), requires_review                                                   |
+| invitations         | Pending invitations                                      | email, role, token_hash, expires_at                                                                                    |
+| refresh_tokens      | Open sessions                                            | user_id, token_hash, expires_at, revoked_at, replaced_at, persistent, session_id, session_started_at                   |
+| password_resets     | Forgotten-password links, valid for an hour              | user_id, token_hash, expires_at                                                                                        |
+| auth_attempts       | Sign-in and sign-up attempts, counted against the limits | kind, key_hash, attempted_at                                                                                           |
+| social_accounts     | Connected social accounts                                | workspace_id, network, display_name, handle, token_encrypted, expires_at, status, settings                             |
+| account_connections | Connections of accounts under way, ten minutes (T17a)    | workspace_id, user_id, network, account_id, state_hash, code_verifier_encrypted, redirect_uri, expires_at              |
+| posts               | A post                                                   | workspace_id, author_id, title, body, status, scheduled_at, repeat_rule                                                |
+| thread_items        | Following messages of a thread                           | post_id, position, body                                                                                                |
+| post_targets        | A post on one account                                    | post_id, social_account_id, status, external_id, published_at, last_error, attempts, first_attempt_at, last_attempt_at |
+| media, post_media   | Files and their order                                    | name, r2_key, mime_type, size, alt_text, position                                                                      |
+| submissions         | Submissions of a post to the admins, for its history     | post_id, submitter_id, created_at                                                                                      |
+| reviews             | Review decisions                                         | post_id, reviewer_id, decision, comment                                                                                |
+| jobs                | Queue of jobs                                            | kind, payload, run_at, status, attempts, locked_at, last_error                                                         |
+| stats_daily         | Figures per day and per target                           | post_target_id, day, impressions, interactions                                                                         |
 
-Statuts d’une publication : draft, pending_review, changes_requested, scheduled, published, failed. Transitions codées et testées dans domain.
+Statuses of a post: draft, pending_review, changes_requested, scheduled, published, failed. Transitions coded and tested in domain.
 
-Chaque table métier porte un workspace_id ; les dépôts filtrent toujours sur l’espace de l’utilisateur connecté. Index : jobs (status, run_at), posts (workspace_id, scheduled_at).
+Every business table has a workspace_id; repositories always filter on the workspace of the signed-in user. Indexes: jobs (status, run_at), posts (workspace_id, scheduled_at).
 
-## Programmation et connecteurs
+## Scheduling and connectors
 
-File de tâches dans Postgres, vidée par le répartiteur à l’heure de chaque tâche, plus un passage de secours de Cloud Scheduler (ADR 0009).
+A queue of jobs in Postgres, emptied by the dispatcher at the time of each job, plus a safety run of Cloud Scheduler (ADR 0009).
 
-1. « Programmer » : transaction qui passe la publication en scheduled, crée un post_target par compte et une tâche publish_target par cible (run_at = heure prévue).
-2. Cloud Scheduler appelle POST /internal/dispatch (jeton OIDC Google vérifié).
-3. Le répartiteur prend au plus 20 tâches dues avec `SELECT … FOR UPDATE SKIP LOCKED`.
-4. Il appelle le connecteur du réseau et enregistre le résultat sur la cible.
-5. Échec : nouvelle tentative à 1, 5 puis 15 minutes ; après 5 essais, la cible passe en failed et un e-mail part.
-6. « Répéter chaque jour » : la réussite crée la tâche du lendemain.
+1. "Programmer": a transaction that moves the post to scheduled, creates a post_target per account and a publish_target job per target (run_at = scheduled time).
+2. Cloud Scheduler calls POST /internal/dispatch (a Google OIDC token, checked).
+3. The dispatcher takes at most 20 due jobs with `SELECT … FOR UPDATE SKIP LOCKED`.
+4. It calls the connector of the network and records the result on the target.
+5. Failure: a retry after 1, 5 then 15 minutes; after 5 attempts, the target moves to failed and an e-mail goes out.
+6. "Répéter chaque jour": a success creates the job of the next day.
 
-Livraison au moins une fois : chaque cible porte une clé d’idempotence, une cible publiée n’est jamais renvoyée. Les e-mails passent par la même file (tâches send_email).
+Delivery at least once: each target carries an idempotency key, and a published target is never sent again. E-mails go through the same queue (send_email jobs).
 
-Interface commune `Publisher` : `publish()`, `refresh_token()`, `fetch_stats()`.
+A common `Publisher` interface: `publish()`, `refresh_token()`, `fetch_stats()`.
 
-| Connecteur | Statut | Coût |
-| --- | --- | --- |
-| Simulateur | Par défaut pour tous les réseaux | Gratuit |
-| LinkedIn (profil personnel) | Réel, optionnel (produit « Share on LinkedIn », permission w_member_social) | Gratuit |
-| X | Réel, optionnel | 0,015 $ par post, 0,20 $ avec lien |
-| Facebook, YouTube, TikTok | Simulés | Gratuit |
+| Connector                   | Status                                                                   | Cost                               |
+| --------------------------- | ------------------------------------------------------------------------ | ---------------------------------- |
+| Simulator                   | Default for every network                                                | Free                               |
+| LinkedIn (personal profile) | Real, optional ("Share on LinkedIn" product, w_member_social permission) | Free                               |
+| X                           | Real, optional                                                           | $0.015 per post, $0.20 with a link |
+| Facebook, YouTube, TikTok   | Simulated                                                                | Free                               |
 
-OAuth 2.0 avec PKCE et state ; jetons chiffrés en base avec une clé hors base.
+OAuth 2.0 with PKCE and state; tokens encrypted in the database with a key kept outside the database.
 
-## Authentification, rôles et sécurité
+## Authentication, roles and security
 
-- Argon2id ; règles : 8 caractères minimum, un chiffre, une majuscule.
-- JWT d’accès 15 minutes en mémoire côté front ; jeton de renouvellement en cookie httpOnly, Secure, SameSite=Lax, tournant, stocké haché.
-- Google (OpenID Connect, sans Authlib : ADR 0010) en option, pour un compte existant à la même adresse vérifiée.
-- Mot de passe oublié : lien à usage unique valable une heure ; changement de mot de passe = fermeture des autres sessions.
-- Rôles admin, editor, viewer + « validation requise » ; vérifiés dans les cas d’usage.
-- CORS limité au front, limite de tentatives sur /auth, CSP via Cloudflare Pages.
-- Secrets via Google Secret Manager ; jamais dans le dépôt.
-- Compte de démo « Maison Lumen », remis à zéro chaque nuit par /internal/demo-reset ; aucun compte réel branché.
+- Argon2id; rules: 8 characters at least, a digit, an uppercase letter.
+- An access JWT of 15 minutes in memory in the front end; a refresh token in an httpOnly, Secure, SameSite=Lax cookie, rotating, stored hashed.
+- Google (OpenID Connect, without Authlib: ADR 0010) as an option, for an account that exists at the same verified address.
+- Forgotten password: a single-use link valid for an hour; a change of password closes the other sessions.
+- Roles admin, editor, viewer + "review required"; checked in the use cases.
+- CORS limited to the front end, a limit on attempts on /auth, CSP through Cloudflare Pages.
+- Secrets in Google Secret Manager; never in the repository.
+- The "Maison Lumen" demo account, reset every night by /internal/demo-reset; no real account plugged in.
 
-## Hébergement et coûts
+## Hosting and costs
 
-| Brique | Service | Offre gratuite |
-| --- | --- | --- |
-| Front, Storybook, doc API | Cloudflare Pages | Site statique gratuit |
-| API et répartiteur | Google Cloud Run | 2 millions de requêtes, 180 000 vCPU-s, 360 000 Gio-s par mois |
-| Appels planifiés | Google Cloud Scheduler | 3 tâches par compte de facturation (2 utilisées) |
-| Base | Neon | 1 Go, 100 h de calcul par mois, 10 branches |
-| Médias | Cloudflare R2 | 10 Go, sortie gratuite |
-| E-mails | Resend | 3 000 par mois, 100 par jour |
-| Erreurs | Sentry Developer | 5 000 erreurs par mois |
+| Part                           | Service                | Free tier                                                   |
+| ------------------------------ | ---------------------- | ----------------------------------------------------------- |
+| Front end, Storybook, API docs | Cloudflare Pages       | Free static site                                            |
+| API and dispatcher             | Google Cloud Run       | 2 million requests, 180,000 vCPU-s, 360,000 GiB-s per month |
+| Scheduled calls                | Google Cloud Scheduler | 3 jobs per billing account (2 used)                         |
+| Database                       | Neon                   | 1 GB, 100 h of compute per month, 10 branches               |
+| Media                          | Cloudflare R2          | 10 GB, free egress                                          |
+| E-mails                        | Resend                 | 3,000 per month, 100 per day                                |
+| Errors                         | Sentry Developer       | 5,000 errors per month                                      |
 
-Compte de facturation Google obligatoire (alerte de budget à 1 €). Démarrage plus lent après une période sans trafic. Régions : europe-west1 (Cloud Run), Francfort (Neon).
+A Google billing account is required (budget alert at €1). A slower start after a while without traffic. Regions: europe-west1 (Cloud Run), Frankfurt (Neon).
 
-## Organisation du code, tests et CI
+## Organization of the code, tests and CI
 
 ```
 fanal/
-  apps/web/              application React (package.json, private)
-  apps/api/              API FastAPI (pyproject.toml géré par uv)
-  packages/ui/           @fanal/ui : composants + Storybook
-  packages/tokens/       @fanal/tokens : jetons du design system
-  infra/                 scripts de déploiement Cloud Run et Cloud Scheduler
-  docs/                  maquettes, design system, architecture, ADR
-  .github/workflows/     CI et déploiement
+  apps/web/              React app (package.json, private)
+  apps/api/              FastAPI API (pyproject.toml managed by uv)
+  packages/ui/           @fanal/ui: components + Storybook
+  packages/tokens/       @fanal/tokens: tokens of the design system
+  infra/                 deployment scripts for Cloud Run and Cloud Scheduler
+  docs/                  mockups, design system, architecture, ADRs
+  .github/workflows/     CI and deployment
 ```
 
-Chaque ensemble a son dossier, ses dépendances et sa version : il peut sortir du dépôt sans réécriture. Workspaces pnpm : l’application web est marquée private, `@fanal/ui` et `@fanal/tokens` sont publiables sur npm (ADR 0011). release-please gère les versions Node et Python.
+Each part has its own folder, dependencies and version: it can leave the repository without a rewrite. pnpm workspaces: the web app is marked private, `@fanal/ui` and `@fanal/tokens` can be published on npm (ADR 0011). release-please handles the Node and Python versions.
 
-| Niveau | Outils |
-| --- | --- |
-| Qualité | Ruff, mypy, ESLint, tsc |
-| Domaine | pytest |
-| Intégration | pytest + Postgres en conteneur |
-| Front | Vitest + Testing Library + MSW |
-| Parcours | Playwright |
-| Accessibilité | axe dans Playwright, addon a11y de Storybook |
+| Level         | Tools                                      |
+| ------------- | ------------------------------------------ |
+| Quality       | Ruff, mypy, ESLint, tsc                    |
+| Domain        | pytest                                     |
+| Integration   | pytest + Postgres in a container           |
+| Front end     | Vitest + Testing Library + MSW             |
+| Journeys      | Playwright                                 |
+| Accessibility | axe in Playwright, a11y addon of Storybook |
 
-CI : sur chaque PR, qualité + tests + image Docker + branche Neon + prévisualisations (Pages pour le front et Storybook, révision Cloud Run sans trafic) + Playwright. Sur main : migrations Alembic puis déploiement. Authentification GitHub → Google Cloud par Workload Identity Federation (aucune clé stockée).
+CI: on each pull request, quality + tests + Docker image + Neon branch + previews (Pages for the front end and Storybook, a Cloud Run revision without traffic) + Playwright. On main: Alembic migrations, then deployment. GitHub authenticates to Google Cloud through Workload Identity Federation (no stored key).
 
-## Décisions par défaut (modifiables)
+## Default decisions (open to change)
 
-- API en Python (FastAPI).
-- X : connecteur simulé par défaut, connecteur réel en ticket optionnel.
-- Sous-domaines : fanal.issoufi.fr, storybook.fanal.issoufi.fr, api.fanal.issoufi.fr.
-- Connexion Google : faite (T25) ; l’inscription avec Google attend l’issue #135.
+- API in Python (FastAPI).
+- X: simulated connector by default, real connector in an optional ticket.
+- Subdomains: fanal.issoufi.fr, storybook.fanal.issoufi.fr, api.fanal.issoufi.fr.
+- Sign-in with Google: done (T25); sign-up with Google waits for issue #135.

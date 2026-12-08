@@ -1,17 +1,17 @@
-# ADR 0010 : Connexion avec Google sans Authlib
+# ADR 0010: Sign-in with Google without Authlib
 
-Statut : accepté, 7 décembre 2026. Remplace « Authlib » dans la ligne « Google (OpenID Connect, Authlib) en option » de `docs/architecture.md`.
+Status: accepted, 7 December 2026. Replaces "Authlib" in the line "Google (OpenID Connect, Authlib) as an option" of `docs/architecture.md`.
 
-## Contexte
+## Context
 
-L'architecture prévoyait Authlib pour la connexion avec Google (T25). Or l'API vérifie déjà des jetons OpenID Connect signés par Google : ceux de Cloud Scheduler, avec PyJWT et les clés publiques de Google, gardées une heure (`GoogleSigningKeys`, T05c). La connexion des comptes réseaux (T17a) fait aussi son OAuth 2.0 avec PKCE sans bibliothèque. Authlib 1.9 ajouterait joserfc, une deuxième bibliothèque JWT, et attend une session côté serveur pour garder l'état de la connexion.
+The architecture planned Authlib for the sign-in with Google (T25). Yet the API already checks OpenID Connect tokens signed by Google: those of Cloud Scheduler, with PyJWT and the public keys of Google, kept for an hour (`GoogleSigningKeys`, T05c). The connection of social accounts (T17a) also does its OAuth 2.0 with PKCE without a library. Authlib 1.9 would add joserfc, a second JWT library, and expects a server-side session to keep the state of the sign-in.
 
-## Décision
+## Decision
 
-- La connexion avec Google s'écrit avec PyJWT et httpx, déjà présents : l'adresse de Google, l'échange du code avec son vérificateur PKCE, puis la vérification du jeton d'identité, qui reprend les clés de Google de Cloud Scheduler (`adapters/security/google_keys.py`) et contrôle en plus l'audience, le `nonce` et `azp`.
-- L'état, le `nonce` et le vérificateur voyagent dans un cookie signé de dix minutes, limité à `/auth/google`, et non en base : seul le navigateur qui a commencé la connexion peut la finir.
-- Décision d'Adam du 7 décembre 2026.
+- The sign-in with Google is written with PyJWT and httpx, already there: the address of Google, the exchange of the code with its PKCE verifier, then the check of the ID token, which reuses the keys of Google of Cloud Scheduler (`adapters/security/google_keys.py`) and also checks the audience, the `nonce` and `azp`.
+- The state, the `nonce` and the verifier travel in a signed cookie of ten minutes, limited to `/auth/google`, and not in the database: only the browser that started the sign-in can finish it.
+- Decision of Adam of 7 December 2026.
 
-## Conséquences
+## Consequences
 
-Aucune dépendance nouvelle. Une soixantaine de lignes à tenir, testées contre un Google de test : clés RSA tirées par les tests, point d'échange simulé par httpx. Les adresses de Google sont des constantes, sans lecture du document de découverte. Si Google change de point d'échange ou de format de jeton, l'adaptateur `adapters/oauth/google.py` est le seul fichier à revoir.
+No new dependency. About sixty lines to maintain, tested against a test Google: RSA keys drawn by the tests, an exchange endpoint mocked with httpx. The addresses of Google are constants, without reading the discovery document. If Google changes its exchange endpoint or the format of its tokens, the adapter `adapters/oauth/google.py` is the only file to review.

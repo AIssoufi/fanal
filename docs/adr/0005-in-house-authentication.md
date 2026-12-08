@@ -1,15 +1,15 @@
-# ADR 0005 : Authentification gérée par l'API
+# ADR 0005: Authentication handled by the API
 
-Statut : accepté, 3 décembre 2026
+Status: accepted, 3 December 2026
 
-## Contexte
+## Context
 
-Montrer une authentification maîtrisée de bout en bout, sans dépendre d'un fournisseur payant.
+Show an authentication mastered from end to end, without depending on a paid provider.
 
-## Décision
+## Decision
 
-Mots de passe Argon2id, JWT d'accès de 15 minutes gardé en mémoire côté front, jeton de renouvellement tournant en cookie httpOnly, stocké haché. Rôles admin, editor et viewer, option « validation requise ». Connexion Google en option plus tard.
+Argon2id passwords, an access JWT of 15 minutes kept in memory by the front end, a rotating refresh token in an httpOnly cookie, stored hashed. Roles admin, editor and viewer, and a "review required" option. Sign-in with Google as an option, later.
 
-## Conséquences
+## Consequences
 
-Plus de code à écrire et à tester qu'avec un service externe, mais aucun coût et aucune limite d'utilisateurs. Les règles de sécurité (limite de tentatives, révocation des sessions) sont à la charge du projet.
+More code to write and test than with an outside service, but no cost and no limit on users. The security rules (a limit on attempts, the revocation of sessions) are up to the project.

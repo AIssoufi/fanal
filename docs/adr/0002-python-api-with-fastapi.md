@@ -1,15 +1,15 @@
-# ADR 0002 : API en Python avec FastAPI
+# ADR 0002: API in Python with FastAPI
 
-Statut : accepté, 3 décembre 2026
+Status: accepted, 3 December 2026
 
-## Contexte
+## Context
 
-Le projet sert aussi à montrer un retour au back. L'API doit être typée, documentée automatiquement et rapide à écrire.
+The project also serves to show a return to the back end. The API must be typed, documented automatically and quick to write.
 
-## Décision
+## Decision
 
-FastAPI, Pydantic v2, SQLAlchemy 2 et Alembic, avec une architecture en couches (domain, application, adapters, api). Erreurs au format RFC 9457. Documentation Swagger sur /docs.
+FastAPI, Pydantic v2, SQLAlchemy 2 and Alembic, with a layered architecture (domain, application, adapters, api). Errors in the RFC 9457 format. Swagger documentation on /docs.
 
-## Conséquences
+## Consequences
 
-Le schéma OpenAPI sert à générer les types du front. Deux langages à maintenir. Le domaine reste testable sans base ni framework.
+The OpenAPI schema generates the types of the front end. Two languages to maintain. The domain stays testable without a database or a framework.

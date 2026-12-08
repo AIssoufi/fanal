@@ -1,31 +1,31 @@
-# Lancer l'agent
+# Working with the coding agent
 
-Les tickets sont les issues GitHub de `AIssoufi/fanal`. Une session maître les distribue ; chaque ticket a sa propre session, son worktree et sa branche `issue-<numéro>`.
+The tickets are the GitHub issues of `AIssoufi/fanal`. A master session hands them out; each ticket has its own session, worktree and `issue-<number>` branch.
 
-## Session maître
+## Master session
 
-Dans la copie principale du dépôt, sur `main` :
+In the main checkout of the repository, on `main`:
 
 ```
 claude
 ```
 
-Puis `/repo-master`. Le maître lance une session par ticket prêt, c'est-à-dire une issue ouverte sans les étiquettes `needs-owner`, `needs-designer` ni `blocked`, avec la seule consigne « Traite le ticket issue-135. ». Il valide le plan de chaque session (`CLAUDE.md`, « Validation des plans par la session maître »), te transmet ce qui revient à toi et range les worktrees fusionnés.
+Then `/repo-master`. The master launches one session per ready ticket, that is an open issue without the `needs-owner`, `needs-designer` or `blocked` labels, with the single instruction "Traite le ticket issue-135.". It validates the plan of each session (`CLAUDE.md`, "Validation des plans par la session maître"), passes on to you what is yours to decide, and removes the merged worktrees.
 
-## Un ticket sans maître
+## A ticket without a master
 
 ```
 Traite le ticket issue-135.
 ```
 
-La session propose son plan et attend ton accord. Pour qu'elle enchaîne sans attendre, ajoute : « sans attendre de validation du plan ».
+The session offers its plan and waits for your agreement. For it to go on without waiting, add: "sans attendre de validation du plan".
 
-## Nouveau ticket
+## New ticket
 
-Une issue en français : le contexte, les prérequis, puis les critères en cases à cocher. Étiquette `needs-owner` tant qu'il attend ton accord ou un compte en ligne, `needs-designer` tant qu'il attend une maquette : le maître ne le lance qu'une fois l'étiquette retirée.
+An issue in French: the context, the prerequisites, then the criteria as checkboxes. The `needs-owner` label while it waits for your agreement or for an online account, `needs-designer` while it waits for a mockup: the master launches it only once the label is removed.
 
-## Conseils
+## Tips
 
-- Si une session s'arrête en plein ticket, relance-la dans son worktree : « Reprends le ticket issue-135 : regarde git status et la pull request, termine ce qui manque. »
-- Après chaque ticket qui touche un écran, ouvre l'app et compare toi-même avec la maquette.
-- Quand une session propose de déployer ou d'agir sur un compte en ligne, vérifie que `docs/online-accounts.md` est fait pour l'étape concernée.
+- If a session stops in the middle of a ticket, start it again in its worktree: "Reprends le ticket issue-135 : regarde git status et la pull request, termine ce qui manque."
+- After each ticket that touches a screen, open the app and compare it with the mockup yourself.
+- When a session offers to deploy or to act on an online account, check that `docs/online-accounts.md` is done for that step.
