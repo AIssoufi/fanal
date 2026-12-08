@@ -57,7 +57,7 @@ The workflow needs a fine-grained personal access token in the `RELEASE_PLEASE_T
 
 ## npm packages
 
-`@fanal/tokens` and `@fanal/ui` can be published on npm, under the PolyForm Noncommercial license of the repository ([ADR 0011](adr/0011-paquets-npm-avec-release-please.md), French). Their readmes, `packages/*/README.md`, become their pages on npm: they tell an app how to install and set them up.
+`@fanal/tokens` and `@fanal/ui` can be published on npm, under the PolyForm Noncommercial license of the repository ([ADR 0011](adr/0011-npm-packages-with-release-please.md), French). Their readmes, `packages/*/README.md`, become their pages on npm: they tell an app how to install and set them up.
 
 - In the repository, their entry points stay their TypeScript and vanilla-extract sources, which the web app and Storybook compile. Each package also has a library build, `pnpm --filter <package> build:package`, which writes plain JavaScript, CSS and type declarations to `dist/` (`vite.package.config.ts`, `tsconfig.package.json`).
 - `pnpm pack` and `pnpm publish` run that build first (`prepack`), replace the entry points with the ones of `dist/` (`publishConfig.exports`), turn `workspace:^` into the version of `@fanal/tokens`, and copy the `LICENSE` of the repository into the tarball. A tarball holds only `dist/`, `package.json`, `README.md` and `LICENSE`.

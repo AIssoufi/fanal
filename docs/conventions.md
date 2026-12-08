@@ -32,7 +32,7 @@ No check is disabled to make the build pass.
 - A design choice made while coding, absent from the mockups or contrary to them, goes in `docs/maquettes/ecarts.md` when it is made, instead of a note in the backlog. The `design-deviations` skill of the agent (`.claude/skills/design-deviations/SKILL.md`) says what counts and how to write the row.
 - The "Règles de conception" of `docs/design-system/README.md` prime over an older mockup.
 - One folder per component, holding the component, its test and its styles.
-- Styles in `.css.ts` files with vanilla-extract, using design tokens only, never raw values ([ADR 0006](adr/0006-styles-vanilla-extract.md)).
+- Styles in `.css.ts` files with vanilla-extract, using design tokens only, never raw values ([ADR 0006](adr/0006-vanilla-extract-styles.md)).
 - A value of the reference CSS with no token takes the nearest token (18 px becomes `space[4]`). Only border widths and the focus ring are named constants, in `packages/ui/src/styles/constants.ts`. A value with no token category at all, such as a dialog width or the opacity of its backdrop, is a named constant in the folder of its component.
 - Variants are vanilla-extract recipes. A link that looks like a button takes the class of `buttonRecipe`; `NavItem` takes every anchor prop and its ref, so a router can wrap it.
 - API calls only through the client generated from the OpenAPI schema.

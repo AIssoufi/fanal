@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-time setup of Google Cloud for the deployments, to review then run by Adam once the
-# project exists (docs/setup-comptes.md, step 7). It creates, when missing:
+# project exists (docs/online-accounts.md, step 7). It creates, when missing:
 #   - the Docker repository of Artifact Registry, which keeps the last images only;
 #   - fanal-api-runtime, the identity of the Cloud Run service, which reads Secret Manager;
 #   - fanal-deployer, the identity of the deployment workflow, which deploys the service and
@@ -35,7 +35,7 @@ readonly RUNTIME_NAME="$RUNTIME_ACCOUNT_NAME"
 readonly DEPLOYER_NAME=fanal-deployer
 readonly RUNTIME_ACCOUNT="${RUNTIME_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 readonly DEPLOYER_ACCOUNT="${DEPLOYER_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
-# Secret of Secret Manager that holds the address of the database (docs/setup-comptes.md).
+# Secret of Secret Manager that holds the address of the database (docs/online-accounts.md).
 readonly DATABASE_URL_SECRET=DATABASE_URL
 # Images kept in Artifact Registry: its free tier holds 0.5 GB, a few images of the API.
 readonly KEPT_IMAGE_COUNT=5

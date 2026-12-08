@@ -1,6 +1,6 @@
 # Queue of jobs
 
-The work that waits for its time, publishing a scheduled post on each of its accounts or sending an e-mail, goes through a queue of jobs in Postgres, the `jobs` table. A dispatcher runs the jobs whose time has come: Cloud Scheduler calls `POST /internal/dispatch` every 15 minutes in production ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md): Cloud Tasks will wake it at the time of each job, T05d), and a developer runs `uv run fanal dispatch` or calls the route with a shared secret.
+The work that waits for its time, publishing a scheduled post on each of its accounts or sending an e-mail, goes through a queue of jobs in Postgres, the `jobs` table. A dispatcher runs the jobs whose time has come: Cloud Scheduler calls `POST /internal/dispatch` every 15 minutes in production ([ADR 0009](adr/0009-dispatcher-woken-at-job-time.md): Cloud Tasks will wake it at the time of each job, T05d), and a developer runs `uv run fanal dispatch` or calls the route with a shared secret.
 
 ## Jobs
 
@@ -69,7 +69,7 @@ A refused try keeps the answer « Refus simulé : le réseau n’a pas accepté 
 
 ## Wake-ups
 
-In production, the dispatcher runs at the time of each job, rather than at a fixed pace that would keep Neon awake ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md)):
+In production, the dispatcher runs at the time of each job, rather than at a fixed pace that would keep Neon awake ([ADR 0009](adr/0009-dispatcher-woken-at-job-time.md)):
 
 1. `SqlJobs` notes in the database session the time of each job it adds or queues again, and so does the seed of the demo (`fanal/adapters/database/due_times.py`). A commit keeps those times; a rollback forgets them, since their jobs are gone.
 2. Once the route returns, and before its answer leaves, the session of the request hands the kept times to the alarm of the dispatcher, the `DispatchAlarm` port: Cloud Run gives a request its CPU only until its answer.

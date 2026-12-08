@@ -62,11 +62,11 @@ The preview of the web app answers the API with the mocks of `apps/web/src/mocks
 
 `INTERNAL_SECRET` stays unset: only Cloud Scheduler and Cloud Tasks call the `/internal` routes. The web app gets its settings when it is built, in the Pages job: `VITE_API_URL=https://api.fanal.issoufi.fr`, `VITE_SENTRY_ENVIRONMENT=production` and `VITE_SENTRY_DSN` from the GitHub variable `SENTRY_DSN_WEB`.
 
-A DSN of Sentry is no secret, since the one of the web app is written in its JavaScript: both are GitHub variables, in plain text, rather than secrets of Secret Manager, whose free tier holds 6 versions per billing account. So are the key of the API token of R2 and the id of the OAuth client of Google, which open nothing without their secrets: `R2_ACCESS_KEY_ID` and `GOOGLE_CLIENT_ID`. The other values of GitHub are secrets: `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `NEON_API_KEY` and `NEON_PROJECT_ID`, for the branches of the pull requests ([docs/setup-comptes.md](setup-comptes.md)).
+A DSN of Sentry is no secret, since the one of the web app is written in its JavaScript: both are GitHub variables, in plain text, rather than secrets of Secret Manager, whose free tier holds 6 versions per billing account. So are the key of the API token of R2 and the id of the OAuth client of Google, which open nothing without their secrets: `R2_ACCESS_KEY_ID` and `GOOGLE_CLIENT_ID`. The other values of GitHub are secrets: `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `NEON_API_KEY` and `NEON_PROJECT_ID`, for the branches of the pull requests ([docs/online-accounts.md](online-accounts.md)).
 
 ## First deployment
 
-Once, after the accounts of [docs/setup-comptes.md](setup-comptes.md), with the gcloud CLI signed in as an owner of the project:
+Once, after the accounts of [docs/online-accounts.md](online-accounts.md), with the gcloud CLI signed in as an owner of the project:
 
 1. `GCP_PROJECT_ID=fanal-demo infra/setup-wif.sh`, which lets `fanal-deployer` read the address of the database, to migrate it. A second run changes nothing else.
 2. The GitHub variables `SENTRY_DSN_WEB` and `SENTRY_DSN_API`, the DSNs of the two Sentry projects, `R2_ACCESS_KEY_ID`, the key of the API token of R2, and `GOOGLE_CLIENT_ID`, with the secret `GOOGLE_CLIENT_SECRET` ([Sign-in with Google](#sign-in-with-google)): `gh variable set SENTRY_DSN_WEB`.
@@ -157,7 +157,7 @@ Workload Identity Federation lets the workflows of `AIssoufi/fanal`, and of no o
 - Secret Manager: 6 secret versions per billing account, all used by Fanal: a new secret, or a new version of one, costs $0.06 a month while it lives. A version replaced by a new one is destroyed, not only disabled: a disabled version still counts.
 - Cloud Tasks: 1 million operations per month per billing account. A wake-up each minute, at most, makes about 45,000.
 - R2: 10 GB of storage, 1 million writes and 10 million reads per month, no charge for the traffic out. A media weighs 10 MiB at most, a video 200 MiB.
-- Neon: 100 CU-hours of compute per month, and the database stays awake 5 minutes after each query. A call to the dispatcher each minute would keep it awake for good and run out of it in the middle of the month, hence a call at the time of each job, and one each hour ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md)). It holds 10 branches: `main`, and one per open pull request ([Database](database.md#branch-of-each-pull-request)), whose migrations wake it about 5 minutes at each push.
+- Neon: 100 CU-hours of compute per month, and the database stays awake 5 minutes after each query. A call to the dispatcher each minute would keep it awake for good and run out of it in the middle of the month, hence a call at the time of each job, and one each hour ([ADR 0009](adr/0009-dispatcher-woken-at-job-time.md)). It holds 10 branches: `main`, and one per open pull request ([Database](database.md#branch-of-each-pull-request)), whose migrations wake it about 5 minutes at each push.
 
 ## Error tracking
 
@@ -201,7 +201,7 @@ No e-mail goes to the addresses of the demo, `@maisonlumen.fr`, which nobody rea
 
 ## Queue of jobs
 
-`POST /internal/dispatch` runs the jobs that are due ([Queue of jobs](queue.md#route)), when they fall due rather than at a fixed pace, so that Neon sleeps between them ([ADR 0009](adr/0009-repartiteur-reveille-a-l-heure.md)):
+`POST /internal/dispatch` runs the jobs that are due ([Queue of jobs](queue.md#route)), when they fall due rather than at a fixed pace, so that Neon sleeps between them ([ADR 0009](adr/0009-dispatcher-woken-at-job-time.md)):
 
 - **Wake-ups**: once a request commits a job, the API adds a task to the queue `fanal-dispatch` of Cloud Tasks, which calls the route at the first whole minute of the time of the job ([Wake-ups](queue.md#wake-ups)). A post scheduled for 14:30 leaves at 14:30.
 - **Safety net**: the job `fanal-dispatch` of Cloud Scheduler calls the route each hour, for the jobs whose wake-up could not be set. Each run also sets again the wake-ups of the jobs due within 70 minutes.

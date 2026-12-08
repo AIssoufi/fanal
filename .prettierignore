@@ -13,8 +13,8 @@ docs/maquettes
 docs/design-system
 docs/adr
 docs/architecture.md
-docs/prompt-lancement.md
-docs/setup-comptes.md
+docs/coding-agent.md
+docs/online-accounts.md
 CLAUDE.md
 
 # Generated from docs/design-system/tokens.json

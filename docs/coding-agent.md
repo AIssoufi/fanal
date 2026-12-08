@@ -28,4 +28,4 @@ Une issue en français : le contexte, les prérequis, puis les critères en case
 
 - Si une session s'arrête en plein ticket, relance-la dans son worktree : « Reprends le ticket issue-135 : regarde git status et la pull request, termine ce qui manque. »
 - Après chaque ticket qui touche un écran, ouvre l'app et compare toi-même avec la maquette.
-- Quand une session propose de déployer ou d'agir sur un compte en ligne, vérifie que `docs/setup-comptes.md` est fait pour l'étape concernée.
+- Quand une session propose de déployer ou d'agir sur un compte en ligne, vérifie que `docs/online-accounts.md` est fait pour l'étape concernée.

@@ -67,7 +67,7 @@ flowchart LR
   API -- e-mails --> MAIL["Resend"]
 ```
 
-The browser talks to the API only, the one part that reaches the database. Media go straight to R2 through a URL that the API signs. At the time of each job, Cloud Tasks wakes the dispatcher of the API, which publishes the due posts and sends the e-mails; Cloud Scheduler calls it each hour as a safety net ([ADR 0009](docs/adr/0009-repartiteur-reveille-a-l-heure.md)). The [architecture](docs/architecture.md) (French) gives the details, and the [decisions](docs/adr/README.md) their reasons.
+The browser talks to the API only, the one part that reaches the database. Media go straight to R2 through a URL that the API signs. At the time of each job, Cloud Tasks wakes the dispatcher of the API, which publishes the due posts and sends the e-mails; Cloud Scheduler calls it each hour as a safety net ([ADR 0009](docs/adr/0009-dispatcher-woken-at-job-time.md)). The [architecture](docs/architecture.md) (French) gives the details, and the [decisions](docs/adr/README.md) their reasons.
 
 ## Tech stack
 
@@ -101,35 +101,35 @@ In development, the web app answers its API requests with mocks: sign in with `c
 
 ## Documentation
 
-| Topic                                                     | Language |
-| --------------------------------------------------------- | -------- |
-| [Getting started](docs/getting-started.md)                | English  |
-| [Commands](docs/commands.md)                              | English  |
-| [Tests](docs/testing.md)                                  | English  |
-| [Project structure](docs/project-structure.md)            | English  |
-| [Conventions](docs/conventions.md)                        | English  |
-| [CI and releases](docs/ci.md)                             | English  |
-| [Deployment](docs/deployment.md)                          | English  |
-| [Database](docs/database.md)                              | English  |
-| [Authentication](docs/authentication.md)                  | English  |
-| [Posts](docs/posts.md)                                    | English  |
-| [Media](docs/media.md)                                    | English  |
-| [Team](docs/team.md)                                      | English  |
-| [Social accounts](docs/accounts.md)                       | English  |
-| [Queue of jobs](docs/queue.md)                            | English  |
-| [E-mails](docs/emails.md)                                 | English  |
-| [Statistics](docs/stats.md)                               | English  |
-| [Dashboard](docs/dashboard.md)                            | English  |
-| [Navigation](docs/navigation.md)                          | English  |
-| [Performance](docs/performance.md)                        | English  |
-| [Demo](docs/demo.md)                                      | English  |
-| [Architecture](docs/architecture.md)                      | French   |
-| [Architecture decisions](docs/adr/README.md)              | French   |
-| [Tickets](https://github.com/AIssoufi/fanal/issues)       | French   |
-| [Design system](docs/design-system/README.md)             | French   |
-| [Mockups](docs/maquettes/README.md)                       | French   |
-| [Online accounts to set up](docs/setup-comptes.md)        | French   |
-| [Working with the coding agent](docs/prompt-lancement.md) | French   |
+| Topic                                                 | Language |
+| ----------------------------------------------------- | -------- |
+| [Getting started](docs/getting-started.md)            | English  |
+| [Commands](docs/commands.md)                          | English  |
+| [Tests](docs/testing.md)                              | English  |
+| [Project structure](docs/project-structure.md)        | English  |
+| [Conventions](docs/conventions.md)                    | English  |
+| [CI and releases](docs/ci.md)                         | English  |
+| [Deployment](docs/deployment.md)                      | English  |
+| [Database](docs/database.md)                          | English  |
+| [Authentication](docs/authentication.md)              | English  |
+| [Posts](docs/posts.md)                                | English  |
+| [Media](docs/media.md)                                | English  |
+| [Team](docs/team.md)                                  | English  |
+| [Social accounts](docs/accounts.md)                   | English  |
+| [Queue of jobs](docs/queue.md)                        | English  |
+| [E-mails](docs/emails.md)                             | English  |
+| [Statistics](docs/stats.md)                           | English  |
+| [Dashboard](docs/dashboard.md)                        | English  |
+| [Navigation](docs/navigation.md)                      | English  |
+| [Performance](docs/performance.md)                    | English  |
+| [Demo](docs/demo.md)                                  | English  |
+| [Architecture](docs/architecture.md)                  | French   |
+| [Architecture decisions](docs/adr/README.md)          | French   |
+| [Tickets](https://github.com/AIssoufi/fanal/issues)   | French   |
+| [Design system](docs/design-system/README.md)         | French   |
+| [Mockups](docs/maquettes/README.md)                   | French   |
+| [Online accounts to set up](docs/online-accounts.md)  | French   |
+| [Working with the coding agent](docs/coding-agent.md) | French   |
 
 ## Author
 

@@ -1,6 +1,6 @@
 # Project structure
 
-A pnpm monorepo: each app and package has its own folder, dependencies and version, so it can leave the repository without a rewrite ([ADR 0001](adr/0001-monorepo-pnpm.md)).
+A pnpm monorepo: each app and package has its own folder, dependencies and version, so it can leave the repository without a rewrite ([ADR 0001](adr/0001-pnpm-monorepo.md)).
 
 ```
 fanal/
