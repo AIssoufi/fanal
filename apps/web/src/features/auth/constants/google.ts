@@ -33,11 +33,6 @@ export const GOOGLE_ERROR_CALLOUTS: Readonly<Record<GoogleSignInError, GoogleErr
     message: 'La connexion avec Google a pris trop de temps. Réessayez.',
     tone: 'danger',
   },
-  'compte-inconnu': {
-    message:
-      'Aucun compte Fanal n’utilise cette adresse Google. Créez d’abord un compte avec cette adresse.',
-    tone: 'danger',
-  },
   'sans-espace': { message: AUTH_MESSAGES.noWorkspace, tone: 'danger' },
   indisponible: {
     message:

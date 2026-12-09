@@ -19,4 +19,12 @@ describe('AuthLink', () => {
 
     expect(screen.getByRole('link')).toHaveAttribute('href', '/connexion');
   });
+
+  it('adds the class it is given to the style of the link', async () => {
+    await renderWithRouter({ ui: <AuthLink className="target">Changer de compte</AuthLink> });
+
+    const link = screen.getByRole('link', { name: 'Changer de compte' });
+    expect(link).toHaveClass('target');
+    expect(link.className.split(' ')).toHaveLength(2);
+  });
 });

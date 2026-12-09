@@ -1,5 +1,7 @@
 import type {
   ApiFieldMessages,
+  GoogleSignupField,
+  GoogleSignupFormValues,
   InvitationField,
   InvitationFormValues,
   LoginField,
@@ -13,6 +15,7 @@ import type {
 } from '../types';
 import {
   AUTH_MESSAGES,
+  BRAND_NAME_ISSUE_MESSAGES,
   LOGIN_EMAIL_ISSUE_MESSAGES,
   LOGIN_PASSWORD_ISSUE_MESSAGES,
   MEMBER_NAME_ISSUE_MESSAGES,
@@ -93,6 +96,40 @@ export const SIGNUP_FIELD_ORDER: readonly SignupField[] = [
   'password',
   'terms',
 ];
+
+/**
+ * Fields of the form of the step of the sign-up with Google in the order it tells what is missing,
+ * as the Signup mockup: the names, then the terms.
+ */
+export const GOOGLE_SIGNUP_FIELD_ORDER: readonly GoogleSignupField[] = [
+  'name',
+  'workspaceName',
+  'terms',
+];
+
+/** Values of the form of the step of the sign-up with Google when it opens. */
+export const GOOGLE_SIGNUP_DEFAULT_VALUES: GoogleSignupFormValues = {
+  name: '',
+  workspaceName: '',
+  terms: false,
+};
+
+/**
+ * Fields of the body of the step of the sign-up with Google that a 422 may name, with the field
+ * of the form they mark and the message of each rule; an unknown rule takes the fallback. The
+ * terms, which the button waits for, can only be refused by a page out of date.
+ */
+export const GOOGLE_SIGNUP_API_FIELDS: Readonly<
+  Record<string, ApiFieldMessages<GoogleSignupField>>
+> = {
+  name: { field: 'name', messages: NAME_ISSUE_MESSAGES, fallback: AUTH_MESSAGES.namesMissing },
+  workspace_name: {
+    field: 'workspaceName',
+    messages: BRAND_NAME_ISSUE_MESSAGES,
+    fallback: AUTH_MESSAGES.brandMissing,
+  },
+  accept_terms: { field: 'terms', messages: {}, fallback: AUTH_MESSAGES.termsNotAccepted },
+};
 
 /**
  * Fields of the form of an invitation in the order it tells what is missing, as the Signup

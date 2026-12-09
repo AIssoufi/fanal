@@ -92,10 +92,6 @@ describe('GoogleSignIn', () => {
   it.each<[GoogleSignInFailure, string]>([
     ['refus', 'Connexion avec Google annulée.'],
     ['expire', 'La connexion avec Google a pris trop de temps. Réessayez.'],
-    [
-      'compte-inconnu',
-      'Aucun compte Fanal n’utilise cette adresse Google. Créez d’abord un compte avec cette adresse.',
-    ],
     ['sans-espace', 'Ce compte n’appartient à aucun espace de travail.'],
     [
       'indisponible',

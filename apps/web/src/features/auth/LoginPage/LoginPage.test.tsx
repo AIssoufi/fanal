@@ -253,13 +253,11 @@ describe('LoginPage', () => {
 
   it('tells why the sign-in with Google failed, and drops the reason from the address', async () => {
     const { history } = await renderApp({
-      path: '/connexion?echec=compte-inconnu&retour=%2Fbrouillons',
+      path: '/connexion?echec=sans-espace&retour=%2Fbrouillons',
     });
 
     expect(
-      await screen.findByText(
-        'Aucun compte Fanal n’utilise cette adresse Google. Créez d’abord un compte avec cette adresse.',
-      ),
+      await screen.findByText('Ce compte n’appartient à aucun espace de travail.'),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(history.location.search).toBe('?retour=%2Fbrouillons');

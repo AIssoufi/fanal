@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { API_BASE_URL } from '../../api/baseUrl';
-import { DEMO_ACCOUNT } from './constants';
+import { DEMO_ACCOUNT, MOCK_GOOGLE_SIGN_UP } from './constants';
 import { mockAuthState } from './state';
 
 /**
@@ -21,6 +21,21 @@ async function send({ route, body }: { route: string; body?: unknown }) {
     status: response.status,
     type: response.headers.get('Content-Type'),
     body: text === '' ? undefined : (JSON.parse(text) as Record<string, unknown>),
+  };
+}
+
+/**
+ * Reads a route of the mocks, as the API client would.
+ *
+ * @param route Route of the API, such as `/auth/google/signup`.
+ * @returns The status and the parsed body of the answer.
+ */
+async function read(route: string) {
+  const response = await fetch(`${API_BASE_URL}${route}`);
+  return {
+    status: response.status,
+    type: response.headers.get('Content-Type'),
+    body: (await response.json()) as Record<string, unknown>,
   };
 }
 
@@ -119,6 +134,123 @@ describe('POST /auth/google of the mocks', () => {
       type: 'https://fanal.issoufi.fr/problems/google-sign-in-unavailable',
     });
     expect(mockAuthState.cookie).toBeUndefined();
+  });
+});
+
+/** Step of the sign-up with Google that can be sent, Google having given the name. */
+const GOOGLE_STEP = { workspace_name: ' Atelier Morel ', accept_terms: true };
+
+/** Type of the problem of an expired sign-up with Google. */
+const EXPIRED_TYPE = 'https://fanal.issoufi.fr/problems/google-sign-up-expired';
+
+describe('GET /auth/google/signup of the mocks', () => {
+  it('gives the Google account that waits from the start', async () => {
+    const { status, body } = await read('/auth/google/signup');
+
+    expect(status).toBe(200);
+    expect(body).toEqual({ email: 'jade.morel@gmail.com', name: 'Jade Morel' });
+  });
+
+  it('answers 401 google-sign-up-expired once the account is created', async () => {
+    mockAuthState.googleSignUp = undefined;
+
+    const { status, type, body } = await read('/auth/google/signup');
+
+    expect(status).toBe(401);
+    expect(type).toBe('application/problem+json');
+    expect(body).toMatchObject({ type: EXPIRED_TYPE });
+  });
+});
+
+describe('POST /auth/google/signup of the mocks', () => {
+  it('creates an account without a password, with the name of Google, and ends the step', async () => {
+    const { status, body } = await send({ route: '/auth/google/signup', body: GOOGLE_STEP });
+
+    expect(status).toBe(201);
+    expect(body).toMatchObject({
+      user: { email: MOCK_GOOGLE_SIGN_UP.email, name: 'Jade Morel' },
+      workspace: { name: 'Atelier Morel', role: 'admin' },
+    });
+    expect(mockAuthState.googleSignUp).toBeUndefined();
+    expect(mockAuthState.cookie).toBeDefined();
+    const account = mockAuthState.accounts.find((item) => item.email === MOCK_GOOGLE_SIGN_UP.email);
+    expect(account?.password).toBe('');
+  });
+
+  it('answers 401 google-sign-up-expired when the step is over', async () => {
+    mockAuthState.googleSignUp = undefined;
+
+    const { status, body } = await send({ route: '/auth/google/signup', body: GOOGLE_STEP });
+
+    expect(status).toBe(401);
+    expect(body).toMatchObject({ type: EXPIRED_TYPE });
+  });
+
+  it('takes the name typed when Google gave none', async () => {
+    mockAuthState.googleSignUp = { email: 'sans.nom@gmail.com', name: null };
+
+    const { status, body } = await send({
+      route: '/auth/google/signup',
+      body: { ...GOOGLE_STEP, name: ' Inès Morel ' },
+    });
+
+    expect(status).toBe(201);
+    expect(body).toMatchObject({ user: { name: 'Inès Morel' } });
+  });
+
+  it('refuses an address that an account took meanwhile, and keeps the step', async () => {
+    mockAuthState.googleSignUp = { email: DEMO_ACCOUNT.email, name: 'Camille Roux' };
+
+    const { status, body } = await send({ route: '/auth/google/signup', body: GOOGLE_STEP });
+
+    expect(status).toBe(409);
+    expect(body).toMatchObject({ type: 'https://fanal.issoufi.fr/problems/email-taken' });
+    expect(mockAuthState.googleSignUp).toBeDefined();
+  });
+
+  it.each([
+    ['refused', { workspace_name: 'Atelier Morel', accept_terms: false }],
+    ['missing', { workspace_name: 'Atelier Morel' }],
+    ['given as text', { workspace_name: 'Atelier Morel', accept_terms: 'true' }],
+    ['null', { workspace_name: 'Atelier Morel', accept_terms: null }],
+  ])('refuses terms %s with terms_not_accepted', async (_case, body) => {
+    const answer = await send({ route: '/auth/google/signup', body });
+
+    expect(answer.status).toBe(422);
+    expect(answer.body?.errors).toEqual([{ field: 'accept_terms', code: 'terms_not_accepted' }]);
+    expect(mockAuthState.googleSignUp).toBeDefined();
+  });
+
+  it('names each broken rule of the fields with the code of the API', async () => {
+    const { status, body } = await send({
+      route: '/auth/google/signup',
+      body: { name: '  ', workspace_name: 'M'.repeat(121), accept_terms: true },
+    });
+
+    expect(status).toBe(422);
+    expect(body?.errors).toEqual([
+      { field: 'name', code: 'blank_name' },
+      { field: 'workspace_name', code: 'string_too_long' },
+    ]);
+  });
+
+  it('asks a name when Google gave none and the body has none', async () => {
+    mockAuthState.googleSignUp = { email: 'sans.nom@gmail.com', name: null };
+
+    const { status, body } = await send({ route: '/auth/google/signup', body: GOOGLE_STEP });
+
+    expect(status).toBe(422);
+    expect(body?.errors).toEqual([{ field: 'name', code: 'blank_name' }]);
+  });
+
+  it.each([undefined, [], 'text'])('refuses the body %j as missing fields', async (body) => {
+    const answer = await send({ route: '/auth/google/signup', body });
+
+    expect(answer.status).toBe(422);
+    expect(answer.body?.errors).toEqual([
+      { field: 'workspace_name', code: 'missing' },
+      { field: 'accept_terms', code: 'terms_not_accepted' },
+    ]);
   });
 });
 

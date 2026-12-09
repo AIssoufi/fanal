@@ -57,6 +57,13 @@ export const AUTH_MESSAGES = {
     'Ce lien d’invitation n’est plus valable : il a expiré, a déjà servi ou a été remplacé.',
   /** Signup mockup: the terms are not accepted. */
   termsNotAccepted: 'Acceptez les conditions pour continuer.',
+  /**
+   * Decision of 9 December 2026 on #135: the step of the sign-up with Google lacks the brand, the
+   * name of the user coming from Google.
+   */
+  brandMissing: 'Renseignez le nom de votre marque.',
+  /** Not in the mockups: the brand over `NAME_MAX_LENGTH` characters, alone on its form. */
+  brandTooLong: 'Raccourcissez le nom de votre marque : 120 caractères au plus.',
   /** Not in the mockups, approved by Adam: wrong address or password (401). */
   invalidCredentials: 'Adresse e-mail ou mot de passe incorrect.',
   /** Not in the mockups, approved by Adam: an account that belongs to no workspace (403). */
@@ -88,6 +95,16 @@ export const NAME_ISSUE_MESSAGES: Readonly<Record<NameIssue, string>> = {
   string_too_short: AUTH_MESSAGES.namesMissing,
   blank_name: AUTH_MESSAGES.namesMissing,
   string_too_long: AUTH_MESSAGES.namesTooLong,
+};
+
+/**
+ * Messages of the rules that the name of the brand breaks when it is the only name of its form, as
+ * on the step of the sign-up with Google when Google gave the name of the user.
+ */
+export const BRAND_NAME_ISSUE_MESSAGES: Readonly<Record<NameIssue, string>> = {
+  string_too_short: AUTH_MESSAGES.brandMissing,
+  blank_name: AUTH_MESSAGES.brandMissing,
+  string_too_long: AUTH_MESSAGES.brandTooLong,
 };
 
 /** Messages of the rules that the name of a new member breaks, on the page of an invitation. */

@@ -82,7 +82,7 @@ Until step 7 ends, the web app cannot reach the API: it calls `https://api.fanal
 
 "Continuer avec Google" needs an OAuth client of Google in the project `fanal-demo` ([Authentication](authentication.md#sign-in-with-google)):
 
-1. Google Auth Platform, Branding: the consent screen, for External users, with the name Fanal, the logo and the address of support. The API asks for `openid email` only, which needs no review by Google: publish the app (Audience, Publish app), or only its test users can sign in.
+1. Google Auth Platform, Branding: the consent screen, for External users, with the name Fanal, the logo and the address of support. The API asks for `openid email profile` only, which needs no review by Google: publish the app (Audience, Publish app), or only its test users can sign in.
 2. Clients, Create client, of the type "Web application", whose authorized redirect URIs are `https://api.fanal.issoufi.fr/auth/google/callback` and `http://localhost:8000/auth/google/callback`. No JavaScript origin: the browser never talks to Google on its own.
 3. Its id, a GitHub variable: `gh variable set GOOGLE_CLIENT_ID`. Its secret, typed in a terminal and never written in a file: `gcloud secrets create GOOGLE_CLIENT_SECRET --project fanal-demo --replication-policy automatic --data-file=-`, then the secret and Ctrl-D.
 4. A deployment gives both to the API, which then answers `POST /auth/google` with the page of Google. On a developer's machine, the same client works with both in `apps/api/.env`.

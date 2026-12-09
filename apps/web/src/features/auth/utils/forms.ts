@@ -1,7 +1,12 @@
-import type { SignUpRequest } from '../../../api/types';
-import { SIGNUP_FIELD_ORDER } from '../constants/forms';
-import { signupSchema, type SignupFormOutput } from '../schemas';
-import type { SignupFormValues } from '../types';
+import type { GoogleSignUpRequest, SignUpRequest } from '../../../api/types';
+import { GOOGLE_SIGNUP_FIELD_ORDER, SIGNUP_FIELD_ORDER } from '../constants/forms';
+import {
+  googleSignupSchemaOf,
+  signupSchema,
+  type GoogleSignupFormOutput,
+  type SignupFormOutput,
+} from '../schemas';
+import type { GoogleSignupFormValues, SignupFormValues } from '../types';
 
 /** Issue of a schema of a form, as Zod gives it: the field it refuses and its message. */
 export interface FormIssue {
@@ -65,4 +70,61 @@ export function toSignUpRequest({
   workspaceName,
 }: SignupFormOutput): SignUpRequest {
   return { name, email, password, workspace_name: workspaceName };
+}
+
+/** Parameters of {@link getGoogleSignupBlocker}. */
+export interface GetGoogleSignupBlockerParams {
+  /** Values of the form as typed. */
+  values: GoogleSignupFormValues;
+  /** Whether the form asks for the name of the user, which Google did not give. */
+  asksName: boolean;
+}
+
+/**
+ * Tells what keeps the form of the step of the sign-up with Google from being sent, as the line
+ * under the disabled button: « Renseignez le nom de votre marque. » when Google gave the name,
+ * « Renseignez votre nom et celui de votre marque. » when the form asks it, then « Acceptez les
+ * conditions pour continuer. ».
+ *
+ * @param params The values and whether the form asks for the name.
+ * @returns The message of the first broken rule, or `undefined` when the form can be sent.
+ * @example getGoogleSignupBlocker({ values: GOOGLE_SIGNUP_DEFAULT_VALUES, asksName: false })
+ * // "Renseignez le nom de votre marque."
+ */
+export function getGoogleSignupBlocker({
+  values,
+  asksName,
+}: GetGoogleSignupBlockerParams): string | undefined {
+  const result = googleSignupSchemaOf({ asksName }).safeParse(values);
+  if (result.success) {
+    return undefined;
+  }
+  return findBlocker({ issues: result.error.issues, order: GOOGLE_SIGNUP_FIELD_ORDER });
+}
+
+/** Parameters of {@link toGoogleSignUpRequest}. */
+export interface ToGoogleSignUpRequestParams {
+  /** Values that the schema of the form gave. */
+  values: GoogleSignupFormOutput;
+  /** Whether the form asked for the name of the user, which Google did not give. */
+  asksName: boolean;
+}
+
+/**
+ * Turns the valid values of the form of the step of the sign-up with Google into the body of
+ * `POST /auth/google/signup`: the name only when the form asked it, and the box of the terms,
+ * which the API checks too.
+ *
+ * @param params The values and whether the form asked for the name.
+ * @returns The body to send.
+ */
+export function toGoogleSignUpRequest({
+  values,
+  asksName,
+}: ToGoogleSignUpRequestParams): GoogleSignUpRequest {
+  const body: GoogleSignUpRequest = {
+    workspace_name: values.workspaceName,
+    accept_terms: values.terms,
+  };
+  return asksName ? { ...body, name: values.name } : body;
 }

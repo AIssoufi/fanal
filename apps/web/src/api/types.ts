@@ -18,6 +18,15 @@ export type GoogleAuthorizationResponse = components['schemas']['GoogleAuthoriza
 /** Body of the sign-up, `POST /auth/signup`. */
 export type SignUpRequest = components['schemas']['SignUpRequest'];
 
+/**
+ * Address that Google verified without an account, and the name it gave, as
+ * `GET /auth/google/signup` answers them for the step of the sign-up.
+ */
+export type GoogleSignUpResponse = components['schemas']['GoogleSignUpResponse'];
+
+/** Body of the step of the sign-up with Google, `POST /auth/google/signup`. */
+export type GoogleSignUpRequest = components['schemas']['GoogleSignUpRequest'];
+
 /** Body of a request for a password reset link, `POST /auth/password-reset`. */
 export type PasswordResetRequest = components['schemas']['PasswordResetRequest'];
 

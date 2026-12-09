@@ -15,6 +15,7 @@ import {
   DEMO_VISITOR,
   MOCK_ACCESS_TOKEN_LIFETIME_SECONDS,
   MOCK_ACCESS_TOKEN_PREFIX,
+  MOCK_GOOGLE_SIGN_UP,
   MOCK_REFRESH_TOKEN_PREFIX,
   MOCK_SESSION_ID_PREFIX,
 } from './constants';
@@ -37,6 +38,7 @@ export function createMockAuthState(): MockAuthState {
     accessTokens: new Map(),
     resetLinks: new Map([[DEMO_RESET_TOKEN, { accountId: DEMO_ACCOUNT.id, status: 'active' }]]),
     cookie: undefined,
+    googleSignUp: { ...MOCK_GOOGLE_SIGN_UP },
     tokenCount: 0,
   };
 }
