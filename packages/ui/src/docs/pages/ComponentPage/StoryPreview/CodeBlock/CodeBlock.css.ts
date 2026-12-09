@@ -47,7 +47,12 @@ export const copyIcon = style({
   height: vars.space[4],
 });
 
-/** The code, in the color of the surface: its long lines wrap, it never scrolls sideways. */
+/**
+ * The code, in the color of the surface: its long lines wrap, it never scrolls sideways. Selected,
+ * as after a failed copy, it takes the accent with the text made for it, since the highlight of
+ * the browser leaves the light text unreadable. Not the lighter accent of the dark theme: Safari
+ * darkens an opaque selection, which would leave its dark text unreadable in turn.
+ */
 export const code = style({
   ...vars.text.label,
   margin: 0,
@@ -57,4 +62,10 @@ export const code = style({
   whiteSpace: 'pre-wrap',
   overflowWrap: 'anywhere',
   color: vars.color.surface,
+  selectors: {
+    '&::selection': {
+      background: vars.color.accent,
+      color: vars.color.onAccent,
+    },
+  },
 });
