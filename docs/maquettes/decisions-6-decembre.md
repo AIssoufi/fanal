@@ -227,3 +227,18 @@ Les 12 lignes notées dans `ecarts.md`, tranchées le 7 décembre. SbButtonDocs 
 | Description tirée de `parameters.docs.description.component`, en français | Validé : les commentaires du code restent en anglais. `storybook.md` corrigé. | Rien à changer |
 | Liens : pas de « Fiche du design system » pour les 9 composants sans fiche ; maquette choisie par composant | Validé, liste comprise. Un lien n’apparaît que s’il mène quelque part. | Rien à changer |
 | Pages des 18 autres composants sur le modèle de Button (colonnes des variantes, cadre de 480 px des dialogues, cadre étroit des stories « Téléphone ») | Validé. | Rien à changer |
+
+## 13. Écarts relevés au T29d (bloc de code) et au T25b (connexion avec Google)
+
+Les 8 lignes notées dans `ecarts.md`, tranchées le 8 décembre. `ecarts.md` est vidé.
+
+| Écart | Décision | Code |
+| --- | --- | --- |
+| Code du bloc en style `label` (13 px sur 18 px) au lieu d’un interligne de 1,6 | Validé : même style que le code de l’Accueil. | Rien à changer |
+| « Copier » flottant à droite, première ligne qui passe à la ligne avant lui, marge de 40 px ensuite | Validé : le code ne passe jamais sous le bouton. | Rien à changer |
+| « Copier » en `on-nav` au survol | Validé. | Rien à changer |
+| Anneau de focus de « Copier » tracé à l’intérieur, dans l’`accent` du thème sombre | Validé, et la règle est précisée pour tout le kit : sur un fond `nav`, l’anneau prend l’`accent` du thème sombre (#4FBFAE), seul à dépasser 3:1 sur ce fond ; quand un bord ou un cadre le couperait, il se trace à l’intérieur. « Règles de conception » du README mises à jour. | Rien à changer |
+| Copie refusée par le navigateur : le bouton reste « Copier », sans rien dire | **Refusé.** Un clic sans effet ni message laisse croire à une panne. Si la copie échoue, le bouton affiche « Copie impossible » pendant 2 secondes, annoncé comme « Copié », et le code du bloc est sélectionné, pour que Ctrl+C ou Cmd+C suffise. « Copié » garde l’icône de copie : validé. | À faire (issue) |
+| Marque « G » de 24 px (`badge-sm`), 12 px du libellé | Validé. | Rien à changer |
+| Attente : bouton gris du kit, « Connexion avec Google… » | Validé. | Rien à changer |
+| Échecs de la connexion avec Google : encadré sous le bouton, tons et textes | Validé, place et tons compris. Un texte change : « Ce compte n’appartient à aucun espace de travail. » ne dit pas quoi faire et devient « Ce compte n’appartient à aucun espace de travail. Demandez une invitation à un administrateur de votre équipe. » Les autres textes sont validés tels quels. | À faire (issue) |
