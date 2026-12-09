@@ -86,7 +86,7 @@ Modèle commun (SbButtonDocs), par une page de documentation partagée (`paramet
 2. nom, pastilles d’état (« Stable », « axe : 0 violation ») ;
 3. description en français, tirée de `parameters.docs.description.component` (les commentaires du code restent en anglais) ;
 4. liens : code source, maquette, fiche du design system ; un lien sans cible n’apparaît pas ;
-5. aperçu de la story principale, fond `ground`, 200 px de haut au moins ; barre de 44 px avec « Thème clair » ou « Thème sombre » et le bouton « Afficher le code » (« Masquer le code » une fois ouvert). Le code s’ouvre dans notre propre bloc, sous la barre : fond `nav`, retour à la ligne, bouton « Copier » qui affiche « Copié » 2 secondes ;
+5. aperçu de la story principale, fond `ground`, 200 px de haut au moins ; barre de 44 px avec « Thème clair » ou « Thème sombre » et le bouton « Afficher le code » (« Masquer le code » une fois ouvert). Le code s’ouvre dans notre propre bloc, sous la barre : fond `nav`, retour à la ligne, bouton « Copier » qui affiche « Copié » 2 secondes ; si la copie échoue, il affiche « Copie impossible » 2 secondes, avec la même icône et la même couleur (`on-nav-muted`, `on-nav` au survol), et le code du bloc est sélectionné pour que Ctrl+C ou Cmd+C suffise ;
 6. « Variantes » : toutes les stories du composant en grille, tuiles de 96 px de haut au moins, marge de 8 px ;
 7. « Usage » : deux encadrés « À faire » (fond `accent-tint`) et « À éviter » (fond `danger-tint`), tirés de `parameters.docs.usage` ;
 8. « Accessibilité » : liste tirée de `parameters.docs.a11y` ;

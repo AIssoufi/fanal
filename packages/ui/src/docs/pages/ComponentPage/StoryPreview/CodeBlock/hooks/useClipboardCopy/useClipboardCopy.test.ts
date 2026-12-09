@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { COPIED_DURATION_MS } from '../../constants';
+import { COPY_FEEDBACK_DURATION_MS } from '../../constants';
 import { writeToClipboard } from '../../utils/clipboard';
 import { useClipboardCopy } from './useClipboardCopy';
 
@@ -22,6 +22,17 @@ function pendingCopy() {
   };
 }
 
+/**
+ * Lets the clock run for a while.
+ *
+ * @param ms How long, in milliseconds.
+ */
+function wait(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.mocked(writeToClipboard).mockResolvedValue(true);
@@ -35,7 +46,7 @@ afterEach(() => {
 describe('useClipboardCopy', () => {
   it('copies the text, then confirms the copy for two seconds', async () => {
     const { result } = renderHook(() => useClipboardCopy());
-    expect(result.current.isCopied).toBe(false);
+    expect(result.current.status).toBe('idle');
 
     let isWritten = false;
     await act(async () => {
@@ -44,31 +55,14 @@ describe('useClipboardCopy', () => {
 
     expect(isWritten).toBe(true);
     expect(writeToClipboard).toHaveBeenCalledExactlyOnceWith('<Button />');
-    expect(result.current.isCopied).toBe(true);
-    act(() => {
-      vi.advanceTimersByTime(COPIED_DURATION_MS - 1);
-    });
-    expect(result.current.isCopied).toBe(true);
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
-    expect(result.current.isCopied).toBe(false);
+    expect(result.current.status).toBe('copied');
+    wait(COPY_FEEDBACK_DURATION_MS - 1);
+    expect(result.current.status).toBe('copied');
+    wait(1);
+    expect(result.current.status).toBe('idle');
   });
 
-  it('confirms for the time it is given', async () => {
-    const { result } = renderHook(() => useClipboardCopy({ confirmationMs: 500 }));
-
-    await act(async () => {
-      await result.current.copy('code');
-    });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
-
-    expect(result.current.isCopied).toBe(false);
-  });
-
-  it('confirms nothing when the browser refuses the copy', async () => {
+  it('tells a refused copy for two seconds', async () => {
     vi.mocked(writeToClipboard).mockResolvedValue(false);
     const { result } = renderHook(() => useClipboardCopy());
 
@@ -78,31 +72,59 @@ describe('useClipboardCopy', () => {
     });
 
     expect(isWritten).toBe(false);
-    expect(result.current.isCopied).toBe(false);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(result.current.status).toBe('failed');
+    wait(COPY_FEEDBACK_DURATION_MS - 1);
+    expect(result.current.status).toBe('failed');
+    wait(1);
+    expect(result.current.status).toBe('idle');
   });
 
-  it('restarts the two seconds at each copy', async () => {
-    const { result } = renderHook(() => useClipboardCopy());
+  it('tells the outcome for the time it is given', async () => {
+    const { result } = renderHook(() => useClipboardCopy({ feedbackMs: 500 }));
+
     await act(async () => {
       await result.current.copy('code');
     });
-    act(() => {
-      vi.advanceTimersByTime(COPIED_DURATION_MS - 500);
-    });
+    wait(499);
+    expect(result.current.status).toBe('copied');
+    wait(1);
 
-    await act(async () => {
-      await result.current.copy('code');
-    });
-    act(() => {
-      vi.advanceTimersByTime(COPIED_DURATION_MS - 1);
-    });
-
-    expect(result.current.isCopied).toBe(true);
-    expect(vi.getTimerCount()).toBe(1);
+    expect(result.current.status).toBe('idle');
   });
 
-  it('clears its timer once unmounted', async () => {
+  it.each([
+    ['a copy that succeeds after a refused one', [false, true], 'copied'],
+    ['a refused copy after one that succeeded', [true, false], 'failed'],
+    ['a copy that succeeds after another', [true, true], 'copied'],
+    ['a refused copy after another', [false, false], 'failed'],
+  ] as const)(
+    'replaces the outcome and restarts the two seconds for %s',
+    async (_case, outcomes, status) => {
+      const [first, second] = outcomes;
+      vi.mocked(writeToClipboard).mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+      const { result } = renderHook(() => useClipboardCopy());
+      await act(async () => {
+        await result.current.copy('code');
+      });
+      wait(COPY_FEEDBACK_DURATION_MS - 500);
+
+      await act(async () => {
+        await result.current.copy('code');
+      });
+      wait(COPY_FEEDBACK_DURATION_MS - 1);
+
+      expect(result.current.status).toBe(status);
+      expect(vi.getTimerCount()).toBe(1);
+      wait(1);
+      expect(result.current.status).toBe('idle');
+    },
+  );
+
+  it.each([
+    ['succeeded', true],
+    ['was refused', false],
+  ])('clears its timer once unmounted, after a copy that %s', async (_case, isWritten) => {
+    vi.mocked(writeToClipboard).mockResolvedValue(isWritten);
     const { result, unmount } = renderHook(() => useClipboardCopy());
     await act(async () => {
       await result.current.copy('code');
@@ -113,15 +135,18 @@ describe('useClipboardCopy', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('starts no timer for a copy that ends after the unmount', async () => {
+  it.each([
+    ['succeeds', true],
+    ['is refused', false],
+  ])('starts no timer for a copy that %s after the unmount', async (_case, isWritten) => {
     const copy = pendingCopy();
     const { result, unmount } = renderHook(() => useClipboardCopy());
     const copying = result.current.copy('code');
 
     unmount();
-    copy.settle(true);
+    copy.settle(isWritten);
 
-    await expect(copying).resolves.toBe(true);
+    await expect(copying).resolves.toBe(isWritten);
     expect(vi.getTimerCount()).toBe(0);
   });
 });
