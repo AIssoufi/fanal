@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from '../../../../test/axe';
 import { CodeBlock } from './CodeBlock';
-import { COPIED_DURATION_MS } from './constants';
+import { COPY_FEEDBACK_DURATION_MS } from './constants';
 
 /** Code of the Primary story of Button, as Storybook shows it. */
 const CODE = `import { Button } from '@fanal/ui';
@@ -24,9 +24,33 @@ const STORYBOOK_SOURCE = (
 /** Queries that skip what the page hides, such as the block of Storybook. */
 const VISIBLE_ONLY = { ignore: 'script, style, [hidden] *' };
 
+/** Makes the clipboard, which `userEvent.setup` puts in the page, refuse the next writes. */
+function refuseCopies() {
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+    new DOMException('Write permission denied.', 'NotAllowedError'),
+  );
+}
+
+/** Takes the clipboard away, as on a page that is not secure. */
+function removeClipboard() {
+  vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue(undefined as unknown as Clipboard);
+}
+
+/** The two ways a copy fails, each set up after `userEvent.setup`. */
+const FAILED_COPIES = [
+  ['refuses the copy', refuseCopies],
+  ['has no clipboard', removeClipboard],
+] as const;
+
+/** What the page has selected, as Ctrl+C or Cmd+C would copy it. */
+function selectedText() {
+  return document.getSelection()?.toString() ?? '';
+}
+
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  document.getSelection()?.removeAllRanges();
 });
 
 describe('CodeBlock', () => {
@@ -62,24 +86,74 @@ describe('CodeBlock', () => {
     await user.click(screen.getByRole('button', { name: 'Copier' }));
 
     act(() => {
-      vi.advanceTimersByTime(COPIED_DURATION_MS);
+      vi.advanceTimersByTime(COPY_FEEDBACK_DURATION_MS);
     });
 
     expect(screen.getByRole('button', { name: 'Copier' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
-  it('stays on « Copier » when the browser refuses the copy', async () => {
+  it.each(FAILED_COPIES)(
+    'says « Copie impossible », out loud too, and selects the code when the browser %s',
+    async (_case, failCopies) => {
+      const user = userEvent.setup();
+      failCopies();
+      const { container } = render(<CodeBlock source={STORYBOOK_SOURCE} />);
+      expect(selectedText()).toBe('');
+
+      await user.click(screen.getByRole('button', { name: 'Copier' }));
+
+      expect(screen.getByRole('button', { name: 'Copie impossible' })).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Copie impossible');
+      expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
+      expect(selectedText()).toBe(CODE);
+      expect(document.getSelection()?.anchorNode).toBe(
+        screen.getByText(/const Primary/, VISIBLE_ONLY),
+      );
+      expect(await findAxeViolations(container)).toEqual([]);
+    },
+  );
+
+  it('says « Copier » again two seconds after a failed copy, the code still selected', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    refuseCopies();
+    render(<CodeBlock source={STORYBOOK_SOURCE} />);
+    await user.click(screen.getByRole('button', { name: 'Copier' }));
+    expect(screen.getByRole('button', { name: 'Copie impossible' })).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(COPY_FEEDBACK_DURATION_MS);
+    });
+
+    expect(screen.getByRole('button', { name: 'Copier' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(selectedText()).toBe(CODE);
+  });
+
+  it('says « Copié » when a new click copies after a failed one', async () => {
     const user = userEvent.setup();
-    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
-      new DOMException('Write permission denied.', 'NotAllowedError'),
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(
+      new DOMException('Document is not focused.', 'NotAllowedError'),
     );
+    render(<CodeBlock source={STORYBOOK_SOURCE} />);
+    await user.click(screen.getByRole('button', { name: 'Copier' }));
+
+    await user.click(screen.getByRole('button', { name: 'Copie impossible' }));
+
+    expect(screen.getByRole('button', { name: 'Copié' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Copié');
+    await expect(navigator.clipboard.readText()).resolves.toBe(CODE);
+  });
+
+  it('selects nothing when the copy succeeds', async () => {
+    const user = userEvent.setup();
     render(<CodeBlock source={STORYBOOK_SOURCE} />);
 
     await user.click(screen.getByRole('button', { name: 'Copier' }));
 
-    expect(screen.getByRole('button', { name: 'Copier' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByRole('button', { name: 'Copié' })).toBeInTheDocument();
+    expect(selectedText()).toBe('');
   });
 
   it('waits for the code of a source that loads', async () => {

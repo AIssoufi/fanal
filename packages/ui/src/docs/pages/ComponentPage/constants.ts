@@ -23,6 +23,11 @@ export const PREVIEW_TEXTS = {
   copy: 'Copier',
   /** What the button says, and the page announces, for two seconds after a copy. */
   copied: 'Copié',
+  /**
+   * What the button says, and the page announces, for two seconds after a copy that the browser
+   * refused or could not make (decision of December 8, 2026).
+   */
+  copyFailed: 'Copie impossible',
 } as const;
 
 /** Titles of the sections of the page, in their order (SbButtonDocs mockup). */

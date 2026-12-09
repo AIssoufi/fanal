@@ -1,32 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { COPIED_DURATION_MS } from '../../constants';
+import { COPY_FEEDBACK_DURATION_MS } from '../../constants';
+import type { CopyStatus } from '../../types';
 import { writeToClipboard } from '../../utils/clipboard';
 
 /** Parameters of {@link useClipboardCopy}. */
 export interface UseClipboardCopyParams {
-  /** How long the copy stays confirmed, in milliseconds; two seconds by default. */
-  confirmationMs?: number;
+  /** How long the outcome of a copy stays told, in milliseconds; two seconds by default. */
+  feedbackMs?: number;
 }
 
 /** What {@link useClipboardCopy} gives. */
 export interface ClipboardCopy {
-  /** Whether a copy succeeded less than `confirmationMs` ago. */
-  isCopied: boolean;
+  /**
+   * Outcome of the last copy, `copied` or `failed`, for `feedbackMs` after it; `idle` before any
+   * copy and once that time is over.
+   */
+  status: CopyStatus;
   /** Copies a text; resolves to whether it reached the clipboard. */
   copy: (text: string) => Promise<boolean>;
 }
 
 /**
- * Copies texts to the clipboard and confirms each copy for a while. A new copy restarts the
- * confirmation; a refused copy confirms nothing.
+ * Copies texts to the clipboard and tells the outcome of each copy for a while: `copied` when the
+ * text reached the clipboard, `failed` when the browser refused it or has no clipboard. A new copy
+ * replaces the outcome and restarts its time.
  *
- * @returns Whether the last copy is still confirmed, and the function that copies.
+ * @returns The outcome of the last copy while it is told, and the function that copies.
  */
 export function useClipboardCopy({
-  confirmationMs = COPIED_DURATION_MS,
+  feedbackMs = COPY_FEEDBACK_DURATION_MS,
 }: UseClipboardCopyParams = {}): ClipboardCopy {
-  const [isCopied, setIsCopied] = useState(false);
+  const [status, setStatus] = useState<CopyStatus>('idle');
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isMountedRef = useRef(true);
 
@@ -42,18 +47,18 @@ export function useClipboardCopy({
     async (text: string) => {
       const isWritten = await writeToClipboard(text);
       // The block may be gone by the time the browser answers: no timer then.
-      if (!isWritten || !isMountedRef.current) {
+      if (!isMountedRef.current) {
         return isWritten;
       }
       clearTimeout(timerRef.current);
-      setIsCopied(true);
+      setStatus(isWritten ? 'copied' : 'failed');
       timerRef.current = setTimeout(() => {
-        setIsCopied(false);
-      }, confirmationMs);
-      return true;
+        setStatus('idle');
+      }, feedbackMs);
+      return isWritten;
     },
-    [confirmationMs],
+    [feedbackMs],
   );
 
-  return { isCopied, copy };
+  return { status, copy };
 }

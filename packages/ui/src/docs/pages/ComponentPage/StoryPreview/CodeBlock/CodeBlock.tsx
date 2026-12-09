@@ -2,10 +2,11 @@ import { type ReactNode, useRef } from 'react';
 
 import { DocIcon } from '../../../../components/DocIcon/DocIcon';
 import { visuallyHidden } from '../../../../../styles/visuallyHidden.css';
-import { PREVIEW_TEXTS } from '../../constants';
 import * as styles from './CodeBlock.css';
+import { COPY_ANNOUNCEMENTS, COPY_BUTTON_LABELS } from './constants';
 import { useClipboardCopy } from './hooks/useClipboardCopy/useClipboardCopy';
 import { useSourceText } from './hooks/useSourceText/useSourceText';
+import { selectContents } from './utils/selection';
 
 /** Props of {@link CodeBlock}. */
 export interface CodeBlockProps {
@@ -20,14 +21,24 @@ export interface CodeBlockProps {
  * The code of the main story, under the bar of its frame (SbButtonDocs mockup, open state): the
  * text of `source` on the dark of the navigation, wrapped, with « Copier » at the top right. The
  * button copies that text as it is, then says « Copié » for two seconds, which the page also
- * announces to screen readers. Storybook keeps computing the code; its own block, with its
- * English « Copy », stays hidden. Nothing shows while the source has no text.
+ * announces to screen readers. When the browser refuses the copy or has no clipboard, it says
+ * « Copie impossible » the same way, and the code gets selected, so that Ctrl+C or Cmd+C copies it.
+ * Storybook keeps computing the code; its own block, with its English « Copy », stays hidden.
+ * Nothing shows while the source has no text.
  */
 export function CodeBlock({ source }: CodeBlockProps) {
   const sourceRef = useRef<HTMLDivElement>(null);
+  const codeRef = useRef<HTMLPreElement>(null);
   const code = useSourceText(sourceRef);
-  const { isCopied, copy } = useClipboardCopy();
+  const { status, copy } = useClipboardCopy();
   const hasCode = code.trim() !== '';
+
+  const copyCode = async () => {
+    const isWritten = await copy(code);
+    if (!isWritten) {
+      selectContents(codeRef.current);
+    }
+  };
 
   return (
     <div className={styles.block}>
@@ -40,17 +51,19 @@ export function CodeBlock({ source }: CodeBlockProps) {
             type="button"
             className={styles.copyButton}
             onClick={() => {
-              void copy(code);
+              void copyCode();
             }}
           >
             <DocIcon name="copy" className={styles.copyIcon} />
-            {isCopied ? PREVIEW_TEXTS.copied : PREVIEW_TEXTS.copy}
+            {COPY_BUTTON_LABELS[status]}
           </button>
-          <pre className={styles.code}>{code}</pre>
+          <pre ref={codeRef} className={styles.code}>
+            {code}
+          </pre>
         </>
       )}
       <span role="status" aria-live="polite" className={visuallyHidden}>
-        {isCopied ? PREVIEW_TEXTS.copied : ''}
+        {COPY_ANNOUNCEMENTS[status]}
       </span>
     </div>
   );
