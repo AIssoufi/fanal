@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fanal, finir votre inscription</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F3}
+a{color:#0F6B60}a:hover{color:#0B4F47}
+button,input{font:inherit}
+</style>
+</helmet>
+<div style="width:1600px;box-sizing:border-box;padding:40px;background:#F4F5F3;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;flex-direction:column;gap:40px">
+
+<header style="display:flex;flex-direction:column;gap:8px;max-width:960px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir son inscription avec Google</h1>
+<p style="margin:0;font-size:14px;line-height:1.5;color:#5B6168">Étape ouverte au retour de Google quand l’adresse vérifiée n’a pas encore de compte Fanal (/inscription/google, ticket #135). Copie de Créer un compte : même logo, même carte de 480 px, mêmes marges, même pied légal ; les champs « Prénom et nom », « E-mail professionnel » et « Mot de passe » deviennent un encadré d’identité Google en lecture seule. Après « Créer mon compte » : session ouverte, puis Connecter un compte, comme après Créer un compte. Pas de version mobile à part : la carte s’adapte à la largeur du téléphone. Décisions du 9 décembre 2026 sur #135, #142, #143, #144, #164 et #165.</p>
+</header>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Ordinateur, 1440 px</h2>
+<div style="width:1440px;height:900px;flex:none;box-sizing:border-box;padding:40px 24px;background:#F4F5F3;border:1px solid #E3E5E1;display:flex;flex-direction:column;align-items:center;gap:24px;overflow:hidden">
+<a href="Login.dc.html" aria-label="Fanal, retour à la connexion" style="display:flex;align-items:center;gap:12px;min-height:44px;color:#15181C;text-decoration:none">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h10M13 6V4h6v2" stroke="#15181C" stroke-width="1.8"></path><path d="M10 6h12l-1 4H11z" stroke="#15181C" stroke-width="1.8"></path><rect x="11" y="10" width="10" height="11" rx="2" fill="#F0B13B" stroke="#F0B13B" stroke-width="1.8"></rect><path d="M10 21h12v3a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" stroke="#15181C" stroke-width="1.8"></path><path d="M3 14h4M25 14h4M5 8l3 2M27 8l-3 2" stroke="#F0B13B" stroke-width="1.8"></path></svg>
+<span style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700">Fanal</span>
+</a>
+<main style="width:100%;max-width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border:1px solid #E3E5E1;border-radius:10px;background:#FAFAF8">
+<div style="display:flex;flex:1 1 auto;align-items:center;gap:12px;min-width:0">
+<span aria-hidden="true" style="flex:none;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>
+<div style="display:flex;flex-direction:column;min-width:0">
+<p style="margin:0;font-size:13px;line-height:18px;font-weight:600;color:#15181C">Jade Morel</p>
+<p style="margin:0;font-size:12px;line-height:16px;color:#3E444A">jade.morel@gmail.com</p>
+</div>
+</div>
+<a href="Login.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600">Changer de compte</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="sg-d-space" style="font-size:13px;font-weight:600;color:#3E444A">Nom de votre marque ou entreprise</label>
+<input id="sg-d-space" autocomplete="organization" value="" aria-describedby="sg-d-space-hint" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C;background:#FFFFFF">
+<span id="sg-d-space-hint" style="font-size:12px;color:#5B6168">Il devient le nom de votre espace de travail. Vous pourrez le changer.</span>
+</div>
+<label style="display:flex;align-items:flex-start;gap:12px;min-height:44px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#0F6B60"><span>J’accepte les <a href="LegalNotice.dc.html">conditions d’utilisation</a> et la <a href="Privacy.dc.html">politique de confidentialité</a>.</span></label>
+<div style="display:flex;flex-direction:column;gap:8px">
+<button type="button" disabled aria-describedby="sg-d-missing" style="height:44px;border-radius:10px;border:0;background:#D5D8D3;color:#3E444A;font-size:14px;font-weight:600;cursor:not-allowed">Créer mon compte</button>
+<p id="sg-d-missing" style="margin:0;font-size:12px;color:#5B6168;text-align:center">Renseignez le nom de votre marque.</p>
+</div>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</main>
+<nav aria-label="Informations légales" style="display:flex;justify-content:center;gap:20px;font-size:13px"><a href="LegalNotice.dc.html" style="color:#3E444A;display:inline-flex;align-items:center;min-height:44px">Mentions légales</a><a href="Privacy.dc.html" style="color:#3E444A;display:inline-flex;align-items:center;min-height:44px">Confidentialité</a></nav>
+</div>
+<p style="margin:0;max-width:960px;font-size:12px;line-height:1.5;color:#5B6168">À l’ouverture : nom de la marque vide, conditions non cochées, « Créer mon compte » désactivé avec la ligne d’aide de Créer un compte. Encadré d’identité : fond surface-muted, bordure border, rayon md, marges space[3] × space[4] ; marque « G » de Connexion en badge-sm (24 px), trait ink-soft ; nom donné par Google en label ink, adresse en caption ink-soft ; space[3] entre la marque, le texte et le lien. « Changer de compte » ramène à la connexion, cible de 44 px. Champs et bouton en control-lg (44 px). « Se connecter » ne se coupe jamais. Titre de l’onglet : « Fanal, finir votre inscription ».</p>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">Téléphone, 390 px</h2>
+<div style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start">
+<div style="width:390px;min-height:844px;flex:none;box-sizing:border-box;padding:40px 24px;background:#F4F5F3;border:1px solid #E3E5E1;display:flex;flex-direction:column;align-items:center;gap:24px">
+<a href="Login.dc.html" aria-label="Fanal, retour à la connexion" style="display:flex;align-items:center;gap:12px;min-height:44px;color:#15181C;text-decoration:none">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h10M13 6V4h6v2" stroke="#15181C" stroke-width="1.8"></path><path d="M10 6h12l-1 4H11z" stroke="#15181C" stroke-width="1.8"></path><rect x="11" y="10" width="10" height="11" rx="2" fill="#F0B13B" stroke="#F0B13B" stroke-width="1.8"></rect><path d="M10 21h12v3a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" stroke="#15181C" stroke-width="1.8"></path><path d="M3 14h4M25 14h4M5 8l3 2M27 8l-3 2" stroke="#F0B13B" stroke-width="1.8"></path></svg>
+<span style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700">Fanal</span>
+</a>
+<main style="width:100%;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border:1px solid #E3E5E1;border-radius:10px;background:#FAFAF8">
+<div style="display:flex;flex:1 1 auto;align-items:center;gap:12px;min-width:0">
+<span aria-hidden="true" style="flex:none;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>
+<div style="display:flex;flex-direction:column;min-width:0">
+<p style="margin:0;font-size:13px;line-height:18px;font-weight:600;color:#15181C">Jade Morel</p>
+<p style="margin:0;font-size:12px;line-height:16px;color:#3E444A">jade.morel@gmail.com</p>
+</div>
+</div>
+<a href="Login.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600">Changer de compte</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="sg-p-space" style="font-size:13px;font-weight:600;color:#3E444A">Nom de votre marque ou entreprise</label>
+<input id="sg-p-space" autocomplete="organization" value="" aria-describedby="sg-p-space-hint" style="height:48px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:16px;color:#15181C;background:#FFFFFF">
+<span id="sg-p-space-hint" style="font-size:12px;color:#5B6168">Il devient le nom de votre espace de travail. Vous pourrez le changer.</span>
+</div>
+<label style="display:flex;align-items:flex-start;gap:12px;min-height:44px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#0F6B60"><span>J’accepte les <a href="LegalNotice.dc.html">conditions d’utilisation</a> et la <a href="Privacy.dc.html">politique de confidentialité</a>.</span></label>
+<div style="display:flex;flex-direction:column;gap:8px">
+<button type="button" disabled aria-describedby="sg-p-missing" style="height:48px;border-radius:10px;border:0;background:#D5D8D3;color:#3E444A;font-size:14px;font-weight:600;cursor:not-allowed">Créer mon compte</button>
+<p id="sg-p-missing" style="margin:0;font-size:12px;color:#5B6168;text-align:center">Renseignez le nom de votre marque.</p>
+</div>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</main>
+<nav aria-label="Informations légales" style="display:flex;justify-content:center;gap:20px;font-size:13px"><a href="LegalNotice.dc.html" style="color:#3E444A;display:inline-flex;align-items:center;min-height:44px">Mentions légales</a><a href="Privacy.dc.html" style="color:#3E444A;display:inline-flex;align-items:center;min-height:44px">Confidentialité</a></nav>
+</div>
+<p style="margin:0;width:480px;font-size:12px;line-height:1.5;color:#5B6168">Même page et même carte que sur ordinateur. Quand la place manque, « Changer de compte » passe sous le nom et l’adresse, aligné à gauche. Champs et bouton en control-xl (48 px), texte des champs en field-touch (16 px). La question de la dernière ligne, plus longue que sur Créer un compte, passe à la ligne : « Se connecter » reste entier. La page défile : le cadre la montre en entier.</p>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600">États</h2>
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+
+<div style="width:480px;flex:none;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Sans nom donné par Google</h3>
+<div style="width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border:1px solid #E3E5E1;border-radius:10px;background:#FAFAF8">
+<div style="display:flex;flex:1 1 auto;align-items:center;gap:12px;min-width:0">
+<span aria-hidden="true" style="flex:none;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>
+<div style="display:flex;flex-direction:column;min-width:0">
+<p style="margin:0;font-size:12px;line-height:16px;color:#3E444A">jade.morel@gmail.com</p>
+</div>
+</div>
+<a href="Login.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600">Changer de compte</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="sg-1-name" style="font-size:13px;font-weight:600;color:#3E444A">Prénom et nom</label>
+<input id="sg-1-name" autocomplete="name" value="" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C;background:#FFFFFF">
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="sg-1-space" style="font-size:13px;font-weight:600;color:#3E444A">Nom de votre marque ou entreprise</label>
+<input id="sg-1-space" autocomplete="organization" value="" aria-describedby="sg-1-space-hint" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C;background:#FFFFFF">
+<span id="sg-1-space-hint" style="font-size:12px;color:#5B6168">Il devient le nom de votre espace de travail. Vous pourrez le changer.</span>
+</div>
+<label style="display:flex;align-items:flex-start;gap:12px;min-height:44px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#0F6B60"><span>J’accepte les <a href="LegalNotice.dc.html">conditions d’utilisation</a> et la <a href="Privacy.dc.html">politique de confidentialité</a>.</span></label>
+<div style="display:flex;flex-direction:column;gap:8px">
+<button type="button" disabled aria-describedby="sg-1-missing" style="height:44px;border-radius:10px;border:0;background:#D5D8D3;color:#3E444A;font-size:14px;font-weight:600;cursor:not-allowed">Créer mon compte</button>
+<p id="sg-1-missing" style="margin:0;font-size:12px;color:#5B6168;text-align:center">Renseignez votre nom et celui de votre marque.</p>
+</div>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#5B6168">Google n’a pas donné de nom : l’encadré montre l’adresse seule, et le champ « Prénom et nom » de Créer un compte, vide et obligatoire, vient sous l’encadré. Quand Google donne un nom, pas de champ de nom.</p>
+</div>
+
+<div style="width:480px;flex:none;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Conditions non acceptées</h3>
+<div style="width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border:1px solid #E3E5E1;border-radius:10px;background:#FAFAF8">
+<div style="display:flex;flex:1 1 auto;align-items:center;gap:12px;min-width:0">
+<span aria-hidden="true" style="flex:none;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>
+<div style="display:flex;flex-direction:column;min-width:0">
+<p style="margin:0;font-size:13px;line-height:18px;font-weight:600;color:#15181C">Jade Morel</p>
+<p style="margin:0;font-size:12px;line-height:16px;color:#3E444A">jade.morel@gmail.com</p>
+</div>
+</div>
+<a href="Login.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600">Changer de compte</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="sg-2-space" style="font-size:13px;font-weight:600;color:#3E444A">Nom de votre marque ou entreprise</label>
+<input id="sg-2-space" autocomplete="organization" value="Atelier Morel" aria-describedby="sg-2-space-hint" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C;background:#FFFFFF">
+<span id="sg-2-space-hint" style="font-size:12px;color:#5B6168">Il devient le nom de votre espace de travail. Vous pourrez le changer.</span>
+</div>
+<label style="display:flex;align-items:flex-start;gap:12px;min-height:44px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#0F6B60"><span>J’accepte les <a href="LegalNotice.dc.html">conditions d’utilisation</a> et la <a href="Privacy.dc.html">politique de confidentialité</a>.</span></label>
+<div style="display:flex;flex-direction:column;gap:8px">
+<button type="button" disabled aria-describedby="sg-2-missing" style="height:44px;border-radius:10px;border:0;background:#D5D8D3;color:#3E444A;font-size:14px;font-weight:600;cursor:not-allowed">Créer mon compte</button>
+<p id="sg-2-missing" style="margin:0;font-size:12px;color:#5B6168;text-align:center">Acceptez les conditions pour continuer.</p>
+</div>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#5B6168">La ligne sous le bouton dit ce qui manque, dans l’ordre du formulaire : « Renseignez le nom de votre marque. » (ou « Renseignez votre nom et celui de votre marque. » quand le champ de nom est là), puis « Acceptez les conditions pour continuer. ».</p>
+</div>
+
+<div style="width:480px;flex:none;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Prêt</h3>
+<div style="width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border:1px solid #E3E5E1;border-radius:10px;background:#FAFAF8">
+<div style="display:flex;flex:1 1 auto;align-items:center;gap:12px;min-width:0">
+<span aria-hidden="true" style="flex:none;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>
+<div style="display:flex;flex-direction:column;min-width:0">
+<p style="margin:0;font-size:13px;line-height:18px;font-weight:600;color:#15181C">Jade Morel</p>
+<p style="margin:0;font-size:12px;line-height:16px;color:#3E444A">jade.morel@gmail.com</p>
+</div>
+</div>
+<a href="Login.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600">Changer de compte</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="sg-3-space" style="font-size:13px;font-weight:600;color:#3E444A">Nom de votre marque ou entreprise</label>
+<input id="sg-3-space" autocomplete="organization" value="Atelier Morel" aria-describedby="sg-3-space-hint" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C;background:#FFFFFF">
+<span id="sg-3-space-hint" style="font-size:12px;color:#5B6168">Il devient le nom de votre espace de travail. Vous pourrez le changer.</span>
+</div>
+<label style="display:flex;align-items:flex-start;gap:12px;min-height:44px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" checked style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#0F6B60"><span>J’accepte les <a href="LegalNotice.dc.html">conditions d’utilisation</a> et la <a href="Privacy.dc.html">politique de confidentialité</a>.</span></label>
+<a href="ConnectAccount.dc.html" style="display:flex;align-items:center;justify-content:center;height:44px;border-radius:10px;background:#0F6B60;color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Créer mon compte</a>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#5B6168">Tout est rempli : « Créer mon compte » crée le compte sans mot de passe et son espace de travail, ouvre la session et mène à Connecter un compte, comme Créer un compte.</p>
+</div>
+
+<div style="width:480px;flex:none;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Envoi en cours</h3>
+<div style="width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border:1px solid #E3E5E1;border-radius:10px;background:#FAFAF8">
+<div style="display:flex;flex:1 1 auto;align-items:center;gap:12px;min-width:0">
+<span aria-hidden="true" style="flex:none;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>
+<div style="display:flex;flex-direction:column;min-width:0">
+<p style="margin:0;font-size:13px;line-height:18px;font-weight:600;color:#15181C">Jade Morel</p>
+<p style="margin:0;font-size:12px;line-height:16px;color:#3E444A">jade.morel@gmail.com</p>
+</div>
+</div>
+<a href="Login.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600">Changer de compte</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="sg-4-space" style="font-size:13px;font-weight:600;color:#3E444A">Nom de votre marque ou entreprise</label>
+<input id="sg-4-space" autocomplete="organization" value="Atelier Morel" aria-describedby="sg-4-space-hint" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C;background:#FFFFFF">
+<span id="sg-4-space-hint" style="font-size:12px;color:#5B6168">Il devient le nom de votre espace de travail. Vous pourrez le changer.</span>
+</div>
+<label style="display:flex;align-items:flex-start;gap:12px;min-height:44px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" checked style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#0F6B60"><span>J’accepte les <a href="LegalNotice.dc.html">conditions d’utilisation</a> et la <a href="Privacy.dc.html">politique de confidentialité</a>.</span></label>
+<button type="button" aria-disabled="true" aria-busy="true" style="display:flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:10px;font-size:14px;font-weight:600;box-sizing:border-box;width:100%;border:0;background:#EEEFEC;color:#5B6168;cursor:not-allowed"><svg aria-hidden="true" style="flex:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke="currentColor" opacity="0.25"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor"></path></svg>Création du compte…</button>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#5B6168">Bouton gris du kit (isLoading) pendant la création du compte : il reste à sa place, avec un indicateur, et dit « Création du compte… ».</p>
+</div>
+
+<div style="width:480px;flex:none;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Connexion avec Google expirée</h3>
+<div style="width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:12px;background:#FCEBE4;color:#8A2B0C">
+<span style="margin-top:1px;display:flex"><svg aria-hidden="true" style="flex:none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:4px">
+<span style="font-size:14px;line-height:1.5;color:inherit">Votre connexion avec Google a expiré. Recommencez depuis la page de connexion.</span>
+<a href="Login.dc.html" style="align-self:flex-start;margin-top:8px;color:#8A2B0C;font-weight:600;font-size:14px;display:inline-flex;align-items:center;min-height:44px">Retour à la connexion</a>
+</div>
+</div>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#5B6168">Étape ouverte trop tard, ou rechargée sans session Google (401) : l’encadré danger prend la place de l’encadré d’identité et du formulaire. « Retour à la connexion », dans la couleur de l’encadré comme « Aller à la connexion » d’Accepter une invitation, ramène à la page de connexion, où l’on recommence avec Google.</p>
+</div>
+
+<div style="width:480px;flex:none;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Le serveur ne répond pas à l’envoi</h3>
+<div style="width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:12px;background:#FCEBE4;color:#8A2B0C">
+<span style="margin-top:1px;display:flex"><svg aria-hidden="true" style="flex:none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:4px">
+<span style="font-size:14px;line-height:1.5;color:inherit">Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border:1px solid #E3E5E1;border-radius:10px;background:#FAFAF8">
+<div style="display:flex;flex:1 1 auto;align-items:center;gap:12px;min-width:0">
+<span aria-hidden="true" style="flex:none;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>
+<div style="display:flex;flex-direction:column;min-width:0">
+<p style="margin:0;font-size:13px;line-height:18px;font-weight:600;color:#15181C">Jade Morel</p>
+<p style="margin:0;font-size:12px;line-height:16px;color:#3E444A">jade.morel@gmail.com</p>
+</div>
+</div>
+<a href="Login.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600">Changer de compte</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="sg-6-space" style="font-size:13px;font-weight:600;color:#3E444A">Nom de votre marque ou entreprise</label>
+<input id="sg-6-space" autocomplete="organization" value="Atelier Morel" aria-describedby="sg-6-space-hint" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C;background:#FFFFFF">
+<span id="sg-6-space-hint" style="font-size:12px;color:#5B6168">Il devient le nom de votre espace de travail. Vous pourrez le changer.</span>
+</div>
+<label style="display:flex;align-items:flex-start;gap:12px;min-height:44px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" checked style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#0F6B60"><span>J’accepte les <a href="LegalNotice.dc.html">conditions d’utilisation</a> et la <a href="Privacy.dc.html">politique de confidentialité</a>.</span></label>
+<a href="ConnectAccount.dc.html" style="display:flex;align-items:center;justify-content:center;height:44px;border-radius:10px;background:#0F6B60;color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Créer mon compte</a>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#5B6168">Réseau perdu pendant l’envoi : l’encadré danger vient entre le sous-titre et l’encadré d’identité, sur le modèle des échecs de la connexion avec Google ; le formulaire reste rempli et l’on peut renvoyer.</p>
+</div>
+
+<div style="width:480px;flex:none;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Adresse déjà prise</h3>
+<div style="width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:12px;background:#FCEBE4;color:#8A2B0C">
+<span style="margin-top:1px;display:flex"><svg aria-hidden="true" style="flex:none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:4px">
+<span style="font-size:14px;line-height:1.5;color:inherit">Un compte Fanal utilise déjà cette adresse. Connectez-vous avec Google pour l’ouvrir.</span>
+<a href="Login.dc.html" style="align-self:flex-start;margin-top:8px;color:#8A2B0C;font-weight:600;font-size:14px;display:inline-flex;align-items:center;min-height:44px">Retour à la connexion</a>
+</div>
+</div>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#5B6168">L’adresse a reçu un compte entre-temps (409) : l’encadré danger prend la place de l’encadré d’identité et du formulaire, comme à l’expiration. Créer un compte garde son propre texte pour une adresse prise.</p>
+</div>
+
+<div style="width:480px;flex:none;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Trop de tentatives</h3>
+<div style="width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:12px;background:#FCEBE4;color:#8A2B0C">
+<span style="margin-top:1px;display:flex"><svg aria-hidden="true" style="flex:none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:4px">
+<span style="font-size:14px;line-height:1.5;color:inherit">Trop de tentatives. Réessayez dans 15 minutes.</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border:1px solid #E3E5E1;border-radius:10px;background:#FAFAF8">
+<div style="display:flex;flex:1 1 auto;align-items:center;gap:12px;min-width:0">
+<span aria-hidden="true" style="flex:none;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>
+<div style="display:flex;flex-direction:column;min-width:0">
+<p style="margin:0;font-size:13px;line-height:18px;font-weight:600;color:#15181C">Jade Morel</p>
+<p style="margin:0;font-size:12px;line-height:16px;color:#3E444A">jade.morel@gmail.com</p>
+</div>
+</div>
+<a href="Login.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600">Changer de compte</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="sg-7-space" style="font-size:13px;font-weight:600;color:#3E444A">Nom de votre marque ou entreprise</label>
+<input id="sg-7-space" autocomplete="organization" value="Atelier Morel" aria-describedby="sg-7-space-hint" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px;color:#15181C;background:#FFFFFF">
+<span id="sg-7-space-hint" style="font-size:12px;color:#5B6168">Il devient le nom de votre espace de travail. Vous pourrez le changer.</span>
+</div>
+<label style="display:flex;align-items:flex-start;gap:12px;min-height:44px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" checked style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#0F6B60"><span>J’accepte les <a href="LegalNotice.dc.html">conditions d’utilisation</a> et la <a href="Privacy.dc.html">politique de confidentialité</a>.</span></label>
+<a href="ConnectAccount.dc.html" style="display:flex;align-items:center;justify-content:center;height:44px;border-radius:10px;background:#0F6B60;color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Créer mon compte</a>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#5B6168">Trop d’inscriptions depuis cette connexion (429) : l’encadré danger vient au-dessus de l’encadré d’identité, le formulaire reste. Le délai vient de la réponse de l’API ; « 15 minutes » n’est qu’un exemple.</p>
+</div>
+
+<div style="width:480px;flex:none;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Nom de marque trop long</h3>
+<div style="width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border:1px solid #E3E5E1;border-radius:10px;background:#FAFAF8">
+<div style="display:flex;flex:1 1 auto;align-items:center;gap:12px;min-width:0">
+<span aria-hidden="true" style="flex:none;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>
+<div style="display:flex;flex-direction:column;min-width:0">
+<p style="margin:0;font-size:13px;line-height:18px;font-weight:600;color:#15181C">Jade Morel</p>
+<p style="margin:0;font-size:12px;line-height:16px;color:#3E444A">jade.morel@gmail.com</p>
+</div>
+</div>
+<a href="Login.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600">Changer de compte</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="sg-8-space" style="font-size:13px;font-weight:600;color:#3E444A">Nom de votre marque ou entreprise</label>
+<input id="sg-8-space" autocomplete="organization" value="Atelier Morel, créations textiles et objets de décoration pour la maison et le jardin" aria-invalid="true" aria-describedby="sg-8-space-err" style="height:44px;box-sizing:border-box;padding:0 12px;border:1.5px solid #B4441C;border-radius:10px;font-size:14px;color:#15181C;background:#FFFFFF">
+<span id="sg-8-space-err" style="font-size:12px;color:#8A2B0C">Raccourcissez le nom de votre marque : 120 caractères au plus.</span>
+</div>
+<label style="display:flex;align-items:flex-start;gap:12px;min-height:44px;font-size:13px;line-height:1.5;color:#3E444A;cursor:pointer"><input type="checkbox" checked style="width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#0F6B60"><span>J’accepte les <a href="LegalNotice.dc.html">conditions d’utilisation</a> et la <a href="Privacy.dc.html">politique de confidentialité</a>.</span></label>
+<a href="ConnectAccount.dc.html" style="display:flex;align-items:center;justify-content:center;height:44px;border-radius:10px;background:#0F6B60;color:#FFFFFF;font-size:14px;font-weight:600;text-decoration:none">Créer mon compte</a>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#5B6168">L’API refuse le nom de la marque (422) : le champ passe en erreur (contour danger-strong) et le message remplace l’aide, comme sur Créer un compte. Un nom trop long tapé dans la page bloque déjà le bouton, avec le même message dans la ligne sous le bouton.</p>
+</div>
+
+<div style="width:480px;flex:none;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Adresse illisible à l’ouverture</h3>
+<div style="width:480px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E5E1;border-radius:18px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600">Finir votre inscription</h1>
+<p style="margin:0;font-size:14px;color:#5B6168">Votre adresse Google n’a pas encore de compte Fanal. Il reste une étape.</p>
+</div>
+<div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:12px;background:#FCEBE4;color:#8A2B0C">
+<span style="margin-top:1px;display:flex"><svg aria-hidden="true" style="flex:none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:4px">
+<span style="font-size:14px;line-height:1.5;color:inherit">Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.</span>
+<button type="button" style="align-self:flex-start;margin-top:8px;display:inline-flex;align-items:center;justify-content:center;height:44px;box-sizing:border-box;padding:0 16px;border:1px solid #D5D8D3;border-radius:10px;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer">Réessayer</button>
+</div>
+</div>
+<p style="margin:0;font-size:14px;color:#3E444A;text-align:center">Vous avez déjà un compte avec une autre adresse ? <a href="Login.dc.html" style="font-weight:600;white-space:nowrap">Se connecter</a></p>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#5B6168">Réseau perdu à l’ouverture, quand la page lit l’adresse et le nom donnés par Google : ni encadré d’identité ni formulaire. « Réessayer », bouton secondaire du kit (control-lg, control-xl sur téléphone), relit l’adresse et passe en isLoading pendant la lecture ; si elle réussit, l’encadré disparaît et le formulaire s’affiche. Une erreur 5xx mène à la page d’erreur serveur.</p>
+</div>
+
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1600, "height": 5027}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
