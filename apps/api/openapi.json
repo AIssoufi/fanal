@@ -4,7 +4,7 @@
     "title": "Fanal API",
     "summary": "Schedule and publish posts on social networks.",
     "description": "REST API of Fanal, a social media post scheduler built as a technical demo. Errors follow the problem details format (RFC 9457).",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/health": {

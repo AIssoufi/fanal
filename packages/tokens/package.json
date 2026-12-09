@@ -1,6 +1,6 @@
 {
   "name": "@fanal/tokens",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Fanal design tokens: vanilla-extract theme contract and themes generated from docs/design-system/tokens.json",
   "keywords": [
     "design-tokens",
