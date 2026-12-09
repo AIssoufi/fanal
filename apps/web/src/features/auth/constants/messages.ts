@@ -66,8 +66,13 @@ export const AUTH_MESSAGES = {
   brandTooLong: 'Raccourcissez le nom de votre marque : 120 caractères au plus.',
   /** Not in the mockups, approved by Adam: wrong address or password (401). */
   invalidCredentials: 'Adresse e-mail ou mot de passe incorrect.',
-  /** Not in the mockups, approved by Adam: an account that belongs to no workspace (403). */
-  noWorkspace: 'Ce compte n’appartient à aucun espace de travail.',
+  /**
+   * Not in the mockups: an account that belongs to no workspace, signed in with its password (403)
+   * or with Google (`sans-espace`). Decision of the designer of 8 December 2026 (part 13 of
+   * `decisions-6-decembre.md`): it says what to do, ask an admin for an invitation.
+   */
+  noWorkspace:
+    'Ce compte n’appartient à aucun espace de travail. Demandez une invitation à un administrateur de votre équipe.',
   /** Not in the mockups, approved by Adam: the API cannot be reached, or fails (5xx). */
   serverUnreachable: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
   /** Not in the mockups, approved by Adam: start of the message of a 429. */

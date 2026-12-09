@@ -257,7 +257,9 @@ describe('LoginPage', () => {
     });
 
     expect(
-      await screen.findByText('Ce compte n’appartient à aucun espace de travail.'),
+      await screen.findByText(
+        'Ce compte n’appartient à aucun espace de travail. Demandez une invitation à un administrateur de votre équipe.',
+      ),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(history.location.search).toBe('?retour=%2Fbrouillons');

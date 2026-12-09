@@ -68,7 +68,10 @@ describe('getLoginErrors', () => {
 
   it('tells an account without workspace', () => {
     expect(getLoginErrors(problemError({ status: 403, code: 'no-workspace' }))).toEqual([
-      { message: 'Ce compte n’appartient à aucun espace de travail.' },
+      {
+        message:
+          'Ce compte n’appartient à aucun espace de travail. Demandez une invitation à un administrateur de votre équipe.',
+      },
     ]);
   });
 
