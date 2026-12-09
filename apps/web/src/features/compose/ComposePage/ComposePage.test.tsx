@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { http } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { connectAccount } from '../../../api/accounts';
 import { sessionStore } from '../../../api/session/store';
 import { DEMO_ACCOUNT } from '../../../mocks/auth/constants';
 import { problemResponse } from '../../../mocks/auth/responses';
@@ -22,7 +23,9 @@ import {
   openEditorTestSession,
   openGoogleSignUpTestSession,
   openReviewedEditorTestSession,
+  openSignUpTestSession,
   openTestSession,
+  TEST_SIGN_UP,
 } from '../../../test/session';
 import { composeDraftStore } from '../store/composeDraftStore';
 
@@ -31,6 +34,9 @@ const AUTOSAVE_WAIT_MS = 3000;
 
 /** Path of a read of one post, `GET /posts/{post_id}`, apart from its history. */
 const POST_READ_PATH = /\/posts\/[\w-]+$/u;
+
+/** Status of the answers that refuse a value, such as the 422 `unknown_account` of an account. */
+const UNPROCESSABLE_STATUS = 422;
 
 /** The draft "Fil : 5 étapes du verre soufflé" of the mocks, a thread of three messages on X. */
 const THREAD_POST = MOCK_POST_SEEDS[0];
@@ -266,6 +272,38 @@ describe('ComposePage', () => {
       author: { name: 'Jade Morel' },
       body: 'Premier texte de l’atelier.',
     });
+  });
+
+  it('schedules a post on the account that a workspace created by a sign-up connected', async () => {
+    const user = userEvent.setup();
+    const answeredStatuses: number[] = [];
+    server.events.on('response:mocked', ({ response }) => {
+      answeredStatuses.push(response.status);
+    });
+    const { workspace } = await openSignUpTestSession();
+    await connectAccount('facebook');
+    await renderApp({ path: '/publier' });
+
+    expect(await findAccountChips()).toHaveLength(1);
+    await user.click(chipOf('Facebook'));
+    await user.type(contentBox(), 'L’atelier ouvre ses portes samedi.');
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2030-12-10' } });
+    fireEvent.change(screen.getByLabelText('Heure'), { target: { value: '09:30' } });
+    await user.click(primaryButton('Programmer'));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Publication programmée' });
+    server.events.removeAllListeners();
+    expect(within(dialog).getByText('L’atelier ouvre ses portes samedi.')).toBeInTheDocument();
+    expect(answeredStatuses).not.toContain(UNPROCESSABLE_STATUS);
+    expect([...mockPostsState.savedPosts.values()]).toMatchObject([
+      {
+        workspaceId: workspace.id,
+        author: { name: TEST_SIGN_UP.name },
+        body: 'L’atelier ouvre ses portes samedi.',
+        networks: ['facebook'],
+        status: 'scheduled',
+      },
+    ]);
   });
 
   it('resumes a saved draft with its text and its accounts', async () => {

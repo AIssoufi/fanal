@@ -6,7 +6,14 @@ import { mockAuthState } from '../mocks/auth/state';
 import { MOCK_POST_SEEDS } from '../mocks/posts/constants';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
-import { openGoogleSignUpTestSession, openTestSession, signInWithMocks } from '../test/session';
+import {
+  openGoogleSignUpTestSession,
+  openSignUpTestSession,
+  openTestSession,
+  signInWithMocks,
+  TEST_SIGN_UP,
+} from '../test/session';
+import { connectAccount, disconnectAccount, listAccounts } from './accounts';
 import { ApiError } from './ApiError';
 import {
   createPost,
@@ -343,6 +350,139 @@ describe('posts of a workspace created during the session', () => {
 
     await expect(getPost(created.id)).rejects.toMatchObject({ status: 404 });
     await expect(listPosts({ statuses: ['draft'] })).resolves.toEqual({ items: [] });
+  });
+});
+
+describe('accounts of a workspace created during the session', () => {
+  /** Planned date of the posts of these tests, ahead of the time the tests run. */
+  const PLANNED_AT = '2030-12-10T08:30:00.000Z';
+
+  /**
+   * Signs Inès Morel up for Atelier Morel, then connects its Facebook page and its X account
+   * through the Simulator, as the accounts page does.
+   *
+   * @returns The accounts of the new workspace, Facebook first.
+   */
+  async function signUpWithAccounts() {
+    await openSignUpTestSession();
+    await connectAccount('facebook');
+    await connectAccount('x');
+    const { items } = await listAccounts();
+    const [facebook, x] = items;
+    if (!facebook || !x) {
+      throw new Error('The Simulator connected no account.');
+    }
+    return { facebook, x };
+  }
+
+  /**
+   * Reads the issues of a 422 answered by the API.
+   *
+   * @param error Error thrown by a call.
+   * @returns The issues of its problem, or `undefined` for another error.
+   */
+  function issuesOf(error: unknown) {
+    return error instanceof ApiError ? error.problem?.errors : undefined;
+  }
+
+  it('schedules a post on the account that a sign-up connected through the Simulator', async () => {
+    const { facebook } = await signUpWithAccounts();
+
+    const created = await createPost({
+      body: 'L’atelier ouvre ses portes samedi.',
+      account_ids: [facebook.id],
+      scheduled_at: PLANNED_AT,
+    });
+    const scheduled = await schedulePost(created.id);
+
+    expect(created.targets).toEqual([
+      expect.objectContaining({
+        account_id: facebook.id,
+        network: 'facebook',
+        display_name: 'Atelier Morel',
+        handle: '@ateliermorel',
+        status: 'pending',
+      }),
+    ]);
+    expect(scheduled).toMatchObject({
+      status: 'scheduled',
+      scheduled_at: PLANNED_AT,
+      author: { name: TEST_SIGN_UP.name },
+      targets: [{ account_id: facebook.id, display_name: 'Atelier Morel' }],
+    });
+    await expect(getPost(created.id)).resolves.toEqual(scheduled);
+    const planned = await listPosts({ statuses: ['scheduled'] });
+    expect(planned.items.map(({ id }) => id)).toEqual([created.id]);
+  });
+
+  it('changes the accounts of a draft, then publishes it now', async () => {
+    const { facebook, x } = await signUpWithAccounts();
+    const created = await createPost({ body: 'Visite de l’atelier en direct.' });
+
+    const changed = await updatePost({
+      postId: created.id,
+      changes: { account_ids: [x.id, facebook.id] },
+    });
+    const published = await publishPostNow(created.id);
+
+    expect(changed.targets.map(({ account_id: accountId }) => accountId)).toEqual([
+      facebook.id,
+      x.id,
+    ]);
+    expect(published).toMatchObject({
+      status: 'scheduled',
+      targets: [{ handle: '@ateliermorel' }, { handle: '@ateliermorel' }],
+    });
+  });
+
+  it.each([
+    ['an account of Maison Lumen', MOCK_SOCIAL_ACCOUNTS.facebook],
+    ['an unknown account', '7a1b2c3d-0009-4e5f-8a6b-1c2d3e4f5a60'],
+    ['an empty id', ''],
+  ])('answers 422 unknown_account for %s', async (_case, accountId) => {
+    const { facebook } = await signUpWithAccounts();
+    const created = await createPost({ body: 'Brouillon.', account_ids: [facebook.id] });
+
+    const creating = await createPost({ body: '', account_ids: [accountId] }).catch(
+      (caught: unknown) => caught,
+    );
+    const updating = await updatePost({
+      postId: created.id,
+      changes: { account_ids: [facebook.id, accountId] },
+    }).catch((caught: unknown) => caught);
+
+    const unknownAccount = [{ field: 'account_ids', code: 'unknown_account' }];
+    expect(issuesOf(creating)).toEqual(unknownAccount);
+    expect(issuesOf(updating)).toEqual(unknownAccount);
+    await expect(getPost(created.id)).resolves.toMatchObject({
+      targets: [{ account_id: facebook.id }],
+    });
+  });
+
+  it('answers 422 unknown_account for an account the workspace disconnected', async () => {
+    const { facebook, x } = await signUpWithAccounts();
+    const created = await createPost({ body: 'Brouillon.', account_ids: [facebook.id, x.id] });
+
+    await disconnectAccount(x.id);
+    const error = await createPost({ body: '', account_ids: [x.id] }).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(issuesOf(error)).toEqual([{ field: 'account_ids', code: 'unknown_account' }]);
+    await expect(getPost(created.id)).resolves.toMatchObject({
+      targets: [{ account_id: facebook.id }],
+    });
+  });
+
+  it('keeps the accounts of Atelier Morel out of the posts of Maison Lumen', async () => {
+    const { facebook } = await signUpWithAccounts();
+
+    await signInWithMocks();
+    const error = await createPost({ body: '', account_ids: [facebook.id] }).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(issuesOf(error)).toEqual([{ field: 'account_ids', code: 'unknown_account' }]);
   });
 });
 

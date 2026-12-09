@@ -1,5 +1,5 @@
 import type { Network, ProblemIssue, RepeatRule } from '../../api/types';
-import { MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
+import type { MockSocialAccount } from '../accounts/types';
 import { mockMediaState } from '../media/state';
 import { findMockMedia } from '../media/utils';
 import { isRecord } from '../utils';
@@ -48,37 +48,64 @@ function isFilledMessage(message: unknown): message is string {
   return typeof message === 'string' && message.trim() !== '';
 }
 
+/** Parameters of {@link findMockNetworks}. */
+export interface FindMockNetworksParams {
+  /** Ids sent by the request, of any type. */
+  accountIds: readonly unknown[];
+  /**
+   * Accounts of the workspace of the caller that a post may name: those not disconnected, as
+   * `listMockAccounts` gives them.
+   */
+  accounts: readonly MockSocialAccount[];
+}
+
 /**
- * Finds the network of each account id, as the API checks that they belong to the workspace.
+ * Finds the network of each account id, as the API checks that they belong to the workspace of
+ * the caller: Maison Lumen, or a workspace created during the session with the accounts that the
+ * Simulator connected to it.
  *
- * @param accountIds Ids sent by the request.
+ * @param params The ids sent and the accounts of the workspace.
  * @returns The networks in the order of the design system, each once, or `undefined` when an id
- *   is not an account of Maison Lumen.
+ *   is not one of the accounts given: unknown, of another workspace, disconnected or not a text.
+ * @example findMockNetworks({ accountIds: [xAccount.id], accounts: [xAccount] }); // ['x']
  */
-export function findMockNetworks(accountIds: readonly unknown[]): Network[] | undefined {
+export function findMockNetworks({
+  accountIds,
+  accounts,
+}: FindMockNetworksParams): Network[] | undefined {
   const networks = new Set<Network>();
   for (const accountId of accountIds) {
-    const network = NETWORK_ORDER.find(
-      (candidate) => MOCK_SOCIAL_ACCOUNTS[candidate] === accountId,
-    );
-    if (!network) {
+    const account = accounts.find(({ id }) => id === accountId);
+    if (!account) {
       return undefined;
     }
-    networks.add(network);
+    networks.add(account.network);
   }
   return NETWORK_ORDER.filter((network) => networks.has(network));
 }
 
+/** Parameters of {@link readMockPostValues}. */
+export interface ReadMockPostValuesParams {
+  /** JSON body of the request. */
+  body: unknown;
+  /** Accounts of the workspace of the caller that a post may name, as {@link findMockNetworks}. */
+  accounts: readonly MockSocialAccount[];
+}
+
 /**
  * Reads the values of a post from the body of a request, as the API does: only the fields given
- * count, a blank title becomes none, each media counts once, and an account or a media that is not
- * one of Maison Lumen answers a 422 `unknown_account` on `account_ids` or `unknown_media` on
- * `media_ids`. The other checks of the API are left out.
+ * count, a blank title becomes none, each media counts once, and an account that is not one of
+ * the workspace of the caller, or a media that the library does not hold, answers a 422
+ * `unknown_account` on `account_ids` or `unknown_media` on `media_ids`. The other checks of the
+ * API are left out.
  *
- * @param body JSON body of the request.
+ * @param params The body of the request and the accounts of the workspace.
  * @returns The values given, or the issues of the request.
  */
-export function readMockPostValues(body: unknown): MockPostValuesResult {
+export function readMockPostValues({
+  body,
+  accounts,
+}: ReadMockPostValuesParams): MockPostValuesResult {
   if (!isRecord(body)) {
     return { issues: [{ field: 'body', code: 'model_attributes_type' }] };
   }
@@ -101,7 +128,7 @@ export function readMockPostValues(body: unknown): MockPostValuesResult {
     values.thread = body.thread.filter(isFilledMessage);
   }
   if (Array.isArray(body.account_ids)) {
-    const networks = findMockNetworks(body.account_ids);
+    const networks = findMockNetworks({ accountIds: body.account_ids, accounts });
     if (!networks) {
       return { issues: [{ field: ACCOUNT_IDS_FIELD, code: 'unknown_account' }] };
     }

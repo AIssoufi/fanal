@@ -2,7 +2,7 @@ import type { PostEventResponse, PostHistoryResponse, SessionResponse } from '..
 import { REVIEW_COMMENT_MAX_LENGTH } from '../../constants/reviews';
 import { isReviewRequired } from '../../hooks/useRequiresReview/utils';
 import type { MockAccountsState } from '../accounts/types';
-import { listMockPostAccounts } from '../accounts/utils';
+import { listMockPostAccounts } from '../accounts/postAccounts';
 import type { MockAccount } from '../auth/types';
 import type { MockPostSeed } from '../posts/types';
 import { getMockChangedAt, stampMockChange } from '../posts/utils';
