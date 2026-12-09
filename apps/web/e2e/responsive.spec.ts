@@ -84,6 +84,21 @@ const BUTTON_HEIGHT_PX = 44;
 /** Gap between the buttons of the password form, `space[2]`, in pixels. */
 const PASSWORD_BUTTONS_GAP_PX = 8;
 
+/** Narrowest password form whose buttons stand side by side, in pixels (decision on #182). */
+const BUTTONS_ROW_MIN_WIDTH_PX = 340;
+
+/**
+ * Windows where the password form sits in the narrow side column of the profile: a wide tablet,
+ * with the rail, and a small desktop, with the sidebar.
+ */
+const NARROW_FORM_VIEWPORTS = [
+  { width: 1000, height: 900 },
+  { width: 1280, height: 720 },
+] as const;
+
+/** Window of the Profile mockup, where the form is wide enough for its buttons on one line. */
+const PROFILE_MOCKUP_VIEWPORT = { width: 1440, height: 900 };
+
 /** Decimal digits that two measures in pixels share, to ignore the rounding of the layout. */
 const PIXEL_PRECISION = 0;
 
@@ -125,23 +140,73 @@ interface PasswordFormBoxes {
 }
 
 /**
- * Opens the password form of the profile, then measures it and its two buttons.
+ * Opens the password form of the profile.
  *
  * @param page Page of the browser, signed in with an account that has a password.
- * @returns The boxes of the form and of its buttons.
+ * @returns The open form.
  */
-async function measurePasswordForm(page: Page): Promise<PasswordFormBoxes> {
+async function openPasswordForm(page: Page): Promise<Locator> {
   await page.goto(PROFILE_LINK.path);
   await expectPageShown({ page, destination: PROFILE_LINK });
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Modifier le mot de passe' }).click();
-  const form = main.locator('form').filter({ has: page.getByLabel('Mot de passe actuel') });
+  return main.locator('form').filter({ has: page.getByLabel('Mot de passe actuel') });
+}
 
+/**
+ * Measures the open password form and its two buttons.
+ *
+ * @param form The form, from {@link openPasswordForm}.
+ * @returns The boxes of the form and of its buttons.
+ */
+async function measurePasswordForm(form: Locator): Promise<PasswordFormBoxes> {
   return {
     form: await getBox(form),
     mainButton: await getBox(form.getByRole('button', { name: 'Mettre à jour' })),
     cancelButton: await getBox(form.getByRole('button', { name: 'Annuler' })),
   };
+}
+
+/** Parameters of {@link expectButtonsStacked} and {@link expectButtonsSideBySide}. */
+interface ExpectButtonsParams {
+  /** Boxes of the form and of its buttons. */
+  boxes: PasswordFormBoxes;
+  /** Height that the buttons take on this screen, in pixels. */
+  buttonHeight: number;
+}
+
+/**
+ * Checks that the buttons of the password form stack across it, the main one first.
+ *
+ * @param params The boxes and the height of the buttons.
+ */
+function expectButtonsStacked({ boxes, buttonHeight }: ExpectButtonsParams) {
+  const { form, mainButton, cancelButton } = boxes;
+  for (const button of [mainButton, cancelButton]) {
+    expect(button.x).toBeCloseTo(form.x, PIXEL_PRECISION);
+    expect(button.width).toBeCloseTo(form.width, PIXEL_PRECISION);
+    expect(button.height).toBeCloseTo(buttonHeight, PIXEL_PRECISION);
+  }
+  expect(cancelButton.y).toBeCloseTo(
+    mainButton.y + mainButton.height + PASSWORD_BUTTONS_GAP_PX,
+    PIXEL_PRECISION,
+  );
+}
+
+/**
+ * Checks that the buttons of the password form stand side by side on one line, the main one first.
+ *
+ * @param params The boxes and the height of the buttons.
+ */
+function expectButtonsSideBySide({ boxes, buttonHeight }: ExpectButtonsParams) {
+  const { mainButton, cancelButton } = boxes;
+  expect(cancelButton.y).toBeCloseTo(mainButton.y, PIXEL_PRECISION);
+  expect(cancelButton.x).toBeCloseTo(
+    mainButton.x + mainButton.width + PASSWORD_BUTTONS_GAP_PX,
+    PIXEL_PRECISION,
+  );
+  expect(mainButton.height).toBeCloseTo(buttonHeight, PIXEL_PRECISION);
+  expect(cancelButton.height).toBeCloseTo(buttonHeight, PIXEL_PRECISION);
 }
 
 test.describe('Phone, 390 × 844', () => {
@@ -214,17 +279,12 @@ test.describe('Phone, 390 × 844', () => {
   });
 
   test('stacks the buttons of the password form across it (decision on #180)', async ({ page }) => {
-    const { form, mainButton, cancelButton } = await measurePasswordForm(page);
+    const form = await openPasswordForm(page);
 
-    for (const button of [mainButton, cancelButton]) {
-      expect(button.x).toBeCloseTo(form.x, PIXEL_PRECISION);
-      expect(button.width).toBeCloseTo(form.width, PIXEL_PRECISION);
-      expect(button.height).toBeCloseTo(PHONE_BUTTON_HEIGHT_PX, PIXEL_PRECISION);
-    }
-    expect(cancelButton.y).toBeCloseTo(
-      mainButton.y + mainButton.height + PASSWORD_BUTTONS_GAP_PX,
-      PIXEL_PRECISION,
-    );
+    expectButtonsStacked({
+      boxes: await measurePasswordForm(form),
+      buttonHeight: PHONE_BUTTON_HEIGHT_PX,
+    });
     await expectNoHorizontalScroll(page);
   });
 });
@@ -265,14 +325,37 @@ test.describe('Tablet, 834 × 1194', () => {
   });
 
   test('keeps the buttons of the password form side by side', async ({ page }) => {
-    const { mainButton, cancelButton } = await measurePasswordForm(page);
+    const form = await openPasswordForm(page);
 
-    expect(cancelButton.y).toBeCloseTo(mainButton.y, PIXEL_PRECISION);
-    expect(cancelButton.x).toBeCloseTo(
-      mainButton.x + mainButton.width + PASSWORD_BUTTONS_GAP_PX,
-      PIXEL_PRECISION,
-    );
-    expect(mainButton.height).toBeCloseTo(BUTTON_HEIGHT_PX, PIXEL_PRECISION);
-    expect(cancelButton.height).toBeCloseTo(BUTTON_HEIGHT_PX, PIXEL_PRECISION);
+    expectButtonsSideBySide({
+      boxes: await measurePasswordForm(form),
+      buttonHeight: BUTTON_HEIGHT_PX,
+    });
+  });
+});
+
+test.describe('Password form in the side column of the profile', () => {
+  test.beforeEach(async ({ page }) => {
+    await signInThroughApi({ page, account: NAVIGATION_ACCOUNT });
+  });
+
+  test('stacks its buttons while the form is under 340 px, side by side beyond (decision on #182)', async ({
+    page,
+  }) => {
+    const form = await openPasswordForm(page);
+
+    for (const viewport of NARROW_FORM_VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      const boxes = await measurePasswordForm(form);
+
+      expect(boxes.form.width).toBeLessThan(BUTTONS_ROW_MIN_WIDTH_PX);
+      expectButtonsStacked({ boxes, buttonHeight: BUTTON_HEIGHT_PX });
+    }
+
+    await page.setViewportSize(PROFILE_MOCKUP_VIEWPORT);
+    const boxes = await measurePasswordForm(form);
+
+    expect(boxes.form.width).toBeGreaterThanOrEqual(BUTTONS_ROW_MIN_WIDTH_PX);
+    expectButtonsSideBySide({ boxes, buttonHeight: BUTTON_HEIGHT_PX });
   });
 });
