@@ -231,6 +231,15 @@
    "expand": "fill",
    "is_interactive": true
   },
+  "SignupGoogle.dc.html": {
+   "x": 4560,
+   "y": 6080,
+   "w": 1600,
+   "h": 5027,
+   "title": "Finir son inscription avec Google",
+   "expand": "fill",
+   "is_interactive": true
+  },
   "NotFound.dc.html": {
    "x": 0,
    "y": 0,
@@ -609,6 +618,7 @@
   "Login.dc.html",
   "Signup.dc.html",
   "ForgotPassword.dc.html",
+  "SignupGoogle.dc.html",
   "NotFound.dc.html",
   "ServerError.dc.html",
   "AccessDenied.dc.html",
@@ -669,7 +679,7 @@
    "y": 5820,
    "text": "Accès à l’application",
    "kind": "title1",
-   "maxW": 4480
+   "maxW": 6160
   },
   "cpl-inv": {
    "x": 0,
