@@ -85,7 +85,10 @@ export const AUTH_MESSAGES = {
   minute: 'minute',
   /** Unit of a wait of several minutes. */
   minutes: 'minutes',
-  /** SystemFeedback mockup: the action of an error toast, which tries again. */
+  /**
+   * SystemFeedback mockup: the action of an error toast, which tries again; SignupGoogle mockup:
+   * the button of an address that could not be read on opening (écart #144).
+   */
   retry: 'Réessayer',
 } as const;
 
