@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
 
 import { sessionStore } from '../../../api/session/store';
+import { MOCK_GOOGLE_SIGN_UP } from '../../../mocks/auth/constants';
 import { mockAuthState } from '../../../mocks/auth/state';
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
@@ -34,6 +35,19 @@ async function openStep() {
   const user = userEvent.setup();
   const view = await renderApp({ path: PAGE_PATH });
   await screen.findByText('jade.morel@gmail.com');
+  return { user, ...view };
+}
+
+/**
+ * Opens the step on a lost network, waiting for « Réessayer ».
+ *
+ * @returns The user of the test and the view of the app.
+ */
+async function openUnreachable() {
+  server.use(http.get(ROUTE, () => HttpResponse.error()));
+  const user = userEvent.setup();
+  const view = await renderApp({ path: PAGE_PATH });
+  await screen.findByRole('button', { name: 'Réessayer' });
   return { user, ...view };
 }
 
@@ -204,5 +218,87 @@ describe('GoogleSignupPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(UNREACHABLE);
     expect(screen.queryByRole('button', { name: 'Créer mon compte' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Se connecter' })).toBeInTheDocument();
+  });
+
+  it('reads the address again on « Réessayer », busy meanwhile, then shows the form', async () => {
+    const { user } = await openUnreachable();
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get(ROUTE, async () => {
+        await released;
+        return HttpResponse.json(MOCK_GOOGLE_SIGN_UP);
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+
+    const button = screen.getByRole('button', { name: 'Réessayer' });
+    await waitFor(() => {
+      expect(button).toHaveAttribute('aria-busy', 'true');
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(UNREACHABLE);
+
+    release();
+
+    expect(await screen.findByText('jade.morel@gmail.com')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    expect(screen.getByLabelText('Nom de votre marque ou entreprise')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Finir votre inscription' }),
+    ).toHaveFocus();
+  });
+
+  it('keeps the callout and the focus on « Réessayer » while the server still does not answer', async () => {
+    const { user } = await openUnreachable();
+    const button = screen.getByRole('button', { name: 'Réessayer' });
+
+    await user.click(button);
+
+    await waitFor(() => {
+      expect(button).not.toHaveAttribute('aria-busy', 'true');
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(UNREACHABLE);
+    expect(button).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Créer mon compte' })).toBeNull();
+  });
+
+  it('leads back to the sign-in when the new read finds the sign-up expired', async () => {
+    const { user } = await openUnreachable();
+    mockAuthState.googleSignUp = undefined;
+    server.resetHandlers();
+
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+
+    expect(await screen.findByRole('link', { name: 'Retour à la connexion' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(EXPIRED);
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Finir votre inscription' }),
+    ).toHaveFocus();
+  });
+
+  it('opens the server error page when the new read fails on the server', async () => {
+    const { user } = await openUnreachable();
+    server.use(
+      http.get(ROUTE, () => HttpResponse.json({ title: 'Internal Server Error' }, { status: 500 })),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the title out of focus when the step opens', async () => {
+    await openStep();
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Finir votre inscription' }),
+    ).not.toHaveFocus();
   });
 });

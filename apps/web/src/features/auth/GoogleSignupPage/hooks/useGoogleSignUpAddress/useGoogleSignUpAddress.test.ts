@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
 
@@ -21,11 +21,46 @@ function renderAddress() {
   return renderHook(() => useGoogleSignUpAddress(), { wrapper: createQueryWrapper() });
 }
 
+/**
+ * Makes the next reads of the address wait until the test releases them with a response.
+ *
+ * @returns Releases the reads with the response that the test gives.
+ */
+function holdReads() {
+  let release: (response: Response) => void = () => undefined;
+  const response = new Promise<Response>((resolve) => {
+    release = resolve;
+  });
+  server.use(http.get(ROUTE, () => response));
+  return (answer: Response) => {
+    release(answer);
+  };
+}
+
+/**
+ * Renders the hook on an API out of reach, and waits until it tells so.
+ *
+ * @returns The result of the hook.
+ */
+async function renderUnreachable() {
+  server.use(http.get(ROUTE, () => HttpResponse.error()));
+  const { result } = renderAddress();
+  await waitFor(() => {
+    expect(result.current.isUnreachable).toBe(true);
+  });
+  return result;
+}
+
 describe('useGoogleSignUpAddress', () => {
   it('knows nothing while the address is read', () => {
     const { result } = renderAddress();
 
-    expect(result.current).toEqual({ account: undefined, isExpired: false, isUnreachable: false });
+    expect(result.current).toMatchObject({
+      account: undefined,
+      isExpired: false,
+      isUnreachable: false,
+      isRetrying: false,
+    });
   });
 
   it('gives the address and the name of Google', async () => {
@@ -84,5 +119,73 @@ describe('useGoogleSignUpAddress', () => {
       expect(result.current.isUnreachable).toBe(true);
     });
     expect(result.current.isExpired).toBe(false);
+  });
+
+  it('stays unreachable while it reads again, then gives the address', async () => {
+    const result = await renderUnreachable();
+    expect(result.current.isRetrying).toBe(false);
+    const release = holdReads();
+
+    let retrying: Promise<unknown> = Promise.resolve();
+    act(() => {
+      retrying = result.current.retry();
+    });
+    await waitFor(() => {
+      expect(result.current.isRetrying).toBe(true);
+    });
+    expect(result.current).toMatchObject({ account: undefined, isUnreachable: true });
+
+    release(HttpResponse.json(MOCK_GOOGLE_SIGN_UP));
+    await act(() => retrying);
+
+    expect(result.current).toMatchObject({
+      account: MOCK_GOOGLE_SIGN_UP,
+      isExpired: false,
+      isUnreachable: false,
+      isRetrying: false,
+    });
+  });
+
+  it('stays unreachable when the API is still out of reach', async () => {
+    const result = await renderUnreachable();
+
+    await act(() => result.current.retry());
+
+    expect(result.current).toMatchObject({
+      account: undefined,
+      isExpired: false,
+      isUnreachable: true,
+      isRetrying: false,
+    });
+  });
+
+  it('tells an expired sign-up when the new read finds it so', async () => {
+    const result = await renderUnreachable();
+    mockAuthState.googleSignUp = undefined;
+    server.resetHandlers();
+
+    await act(() => result.current.retry());
+
+    expect(result.current).toMatchObject({
+      account: undefined,
+      isExpired: true,
+      isUnreachable: false,
+      isRetrying: false,
+    });
+  });
+
+  it('reads again harmlessly once the address is known', async () => {
+    const { result } = renderAddress();
+    await waitFor(() => {
+      expect(result.current.account).toEqual(MOCK_GOOGLE_SIGN_UP);
+    });
+
+    await act(() => result.current.retry());
+
+    expect(result.current).toMatchObject({
+      account: MOCK_GOOGLE_SIGN_UP,
+      isUnreachable: false,
+      isRetrying: false,
+    });
   });
 });
