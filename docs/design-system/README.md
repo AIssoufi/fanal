@@ -84,7 +84,7 @@ Les autres composants (liste déroulante, case à cocher, notification, encadré
 
 - Contraste du texte 4.5:1 dans les deux thèmes (3:1 au dessus de 24 px).
 - Couleurs à distinguer : elles diffèrent aussi en clarté, et un état n'est jamais porté par la couleur seule (les brouillons ont un contour pointillé et le mot « Brouillon »).
-- Focus clavier visible : anneau de 2 px en `accent` décalé de 2 px.
+- Focus clavier visible : anneau de 2 px en `accent` décalé de 2 px. Sur un fond `nav`, l’anneau prend l’`accent` du thème sombre (#4FBFAE), seul à dépasser 3:1 sur ce fond ; quand un bord arrondi ou un cadre le couperait, il se trace à l’intérieur du contrôle.
 - Sélections : `aria-pressed` sur les boutons bascule, `aria-current="page"` dans la navigation.
 
 ## Règles de conception
