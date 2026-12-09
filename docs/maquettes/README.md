@@ -71,6 +71,7 @@ Polices : Space Grotesk (titres, jeton display) et Inter (texte, jeton sans).
 | Login.dc.html | Connexion | /connexion | T07 |
 | MobileLogin.dc.html | Connexion mobile | /connexion | T07, T22 |
 | Signup.dc.html | Créer un compte | /inscription | T07 |
+| SignupGoogle.dc.html | Finir son inscription avec Google | /inscription/google | #135 |
 | SessionExpired.dc.html | Session expirée | renouvellement refusé | T07 |
 | ForgotPassword.dc.html | Mot de passe oublié | /mot-de-passe-oublie | T08 |
 | Profile.dc.html | Mon profil | /profil | T08 |
