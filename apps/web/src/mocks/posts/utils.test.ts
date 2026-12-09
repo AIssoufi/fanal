@@ -4,12 +4,14 @@ import { MS_PER_HOUR } from '../../constants/dates';
 import { MOCK_LAMP_ALT_TEXT, MOCK_MEDIA_SEEDS } from '../media/constants';
 import { mockMediaState } from '../media/state';
 import { MOCK_POST_SEEDS, MOCK_WORKSPACE_ID } from './constants';
-import type { MockPostSeed } from './types';
+import type { MockPostSeed, MockPostsState } from './types';
 import {
   findMockPost,
+  getMockPostWorkspaceId,
   isEditableStatus,
   keepsMockPost,
   listMockPosts,
+  listWorkspaceMockPosts,
   readMockPostFilters,
   stampMockChange,
   toMockPost,
@@ -37,6 +39,53 @@ const THREAD = seedAt(0);
 
 /** Filters that keep every post. */
 const ANY = readMockPostFilters(new URL('http://api.test/posts'));
+
+/** Workspace created during the session, as Atelier Morel by a sign-up with Google. */
+const NEW_WORKSPACE_ID = 'atelier-morel';
+
+/** Draft written in the workspace created during the session, an hour before the requests. */
+const NEW_DRAFT: MockPostSeed = {
+  id: 'brouillon-atelier',
+  workspaceId: NEW_WORKSPACE_ID,
+  title: null,
+  body: 'Premier texte de l’atelier',
+  thread: [],
+  status: 'draft',
+  networks: [],
+  author: { id: 'jade', name: 'Jade Morel' },
+  scheduledAt: null,
+  changedAgoMs: 0,
+  changedAt: NOW - MS_PER_HOUR,
+  createdAt: NOW - MS_PER_HOUR,
+};
+
+/** Draft written in Maison Lumen through the mocks, which names its workspace. */
+const LUMEN_DRAFT: MockPostSeed = {
+  ...NEW_DRAFT,
+  id: 'brouillon-lumen',
+  workspaceId: MOCK_WORKSPACE_ID,
+  author: { id: 'camille', name: 'Camille Roux' },
+};
+
+/**
+ * Builds a state of the mocks holding written posts, none deleted.
+ *
+ * @param posts Posts written through the mocks.
+ * @returns The state.
+ */
+function stateWith(posts: readonly MockPostSeed[]): MockPostsState {
+  return { deletedIds: new Set(), savedPosts: new Map(posts.map((post) => [post.id, post])) };
+}
+
+/**
+ * Gives the ids of a list of posts.
+ *
+ * @param posts Posts of the mocks, or as the API answers them.
+ * @returns Their ids, in their order.
+ */
+function idsOf(posts: readonly { id: string }[]): string[] {
+  return posts.map(({ id }) => id);
+}
 
 describe('readMockPostFilters', () => {
   it('reads the repeated statuses, the network, the trimmed text and the order', () => {
@@ -129,6 +178,46 @@ describe('keepsMockPost', () => {
   });
 });
 
+describe('getMockPostWorkspaceId', () => {
+  it('gives Maison Lumen to a post of the mockups, which names no workspace', () => {
+    expect(THREAD.workspaceId).toBeUndefined();
+    expect(getMockPostWorkspaceId(THREAD)).toBe(MOCK_WORKSPACE_ID);
+  });
+
+  it('gives a post written through the mocks its own workspace', () => {
+    expect(getMockPostWorkspaceId(NEW_DRAFT)).toBe(NEW_WORKSPACE_ID);
+    expect(getMockPostWorkspaceId(LUMEN_DRAFT)).toBe(MOCK_WORKSPACE_ID);
+  });
+
+  it('keeps an empty workspace rather than giving the post to Maison Lumen', () => {
+    expect(getMockPostWorkspaceId({ ...NEW_DRAFT, workspaceId: '' })).toBe('');
+  });
+});
+
+describe('listWorkspaceMockPosts', () => {
+  const state = stateWith([NEW_DRAFT, LUMEN_DRAFT]);
+
+  it('gives Maison Lumen the posts of the mockups and its own written ones', () => {
+    const ids = idsOf(listWorkspaceMockPosts({ state, workspaceId: MOCK_WORKSPACE_ID }));
+
+    expect(ids).toEqual([...idsOf(MOCK_POST_SEEDS), LUMEN_DRAFT.id]);
+  });
+
+  it('gives a workspace created during the session the posts written in it alone', () => {
+    expect(listWorkspaceMockPosts({ state, workspaceId: NEW_WORKSPACE_ID })).toEqual([NEW_DRAFT]);
+  });
+
+  it.each(['autre-espace', ''])('gives nothing to the workspace %j, which wrote none', (id) => {
+    expect(listWorkspaceMockPosts({ state, workspaceId: id })).toEqual([]);
+  });
+
+  it('leaves out a deleted post of a workspace created during the session', () => {
+    const deleted = { ...state, deletedIds: new Set([NEW_DRAFT.id]) };
+
+    expect(listWorkspaceMockPosts({ state: deleted, workspaceId: NEW_WORKSPACE_ID })).toEqual([]);
+  });
+});
+
 describe('listMockPosts', () => {
   it('lists nothing for another workspace', () => {
     const state = { deletedIds: new Set<string>(), savedPosts: new Map() };
@@ -136,6 +225,31 @@ describe('listMockPosts', () => {
     expect(listMockPosts({ state, workspaceId: 'other', filters: ANY, now: NOW })).toEqual({
       items: [],
     });
+  });
+
+  it('lists the drafts written in a workspace created during the session, and those alone', () => {
+    const state = stateWith([NEW_DRAFT, LUMEN_DRAFT]);
+
+    const { items } = listMockPosts({
+      state,
+      workspaceId: NEW_WORKSPACE_ID,
+      filters: { ...ANY, statuses: ['draft'] },
+      now: NOW,
+    });
+
+    expect(items).toEqual([toMockPost({ seed: NEW_DRAFT, now: NOW })]);
+  });
+
+  it('keeps the drafts of a workspace created during the session out of Maison Lumen', () => {
+    const { items } = listMockPosts({
+      state: stateWith([NEW_DRAFT]),
+      workspaceId: MOCK_WORKSPACE_ID,
+      filters: ANY,
+      now: NOW,
+    });
+
+    expect(idsOf(items)).not.toContain(NEW_DRAFT.id);
+    expect(items).toHaveLength(MOCK_POST_SEEDS.length);
   });
 
   it('leaves the deleted posts out', () => {
@@ -154,20 +268,39 @@ describe('listMockPosts', () => {
 });
 
 describe('findMockPost', () => {
-  const state = { deletedIds: new Set(['deleted']), savedPosts: new Map() };
+  const state = { ...stateWith([NEW_DRAFT]), deletedIds: new Set(['deleted']) };
 
   it('finds a post of the workspace', () => {
     expect(findMockPost({ state, workspaceId: MOCK_WORKSPACE_ID, postId: THREAD.id })).toBe(THREAD);
+  });
+
+  it('finds a draft written in a workspace created during the session', () => {
+    expect(findMockPost({ state, workspaceId: NEW_WORKSPACE_ID, postId: NEW_DRAFT.id })).toBe(
+      NEW_DRAFT,
+    );
   });
 
   it.each([
     [MOCK_WORKSPACE_ID, 'unknown'],
     [MOCK_WORKSPACE_ID, 'deleted'],
     [MOCK_WORKSPACE_ID, undefined],
+    [MOCK_WORKSPACE_ID, ''],
     [MOCK_WORKSPACE_ID, [THREAD.id]],
+    [MOCK_WORKSPACE_ID, NEW_DRAFT.id],
+    [NEW_WORKSPACE_ID, THREAD.id],
+    [NEW_WORKSPACE_ID, [NEW_DRAFT.id]],
     ['other', THREAD.id],
+    ['other', NEW_DRAFT.id],
   ])('finds nothing in %s for %j', (workspaceId, postId) => {
     expect(findMockPost({ state, workspaceId, postId })).toBeUndefined();
+  });
+
+  it('finds nothing once the draft of a workspace created during the session is deleted', () => {
+    const deleted = { ...state, deletedIds: new Set([NEW_DRAFT.id]) };
+
+    expect(
+      findMockPost({ state: deleted, workspaceId: NEW_WORKSPACE_ID, postId: NEW_DRAFT.id }),
+    ).toBeUndefined();
   });
 });
 

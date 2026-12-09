@@ -6,7 +6,7 @@ import { mockAuthState } from '../mocks/auth/state';
 import { MOCK_POST_SEEDS } from '../mocks/posts/constants';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
-import { openTestSession, signInWithMocks } from '../test/session';
+import { openGoogleSignUpTestSession, openTestSession, signInWithMocks } from '../test/session';
 import { ApiError } from './ApiError';
 import {
   createPost,
@@ -300,6 +300,49 @@ describe('createPost', () => {
     becomeViewer();
 
     await expect(createPost({ body: 'Non.' })).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('posts of a workspace created during the session', () => {
+  it('reads the draft that the autosave writes after a sign-up with Google', async () => {
+    await openGoogleSignUpTestSession();
+
+    const created = await createPost({ body: 'Premier texte de l’atelier' });
+    const changed = await updatePost({
+      postId: created.id,
+      changes: { body: 'Premier texte de l’atelier, repris.' },
+    });
+
+    expect(created).toMatchObject({
+      status: 'draft',
+      author: { name: 'Jade Morel' },
+      targets: [],
+    });
+    await expect(getPost(created.id)).resolves.toEqual(changed);
+    const drafts = await listPosts({ statuses: ['draft'] });
+    expect(drafts.items.map(({ id }) => id)).toEqual([created.id]);
+  });
+
+  it('keeps the drafts of each workspace apart', async () => {
+    await openGoogleSignUpTestSession();
+    const created = await createPost({ body: 'Premier texte de l’atelier' });
+
+    await expect(getPost(DRAFT_IDS[0] ?? '')).rejects.toMatchObject({ status: 404 });
+
+    await signInWithMocks();
+    await expect(getPost(created.id)).rejects.toMatchObject({ status: 404 });
+    const drafts = await listPosts({ statuses: ['draft'] });
+    expect(drafts.items.map(({ id }) => id)).toEqual(DRAFT_IDS);
+  });
+
+  it('deletes a draft of a workspace created during the session', async () => {
+    await openGoogleSignUpTestSession();
+    const created = await createPost({ body: 'À jeter' });
+
+    await deletePost(created.id);
+
+    await expect(getPost(created.id)).rejects.toMatchObject({ status: 404 });
+    await expect(listPosts({ statuses: ['draft'] })).resolves.toEqual({ items: [] });
   });
 });
 

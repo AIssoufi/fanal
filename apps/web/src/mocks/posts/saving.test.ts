@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
 import { MOCK_MEDIA_SEEDS } from '../media/constants';
-import { CAMILLE } from './constants';
+import { CAMILLE, MOCK_WORKSPACE_ID } from './constants';
 import { applyMockPostValues, findMockNetworks, newMockPost, readMockPostValues } from './saving';
 
 /** Time of the requests of the tests: 3 December 2026, 08:00 UTC. */
@@ -112,6 +112,7 @@ describe('readMockPostValues', () => {
 describe('applyMockPostValues', () => {
   const draft = newMockPost({
     id: 'draft',
+    workspaceId: MOCK_WORKSPACE_ID,
     author: CAMILLE,
     values: { title: 'Live', body: 'Texte', networks: ['x'], repeatRule: 'daily' },
     now: NOW,
@@ -188,8 +189,17 @@ describe('applyMockPostValues', () => {
 
 describe('newMockPost', () => {
   it('writes an empty draft of the author when the request gives no value', () => {
-    expect(newMockPost({ id: 'new', author: CAMILLE, values: {}, now: NOW })).toEqual({
+    expect(
+      newMockPost({
+        id: 'new',
+        workspaceId: MOCK_WORKSPACE_ID,
+        author: CAMILLE,
+        values: {},
+        now: NOW,
+      }),
+    ).toEqual({
       id: 'new',
+      workspaceId: MOCK_WORKSPACE_ID,
       title: null,
       body: '',
       thread: [],
@@ -202,5 +212,20 @@ describe('newMockPost', () => {
       createdAt: NOW,
       repeatRule: null,
     });
+  });
+
+  it('keeps the workspace of its author, one created during the session as Maison Lumen', () => {
+    const draft = newMockPost({
+      id: 'new',
+      workspaceId: 'atelier-morel',
+      author: { id: 'jade', name: 'Jade Morel' },
+      values: { body: 'Premier texte' },
+      now: NOW,
+    });
+
+    expect(draft).toMatchObject({ workspaceId: 'atelier-morel', body: 'Premier texte' });
+    expect(
+      applyMockPostValues({ post: draft, values: { title: 'Atelier' }, now: NOW + 1 }),
+    ).toMatchObject({ workspaceId: 'atelier-morel', title: 'Atelier' });
   });
 });

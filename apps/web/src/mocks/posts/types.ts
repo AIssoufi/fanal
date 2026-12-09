@@ -10,6 +10,11 @@ export type MockTargetSeed = Omit<
 export interface MockPostSeed {
   /** Id of the post. */
   id: string;
+  /**
+   * Id of the workspace of the post: Maison Lumen when left out, as for the posts of the mockups.
+   * A post written through the mocks keeps the workspace of its author.
+   */
+  workspaceId?: string;
   /** Title of the post, or `null` without one. */
   title: string | null;
   /** Text of the post, or of the first message of a thread. */
@@ -38,7 +43,10 @@ export interface MockPostSeed {
   targets?: Partial<Record<Network, MockTargetSeed>>;
 }
 
-/** State of the mocks of the `/posts` routes: the posts that a test or a user wrote or deleted. */
+/**
+ * State of the mocks of the `/posts` routes: the posts that a test or a user wrote or deleted, in
+ * any workspace, among them the ones created during the session.
+ */
 export interface MockPostsState {
   /** Ids of the deleted posts, which the mocks no longer answer. */
   deletedIds: Set<string>;

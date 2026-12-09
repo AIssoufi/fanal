@@ -86,7 +86,8 @@ function sendingHandler({ route, atPlannedDate }: SendingHandlerParams) {
 /**
  * Mocks of the `/posts` routes that the Drafts screen and the editor call, which behave as the
  * API for the workspace of the access token: Maison Lumen holds the posts of the Drafts mockup,
- * any other workspace none. A missing or unknown token answers 401, and a viewer who writes 403.
+ * and each workspace the posts written in it during the session, those of a sign-up included.
+ * A missing or unknown token answers 401, and a viewer who writes 403.
  */
 export const postHandlers = [
   http.get(apiUrl('/posts'), ({ request }) => {
@@ -156,6 +157,7 @@ export const postHandlers = [
     const now = Date.now();
     const post = newMockPost({
       id: crypto.randomUUID(),
+      workspaceId: account.workspace.id,
       author: { id: account.id, name: account.name },
       values,
       now,

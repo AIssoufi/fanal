@@ -20,6 +20,7 @@ import { renderApp } from '../../../test/router';
 import {
   buildSessionResponse,
   openEditorTestSession,
+  openGoogleSignUpTestSession,
   openReviewedEditorTestSession,
   openTestSession,
 } from '../../../test/session';
@@ -27,6 +28,9 @@ import { composeDraftStore } from '../store/composeDraftStore';
 
 /** Longest wait of a test for the autosave: its quiet second, and the answer of the mocks. */
 const AUTOSAVE_WAIT_MS = 3000;
+
+/** Path of a read of one post, `GET /posts/{post_id}`, apart from its history. */
+const POST_READ_PATH = /\/posts\/[\w-]+$/u;
 
 /** The draft "Fil : 5 étapes du verre soufflé" of the mocks, a thread of three messages on X. */
 const THREAD_POST = MOCK_POST_SEEDS[0];
@@ -225,6 +229,43 @@ describe('ComposePage', () => {
     expect(contentBox()).toBe(box);
     expect(box).toHaveFocus();
     expect(box).toHaveValue('Atelier ouvert samedi.');
+  });
+
+  it('keeps the draft of a workspace created by a sign-up with Google, read back after its autosave', async () => {
+    const user = userEvent.setup();
+    const readStatuses: number[] = [];
+    server.events.on('response:mocked', ({ request, response }) => {
+      const isPostRead =
+        request.method === 'GET' && POST_READ_PATH.test(new URL(request.url).pathname);
+      if (isPostRead) {
+        readStatuses.push(response.status);
+      }
+    });
+    await openGoogleSignUpTestSession();
+    const { history } = await renderApp({ path: '/publier' });
+
+    await user.type(contentBox(), 'Premier texte de l’atelier.');
+
+    await waitFor(
+      () => {
+        expect(history.location.pathname).toMatch(/^\/publier\/[\w-]+$/u);
+      },
+      { timeout: AUTOSAVE_WAIT_MS },
+    );
+    await waitFor(() => {
+      expect(readStatuses).toContain(200);
+    });
+    server.events.removeAllListeners();
+    expect(readStatuses).not.toContain(404);
+    expect(document.title).toBe('Fanal, modifier le brouillon');
+    expect(screen.queryByRole('heading', { name: 'Cette page n’existe pas' })).toBeNull();
+    expect(contentBox()).toHaveValue('Premier texte de l’atelier.');
+    const postId = history.location.pathname.split('/').at(-1) ?? '';
+    expect(mockPostsState.savedPosts.get(postId)).toMatchObject({
+      workspaceId: sessionStore.getState().session?.workspace.id,
+      author: { name: 'Jade Morel' },
+      body: 'Premier texte de l’atelier.',
+    });
   });
 
   it('resumes a saved draft with its text and its accounts', async () => {
