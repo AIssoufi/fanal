@@ -59,9 +59,30 @@ input{font:inherit}
 </div>
 </div>
 </div>
+<div style="position:relative;height:680px;box-sizing:border-box;padding:40px;background:#3A3F45;display:flex;align-items:center;justify-content:center">
+<h3 style="position:absolute;top:24px;left:40px;margin:0;font-size:13px;font-weight:600;color:#D5D8D3;letter-spacing:0.04em;text-transform:uppercase">Compte Google, Google indisponible</h3>
+<div role="alertdialog" aria-labelledby="se-unavailable-title" aria-describedby="se-unavailable-desc" style="width:480px;box-sizing:border-box;background:#FFFFFF;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,0.28);display:flex;flex-direction:column">
+<div style="padding:24px 24px 8px;display:flex;flex-direction:column;gap:12px">
+<span aria-hidden="true" style="width:48px;height:48px;border-radius:50%;background:#FDF3DF;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6B4A00" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5V12l3 2"></path></svg></span>
+<h2 id="se-unavailable-title" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600">Votre session a expiré</h2>
+<p id="se-unavailable-desc" style="margin:0;font-size:14px;line-height:1.55;color:#3E444A">Par sécurité, Fanal vous déconnecte après une longue inactivité. Reconnectez-vous avec Google pour reprendre là où vous en étiez : le texte en cours est conservé.</p>
+</div>
+<div style="padding:12px 24px 20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-size:13px;font-weight:600;color:#3E444A">Compte</span>
+<span style="height:44px;box-sizing:border-box;display:flex;align-items:center;padding:0 12px;border-radius:10px;background:#F4F5F3;font-size:14px;color:#3E444A">camille@maisonlumen.fr</span>
+</div>
+<div role="status" style="display:flex;gap:12px;align-items:flex-start;padding:16px 16px;border-radius:12px;background:#F4F5F3;color:#3E444A"><span style="margin-top:1px;display:flex"><svg aria-hidden="true" style="flex:none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 7.5h.01"></path></svg></span><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;line-height:1.5;color:inherit">La connexion avec Google n’est pas disponible pour le moment. Réessayez dans quelques minutes : le texte en cours reste conservé.</span></div></div>
+</div>
+<div style="display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:16px 24px;border-top:1px solid #EEEFEC">
+<a href="Login.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;font-size:14px;font-weight:600;color:#15181C;text-decoration:none">Changer de compte</a>
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;font-size:14px;font-weight:600;color:#15181C;text-decoration:none"><span aria-hidden="true" style="width:24px;height:24px;border-radius:50%;border:1.5px solid #3E444A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">G</span>Continuer avec Google</a>
+</div>
+</div>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":1280}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":1960}}'>
 class Component extends DCLogic {
   renderVals() {
     return {};
