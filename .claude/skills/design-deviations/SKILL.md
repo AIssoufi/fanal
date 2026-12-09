@@ -1,57 +1,65 @@
 ---
 name: design-deviations
-description: Records in docs/maquettes/ecarts.md every design choice made while coding Fanal that the mockups lack or contradict - a value taken to the nearest token, an interface text absent from the mockups, a state, a width or a behavior nobody drew - at the moment it is made, so the design can settle each one. Use this skill whenever you plan, code or review a screen, a component, a style, an e-mail or an interface text of Fanal, and before opening its pull request, even if the ticket does not mention the mockups.
+description: Says which design choices made while coding Fanal are deviations - a value taken to the nearest token, an interface text absent from the mockups, a state, a width or a behavior nobody drew - and opens each one, at the moment it is made, as a GitHub issue labelled deviation with the global ticket-deviations skill, so the designer settles it on GitHub. Use this skill whenever you plan, code or review a screen, a component, a style, an e-mail or an interface text of Fanal, and before opening its pull request, even if the ticket does not mention the mockups.
 ---
 
 # Design deviations
 
-The design of Fanal is three references: the mockups (`docs/maquettes/*.dc.html`), `docs/design-system/tokens.json`, and the « Règles de conception » at the end of `docs/design-system/README.md`, which prime over an older mockup. The code reproduces them and never changes them (`CLAUDE.md`, « Interdits »). When they leave a point open, or when the code cannot follow them, the choice made while coding is a deviation. The design must see it to settle it: it redraws the mockup, or asks for another code in a ticket. A choice that nobody wrote down is found weeks later, after other screens have copied it.
+The design of Fanal is three references: the mockups (`docs/maquettes/*.dc.html`), `docs/design-system/tokens.json`, and the « Règles de conception » at the end of `docs/design-system/README.md`, which prime over an older mockup. The code reproduces them and never changes them (`CLAUDE.md`, « Interdits »). When they leave a point open, or when the code cannot follow them, the choice made while coding is a deviation (« écart »). The designer must see it to settle it: a choice that nobody wrote down is found weeks later, after other screens have copied it.
 
-## What is a deviation
+Each deviation is a GitHub issue labelled `deviation` and `needs-designer`, a sub-issue of the ticket, opened with the global `ticket-deviations` skill: it says how to open, follow and apply an écart. This skill only says what counts as a design écart in Fanal and what its issue holds. The designer's guide is `docs/deviations/README.md`.
 
-One row for each choice that the references do not settle:
+## What is a design deviation
+
+One écart for each choice that the references do not settle:
 
 - a screen, a state or a width that no mockup draws: an empty state, an error, a phone layout of a screen drawn for the desktop only;
 - a value of a mockup that has no token, taken to the nearest token (a padding of 14 × 16 px becomes `space[4]`);
 - an interface text absent from the mockups and from `docs/maquettes/textes.md`, or changed from them;
-- code that differs from a mockup: because a design rule asks for it, because a decision document of `docs/maquettes/` says so, or because the API or the kit cannot do what is drawn;
-- a design rule that is unclear for the case at hand, whatever the code does: write what was coded, and « à trancher » in the reason.
+- code that differs from a mockup: because a design rule asks for it, because a decision of `docs/maquettes/decisions-6-decembre.md` or of a closed `deviation` issue says so, or because the API or the kit cannot do what is drawn;
+- a design rule that is unclear for the case at hand, whatever the code does.
 
-Not a deviation: a mockup reproduced as drawn, a value that `tokens.json` holds, a constant that the conventions name (border widths, focus ring, dialog width), and anything that does not show on the screen (names, files, tests).
+Not a deviation: a mockup reproduced as drawn, a value that `tokens.json` holds, a constant that the conventions name (border widths, focus ring, dialog width), a point that a past decision already settles, and anything that does not show on the screen (names, files, tests).
+
+Before opening one, read the past decisions on the same subject: `docs/maquettes/decisions-6-decembre.md`, which stays valid, and the closed écarts (`gh issue list --label deviation --state all --search "<screen or subject>"`).
 
 ## When
 
 - While planning a ticket, name the deviations you expect in the plan.
-- While coding, add the row when you make the choice, not at the end of the ticket: by then the reason is lost.
-- Before the pull request, read the diff of the branch once more for a value, a text or a layout that no mockup gives, and check that each one has its row.
+- While coding, open the écart when you make the choice, not at the end of the ticket: by then the reason is lost. Then keep going: never wait for the answer.
+- Before the pull request, read the diff of the branch once more for a value, a text or a layout that no mockup gives, and check that each one has its écart.
 
-## The row
+## The issue
 
-`docs/maquettes/ecarts.md` holds one table, in French like the mockups:
+Open it with `~/.claude/skills/ticket-deviations/scripts/deviations.pl add issue-<number>`, in French like the mockups:
 
-| Column   | What it holds                                                                                                                   |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Date     | The day of the choice, written out: `6 décembre 2026`                                                                           |
-| Écran    | The screen or the component, then the mockups it concerns in parentheses                                                        |
-| Maquette | What the mockup draws, with its value, or « Aucun … dessiné »                                                                   |
-| Codé     | What the code does, with the names of the tokens                                                                                |
-| Raison   | The ticket first (`T27a.`), then why: the rule, the decision, the limit of the API or the nearest token; « à trancher » if open |
+- `Titre`: the screen or the component, then the point (« Fil X, contour du message trop long »).
+- `Pour : designer`, unless only Adam can settle it (an account, a secret, a product decision): `Pour : propriétaire`.
+- `Bloquant : non` for a design choice: the code can merge with it and change later.
+- `Constat`: what the mockup draws, with its value, or « Aucun … dessiné », quoting the mockup and the rule with absolute links (`https://github.com/AIssoufi/fanal/blob/main/docs/maquettes/Thread.dc.html`); the screens concerned when the same choice repeats on several of them: one écart lists them all.
+- `Choix provisoire`: what the code does, with the names of the tokens, and the file on the branch (`https://github.com/AIssoufi/fanal/blob/issue-<number>/…`).
+- `Question`: the one point the designer must settle.
 
-A row of T27a, before the design settled it:
+The écart of a row that T27a once wrote in a file:
 
-```markdown
-| 6 décembre 2026 | Fil X, message trop long (Thread) | Contour `#E3A58C` (`danger-border`) | Contour `danger-strong` | T27a. La règle « Danger » réserve `danger-strong` aux contours de champ en erreur, et `danger-border` aux boutons et encadrés. |
+```sh
+~/.claude/skills/ticket-deviations/scripts/deviations.pl add issue-135 <<'EOF'
+Titre : Fil X, contour du message trop long
+Bloquant : non
+Pour : designer
+Constat : la maquette Thread dessine le contour du message trop long en `#E3A58C` (`danger-border`). La règle « Danger » de docs/design-system/README.md réserve `danger-strong` aux contours de champ en erreur, et `danger-border` aux boutons et encadrés.
+Choix provisoire : contour `danger-strong`, comme les autres champs en erreur.
+Question : garder `danger-strong` et corriger la maquette, ou revenir à `danger-border` ?
+EOF
 ```
 
-- Add rows at the end of the table, one per choice: a choice repeated on several screens is one row that lists them.
-- Never delete or rewrite a row, even one of an earlier ticket: only the design empties the table, when it settles the rows. Its decisions go in a document of `docs/maquettes/` and in the tickets that apply them, and it updates the line « Dernier tri » under the table.
+Never write a row in `docs/maquettes/ecarts.md` or a part of `docs/maquettes/decisions-6-decembre.md`: they are an archive of the écarts and decisions before December 9, 2026.
 
-## Ticket, pull request and summary
+## Pull request and summary
 
-- The table replaces the « à valider par Adam » notes of the former backlog. The tickets are GitHub issues: never write the choices in the issue.
-- The body of the pull request gives the number of rows the ticket added (`Écarts notés dans docs/maquettes/ecarts.md : 3 lignes.`), or says it added none, then lists them, by screen and what was coded.
+- The body of the pull request lists the écarts of the ticket (`deviations.pl list issue-<number>`) with their links, or says it opened none, and closes those it applies (`Closes #<écart>`).
 - The summary of the ticket for Adam names them too.
 
 ## The check of the mockups
 
-`python3 docs/maquettes/check_tokens.py` checks that every mockup uses only the colors, text sizes, spacings and radii of `tokens.json`; it needs no dependency. The Web job of the CI runs it on every pull request, so a mockup or a token change that breaks it blocks the merge. If it fails on a mockup or a token delivered by the design, tell Adam which values it reports: never change a mockup or `tokens.json` to make it pass.
+`python3 docs/maquettes/check_tokens.py` checks that every mockup uses only the colors, text sizes, spacings and radii of `tokens.json`; it needs no dependency. The Web job of the CI runs it on every pull request, so a mockup or a token change that breaks it blocks the merge. If it fails on a mockup or a token delivered by the design, open an écart for the designer that gives the values it reports: never change a mockup or `tokens.json` to make it pass.

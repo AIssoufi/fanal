@@ -11,7 +11,7 @@ Ce fichier est relu à chaque session. Il prime sur tes habitudes par défaut.
 | Écrans, textes, états | `docs/maquettes/*.dc.html` | Reproduire fidèlement. Ne jamais modifier ces fichiers. |
 | Règles de conception | fin de `docs/design-system/README.md` | Valent pour les maquettes et le code ; elles priment sur une maquette plus ancienne. |
 | Couleurs, typo, espacements | `docs/design-system/tokens.json` | Aucune valeur en dur dans le code : tout passe par les jetons. |
-| Écarts au design | `docs/maquettes/ecarts.md` | Tout choix de design fait en codant, absent des maquettes ou contraire à elles, y est noté au moment où il est fait (skill `design-deviations`). |
+| Écarts au design | issues GitHub labellisées `deviation` | Tout choix de design fait en codant, absent des maquettes ou contraire à elles, devient au moment où il est fait une issue `deviation` et `needs-designer`, sous-issue du ticket, que le designer tranche par un commentaire « Décision : » (skill `ticket-deviations`, guide du designer dans `docs/deviations/README.md`). La skill `design-deviations` dit ce qui compte comme écart de design. `docs/maquettes/ecarts.md` et `decisions-6-decembre.md` sont une archive. |
 | Composants de base | `docs/design-system/components/*/README.md` | API et variantes à respecter dans `@fanal/ui`. |
 | Architecture, données, API | `docs/architecture.md` | En cas de doute, ce document tranche. Une décision contraire passe par un ADR. |
 | Travail à faire | issues GitHub de `AIssoufi/fanal` | Un ticket par issue, écrit en français ; plusieurs tickets avancent en même temps, chacun dans son worktree. Plus de backlog local : l'ancien `docs/backlog.md` (T01 à T30) reste lisible par `git show 0f98e40:docs/backlog.md`. |
@@ -107,7 +107,7 @@ cd apps/api && uv run fanal preview-emails  # les sept e-mails en HTML, texte br
 
 - Un worktree Worktrunk par ticket, sur une branche nommée d'après sa clé, `issue-<numéro>` (`issue-135`), jamais dans la copie principale du dépôt (skill `ticket-worktree`). Les anciennes branches `t07-connexion` datent du backlog local.
 - Commits au format Conventional Commits, en anglais court : `feat(web): add login screen`.
-- Une pull request par ticket ; sa description commence par `Closes #<numéro>`, puis donne la liste des critères cochés et les lignes ajoutées à `docs/maquettes/ecarts.md`.
+- Une pull request par ticket ; sa description commence par `Closes #<numéro>`, puis donne la liste des critères cochés et les écarts du ticket (`deviations.pl list issue-<numéro>`, skill `ticket-deviations`) ; elle ferme ceux qu'elle applique (`Closes #<écart>`).
 - Titre de PR au nom du ticket, jamais au format Conventional Commits (`#135 Sign-up with Google`) : il finit dans le corps du commit de fusion, et release-please compterait le changement deux fois. Fusion par commit de fusion (`gh pr merge <n> --merge --body "Closes #<numéro>"`), CI verte obligatoire (`docs/ci.md`).
 
 ## Façon de travailler
@@ -116,10 +116,10 @@ cd apps/api && uv run fanal preview-emails  # les sept e-mails en HTML, texte br
 2. Écrire un plan court (fichiers touchés, tests prévus, écarts au design attendus, dépendance nouvelle et sa raison) et le faire valider avant de coder :
    - session lancée par la session maître (`$TICKET_MASTER` défini) : poster le plan en commentaire de l'issue (`gh issue comment <numéro> --body-file <plan>`), l'annoncer au maître avec `~/.claude/skills/ticket-worker/scripts/report.sh "PLAN: issue-135 <lien du commentaire>"`, puis finir le tour : la réponse du maître réveille la session. `PLAN OK` : coder. `PLAN À REVOIR` et ses points : corriger le plan, le poster et l'annoncer de la même façon ;
    - session ouverte par Adam, sans maître : attendre sa validation, sauf s'il a demandé d'enchaîner.
-3. Coder par petites étapes, tests compris. Chaque choix de design absent des maquettes ou contraire à elles devient une ligne de `docs/maquettes/ecarts.md` au moment où il est fait, et non une mention « à valider par Adam » dans le ticket : suivre la skill `design-deviations` (`.claude/skills/design-deviations/SKILL.md`).
+3. Coder par petites étapes, tests compris. Chaque choix de design absent des maquettes ou contraire à elles devient un écart au moment où il est fait, et non une mention « à valider par Adam » dans le ticket ni une ligne d'un fichier : une issue `deviation`, sous-issue du ticket, ouverte par `~/.claude/skills/ticket-deviations/scripts/deviations.pl add issue-<numéro>` (skill `ticket-deviations`), puis le ticket continue. La skill `design-deviations` (`.claude/skills/design-deviations/SKILL.md`) dit ce qui compte comme écart de design dans Fanal.
 4. Vérifier : lint, typecheck, tests unitaires et d'intégration au vert. Pour un écran, comparer avec la maquette.
 5. Cocher les critères dans la description de l'issue, commiter ; la pull request ferme l'issue à la fusion.
-6. Résumer en quelques lignes : ce qui est fait, ce qui reste, les lignes ajoutées à `docs/maquettes/ecarts.md`. Lancée par le maître, la session lui envoie la ligne `DONE:` ou `WAITING:` de la skill `ticket-worker`.
+6. Résumer en quelques lignes : ce qui est fait, ce qui reste, les écarts ouverts avec leurs liens. Lancée par le maître, la session lui envoie la ligne `DONE:` ou `WAITING:` de la skill `ticket-worker`.
 
 Une session ne traite qu'un ticket : le suivant part dans une autre session.
 
@@ -144,4 +144,4 @@ Elle répond dans l'espace cmux du ticket : `PLAN OK: issue-135`, ou `PLAN À RE
 - Lancer `gcloud`, `wrangler` ou toute action sur un compte en ligne sans accord explicite d'Adam dans la session. Seule exception, décidée par Adam le 8 décembre 2026 : une session de ticket pousse la branche de son ticket, ouvre sa pull request et la fusionne quand la CI est verte, sans demander ; les issues de ses sous-étapes aussi.
 - Modifier les fichiers `.dc.html`, `canvas.json` ou le contenu de `docs/design-system/` (ce sont des références). Seule la table des routes de `docs/maquettes/README.md` peut évoluer, avec accord.
 - Désactiver un test, un contrôle de lint ou de type pour faire passer la CI.
-- Inventer des textes d'interface absents des maquettes sans les noter dans `docs/maquettes/ecarts.md`.
+- Inventer des textes d'interface absents des maquettes sans ouvrir leur écart (skill `ticket-deviations`).

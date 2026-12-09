@@ -24,6 +24,10 @@ The session offers its plan and waits for your agreement. For it to go on withou
 
 An issue in French: the context, the prerequisites, then the criteria as checkboxes. The `needs-owner` label while it waits for your agreement or for an online account, `needs-designer` while it waits for a mockup: the master launches it only once the label is removed.
 
+## Deviations
+
+A session never waits for an answer. A choice it makes alone, such as a text or a state that no mockup draws, becomes a deviation: a GitHub issue labelled `deviation` and `needs-designer` (or `needs-owner`), a sub-issue of its ticket, and the session goes on. The designer settles it with one comment that starts with "Décision :", then closes the issue or removes the label, as the [designer's guide](deviations/README.md) says. `docs/maquettes/ecarts.md` and `docs/maquettes/decisions-6-decembre.md` are an archive of the deviations settled before December 9, 2026.
+
 ## Tips
 
 - If a session stops in the middle of a ticket, start it again in its worktree: "Reprends le ticket issue-135 : regarde git status et la pull request, termine ce qui manque."

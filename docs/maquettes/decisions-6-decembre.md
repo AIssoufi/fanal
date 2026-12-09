@@ -1,5 +1,7 @@
 # Décisions du 6 décembre 2026 sur les écarts remontés par l'agent
 
+> Archive : ces décisions restent valables, mais depuis le 9 décembre 2026, chaque nouvel écart est une issue GitHub labellisée `deviation`, que le designer tranche sur GitHub ([guide du designer](../deviations/README.md)). Ce fichier ne reçoit plus aucune partie.
+
 Réponse au rapport « écarts, doutes et textes manquants » du 6 décembre. Chaque point du rapport reçoit une décision. Elles priment sur les maquettes plus anciennes et sur les choix par défaut des tickets. Les tickets qui en découlent sont T27a à T27f dans `docs/backlog.md`.
 
 Ce qui a changé côté design :

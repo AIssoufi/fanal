@@ -15,8 +15,8 @@ export interface AccessibilityPageProps {
 /**
  * Guides, Accessibilité: what the kit guarantees, from the « Accessibilité » section of
  * `docs/design-system/README.md` shown as it is, then how to check it. No mockup draws it: its
- * lede is the principle of the Accueil page, and its steps are recorded in
- * `docs/maquettes/ecarts.md`.
+ * lede is the principle of the Accueil page, and its steps were validated as coded in part 11 of
+ * `docs/maquettes/decisions-6-decembre.md`.
  */
 export function AccessibilityPage({ readme = DESIGN_SYSTEM_README }: AccessibilityPageProps) {
   const heading = DESIGN_SYSTEM_README_HEADINGS.accessibility;

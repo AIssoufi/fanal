@@ -13,6 +13,9 @@ docs/maquettes
 docs/design-system
 CLAUDE.md
 
+# Exact copy of the designer's guide of the ticket-deviations skill, kept byte for byte
+docs/deviations/README.md
+
 # Generated from docs/design-system/tokens.json
 packages/tokens/src/generated
 
