@@ -5,10 +5,14 @@ import { useStore } from 'zustand';
 
 import { sessionStore } from '../../../api/session/store';
 import { isDemoSession, isPasswordlessSession } from '../../../api/session/utils';
-import { GOOGLE_ERROR_CALLOUTS } from '../constants/google';
 import { FormAlert } from '../FormAlert/FormAlert';
 import { GoogleButton } from '../GoogleButton/GoogleButton';
-import { GOOGLE_FORM_KEY, PASSWORD_FORM_KEY, SESSION_EXPIRED_TEXTS } from './constants';
+import {
+  GOOGLE_FORM_KEY,
+  PASSWORD_FORM_KEY,
+  SESSION_EXPIRED_GOOGLE_CALLOUTS,
+  SESSION_EXPIRED_TEXTS,
+} from './constants';
 import { useGoogleReconnect } from './hooks/useGoogleReconnect/useGoogleReconnect';
 import { useReconnectForm } from './hooks/useReconnectForm/useReconnectForm';
 import * as styles from './SessionExpiredDialog.css';
@@ -36,7 +40,8 @@ function forgetExpiredSession(): void {
  * An account without a password, created with Google, gets the state « Compte Google » of the
  * decision of 9 December 2026 on #147: its own text, no password field, and « Continuer avec
  * Google » in place of « Se reconnecter », which brings the user back to the page; the draft of
- * the tab stays, and a start that fails tells why under the account, as on the sign-in page.
+ * the tab stays, and a start that fails tells why under the account, as on the sign-in page,
+ * except that `indisponible` asks to try again (decision on #168).
  *
  * It follows the session store, and renders closed while no session has expired, or when the
  * expired one is a demo session, which `DemoResetDialog` takes. It sits in the layout of the
@@ -59,7 +64,8 @@ export function SessionExpiredDialog() {
     buttonRef: googleButtonRef,
   } = useGoogleReconnect({ expiredSession: reconnectsWithGoogle ? expiredSession : null });
   const { errors, isSubmitting } = form.formState;
-  const googleCallout = googleError === undefined ? undefined : GOOGLE_ERROR_CALLOUTS[googleError];
+  const googleCallout =
+    googleError === undefined ? undefined : SESSION_EXPIRED_GOOGLE_CALLOUTS[googleError];
 
   return (
     <Dialog

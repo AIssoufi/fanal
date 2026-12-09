@@ -1,3 +1,7 @@
+import { GOOGLE_ERROR_CALLOUTS } from '../constants/google';
+import type { GoogleErrorCallout } from '../constants/google';
+import type { GoogleSignInError } from '../types';
+
 /** Texts of the session expired dialog, from the SessionExpired mockup. */
 export const SESSION_EXPIRED_TEXTS = {
   title: 'Votre session a expiré',
@@ -23,3 +27,19 @@ export const PASSWORD_FORM_KEY = 'password';
 
 /** Key of the form of an account without a password, which signs in again with Google. */
 export const GOOGLE_FORM_KEY = 'google';
+
+/**
+ * Message and tone under the « Compte » block when Google does not start, by the reason of the
+ * failure: those of the sign-in page, except `indisponible`, whose text tells an account without a
+ * password to try again rather than sign in with its e-mail (designer's decision on #168).
+ */
+export const SESSION_EXPIRED_GOOGLE_CALLOUTS: Readonly<
+  Record<GoogleSignInError, GoogleErrorCallout>
+> = {
+  ...GOOGLE_ERROR_CALLOUTS,
+  indisponible: {
+    message:
+      'La connexion avec Google n’est pas disponible pour le moment. Réessayez dans quelques minutes : le texte en cours reste conservé.',
+    tone: 'neutral',
+  },
+};

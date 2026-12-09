@@ -12,6 +12,7 @@ import { findAxeViolations } from '../../../test/axe';
 import { renderApp } from '../../../test/router';
 import { buildSessionResponse, openTestSession } from '../../../test/session';
 import { composeDraftStore } from '../../compose/store/composeDraftStore';
+import { GOOGLE_ERROR_CALLOUTS } from '../constants/google';
 
 /** Bodies that reached `POST /auth/login`, in order. */
 type SentBodies = unknown[];
@@ -335,21 +336,25 @@ describe('SessionExpiredDialog of an account without a password', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Continuer avec Google' }));
 
-    expect(await within(dialog).findByRole('status')).toHaveTextContent(
-      'La connexion avec Google n’est pas disponible pour le moment. Connectez-vous avec votre e-mail.',
+    const callout = await within(dialog).findByRole('status');
+    expect(callout).toHaveTextContent(
+      'La connexion avec Google n’est pas disponible pour le moment. Réessayez dans quelques minutes : le texte en cours reste conservé.',
     );
+    expect(callout).not.toHaveTextContent('Connectez-vous avec votre e-mail');
     expect(dialog).toBeVisible();
     expect(within(dialog).getByRole('button', { name: 'Continuer avec Google' })).toBeEnabled();
     expect(sessionStore.getState().session).toBeNull();
   });
 
-  it('tells a server out of reach as a failure', async () => {
+  it('tells a server out of reach with the text of the sign-in page', async () => {
     server.use(http.post(apiUrl('/auth/google'), () => HttpResponse.error()));
     const { user, dialog } = await openExpiredGoogleDrafts();
 
     await user.click(within(dialog).getByRole('button', { name: 'Continuer avec Google' }));
 
-    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      GOOGLE_ERROR_CALLOUTS.unreachable.message,
+    );
     expect(dialog).toBeVisible();
   });
 
