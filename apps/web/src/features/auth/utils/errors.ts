@@ -180,7 +180,7 @@ export function isGoogleSignUpExpired(error: unknown): boolean {
  *
  * @param error Error of `signUpWithGoogle`, of any kind.
  * @returns The message, or `undefined` when the form stays.
- * @example getGoogleSignupEnd(new ApiError({ status: 409, problem })) // "Un compte utilise déjà…"
+ * @example getGoogleSignupEnd(new ApiError({ status: 409, problem })) // "Un compte Fanal utilise…"
  */
 export function getGoogleSignupEnd(error: unknown): string | undefined {
   if (isGoogleSignUpExpired(error)) {
@@ -188,7 +188,7 @@ export function getGoogleSignupEnd(error: unknown): string | undefined {
   }
   const isAddressTaken =
     error instanceof ApiError && getProblemCode(error) === AUTH_PROBLEM_CODES.emailTaken;
-  return isAddressTaken ? AUTH_MESSAGES.emailTaken : undefined;
+  return isAddressTaken ? GOOGLE_SIGNUP_TEXTS.emailTaken : undefined;
 }
 
 /**

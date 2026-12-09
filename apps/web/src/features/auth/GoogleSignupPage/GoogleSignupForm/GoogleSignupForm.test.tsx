@@ -98,7 +98,7 @@ describe('GoogleSignupForm', () => {
     await sendForm(user);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Un compte utilise déjà cette adresse. Connectez-vous ou choisissez-en une autre.',
+      'Un compte Fanal utilise déjà cette adresse. Connectez-vous avec Google pour l’ouvrir.',
     );
     expect(screen.getByRole('link', { name: 'Retour à la connexion' })).toBeInTheDocument();
     expect(screen.queryByLabelText(BRAND)).toBeNull();
