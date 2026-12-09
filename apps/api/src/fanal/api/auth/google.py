@@ -1,5 +1,6 @@
-"""Routes of the sign-in with Google: the start, which "Continuer avec Google" calls, and the end,
-where Google sends the browser back, which answers with a redirect to the web app."""
+"""Routes of the sign-in with Google: the start, which "Continuer avec Google" calls, the end,
+where Google sends the browser back, which answers with a redirect to the web app, and the step
+of the sign-up, where an address without an account creates its account."""
 
 from http import HTTPStatus
 from typing import Annotated
@@ -8,20 +9,31 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import RedirectResponse
 
 from fanal.api.auth.cookies import set_refresh_cookie
-from fanal.api.auth.dependencies import GoogleServices, Services
+from fanal.api.auth.dependencies import ClientIp, GoogleServices, Services, SignUpSeal
 from fanal.api.auth.google_redirects import (
     CALLBACK_ROUTE,
     FAILURE_VALUES,
     GOOGLE_COOKIE_NAME,
+    SIGN_UP_COOKIE_NAME,
+    SIGN_UP_PAGE,
     START_ROUTE,
     UNAVAILABLE_VALUE,
     clear_google_cookie,
+    clear_sign_up_cookie,
     login_page_of,
     return_path_of,
     set_google_cookie,
+    set_sign_up_cookie,
     web_page_of,
 )
-from fanal.api.auth.schemas import GoogleAuthorizationResponse, GoogleSignInRequest
+from fanal.api.auth.router import SESSION_DESCRIPTION, session_response
+from fanal.api.auth.schemas import (
+    GoogleAuthorizationResponse,
+    GoogleSignInRequest,
+    GoogleSignUpRequest,
+    GoogleSignUpResponse,
+    SessionResponse,
+)
 from fanal.api.dependencies import Resources
 from fanal.api.problems import problem_responses
 from fanal.application.auth.errors import GoogleSignInUnavailableError
@@ -30,6 +42,11 @@ from fanal.application.auth.google_sign_in import (
     GoogleSignInFailure,
     begin_google_sign_in,
     finish_google_sign_in,
+)
+from fanal.application.auth.google_sign_up import (
+    GoogleSignUpCommand,
+    finish_google_sign_up,
+    read_google_sign_up,
 )
 
 router = APIRouter(prefix="/auth/google", tags=["auth"])
@@ -81,17 +98,22 @@ async def start_google_sign_in(
         "start, or the dashboard of the web app, which then renews the session with "
         "`POST /auth/refresh`. Otherwise, the browser goes to the sign-in page: "
         "`/connexion?echec=refus` when the user refused, `expire` without the cookie of the "
-        "start, with another state or after ten minutes, `compte-inconnu` when no account uses "
-        "the address, `sans-espace` when the account belongs to no workspace, `indisponible` "
-        "without the OAuth client of Google, `erreur` otherwise; `retour` keeps the page asked "
-        "for. Google signs in only an account that exists, and never the shared demo account. "
+        "start, with another state or after ten minutes, `sans-espace` when the account belongs "
+        "to no workspace, `indisponible` without the OAuth client of Google, `erreur` otherwise, "
+        "the address of the shared demo account included; `retour` keeps the page asked for. "
+        "An address without an account opens no session: the API keeps it in the "
+        "`fanal_google_sign_up` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path "
+        "`/auth/google/signup`, thirty minutes), with the name that Google gave, and sends the "
+        "browser to `/inscription/google`, the step of the sign-up of the web app. "
         "The cookie of the start serves once."
     ),
     response_class=RedirectResponse,
     status_code=HTTPStatus.SEE_OTHER,
     responses={
         HTTPStatus.SEE_OTHER.value: {
-            "description": "To the web app, signed in, or to its sign-in page."
+            "description": (
+                "To the web app, signed in, to its step of the sign-up, or to its sign-in page."
+            )
         },
         **problem_responses(HTTPStatus.UNPROCESSABLE_CONTENT, HTTPStatus.SERVICE_UNAVAILABLE),
     },
@@ -126,6 +148,10 @@ async def end_google_sign_in(
         page = web_page_of(web_app_url=web_app_url, return_path=return_path_of(outcome.return_path))
         response = RedirectResponse(page, status_code=HTTPStatus.SEE_OTHER)
         set_refresh_cookie(response, outcome.grant)
+    elif outcome.sign_up is not None:
+        page = web_page_of(web_app_url=web_app_url, return_path=SIGN_UP_PAGE)
+        response = RedirectResponse(page, status_code=HTTPStatus.SEE_OTHER)
+        set_sign_up_cookie(response, outcome.sign_up)
     else:
         failure = outcome.failure or GoogleSignInFailure.FAILED
         page = login_page_of(
@@ -136,3 +162,73 @@ async def end_google_sign_in(
         response = RedirectResponse(page, status_code=HTTPStatus.SEE_OTHER)
     clear_google_cookie(response)
     return response
+
+
+@router.get(
+    "/signup",
+    summary="Read the address of a sign-up with Google",
+    description=(
+        "What the step of the sign-up of the web app reads when it opens: the address that "
+        "Google verified without an account, and the name that Google gave, or `null`, from "
+        "the `fanal_google_sign_up` cookie that `GET /auth/google/callback` set. Needs no "
+        "access token. Without the cookie, with a changed one or after thirty minutes, 401 "
+        "`google-sign-up-expired`, which drops the cookie: the user signs in with Google again."
+    ),
+    response_description="The address and the name of the Google account.",
+    responses=problem_responses(HTTPStatus.UNAUTHORIZED),
+)
+def get_google_sign_up(
+    request: Request, seal: SignUpSeal, resources: Resources
+) -> GoogleSignUpResponse:
+    """Return the address and the name of the sign-up with Google on its way."""
+    pending = read_google_sign_up(
+        sealed=request.cookies.get(SIGN_UP_COOKIE_NAME), seal=seal, now=resources.clock.now()
+    )
+    return GoogleSignUpResponse(email=pending.email, name=pending.name)
+
+
+@router.post(
+    "/signup",
+    status_code=HTTPStatus.CREATED,
+    summary="Create an account with Google",
+    description=(
+        'Button "Créer mon compte" of the step of the sign-up: creates the user at the address '
+        "that Google verified, without a password, their workspace, named after their brand, "
+        "and makes them its admin, then opens a session that lasts as the user chose with "
+        '"Rester connecté" before going to Google. The user takes the name that Google gave, '
+        "or else `name`, then required (422 `blank_name`). `accept_terms` must be `true` (422 "
+        "`terms_not_accepted`). "
+        f"{SESSION_DESCRIPTION} "
+        "The `fanal_google_sign_up` cookie goes with the sign-up. Without it, with a changed one "
+        "or after thirty minutes, 401 `google-sign-up-expired`. When an account took the address "
+        "meanwhile, 409 `email-taken`. Counts as a sign-up of the IP address, which may sign up "
+        "5 times an hour (429)."
+    ),
+    response_description="The account is created and its session open.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.TOO_MANY_REQUESTS,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def post_google_sign_up(
+    body: GoogleSignUpRequest,
+    request: Request,
+    response: Response,
+    services: Services,
+    seal: SignUpSeal,
+    client_ip: ClientIp,
+) -> SessionResponse:
+    """Create the account of the address that Google verified, and open its session."""
+    command = GoogleSignUpCommand(
+        sealed=request.cookies.get(SIGN_UP_COOKIE_NAME),
+        name=body.name,
+        workspace_name=body.workspace_name,
+        client_ip=client_ip,
+    )
+    grant = await finish_google_sign_up(command=command, seal=seal, services=services)
+    set_refresh_cookie(response, grant)
+    clear_sign_up_cookie(response)
+    return session_response(grant)

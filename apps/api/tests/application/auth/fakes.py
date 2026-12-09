@@ -157,7 +157,7 @@ class InMemoryAccounts:
         return None if user is None else user.stored()
 
     async def create_owner(
-        self, *, name: str, email: str, password_hash: str, workspace_name: str
+        self, *, name: str, email: str, password_hash: str | None, workspace_name: str
     ) -> SessionIdentity:
         if email in self.users:
             raise EmailTakenError

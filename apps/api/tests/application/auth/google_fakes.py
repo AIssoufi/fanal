@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from fanal.adapters.security.sign_in_seal import JwtSignInSeal
+from fanal.adapters.security.sign_in_seal import JwtSignInSeal, JwtSignUpSeal
 from fanal.application.auth.ports import GoogleIdentity, GoogleSignInError, GoogleSignInServices
 from tests.application.auth.fakes import FakeServices
 
@@ -19,6 +19,14 @@ CAMILLE = GoogleIdentity(
     subject="104857600000000000001", email="camille@maisonlumen.fr", email_verified=True
 )
 """Google account of Camille Roux, at the address of her account of Fanal."""
+
+JADE = GoogleIdentity(
+    subject="104857600000000000003",
+    email="jade.morel@gmail.com",
+    email_verified=True,
+    name="Jade Morel",
+)
+"""Google account of Jade Morel, at an address without an account of Fanal."""
 
 
 @dataclass(frozen=True)
@@ -72,7 +80,10 @@ def google_services_of(*, google: FakeGoogle, fakes: FakeServices) -> GoogleSign
     """Return the services of the sign-in with Google, on the double of Google and the clock of
     the doubles of the authentication."""
     return GoogleSignInServices(
-        google=google, seal=JwtSignInSeal(secret=SEAL_SECRET), clock=fakes.clock
+        google=google,
+        seal=JwtSignInSeal(secret=SEAL_SECRET),
+        clock=fakes.clock,
+        sign_up_seal=JwtSignUpSeal(secret=SEAL_SECRET),
     )
 
 

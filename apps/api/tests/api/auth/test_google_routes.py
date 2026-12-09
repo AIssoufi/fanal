@@ -1,6 +1,7 @@
 """Tests of the routes of the sign-in with Google, on in-memory doubles and a Google of the tests:
 the redirects, the cookies, and the page of the web app that each end leads to."""
 
+from dataclasses import replace
 from http import HTTPStatus
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, urlsplit
@@ -10,9 +11,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
+from fanal.adapters.security.sign_in_seal import JwtSignUpSeal
 from fanal.api.auth.cookies import REFRESH_COOKIE_NAME
 from fanal.api.auth.dependencies import get_google_services
-from fanal.api.auth.google_redirects import GOOGLE_COOKIE_NAME
+from fanal.api.auth.google_redirects import GOOGLE_COOKIE_NAME, SIGN_UP_COOKIE_NAME
+from fanal.domain.demo import DEMO_VISITOR_EMAIL
 from fanal.domain.sessions import PERSISTENT_SESSION_LIFETIME
 from fanal.main import create_app
 from fanal.settings import Settings
@@ -21,6 +24,8 @@ from tests.application.auth.fakes import FakeServices, FakeUser
 from tests.application.auth.google_fakes import (
     CAMILLE,
     GOOGLE_PAGE,
+    JADE,
+    SEAL_SECRET,
     FakeGoogle,
     google_services_of,
     query_of,
@@ -251,12 +256,40 @@ def test_tells_that_the_user_refused(client: TestClient, camille: FakeUser) -> N
     assert cookie_of(response, GOOGLE_COOKIE_NAME)[GOOGLE_COOKIE_NAME]["max-age"] == "0"
 
 
-def test_tells_an_address_without_an_account(client: TestClient, fakes: FakeServices) -> None:
+def test_sends_an_address_without_an_account_to_the_step_of_the_sign_up(
+    client: TestClient, fakes: FakeServices, google: FakeGoogle
+) -> None:
+    google.identity = JADE
+
+    response = sign_in(client, return_path=RETURN_PATH, remember=True)
+
+    assert response.status_code == HTTPStatus.SEE_OTHER
+    assert response.headers["location"] == f"{WEB_APP_URL}/inscription/google"
+    cookie = cookie_of(response, SIGN_UP_COOKIE_NAME)[SIGN_UP_COOKIE_NAME]
+    assert cookie["path"] == "/auth/google/signup"
+    assert cookie["max-age"] == "1800"
+    assert cookie["httponly"]
+    assert cookie["secure"]
+    assert cookie["samesite"].lower() == "lax"
+    pending = JwtSignUpSeal(secret=SEAL_SECRET).unseal(cookie.value, now=fakes.clock.now())
+    assert pending is not None
+    assert (pending.email, pending.name, pending.persistent) == (JADE.email, "Jade Morel", True)
+    assert cookie_of(response, GOOGLE_COOKIE_NAME)[GOOGLE_COOKIE_NAME]["max-age"] == "0"
+    assert fakes.sessions.valid() == []
+    assert fakes.accounts.users == {}
+    assert REFRESH_COOKIE_NAME not in response.headers.get("set-cookie", "")
+
+
+def test_tells_a_failure_for_the_address_of_the_shared_demo_account(
+    client: TestClient, fakes: FakeServices, google: FakeGoogle
+) -> None:
+    fakes.accounts.add_demo_visitor()
+    google.identity = replace(JADE, email=DEMO_VISITOR_EMAIL)
+
     response = sign_in(client)
 
-    assert failure_of(response) == {"echec": ["compte-inconnu"]}
-    assert fakes.sessions.valid() == []
-    assert REFRESH_COOKIE_NAME not in response.headers.get("set-cookie", "")
+    assert failure_of(response) == {"echec": ["erreur"]}
+    assert SIGN_UP_COOKIE_NAME not in response.headers.get("set-cookie", "")
 
 
 def test_tells_an_account_without_a_workspace(client: TestClient, fakes: FakeServices) -> None:

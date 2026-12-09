@@ -213,11 +213,35 @@ export interface paths {
         };
         /**
          * End a sign-in with Google
-         * @description Where Google sends the browser back, with the state of the sign-in and a code, or an error such as `access_denied`. With the cookie of the start and its state, the API exchanges the code, checks the identity token of Google (its signature, issuer, audience, expiry and nonce), then opens a session on the account of the address that Google verified, in its first workspace, as `POST /auth/login` does. The refresh token goes in the `fanal_refresh` cookie, and the browser to the page asked for at the start, or the dashboard of the web app, which then renews the session with `POST /auth/refresh`. Otherwise, the browser goes to the sign-in page: `/connexion?echec=refus` when the user refused, `expire` without the cookie of the start, with another state or after ten minutes, `compte-inconnu` when no account uses the address, `sans-espace` when the account belongs to no workspace, `indisponible` without the OAuth client of Google, `erreur` otherwise; `retour` keeps the page asked for. Google signs in only an account that exists, and never the shared demo account. The cookie of the start serves once.
+         * @description Where Google sends the browser back, with the state of the sign-in and a code, or an error such as `access_denied`. With the cookie of the start and its state, the API exchanges the code, checks the identity token of Google (its signature, issuer, audience, expiry and nonce), then opens a session on the account of the address that Google verified, in its first workspace, as `POST /auth/login` does. The refresh token goes in the `fanal_refresh` cookie, and the browser to the page asked for at the start, or the dashboard of the web app, which then renews the session with `POST /auth/refresh`. Otherwise, the browser goes to the sign-in page: `/connexion?echec=refus` when the user refused, `expire` without the cookie of the start, with another state or after ten minutes, `sans-espace` when the account belongs to no workspace, `indisponible` without the OAuth client of Google, `erreur` otherwise, the address of the shared demo account included; `retour` keeps the page asked for. An address without an account opens no session: the API keeps it in the `fanal_google_sign_up` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google/signup`, thirty minutes), with the name that Google gave, and sends the browser to `/inscription/google`, the step of the sign-up of the web app. The cookie of the start serves once.
          */
         get: operations["end_google_sign_in_auth_google_callback_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the address of a sign-up with Google
+         * @description What the step of the sign-up of the web app reads when it opens: the address that Google verified without an account, and the name that Google gave, or `null`, from the `fanal_google_sign_up` cookie that `GET /auth/google/callback` set. Needs no access token. Without the cookie, with a changed one or after thirty minutes, 401 `google-sign-up-expired`, which drops the cookie: the user signs in with Google again.
+         */
+        get: operations["get_google_sign_up_auth_google_signup_get"];
+        put?: never;
+        /**
+         * Create an account with Google
+         * @description Button "Créer mon compte" of the step of the sign-up: creates the user at the address that Google verified, without a password, their workspace, named after their brand, and makes them its admin, then opens a session that lasts as the user chose with "Rester connecté" before going to Google. The user takes the name that Google gave, or else `name`, then required (422 `blank_name`). `accept_terms` must be `true` (422 `terms_not_accepted`). The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads. The `fanal_google_sign_up` cookie goes with the sign-up. Without it, with a changed one or after thirty minutes, 401 `google-sign-up-expired`. When an account took the address meanwhile, 409 `email-taken`. Counts as a sign-up of the IP address, which may sign up 5 times an hour (429).
+         */
+        post: operations["post_google_sign_up_auth_google_signup_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1071,7 +1095,7 @@ export interface components {
             /**
              * Authorize Url
              * @description Page of Google, with the state, the nonce and the PKCE challenge of the sign-in. The web app sends the browser there; Google then sends it back to `GET /auth/google/callback` within ten minutes.
-             * @example https://accounts.google.com/o/oauth2/v2/auth?client_id=1234-abcd.apps.googleusercontent.com&redirect_uri=https%3A%2F%2Fapi.fanal.issoufi.fr%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=openid+email&state=Xy3kQ9&nonce=Lm7pR2&code_challenge=E9Melhoa&code_challenge_method=S256&prompt=select_account
+             * @example https://accounts.google.com/o/oauth2/v2/auth?client_id=1234-abcd.apps.googleusercontent.com&redirect_uri=https%3A%2F%2Fapi.fanal.issoufi.fr%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=openid+email+profile&state=Xy3kQ9&nonce=Lm7pR2&code_challenge=E9Melhoa&code_challenge_method=S256&prompt=select_account
              */
             authorize_url: string;
         };
@@ -1096,6 +1120,54 @@ export interface components {
              * @example /calendrier?vue=semaine
              */
             return_path?: string | null;
+        };
+        /**
+         * GoogleSignUpRequest
+         * @description Form "Finir votre inscription", after a sign-in with Google at an address without an
+         *     account.
+         * @example {
+         *       "accept_terms": true,
+         *       "workspace_name": "Maison Lumen"
+         *     }
+         */
+        GoogleSignUpRequest: {
+            /**
+             * Name
+             * @description First name and last name of the user, needed only when Google gave no name; ignored otherwise.
+             * @example Jade Morel
+             */
+            name?: string | null;
+            /**
+             * Workspace Name
+             * @description Name of the brand or company, which becomes the name of the workspace.
+             * @example Maison Lumen
+             */
+            workspace_name: string;
+            /**
+             * Accept Terms
+             * @description Box "J'accepte les conditions d'utilisation et la politique de confidentialité": must be `true`, or the API answers 422 with the code `terms_not_accepted`.
+             * @default false
+             * @example true
+             */
+            accept_terms: boolean;
+        };
+        /**
+         * GoogleSignUpResponse
+         * @description Address that Google verified without an account, for the step of the sign-up.
+         */
+        GoogleSignUpResponse: {
+            /**
+             * Email
+             * @description Address that Google verified, which becomes the one of the account.
+             * @example jade.morel@gmail.com
+             */
+            email: string;
+            /**
+             * Name
+             * @description Name that Google gave, which becomes the one of the account; `null` when Google gave none, or one blank or longer than 120 characters: the step then asks for it.
+             * @example Jade Morel
+             */
+            name: string | null;
         };
         /**
          * Granularity
@@ -2821,7 +2893,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description To the web app, signed in, or to its sign-in page. */
+            /** @description To the web app, signed in, to its step of the sign-up, or to its sign-in page. */
             303: {
                 headers: {
                     [name: string]: unknown;
@@ -2835,6 +2907,104 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_google_sign_up_auth_google_signup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The address and the name of the Google account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleSignUpResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_google_sign_up_auth_google_signup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleSignUpRequest"];
+            };
+        };
+        responses: {
+            /** @description The account is created and its session open. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Service Unavailable */

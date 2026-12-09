@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from fastapi import Response
 
 from fanal.application.auth.google_sign_in import GoogleSignInFailure
-from fanal.domain.oauth import SIGN_IN_LIFETIME
+from fanal.domain.oauth import SIGN_IN_LIFETIME, SIGN_UP_LIFETIME
 
 START_ROUTE = "start_google_sign_in"
 """Name of the route that sends the browser to Google."""
@@ -23,6 +23,16 @@ GOOGLE_COOKIE_PATH = "/auth/google"
 GOOGLE_COOKIE_MAX_AGE = int(SIGN_IN_LIFETIME.total_seconds())
 """Lifetime of the cookie, in seconds: the time that Google has to send the browser back."""
 
+SIGN_UP_COOKIE_NAME = "fanal_google_sign_up"
+"""Name of the cookie that keeps the address that Google verified without an account."""
+
+SIGN_UP_COOKIE_PATH = "/auth/google/signup"
+"""Routes that receive the cookie of the sign-up: the step of the sign-up, and nothing else."""
+
+SIGN_UP_COOKIE_MAX_AGE = int(SIGN_UP_LIFETIME.total_seconds())
+"""Lifetime of the cookie of the sign-up, in seconds: the time that the step has to create the
+account."""
+
 DEFAULT_RETURN_PATH = "/"
 """Page of the web app that opens once signed in, unless another was asked for: the dashboard."""
 
@@ -31,6 +41,9 @@ MAX_RETURN_PATH_LENGTH = 2000
 
 LOGIN_PAGE = "/connexion"
 """Sign-in page of the web app, where a failure leads."""
+
+SIGN_UP_PAGE = "/inscription/google"
+"""Step of the sign-up of the web app, where an address without an account leads."""
 
 FAILURE_PARAMETER = "echec"
 """Parameter of the sign-in page that tells why the sign-in with Google failed."""
@@ -44,7 +57,6 @@ UNAVAILABLE_VALUE = "indisponible"
 FAILURE_VALUES = {
     GoogleSignInFailure.REFUSED: "refus",
     GoogleSignInFailure.EXPIRED: "expire",
-    GoogleSignInFailure.UNKNOWN_ACCOUNT: "compte-inconnu",
     GoogleSignInFailure.NO_WORKSPACE: "sans-espace",
     GoogleSignInFailure.FAILED: "erreur",
 }
@@ -73,7 +85,7 @@ def web_page_of(*, web_app_url: str, return_path: str) -> str:
 
 def login_page_of(*, web_app_url: str, failure: str, return_path: str | None) -> str:
     """Return the address of the sign-in page that tells why the sign-in with Google failed,
-    such as `/connexion?echec=compte-inconnu&retour=%2Fcalendrier`, with the page asked for
+    such as `/connexion?echec=erreur&retour=%2Fcalendrier`, with the page asked for
     unless it is the dashboard."""
     query = {FAILURE_PARAMETER: failure}
     page_to_keep = None if return_path == DEFAULT_RETURN_PATH else return_path
@@ -101,6 +113,33 @@ def clear_google_cookie(response: Response) -> None:
     response.delete_cookie(
         GOOGLE_COOKIE_NAME,
         path=GOOGLE_COOKIE_PATH,
+        secure=True,
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def set_sign_up_cookie(response: Response, sealed: str) -> None:
+    """Put the address that Google verified without an account in its cookie: `HttpOnly`,
+    `Secure`, and `SameSite=Lax`, which a browser sends with the requests of the web app, on the
+    same site as the API."""
+    response.set_cookie(
+        SIGN_UP_COOKIE_NAME,
+        sealed,
+        max_age=SIGN_UP_COOKIE_MAX_AGE,
+        path=SIGN_UP_COOKIE_PATH,
+        secure=True,
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def clear_sign_up_cookie(response: Response) -> None:
+    """Ask the browser to drop the cookie of the sign-up, once the account is created or the
+    sign-up expired."""
+    response.delete_cookie(
+        SIGN_UP_COOKIE_NAME,
+        path=SIGN_UP_COOKIE_PATH,
         secure=True,
         httponly=True,
         samesite="lax",

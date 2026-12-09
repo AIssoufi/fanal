@@ -21,8 +21,9 @@ AUTHORIZATION_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"  # noqa: S105 (an address, not a secret)
 """Address of Google that exchanges a code for an identity token."""
 
-SCOPES = "openid email"
-"""What Fanal asks: the id of the account and its address, nothing else."""
+SCOPES = "openid email profile"
+"""What Fanal asks: the id of the account, its address, and its name for the step of a sign-up
+(`profile`, which also gives a picture that Fanal leaves aside)."""
 
 PICK_ACCOUNT_PROMPT = "select_account"
 """Makes Google offer every account of the browser, rather than sign in the last one used."""
@@ -94,6 +95,7 @@ class GoogleOpenIdAccounts:
             subject=str(claims["sub"]),
             email=str(claims["email"]),
             email_verified=claims.get("email_verified") is True,
+            name=name_of(claims),
         )
 
     async def _exchange(self, *, code: str, code_verifier: str, redirect_uri: str) -> str:
@@ -168,3 +170,10 @@ def error_of(response: httpx.Response) -> str:
         body = None
     error = body.get("error") if isinstance(body, dict) else None
     return str(error) if isinstance(error, str) else f"status {response.status_code}"
+
+
+def name_of(claims: dict[str, Any]) -> str | None:
+    """Return the full name of an identity token (`name`), or none when it holds none, or a value
+    that is not a text."""
+    name = claims.get("name")
+    return name if isinstance(name, str) else None
