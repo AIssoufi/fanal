@@ -61,6 +61,28 @@ export function isDemoSession(session: DemoCheckableSession | null | undefined):
   return session?.user?.is_demo === true;
 }
 
+/** What {@link isPasswordlessSession} reads of a session: its user, as the API answered it. */
+export interface PasswordCheckableSession {
+  /** User of the session, possibly incomplete when it comes from outside TypeScript. */
+  user?: Partial<Pick<SessionResponse['user'], 'has_password'>> | null;
+}
+
+/**
+ * Tells whether a session, open or expired, belongs to an account without a password, as the API
+ * says it (`user.has_password`): an account created with Google, which signs in again with
+ * Google, or the shared demo account.
+ *
+ * @param session Session of the store, its expired one, or `null` without any.
+ * @returns Whether the API said that the user has no password; `false` when it did not say so,
+ *   so that the password stays the way back in.
+ * @example isPasswordlessSession(sessionStore.getState().expiredSession) // true for Jade Morel
+ */
+export function isPasswordlessSession(
+  session: PasswordCheckableSession | null | undefined,
+): boolean {
+  return session?.user?.has_password === false;
+}
+
 /** Parameters of {@link isRenewalDue}. */
 export interface IsRenewalDueParams {
   /** Session whose access token to check. */

@@ -151,6 +151,29 @@ describe('useGoogleSignIn', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
+  it('signs the same account in again and keeps the draft of the tab', async () => {
+    const bodies = recordStarts();
+    const { router, queryClient } = await renderButton({
+      remember: false,
+      returnPath: '/publier',
+      email: DEMO_ACCOUNT.email,
+    });
+    const draft = composeDraftStore.getState().draft;
+
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer avec Google' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/publier');
+    });
+    expect(bodies).toEqual([
+      { remember: false, return_path: '/publier', email: DEMO_ACCOUNT.email },
+    ]);
+    expect(sessionStore.getState().session).toBeNull();
+    expect(queryClient.getQueryData(MEMBERS_QUERY_KEY)).toBeUndefined();
+    expect(draft).not.toBeNull();
+    expect(composeDraftStore.getState().draft).toBe(draft);
+  });
+
   it('starts without staying signed in and toward the dashboard by default', async () => {
     const bodies = recordStarts();
     const { router } = await renderButton();

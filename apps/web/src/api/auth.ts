@@ -49,8 +49,9 @@ export async function openDemoSession(): Promise<SessionResponse> {
  * cookie and answers the page of Google where the browser goes next. Google then sends the
  * browser back to the API, which opens the session and sends it on to the page of `return_path`.
  *
- * @param body Whether to stay signed in on this computer, and the page of the app to open once
- *   signed in.
+ * @param body Whether to stay signed in on this computer, the page of the app to open once signed
+ *   in, and, from the session expired dialog, the address of the account that signs in again:
+ *   Google then offers it first, and the API opens no session on another address.
  * @returns The page of Google, or a page of the app itself with the mocks.
  * @throws {ApiError} 503 `google-sign-in-unavailable` when the API has no client of Google, 422.
  * @throws {TypeError} When the request cannot reach the API.

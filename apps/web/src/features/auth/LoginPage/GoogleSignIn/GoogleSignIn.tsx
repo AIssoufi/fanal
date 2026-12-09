@@ -1,11 +1,11 @@
-import { Button, Callout } from '@fanal/ui';
+import { Callout } from '@fanal/ui';
 import { useState } from 'react';
 
 import type { GoogleSignInFailure } from '../../../../router/types';
 import { GOOGLE_ERROR_CALLOUTS, GOOGLE_TEXTS } from '../../constants/google';
+import { GoogleButton } from '../../GoogleButton/GoogleButton';
 import { useGoogleSignIn } from '../../hooks/useGoogleSignIn/useGoogleSignIn';
 import { useGoogleSignInFailure } from '../../hooks/useGoogleSignInFailure/useGoogleSignInFailure';
-import { GoogleMark } from '../../GoogleMark/GoogleMark';
 import * as styles from './GoogleSignIn.css';
 
 /** Props of {@link GoogleSignIn}. */
@@ -39,17 +39,14 @@ export function GoogleSignIn({ getRemember, returnPath, failure }: GoogleSignInP
   return (
     <>
       <div className={styles.google}>
-        <Button
-          isLoading={isStarting}
+        <GoogleButton
+          isStarting={isStarting}
           className={styles.button}
           onClick={() => {
             setHasStarted(true);
             void start({ remember: getRemember?.() ?? false, returnPath });
           }}
-        >
-          {!isStarting && <GoogleMark className={styles.mark} />}
-          {isStarting ? GOOGLE_TEXTS.starting : GOOGLE_TEXTS.button}
-        </Button>
+        />
         <Callout message={callout?.message} tone={callout?.tone} />
       </div>
       <div aria-hidden="true" className={styles.separator}>

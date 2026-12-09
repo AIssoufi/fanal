@@ -14,11 +14,6 @@ export const button = style({
   width: '100%',
 });
 
-/** Margin of the « G » of Google, which adds to the gap of the button: the 12 px of the mockups. */
-export const mark = style({
-  marginRight: vars.space[1],
-});
-
 /** « ou avec votre e-mail », between two lines. */
 export const separator = style({
   ...vars.text.caption,

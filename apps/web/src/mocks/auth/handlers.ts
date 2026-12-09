@@ -27,9 +27,11 @@ import {
   findLoginIssues,
   findSignupIssues,
   findMockAccount,
+  isMockDemoVisitor,
   openMockSession,
   readBodyMembers,
   renewMockSession,
+  toGoogleFailurePage,
   toMockAccount,
 } from './utils';
 
@@ -39,8 +41,9 @@ import {
  * session of its user. A request for a password reset link stores a new link instead of sending
  * an e-mail, and the demo account starts with one (`DEMO_RESET_TOKEN`); a link serves once, never
  * expires, and closes every session of its account. There is no Google: « Continuer avec Google »
- * signs the demo account in at once and answers the page to come back to, which opens in the app.
- * A Google account without an account of Fanal waits for its sign-up from the start
+ * signs the demo account in at once and answers the page to come back to, which opens in the app;
+ * from the session expired dialog, which names an account, it signs that account in, or answers
+ * the sign-in page with `echec=erreur` when no account may sign in at that address. A Google account without an account of Fanal waits for its sign-up from the start
  * (`MOCK_GOOGLE_SIGN_UP`), which `/inscription/google` opens; creating its account ends it.
  * The cookie lives in the state of the mocks (`mockAuthState`). The mocks count no attempts, so
  * they never answer 429.
@@ -92,10 +95,21 @@ export const authHandlers = [
   }),
 
   http.post(apiUrl('/auth/google'), async ({ request }) => {
-    const { remember, return_path: returnPath } = readBodyMembers(await readJson(request));
-    const account = findMockAccount({ state: mockAuthState, email: DEMO_ACCOUNT.email });
-    if (!account) {
+    const { remember, return_path: returnPath, email } = readBodyMembers(await readJson(request));
+    // The session expired dialog names the account that signs in again; any other start picks
+    // the demo account.
+    const signsAccountInAgain = typeof email === 'string';
+    const account = findMockAccount({
+      state: mockAuthState,
+      email: signsAccountInAgain ? email : DEMO_ACCOUNT.email,
+    });
+    if (!account && !signsAccountInAgain) {
       return problemResponse({ problem: MOCK_PROBLEMS.googleSignInUnavailable });
+    }
+    // As the API, which never signs the shared demo account in with Google.
+    const canSignIn = account !== undefined && !isMockDemoVisitor(account.email);
+    if (!canSignIn) {
+      return HttpResponse.json({ authorize_url: toGoogleFailurePage(returnPath) });
     }
     openMockSession({ state: mockAuthState, account, persistent: remember === true });
     // As the API, which sends the browser to the dashboard for any page that would leave the app.
