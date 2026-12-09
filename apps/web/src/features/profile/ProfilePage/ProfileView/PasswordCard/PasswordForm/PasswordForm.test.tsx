@@ -19,6 +19,25 @@ interface RenderFormParams {
   onCancel?: () => unknown;
 }
 
+/** Parameters of {@link isBefore}. */
+interface IsBeforeParams {
+  /** Element expected first in the document. */
+  first: Element;
+  /** Element expected after it. */
+  second: Element;
+}
+
+/**
+ * Tells whether an element comes before another one in the document, the order in which the
+ * buttons stack on a phone.
+ *
+ * @param params The two elements.
+ * @returns `true` when `second` follows `first`.
+ */
+function isBefore({ first, second }: IsBeforeParams) {
+  return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
 /**
  * Renders the form for the signed-in demo account, inside a data layer.
  *
@@ -52,6 +71,17 @@ describe('PasswordForm', () => {
     );
     expect(screen.getByRole('button', { name: 'Mettre à jour' })).toHaveAttribute('type', 'submit');
     expect(screen.getByRole('button', { name: 'Annuler' })).toHaveAttribute('type', 'button');
+  });
+
+  it('puts "Mettre à jour" before "Annuler", the order a phone stacks them in', () => {
+    render(<PasswordForm />, { wrapper: createQueryWrapper() });
+
+    expect(
+      isBefore({
+        first: screen.getByRole('button', { name: 'Mettre à jour' }),
+        second: screen.getByRole('button', { name: 'Annuler' }),
+      }),
+    ).toBe(true);
   });
 
   it('changes the password, then calls onChanged', async () => {
@@ -178,6 +208,15 @@ describe('PasswordForm of an account without a password', () => {
     );
     expect(screen.getByRole('button', { name: 'Annuler' })).toHaveAttribute('type', 'button');
     expect(screen.queryByRole('button', { name: 'Mettre à jour' })).toBeNull();
+  });
+
+  it('puts "Enregistrer le mot de passe" before "Annuler", in the same row', async () => {
+    await renderChoiceForm();
+
+    const saveButton = screen.getByRole('button', { name: 'Enregistrer le mot de passe' });
+    const cancelButton = screen.getByRole('button', { name: 'Annuler' });
+    expect(isBefore({ first: saveButton, second: cancelButton })).toBe(true);
+    expect(saveButton.parentElement).toBe(cancelButton.parentElement);
   });
 
   it('saves the first password with the Enter key, then calls onChanged', async () => {
