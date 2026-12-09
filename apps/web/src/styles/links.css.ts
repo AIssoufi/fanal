@@ -1,4 +1,5 @@
 import { vars } from '@fanal/tokens';
+import { FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
 /**
@@ -10,4 +11,21 @@ export const textLink = style({
   selectors: {
     '&:hover': { color: vars.color.accentStrong },
   },
+});
+
+/**
+ * Link of what to do next under the message of a callout, such as « Aller à la connexion » in
+ * the Invitation mockup or « Retour à la connexion » in the SignupGoogle mockup: in the color of
+ * the callout and in semibold, a touch target of `control-lg`; the 6 px above it of the
+ * Invitation mockup take `space[2]`.
+ */
+export const calloutLink = style({
+  ...vars.text.body,
+  display: 'inline-flex',
+  alignItems: 'center',
+  alignSelf: 'flex-start',
+  minHeight: vars.size.controlLg,
+  marginTop: vars.space[2],
+  fontWeight: FONT_WEIGHT.semibold,
+  color: 'inherit',
 });
