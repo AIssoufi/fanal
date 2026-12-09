@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   AUTH_MESSAGES,
+  BRAND_NAME_ISSUE_MESSAGES,
   LOGIN_EMAIL_ISSUE_MESSAGES,
   LOGIN_PASSWORD_ISSUE_MESSAGES,
   MEMBER_NAME_ISSUE_MESSAGES,
@@ -99,6 +100,37 @@ export const signupSchema = z.object({
   workspaceName: nameSchema,
   terms: termsSchema,
 });
+
+/** Parameters of {@link googleSignupSchemaOf}. */
+export interface GoogleSignupSchemaOfParams {
+  /** Whether the form asks for the name of the user, which Google did not give. */
+  asksName: boolean;
+}
+
+/**
+ * Builds the schema of the form of the step of the sign-up with Google: the name of the brand and
+ * the box of the terms, and the name of the user only when Google gave none. Alone, the brand
+ * says « Renseignez le nom de votre marque. »; with the name, both say the message of Signup. A
+ * name that the form does not ask passes as it is.
+ *
+ * @param params Whether the form asks for the name.
+ * @returns The schema, which gives the names without their surrounding blanks.
+ */
+export function googleSignupSchemaOf({ asksName }: GoogleSignupSchemaOfParams) {
+  const brandSchema = asksName
+    ? nameSchema
+    : checkedText({ findIssue: findNameIssue, messages: BRAND_NAME_ISSUE_MESSAGES }).transform(
+        stripBlanks,
+      );
+  return z.object({
+    name: asksName ? nameSchema : z.string(),
+    workspaceName: brandSchema,
+    terms: termsSchema,
+  });
+}
+
+/** Values that the form of the step of the sign-up with Google gives once valid. */
+export type GoogleSignupFormOutput = z.output<ReturnType<typeof googleSignupSchemaOf>>;
 
 /** Values that the sign-up form gives once valid, before they become the body of the API. */
 export type SignupFormOutput = z.output<typeof signupSchema>;

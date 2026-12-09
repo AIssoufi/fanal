@@ -1,15 +1,21 @@
-"""Tests of the seal of a sign-in with Google: what the cookie carries comes back as it was, and
-nothing else comes back at all."""
+"""Tests of the seals of a sign-in with Google, and of the address that it hands to the step of
+the sign-up: what the cookie carries comes back as it was, and nothing else comes back at all."""
 
 import hmac
+from dataclasses import replace
 from datetime import timedelta
 from typing import Any
 
 import jwt
 import pytest
 
-from fanal.adapters.security.sign_in_seal import SEAL_PURPOSE, JwtSignInSeal
-from fanal.application.auth.ports import PendingGoogleSignIn
+from fanal.adapters.security.sign_in_seal import (
+    SEAL_PURPOSE,
+    SIGN_UP_SEAL_PURPOSE,
+    JwtSignInSeal,
+    JwtSignUpSeal,
+)
+from fanal.application.auth.ports import PendingGoogleSignIn, PendingGoogleSignUp
 from tests.application.auth.fakes import START
 
 SECRET = "seal-secret-of-the-tests-0123456789abcdef"  # noqa: S105 (secret of the tests)
@@ -29,9 +35,9 @@ PENDING = PendingGoogleSignIn(
 """A sign-in on its way, which expires ten minutes after `START`."""
 
 
-def key_of(secret: str) -> str:
-    """Return the key that the seal derives from a secret."""
-    return hmac.new(secret.encode(), SEAL_PURPOSE, "sha256").hexdigest()
+def key_of(secret: str, purpose: bytes = SEAL_PURPOSE) -> str:
+    """Return the key that a seal derives from a secret."""
+    return hmac.new(secret.encode(), purpose, "sha256").hexdigest()
 
 
 def claims_of(**changes: Any) -> dict[str, Any]:
@@ -125,3 +131,110 @@ def test_refuses_an_expiry_that_is_not_a_number(seal: JwtSignInSeal) -> None:
     sealed = jwt.encode(claims_of(exp="tomorrow"), key_of(SECRET), algorithm="HS256")
 
     assert seal.unseal(sealed, now=START) is None
+
+
+SIGN_UP = PendingGoogleSignUp(
+    email="jade.morel@gmail.com",
+    name="Jade Morel",
+    persistent=True,
+    expires_at=START + timedelta(minutes=30),
+)
+"""An address that Google verified without an account, which expires thirty minutes after
+`START`."""
+
+
+def sign_up_claims_of(**changes: Any) -> dict[str, Any]:
+    """Return the claims of the seal of `SIGN_UP`, with some changed; `None` drops one."""
+    claims = {
+        "email": SIGN_UP.email,
+        "name": SIGN_UP.name,
+        "persistent": SIGN_UP.persistent,
+        "exp": int(SIGN_UP.expires_at.timestamp()),
+        **changes,
+    }
+    return {name: value for name, value in claims.items() if value is not None}
+
+
+def sealed_sign_up(**changes: Any) -> str:
+    """Return a seal of a sign-up signed with the key of the API of the tests."""
+    key = key_of(SECRET, SIGN_UP_SEAL_PURPOSE)
+    return jwt.encode(sign_up_claims_of(**changes), key, algorithm="HS256")
+
+
+@pytest.fixture
+def sign_up_seal() -> JwtSignUpSeal:
+    """Seal of the sign-ups of the API of the tests."""
+    return JwtSignUpSeal(secret=SECRET)
+
+
+def test_gives_back_the_pending_sign_up(sign_up_seal: JwtSignUpSeal) -> None:
+    assert sign_up_seal.unseal(sign_up_seal.seal(SIGN_UP), now=START) == SIGN_UP
+
+
+def test_gives_back_a_sign_up_without_a_name(sign_up_seal: JwtSignUpSeal) -> None:
+    pending = replace(SIGN_UP, name=None)
+
+    sealed = sign_up_seal.seal(pending)
+
+    assert "name" not in jwt.decode(sealed, options={"verify_signature": False})
+    assert sign_up_seal.unseal(sealed, now=START) == pending
+
+
+def test_gives_back_a_sign_up_until_its_last_second(sign_up_seal: JwtSignUpSeal) -> None:
+    last_second = SIGN_UP.expires_at - timedelta(seconds=1)
+
+    assert sign_up_seal.unseal(sign_up_seal.seal(SIGN_UP), now=last_second) == SIGN_UP
+    assert sign_up_seal.unseal(sign_up_seal.seal(SIGN_UP), now=SIGN_UP.expires_at) is None
+
+
+def test_never_reads_a_seal_of_a_sign_in_as_a_sign_up(
+    seal: JwtSignInSeal, sign_up_seal: JwtSignUpSeal
+) -> None:
+    sealed_sign_in = seal.seal(PENDING)
+    sealed = sign_up_seal.seal(SIGN_UP)
+
+    assert sign_up_seal.unseal(sealed_sign_in, now=START) is None
+    assert seal.unseal(sealed, now=START) is None
+
+
+def test_refuses_a_sign_up_of_another_secret(sign_up_seal: JwtSignUpSeal) -> None:
+    sealed = JwtSignUpSeal(secret=OTHER_SECRET).seal(SIGN_UP)
+
+    assert sign_up_seal.unseal(sealed, now=START) is None
+
+
+def test_refuses_a_changed_sign_up(sign_up_seal: JwtSignUpSeal) -> None:
+    header, _claims, signature = sign_up_seal.seal(SIGN_UP).split(".")
+    forged = jwt.encode(sign_up_claims_of(email="camille@maisonlumen.fr"), "x" * 32)
+    _forged_header, forged_claims, _forged_signature = forged.split(".")
+
+    assert sign_up_seal.unseal(f"{header}.{forged_claims}.{signature}", now=START) is None
+
+
+@pytest.mark.parametrize("value", ["", "not a seal", "a.b.c", "....."])
+def test_refuses_a_malformed_sign_up(sign_up_seal: JwtSignUpSeal, value: str) -> None:
+    assert sign_up_seal.unseal(value, now=START) is None
+
+
+@pytest.mark.parametrize("name", ["email", "persistent", "exp"])
+def test_refuses_a_sign_up_without_one_of_its_claims(
+    sign_up_seal: JwtSignUpSeal, name: str
+) -> None:
+    assert sign_up_seal.unseal(sealed_sign_up(**{name: None}), now=START) is None
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"email": 12},
+        {"email": ["jade.morel@gmail.com"]},
+        {"name": 3.5},
+        {"name": {"given": "Jade"}},
+        {"persistent": "yes"},
+        {"exp": "tomorrow"},
+    ],
+)
+def test_refuses_a_sign_up_of_other_types(
+    sign_up_seal: JwtSignUpSeal, changes: dict[str, Any]
+) -> None:
+    assert sign_up_seal.unseal(sealed_sign_up(**changes), now=START) is None

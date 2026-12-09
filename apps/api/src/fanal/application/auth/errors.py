@@ -86,3 +86,18 @@ class DemoAccountLockedError(AuthError):
 
     def __init__(self) -> None:
         super().__init__("The shared demo account keeps its e-mail address and its password.")
+
+
+class GoogleSignUpExpiredError(AuthError):
+    """The browser has no address that Google verified for a sign-up, or it waited too long:
+    the user must sign in with Google again."""
+
+    def __init__(self) -> None:
+        super().__init__("The sign-up with Google expired: sign in with Google again.")
+
+
+class NameRequiredError(AuthError):
+    """Google gave no name for the account, and the step of the sign-up sent none either."""
+
+    def __init__(self) -> None:
+        super().__init__("Give a name that is not blank: Google did not give one.")

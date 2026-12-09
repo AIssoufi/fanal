@@ -5,6 +5,7 @@ import type { GoogleSignInFailure } from '../../../../router/types';
 import { GOOGLE_ERROR_CALLOUTS, GOOGLE_TEXTS } from '../../constants/google';
 import { useGoogleSignIn } from '../../hooks/useGoogleSignIn/useGoogleSignIn';
 import { useGoogleSignInFailure } from '../../hooks/useGoogleSignInFailure/useGoogleSignInFailure';
+import { GoogleMark } from '../../GoogleMark/GoogleMark';
 import * as styles from './GoogleSignIn.css';
 
 /** Props of {@link GoogleSignIn}. */
@@ -46,11 +47,7 @@ export function GoogleSignIn({ getRemember, returnPath, failure }: GoogleSignInP
             void start({ remember: getRemember?.() ?? false, returnPath });
           }}
         >
-          {!isStarting && (
-            <span aria-hidden="true" className={styles.mark}>
-              {GOOGLE_TEXTS.mark}
-            </span>
-          )}
+          {!isStarting && <GoogleMark className={styles.mark} />}
           {isStarting ? GOOGLE_TEXTS.starting : GOOGLE_TEXTS.button}
         </Button>
         <Callout message={callout?.message} tone={callout?.tone} />

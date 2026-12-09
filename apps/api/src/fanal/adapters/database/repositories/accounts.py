@@ -47,9 +47,10 @@ class SqlAccountRepository:
         )
 
     async def create_owner(
-        self, *, name: str, email: str, password_hash: str, workspace_name: str
+        self, *, name: str, email: str, password_hash: str | None, workspace_name: str
     ) -> SessionIdentity:
-        """Create a user, their workspace and their admin membership.
+        """Create a user, their workspace and their admin membership. A user without a
+        password hash signs in another way, such as with Google.
 
         Raises:
             EmailTakenError: When another user saved the address meanwhile; the transaction

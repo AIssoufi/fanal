@@ -40,7 +40,7 @@ from fanal.main import create_app
 from fanal.settings import Settings
 from tests.adapters.database.utils import DatabaseFactory, alembic_config
 from tests.application.auth.fakes import PASSWORD, START, FixedClock
-from tests.application.auth.google_fakes import FakeGoogle, query_of
+from tests.application.auth.google_fakes import JADE, FakeGoogle, query_of
 from tests.application.jobs.fakes import RecordingAlarm
 
 pytestmark = pytest.mark.database
@@ -521,3 +521,45 @@ def test_signs_in_with_google_on_the_account_of_the_address(
     renewal = refresh_with(database_client, token)
     assert renewal.status_code == HTTPStatus.OK
     assert renewal.json()["user"]["email"] == EMAIL
+
+
+def test_signs_up_with_google_an_address_without_an_account(
+    database_client: TestClient, db: Session
+) -> None:
+    app = database_client.app
+    assert isinstance(app, FastAPI)
+    google = FakeGoogle(identity=JADE)
+    app.state.resources = replace(app.state.resources, google_accounts=google)
+    start = database_client.post("/auth/google", json={"remember": True})
+    state = query_of(start.json()["authorize_url"])["state"]
+    callback = database_client.get(
+        "/auth/google/callback",
+        params={"state": state, "code": "4/0A-code"},
+        follow_redirects=False,
+    )
+    assert callback.headers["location"].endswith("/inscription/google")
+    assert database_client.get("/auth/google/signup").json() == {
+        "email": JADE.email,
+        "name": "Jade Morel",
+    }
+
+    response = database_client.post(
+        "/auth/google/signup", json={"workspace_name": "Atelier Morel", "accept_terms": True}
+    )
+
+    assert response.status_code == HTTPStatus.CREATED
+    user = db.scalars(select(User).where(User.email == JADE.email)).one()
+    assert user.password_hash is None
+    assert user.name == "Jade Morel"
+    membership = db.scalars(select(Membership).where(Membership.user_id == user.id)).one()
+    assert membership.role is Role.ADMIN
+    workspace = db.get(Workspace, membership.workspace_id)
+    assert workspace is not None
+    assert workspace.name == "Atelier Morel"
+    token = cookie_of(response)
+    [session] = [session for session in sessions(db) if session.token_hash == sha256(token)]
+    assert session.persistent
+    assert refresh_with(database_client, token).json()["user"]["email"] == JADE.email
+    database_client.cookies.clear()
+    login = database_client.post("/auth/login", json={"email": JADE.email, "password": PASSWORD})
+    assert login.status_code == HTTPStatus.UNAUTHORIZED

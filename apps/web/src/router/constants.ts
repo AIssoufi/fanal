@@ -29,6 +29,10 @@ export const PAGES = {
   menu: { title: 'Menu', documentTitle: 'Fanal, menu' },
   login: { title: 'Se connecter', documentTitle: 'Fanal, connexion' },
   signup: { title: 'Créer un compte', documentTitle: 'Fanal, créer un compte' },
+  googleSignup: {
+    title: 'Finir votre inscription',
+    documentTitle: 'Fanal, finir votre inscription',
+  },
   forgotPassword: { title: 'Mot de passe oublié', documentTitle: 'Fanal, mot de passe oublié' },
   notFound: { title: 'Cette page n’existe pas', documentTitle: 'Fanal, page introuvable' },
   legalNotice: { title: 'Mentions légales', documentTitle: 'Fanal, mentions légales' },
@@ -62,13 +66,13 @@ export const CONNECTION_FAILURES = ['refus', 'expire', 'erreur'] as const;
 
 /**
  * Reasons of a failed sign-in with Google, which the API writes in `?echec=` of the sign-in page:
- * the user left the page of Google, the sign-in expired, no account uses the address, the account
- * has no workspace, the API has no client of Google, or another failure.
+ * the user left the page of Google, the sign-in expired, the account has no workspace, the API has
+ * no client of Google, or another failure. An address without an account leads to the step of the
+ * sign-up with Google instead.
  */
 export const GOOGLE_SIGN_IN_FAILURES = [
   'refus',
   'expire',
-  'compte-inconnu',
   'sans-espace',
   'indisponible',
   'erreur',

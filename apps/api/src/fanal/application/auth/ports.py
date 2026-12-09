@@ -182,9 +182,10 @@ class AccountRepository(Protocol):
         ...
 
     async def create_owner(
-        self, *, name: str, email: str, password_hash: str, workspace_name: str
+        self, *, name: str, email: str, password_hash: str | None, workspace_name: str
     ) -> SessionIdentity:
-        """Create a user, their workspace and their admin membership.
+        """Create a user, their workspace and their admin membership. A user without a
+        password hash signs in another way, such as with Google.
 
         Raises:
             EmailTakenError: When another user has the address.
@@ -353,6 +354,8 @@ class GoogleIdentity:
     email: str
     email_verified: bool
     """Whether Google checked that the account owns the address."""
+    name: str | None = None
+    """Full name of the Google account (`name`), or none when Google gives none."""
 
 
 class GoogleSignInError(Exception):
@@ -415,9 +418,41 @@ class PendingSignInSeal(Protocol):
 
 
 @dataclass(frozen=True)
+class PendingGoogleSignUp:
+    """An address that Google verified without an account of Fanal, waiting for the step of the
+    sign-up to create the account."""
+
+    email: str
+    """Address that Google verified, normalized."""
+    name: str | None
+    """Name that Google gave, normalized, or none when it gave none or one that breaks the
+    rules of a name: the step then asks for it."""
+    persistent: bool
+    """Whether the user chose to stay signed in when they started the sign-in with Google."""
+    expires_at: datetime
+
+
+class PendingSignUpSeal(Protocol):
+    """Seals a pending sign-up for the cookie of the browser, which keeps it until the account
+    is created."""
+
+    def seal(self, pending: PendingGoogleSignUp) -> str:
+        """Return the pending sign-up as a value that no one can change without the key."""
+        ...
+
+    def unseal(self, value: str, *, now: datetime) -> PendingGoogleSignUp | None:
+        """Return the pending sign-up of a sealed value, or none when it was changed, sealed
+        with another key, or expired at `now`."""
+        ...
+
+
+@dataclass(frozen=True)
 class GoogleSignInServices:
     """What a sign-in with Google needs besides the accounts and the sessions."""
 
     google: GoogleAccounts
     seal: PendingSignInSeal
     clock: Clock
+    sign_up_seal: PendingSignUpSeal
+    """Seal of the address that Google verified without an account, for the step of the
+    sign-up."""

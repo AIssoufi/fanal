@@ -17,6 +17,10 @@ CONNECTION_LIFETIME = timedelta(minutes=10)
 SIGN_IN_LIFETIME = timedelta(minutes=10)
 """Time that a sign-in with Google has to come back from Google once started."""
 
+SIGN_UP_LIFETIME = timedelta(minutes=30)
+"""Time that the step of a sign-up with Google has to create the account once Google verified
+the address: long enough to read the terms, short enough that a forgotten tab expires."""
+
 VERIFIER_BYTES = 64
 """Random bytes of a PKCE verifier: 86 characters once encoded, within the 43 to 128 of RFC
 7636."""

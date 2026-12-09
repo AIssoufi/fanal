@@ -1,6 +1,7 @@
 import { createRootRouteWithContext, createRoute, notFound, Outlet } from '@tanstack/react-router';
 
 import { accountsQueryOptions } from '../api/accounts';
+import { googleSignUpQueryOptions } from '../api/auth';
 import { draftsQueryOptions, isMissingPostError, postQueryOptions } from '../api/posts';
 import { profileQueryOptions } from '../api/profile';
 import { pendingPostsQueryOptions, postHistoryQueryOptions } from '../api/reviews';
@@ -15,6 +16,7 @@ import { AccountsPage } from '../features/accounts/AccountsPage/AccountsPage';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage/ForgotPasswordPage';
 import { InvitationPage } from '../features/auth/InvitationPage/InvitationPage';
 import { LoginPage } from '../features/auth/LoginPage/LoginPage';
+import { GoogleSignupPage } from '../features/auth/GoogleSignupPage/GoogleSignupPage';
 import { SignupPage } from '../features/auth/SignupPage/SignupPage';
 import { CalendarRoute } from '../features/calendar/CalendarRoute/CalendarRoute';
 import { ComposeRoute } from '../features/compose/ComposeRoute/ComposeRoute';
@@ -273,6 +275,19 @@ const signupRoute = createRoute({
 });
 
 /**
+ * Step of the sign-up with Google (issue #135), where the API sends an address that Google
+ * verified without an account. The address is read before the page shows; the read never fails
+ * the loader: the page reads the cache, and tells an expired sign-up itself.
+ */
+const googleSignupRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/inscription/google',
+  loader: ({ context }) =>
+    context.queryClient.query(googleSignUpQueryOptions()).catch(() => undefined),
+  component: GoogleSignupPage,
+});
+
+/**
  * Password reset (ticket T08b): the request of a link, or, with the `jeton` of the link of the
  * e-mail, the new password.
  */
@@ -315,6 +330,12 @@ export const routeTree = rootRoute.addChildren([
     profileRoute,
     menuRoute,
   ]),
-  publicLayoutRoute.addChildren([loginRoute, signupRoute, forgotPasswordRoute, invitationRoute]),
+  publicLayoutRoute.addChildren([
+    loginRoute,
+    signupRoute,
+    googleSignupRoute,
+    forgotPasswordRoute,
+    invitationRoute,
+  ]),
   legalLayoutRoute.addChildren([legalNoticeRoute, privacyRoute]),
 ]);

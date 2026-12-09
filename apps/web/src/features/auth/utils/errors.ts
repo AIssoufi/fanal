@@ -1,7 +1,7 @@
 import { ApiError } from '../../../api/ApiError';
 import { getProblemCode } from '../../../api/problems';
 import type { ProblemIssue } from '../../../api/types';
-import { LOGIN_API_FIELDS, SIGNUP_API_FIELDS } from '../constants/forms';
+import { GOOGLE_SIGNUP_API_FIELDS, LOGIN_API_FIELDS, SIGNUP_API_FIELDS } from '../constants/forms';
 import { AUTH_MESSAGES, SECONDS_PER_MINUTE } from '../constants/messages';
 import {
   AUTH_PROBLEM_CODES,
@@ -10,7 +10,14 @@ import {
   TOO_MANY_REQUESTS_STATUS,
   UNREACHABLE_ERROR,
 } from '../constants/problems';
-import type { ApiFieldMessages, FormError, LoginField, SignupField } from '../types';
+import { GOOGLE_SIGNUP_TEXTS } from '../GoogleSignupPage/constants';
+import type {
+  ApiFieldMessages,
+  FormError,
+  GoogleSignupField,
+  LoginField,
+  SignupField,
+} from '../types';
 
 /** Parameters of {@link readOwn}. */
 interface ReadOwnParams<Value> {
@@ -151,4 +158,47 @@ export function getSignupErrors(error: unknown): FormError<SignupField>[] {
     apiFields: SIGNUP_API_FIELDS,
     problemErrors: SIGNUP_PROBLEM_ERRORS,
   });
+}
+
+/**
+ * Tells whether the address of a sign-up with Google can no longer be used: the API answered 401
+ * `google-sign-up-expired`, without the cookie of the sign-up or once it expired.
+ *
+ * @param error Error of a request of the step of the sign-up, of any kind.
+ * @returns Whether the user must sign in with Google again.
+ */
+export function isGoogleSignUpExpired(error: unknown): boolean {
+  return (
+    error instanceof ApiError && getProblemCode(error) === AUTH_PROBLEM_CODES.googleSignUpExpired
+  );
+}
+
+/**
+ * Tells why the step of the sign-up with Google can go no further after a failed sending, so that
+ * it hides its form and leads back to the sign-in: the sign-up expired, or an account took the
+ * address meanwhile.
+ *
+ * @param error Error of `signUpWithGoogle`, of any kind.
+ * @returns The message, or `undefined` when the form stays.
+ * @example getGoogleSignupEnd(new ApiError({ status: 409, problem })) // "Un compte utilise déjà…"
+ */
+export function getGoogleSignupEnd(error: unknown): string | undefined {
+  if (isGoogleSignUpExpired(error)) {
+    return GOOGLE_SIGNUP_TEXTS.expired;
+  }
+  const isAddressTaken =
+    error instanceof ApiError && getProblemCode(error) === AUTH_PROBLEM_CODES.emailTaken;
+  return isAddressTaken ? AUTH_MESSAGES.emailTaken : undefined;
+}
+
+/**
+ * Turns the error of a sending of the step of the sign-up with Google that keeps its form into the
+ * errors to show: the refused fields of a 422, the wait of a 429, or else that the server does not
+ * answer.
+ *
+ * @param error Error of `signUpWithGoogle`, of any kind.
+ * @returns The errors, one at least: of a field, or of the whole form.
+ */
+export function getGoogleSignupErrors(error: unknown): FormError<GoogleSignupField>[] {
+  return getSubmitErrors({ error, apiFields: GOOGLE_SIGNUP_API_FIELDS, problemErrors: {} });
 }

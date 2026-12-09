@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
 from pydantic_core import PydanticCustomError
 
 from fanal.domain.passwords import (
@@ -29,10 +29,13 @@ EXAMPLE_PASSWORD = "Lanterne2026"  # noqa: S105 (example of the API documentatio
 EXAMPLE_WORKSPACE = "Maison Lumen"
 EXAMPLE_RESET_TOKEN = "q3J5mV0sZ8xL1tR7wC2nB6yK4hD9fG0aP5eU8iO3jM"  # noqa: S105 (of no link)
 EXAMPLE_RETURN_PATH = "/calendrier?vue=semaine"
+EXAMPLE_GOOGLE_EMAIL = "jade.morel@gmail.com"
+EXAMPLE_GOOGLE_NAME = "Jade Morel"
 EXAMPLE_GOOGLE_URL = (
     "https://accounts.google.com/o/oauth2/v2/auth?client_id=1234-abcd.apps.googleusercontent.com"
     "&redirect_uri=https%3A%2F%2Fapi.fanal.issoufi.fr%2Fauth%2Fgoogle%2Fcallback"
-    "&response_type=code&scope=openid+email&state=Xy3kQ9&nonce=Lm7pR2&code_challenge=E9Melhoa"
+    "&response_type=code&scope=openid+email+profile&state=Xy3kQ9&nonce=Lm7pR2"
+    "&code_challenge=E9Melhoa"
     "&code_challenge_method=S256&prompt=select_account"
 )
 
@@ -66,6 +69,20 @@ def check_email(value: str) -> str:
             "incomplete_email", "Give a complete e-mail address, such as name@example.fr."
         )
     return email
+
+
+def check_terms(value: object) -> bool:
+    """Return the acceptance of the terms when it is exactly `true`.
+
+    Raises:
+        PydanticCustomError: `terms_not_accepted` for anything else, such as `false`, `null`, a
+            missing value or a text.
+    """
+    if value is not True:
+        raise PydanticCustomError(
+            "terms_not_accepted", "Accept the terms of use and the privacy policy."
+        )
+    return value
 
 
 def check_password(value: str) -> str:
@@ -199,6 +216,55 @@ class GoogleAuthorizationResponse(BaseModel):
             "`GET /auth/google/callback` within ten minutes."
         ),
         examples=[EXAMPLE_GOOGLE_URL],
+    )
+
+
+class GoogleSignUpResponse(BaseModel):
+    """Address that Google verified without an account, for the step of the sign-up."""
+
+    email: str = Field(
+        description="Address that Google verified, which becomes the one of the account.",
+        examples=[EXAMPLE_GOOGLE_EMAIL],
+    )
+    name: str | None = Field(
+        description=(
+            "Name that Google gave, which becomes the one of the account; `null` when Google "
+            "gave none, or one blank or longer than 120 characters: the step then asks for it."
+        ),
+        examples=[EXAMPLE_GOOGLE_NAME],
+    )
+
+
+class GoogleSignUpRequest(BaseModel):
+    """Form "Finir votre inscription", after a sign-in with Google at an address without an
+    account."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"workspace_name": EXAMPLE_WORKSPACE, "accept_terms": True}],
+        }
+    )
+
+    name: Name | None = Field(
+        default=None,
+        description=(
+            "First name and last name of the user, needed only when Google gave no name; "
+            "ignored otherwise."
+        ),
+        examples=[EXAMPLE_GOOGLE_NAME],
+    )
+    workspace_name: Name = Field(
+        description="Name of the brand or company, which becomes the name of the workspace.",
+        examples=[EXAMPLE_WORKSPACE],
+    )
+    accept_terms: Annotated[bool, BeforeValidator(check_terms)] = Field(
+        default=False,
+        validate_default=True,
+        description=(
+            "Box \"J'accepte les conditions d'utilisation et la politique de confidentialité\": "
+            "must be `true`, or the API answers 422 with the code `terms_not_accepted`."
+        ),
+        examples=[True],
     )
 
 

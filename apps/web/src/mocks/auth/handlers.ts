@@ -11,6 +11,7 @@ import {
   MOCK_PROBLEMS,
   NO_CONTENT_STATUS,
 } from './constants';
+import { findGoogleSignUpIssues, toGoogleMockAccount } from './googleSignUp';
 import {
   createMockResetLink,
   findResetCheckIssues,
@@ -39,6 +40,8 @@ import {
  * an e-mail, and the demo account starts with one (`DEMO_RESET_TOKEN`); a link serves once, never
  * expires, and closes every session of its account. There is no Google: « Continuer avec Google »
  * signs the demo account in at once and answers the page to come back to, which opens in the app.
+ * A Google account without an account of Fanal waits for its sign-up from the start
+ * (`MOCK_GOOGLE_SIGN_UP`), which `/inscription/google` opens; creating its account ends it.
  * The cookie lives in the state of the mocks (`mockAuthState`). The mocks count no attempts, so
  * they never answer 429.
  */
@@ -98,6 +101,34 @@ export const authHandlers = [
     // As the API, which sends the browser to the dashboard for any page that would leave the app.
     const page = isReturnPath(returnPath) ? returnPath : DASHBOARD_PATH;
     return HttpResponse.json({ authorize_url: page });
+  }),
+
+  http.get(apiUrl('/auth/google/signup'), () => {
+    const signUp = mockAuthState.googleSignUp;
+    return signUp
+      ? HttpResponse.json({ email: signUp.email, name: signUp.name })
+      : problemResponse({ problem: MOCK_PROBLEMS.googleSignUpExpired });
+  }),
+
+  http.post(apiUrl('/auth/google/signup'), async ({ request }) => {
+    const signUp = mockAuthState.googleSignUp;
+    if (!signUp) {
+      return problemResponse({ problem: MOCK_PROBLEMS.googleSignUpExpired });
+    }
+    const body = await readJson(request);
+    const errors = findGoogleSignUpIssues({ body, signUp });
+    if (errors.length > 0) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidRequest, errors });
+    }
+    const isTaken = findMockAccount({ state: mockAuthState, email: signUp.email }) !== undefined;
+    if (isTaken) {
+      return problemResponse({ problem: MOCK_PROBLEMS.emailTaken });
+    }
+    const account = toGoogleMockAccount({ body, signUp });
+    mockAuthState.accounts.push(account);
+    mockAuthState.googleSignUp = undefined;
+    const session = openMockSession({ state: mockAuthState, account, persistent: false });
+    return HttpResponse.json(session, { status: CREATED_STATUS });
   }),
 
   http.post(apiUrl('/auth/refresh'), () => {

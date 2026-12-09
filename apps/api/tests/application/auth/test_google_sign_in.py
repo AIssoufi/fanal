@@ -1,11 +1,12 @@
 """Tests of the sign-in with Google, on in-memory doubles and a Google of the tests: the start,
 then each end, with a session or the reason why none opened."""
 
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
 
-from fanal.adapters.security.sign_in_seal import JwtSignInSeal
+from fanal.adapters.security.sign_in_seal import JwtSignInSeal, JwtSignUpSeal
 from fanal.application.auth.attempts import hash_attempt_key
 from fanal.application.auth.google_sign_in import (
     GoogleCallback,
@@ -15,14 +16,21 @@ from fanal.application.auth.google_sign_in import (
     begin_google_sign_in,
     finish_google_sign_in,
 )
-from fanal.application.auth.ports import GoogleIdentity, GoogleSignInServices, PendingGoogleSignIn
+from fanal.application.auth.ports import (
+    GoogleIdentity,
+    GoogleSignInServices,
+    PendingGoogleSignIn,
+    PendingGoogleSignUp,
+)
 from fanal.domain.attempts import AttemptKind
 from fanal.domain.demo import DEMO_VISITOR_EMAIL
-from fanal.domain.oauth import SIGN_IN_LIFETIME, code_challenge_of
+from fanal.domain.oauth import SIGN_IN_LIFETIME, SIGN_UP_LIFETIME, code_challenge_of
+from fanal.domain.users import NAME_MAX_LENGTH
 from tests.application.auth.fakes import START, FakeServices, FakeUser
 from tests.application.auth.google_fakes import (
     CAMILLE,
     GOOGLE_PAGE,
+    JADE,
     SEAL_SECRET,
     FakeGoogle,
     google_services_of,
@@ -358,18 +366,92 @@ async def test_fails_on_an_address_that_google_did_not_verify(
     assert fakes.sessions.valid() == []
 
 
-async def test_refuses_an_address_without_an_account(
+def sign_up_of(outcome: GoogleSignInOutcome) -> PendingGoogleSignUp:
+    """Return the address that an end sealed for the step of the sign-up."""
+    assert outcome.sign_up is not None
+    pending = JwtSignUpSeal(secret=SEAL_SECRET).unseal(outcome.sign_up, now=START)
+    assert pending is not None
+    return pending
+
+
+async def test_hands_an_address_without_an_account_to_the_sign_up(
     services: GoogleSignInServices, fakes: FakeServices, google: FakeGoogle
 ) -> None:
     fakes.accounts.add_user(email="lea@maisonlumen.fr")
+    google.identity = JADE
+
+    outcome = await finish(services=services, fakes=fakes, started=start(services))
+
+    assert outcome.failure is None
+    assert outcome.grant is None
+    assert outcome.return_path == RETURN_PATH
+    assert sign_up_of(outcome) == PendingGoogleSignUp(
+        email=JADE.email,
+        name="Jade Morel",
+        persistent=False,
+        expires_at=START + SIGN_UP_LIFETIME,
+    )
+    assert fakes.sessions.valid() == []
+    assert len(fakes.accounts.users) == 1
+    assert fakes.unit_of_work.commits == 0
+
+
+async def test_hands_the_choice_to_stay_signed_in_to_the_sign_up(
+    services: GoogleSignInServices, fakes: FakeServices, google: FakeGoogle
+) -> None:
+    google.identity = JADE
+
+    outcome = await finish(services=services, fakes=fakes, started=start(services, persistent=True))
+
+    assert sign_up_of(outcome).persistent
+
+
+async def test_hands_the_address_in_lowercase_to_the_sign_up(
+    services: GoogleSignInServices, fakes: FakeServices, google: FakeGoogle
+) -> None:
+    google.identity = replace(JADE, email="  Jade.Morel@Gmail.com ")
+
+    outcome = await finish(services=services, fakes=fakes, started=start(services))
+
+    assert sign_up_of(outcome).email == "jade.morel@gmail.com"
+
+
+@pytest.mark.parametrize(
+    ("given", "kept"),
+    [
+        ("  Jade Morel  ", "Jade Morel"),
+        ("J", "J"),
+        ("J" * NAME_MAX_LENGTH, "J" * NAME_MAX_LENGTH),
+        ("J" * (NAME_MAX_LENGTH + 1), None),
+        ("   ", None),
+        ("", None),
+        (None, None),
+    ],
+)
+async def test_hands_the_name_of_google_only_when_it_follows_the_rules(
+    services: GoogleSignInServices,
+    fakes: FakeServices,
+    google: FakeGoogle,
+    given: str | None,
+    kept: str | None,
+) -> None:
+    google.identity = replace(JADE, name=given)
+
+    outcome = await finish(services=services, fakes=fakes, started=start(services))
+
+    assert sign_up_of(outcome).name == kept
+
+
+async def test_never_hands_an_address_that_google_did_not_verify_to_the_sign_up(
+    services: GoogleSignInServices, fakes: FakeServices, google: FakeGoogle
+) -> None:
+    google.identity = replace(JADE, email_verified=False)
 
     outcome = await finish(services=services, fakes=fakes, started=start(services))
 
     assert outcome == GoogleSignInOutcome(
-        return_path=RETURN_PATH, failure=GoogleSignInFailure.UNKNOWN_ACCOUNT
+        return_path=RETURN_PATH, failure=GoogleSignInFailure.FAILED
     )
-    assert fakes.sessions.valid() == []
-    assert len(fakes.accounts.users) == 1
 
 
 async def test_never_signs_in_the_shared_demo_account(
@@ -382,7 +464,9 @@ async def test_never_signs_in_the_shared_demo_account(
 
     outcome = await finish(services=services, fakes=fakes, started=start(services))
 
-    assert outcome.failure == GoogleSignInFailure.UNKNOWN_ACCOUNT
+    assert outcome == GoogleSignInOutcome(
+        return_path=RETURN_PATH, failure=GoogleSignInFailure.FAILED
+    )
     assert fakes.sessions.valid() == []
 
 

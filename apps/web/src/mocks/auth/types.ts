@@ -78,6 +78,19 @@ export interface MockAuthState {
   resetLinks: Map<string, MockResetLink>;
   /** Refresh token of the cookie, or `undefined` when the browser has none. */
   cookie: string | undefined;
+  /**
+   * Address that Google verified without an account, as the cookie of a sign-up with Google keeps
+   * it; `undefined` once the account is created.
+   */
+  googleSignUp: MockGoogleSignUp | undefined;
   /** Tokens handed out so far, to number the next one. */
   tokenCount: number;
+}
+
+/** Google account of a sign-up with Google that the mocks keep, as `GET /auth/google/signup`. */
+export interface MockGoogleSignUp {
+  /** Address that Google verified. */
+  email: string;
+  /** Name that Google gave, or `null`. */
+  name: string | null;
 }

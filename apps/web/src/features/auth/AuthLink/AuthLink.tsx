@@ -14,15 +14,19 @@ export interface AuthLinkProps {
   to?: AuthPath;
   /** Text of the link. */
   children?: ReactNode;
+  /** Class added to the link, such as a touch target of its own. */
+  className?: string;
 }
 
 /**
  * Text link between the pages without navigation, such as "Créer un compte" or "Mot de passe
  * oublié ?", in the link style of the Login and Signup mockups.
  */
-export function AuthLink({ to = '/connexion', children }: AuthLinkProps) {
+export function AuthLink({ to = '/connexion', children, className }: AuthLinkProps) {
+  const classNames = [styles.link, className].filter(Boolean).join(' ');
+
   return (
-    <Link to={to} className={styles.link}>
+    <Link to={to} className={classNames}>
       {children}
     </Link>
   );

@@ -6,7 +6,7 @@ import type { GoogleSignInFailure } from '../types';
  *
  * @param value Value of `?echec=` of the sign-in page, of any type.
  * @returns Whether it is one of {@link GOOGLE_SIGN_IN_FAILURES}, as written, in lowercase.
- * @example isGoogleSignInFailure('compte-inconnu') // true
+ * @example isGoogleSignInFailure('sans-espace') // true
  */
 export function isGoogleSignInFailure(value: unknown): value is GoogleSignInFailure {
   return GOOGLE_SIGN_IN_FAILURES.some((failure) => failure === value);

@@ -3,12 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { isGoogleSignInFailure } from './googleSignIn';
 
 describe('isGoogleSignInFailure', () => {
-  it.each(['refus', 'expire', 'compte-inconnu', 'sans-espace', 'indisponible', 'erreur'])(
+  it.each(['refus', 'expire', 'sans-espace', 'indisponible', 'erreur'])(
     'knows the reason %j of the API',
     (reason) => {
       expect(isGoogleSignInFailure(reason)).toBe(true);
     },
   );
+
+  it('no longer knows compte-inconnu, since an address without an account signs up', () => {
+    expect(isGoogleSignInFailure('compte-inconnu')).toBe(false);
+  });
 
   it.each([
     ['a reason in capitals', 'REFUS'],

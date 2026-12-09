@@ -99,7 +99,7 @@ async def identity_from(handler: Handler, **changes: Any) -> GoogleIdentity:
     return await google_of(handler).identity_of(**values)
 
 
-def test_sends_the_user_to_google_for_their_id_and_their_address() -> None:
+def test_sends_the_user_to_google_for_their_id_their_address_and_their_name() -> None:
     google = google_of(answering())
 
     url = google.authorization_url(
@@ -111,7 +111,7 @@ def test_sends_the_user_to_google_for_their_id_and_their_address() -> None:
         "client_id": CLIENT_ID,
         "redirect_uri": REDIRECT_URI,
         "response_type": "code",
-        "scope": "openid email",
+        "scope": "openid email profile",
         "state": "state-1",
         "nonce": NONCE,
         "code_challenge": "challenge-1",
@@ -153,6 +153,24 @@ async def test_tells_an_address_that_google_did_not_verify(email_verified: objec
     identity = await identity_from(answering(token))
 
     assert not identity.email_verified
+
+
+async def test_gives_the_name_of_the_account() -> None:
+    token = sign(id_claims(name="Camille Roux"))
+
+    identity = await identity_from(answering(token))
+
+    assert identity.name == "Camille Roux"
+
+
+@pytest.mark.parametrize("name", [None, 12, ["Camille"], {"given": "Camille"}, True])
+async def test_gives_no_name_without_a_text(name: object) -> None:
+    token = sign(id_claims(name=name))
+
+    identity = await identity_from(answering(token))
+
+    assert identity.name is None
+    assert identity.email == "camille@maisonlumen.fr"
 
 
 async def test_accepts_the_other_issuer_of_google_and_a_token_without_azp() -> None:

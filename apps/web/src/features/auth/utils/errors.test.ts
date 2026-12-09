@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '../../../api/ApiError';
 import { PROBLEM_TYPE_BASE } from '../../../api/constants';
-import { formatTooManyAttempts, getLoginErrors, getSignupErrors } from './errors';
+import {
+  formatTooManyAttempts,
+  getGoogleSignupEnd,
+  getGoogleSignupErrors,
+  getLoginErrors,
+  getSignupErrors,
+  isGoogleSignUpExpired,
+} from './errors';
 
 /** Message of a request that the API failed or never received. */
 const UNREACHABLE = 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.';
@@ -161,5 +168,86 @@ describe('getSignupErrors', () => {
     expect(getSignupErrors(problemError({ status: 401, code: 'invalid-credentials' }))).toEqual([
       { message: UNREACHABLE },
     ]);
+  });
+});
+
+describe('isGoogleSignUpExpired', () => {
+  it('knows the 401 of an expired sign-up with Google', () => {
+    expect(
+      isGoogleSignUpExpired(problemError({ status: 401, code: 'google-sign-up-expired' })),
+    ).toBe(true);
+  });
+
+  it.each([
+    ['another 401', problemError({ status: 401, code: 'invalid-session' })],
+    ['a 401 without a code', problemError({ status: 401 })],
+    ['a lost network', new TypeError('Failed to fetch')],
+    ['nothing', undefined],
+    ['null', null],
+  ])('refuses %s', (_case, error) => {
+    expect(isGoogleSignUpExpired(error)).toBe(false);
+  });
+});
+
+describe('getGoogleSignupEnd', () => {
+  it('ends the step on an expired sign-up', () => {
+    expect(getGoogleSignupEnd(problemError({ status: 401, code: 'google-sign-up-expired' }))).toBe(
+      'Votre connexion avec Google a expiré. Recommencez depuis la page de connexion.',
+    );
+  });
+
+  it('ends the step on an address that an account took meanwhile', () => {
+    expect(getGoogleSignupEnd(problemError({ status: 409, code: 'email-taken' }))).toBe(
+      'Un compte utilise déjà cette adresse. Connectez-vous ou choisissez-en une autre.',
+    );
+  });
+
+  it.each([
+    ['a 422', problemError({ status: 422, code: 'invalid-request' })],
+    ['a 429', problemError({ status: 429, code: 'too-many-attempts' })],
+    ['a 500', problemError({ status: 500 })],
+    ['a lost network', new TypeError('Failed to fetch')],
+    ['nothing', undefined],
+  ])('keeps the form on %s', (_case, error) => {
+    expect(getGoogleSignupEnd(error)).toBeUndefined();
+  });
+});
+
+describe('getGoogleSignupErrors', () => {
+  it('marks the fields that the API refused', () => {
+    const error = problemError({
+      status: 422,
+      code: 'invalid-request',
+      errors: [
+        { field: 'name', code: 'blank_name' },
+        { field: 'workspace_name', code: 'string_too_long' },
+        { field: 'accept_terms', code: 'terms_not_accepted' },
+      ],
+    });
+
+    expect(getGoogleSignupErrors(error)).toEqual([
+      { field: 'name', message: 'Renseignez votre nom et celui de votre marque.' },
+      {
+        field: 'workspaceName',
+        message: 'Raccourcissez le nom de votre marque : 120 caractères au plus.',
+      },
+      { field: 'terms', message: 'Acceptez les conditions pour continuer.' },
+    ]);
+  });
+
+  it('tells the wait of a 429', () => {
+    const error = problemError({ status: 429, code: 'too-many-attempts', retryAfterSeconds: 600 });
+
+    expect(getGoogleSignupErrors(error)).toEqual([
+      { message: 'Trop de tentatives. Réessayez dans 10 minutes.' },
+    ]);
+  });
+
+  it.each([
+    ['a lost network', new TypeError('Failed to fetch')],
+    ['a 500', problemError({ status: 500 })],
+    ['a 422 on no field of the form', problemError({ status: 422, code: 'invalid-request' })],
+  ])('tells that the server does not answer on %s', (_case, error) => {
+    expect(getGoogleSignupErrors(error)).toEqual([{ message: UNREACHABLE }]);
   });
 });

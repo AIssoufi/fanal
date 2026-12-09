@@ -74,7 +74,19 @@ export const MOCK_PROBLEMS = {
     code: 'google-sign-in-unavailable',
     title: 'Sign-in with Google unavailable',
   },
+  googleSignUpExpired: {
+    status: 401,
+    code: 'google-sign-up-expired',
+    title: 'Sign-up with Google expired',
+  },
 } as const;
+
+/**
+ * Google account that waits for its sign-up each time the mocks start, as if Google had just
+ * verified it: in development, `/inscription/google` opens its step. An account created from it
+ * ends it, as the API drops its cookie.
+ */
+export const MOCK_GOOGLE_SIGN_UP = { email: 'jade.morel@gmail.com', name: 'Jade Morel' } as const;
 
 /** Start of the tokens of the password reset links of the mocks, followed by a number. */
 export const MOCK_RESET_TOKEN_PREFIX = 'mock-reset-';

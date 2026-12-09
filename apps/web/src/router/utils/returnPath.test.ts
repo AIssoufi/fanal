@@ -77,9 +77,9 @@ describe('parseLoginSearch', () => {
   });
 
   it('reads the reason of a failed sign-in with Google, with or without a page', () => {
-    expect(parseLoginSearch({ echec: 'compte-inconnu', retour: '/brouillons' })).toEqual({
+    expect(parseLoginSearch({ echec: 'sans-espace', retour: '/brouillons' })).toEqual({
       retour: '/brouillons',
-      echec: 'compte-inconnu',
+      echec: 'sans-espace',
     });
     expect(parseLoginSearch({ echec: 'refus' })).toEqual({ echec: 'refus' });
   });

@@ -2,9 +2,10 @@
 end, when Google sends it back with a code, which opens a session on the account of the address
 that Google verified.
 
-Google signs in only an account that exists: an address without one is refused, and no account
-is made. Google gives no more than the password reset already does, a link sent to the same
-address.
+An address that Google verified without an account of Fanal opens no session: the end seals it
+for the step of the sign-up (`google_sign_up.py`), which asks for what Google does not give, the
+name of the workspace and the acceptance of the terms, then creates the account. Google gives no
+more than the password reset already does, a link sent to the same address.
 """
 
 import hmac
@@ -19,14 +20,21 @@ from fanal.application.auth.ports import (
     GoogleSignInError,
     GoogleSignInServices,
     PendingGoogleSignIn,
+    PendingGoogleSignUp,
     SessionGrant,
 )
 from fanal.application.auth.sessions import open_session
 from fanal.application.auth.tokens import draw_token
 from fanal.domain.attempts import AttemptKind
 from fanal.domain.demo import is_demo_visitor
-from fanal.domain.oauth import ACCESS_DENIED, SIGN_IN_LIFETIME, VERIFIER_BYTES, code_challenge_of
-from fanal.domain.users import normalize_email
+from fanal.domain.oauth import (
+    ACCESS_DENIED,
+    SIGN_IN_LIFETIME,
+    SIGN_UP_LIFETIME,
+    VERIFIER_BYTES,
+    code_challenge_of,
+)
+from fanal.domain.users import is_valid_name, normalize_email, normalize_name
 
 logger = logging.getLogger(__name__)
 
@@ -47,13 +55,11 @@ class GoogleSignInFailure(StrEnum):
     """The user closed the page of Google without picking an account."""
     EXPIRED = "expired"
     """The browser came back without the cookie of the start, with another state, or too late."""
-    UNKNOWN_ACCOUNT = "unknown-account"
-    """No account of Fanal uses the address of the Google account."""
     NO_WORKSPACE = "no-workspace"
     """The account belongs to no workspace."""
     FAILED = "failed"
     """Google sent another error, refused the code or could not be reached, its token was not
-    valid, or it did not verify the address."""
+    valid, it did not verify the address, or the address is the one of the shared demo account."""
 
 
 @dataclass(frozen=True)
@@ -72,12 +78,16 @@ class GoogleCallback:
 
 @dataclass(frozen=True)
 class GoogleSignInOutcome:
-    """End of a sign-in with Google: the session it opened, or why it failed."""
+    """End of a sign-in with Google: the session it opened, the address to sign up, or why it
+    failed."""
 
     return_path: str | None
     """Page of the web app that the start asked for, or none when the browser came back
     without it."""
     grant: SessionGrant | None = None
+    sign_up: str | None = None
+    """Address that Google verified without an account, sealed for the cookie of the step of the
+    sign-up."""
     failure: GoogleSignInFailure | None = None
 
 
@@ -108,6 +118,16 @@ def begin_google_sign_in(
     return GoogleSignInStart(authorization_url=url, sealed=services.seal.seal(pending))
 
 
+def sign_up_name_of(name: str | None) -> str | None:
+    """Return the name that Google gave, as the account would store it, or none when it gave none
+    or one that breaks the rules of a name, blank or too long: the step of the sign-up then asks
+    for it."""
+    if name is None:
+        return None
+    normalized = normalize_name(name)
+    return normalized if is_valid_name(normalized) else None
+
+
 def is_same_state(pending: PendingGoogleSignIn, state: str | None) -> bool:
     """Tell whether Google sent back the state of the pending sign-in, in constant time."""
     return state is not None and hmac.compare_digest(pending.state, state)
@@ -121,6 +141,8 @@ async def finish_google_sign_in(
 
     The session lasts as the user chose at the start. A success forgets the failed sign-ins of
     the address. The shared demo account, which belongs to no one, is never signed in this way.
+    An address without an account opens no session: it comes back sealed for the step of the
+    sign-up, with the name that Google gave and the choice to stay signed in.
     """
     now = auth.clock.now()
     pending = None if callback.sealed is None else google.seal.unseal(callback.sealed, now=now)
@@ -154,9 +176,20 @@ async def finish_google_sign_in(
         return failure(GoogleSignInFailure.FAILED)
 
     email = normalize_email(identity.email)
-    user = None if is_demo_visitor(email) else await auth.accounts.find_user_by_email(email)
+    if is_demo_visitor(email):
+        logger.warning("Google verified the address of the shared demo account, never signed in.")
+        return failure(GoogleSignInFailure.FAILED)
+    user = await auth.accounts.find_user_by_email(email)
     if user is None:
-        return failure(GoogleSignInFailure.UNKNOWN_ACCOUNT)
+        sign_up = PendingGoogleSignUp(
+            email=email,
+            name=sign_up_name_of(identity.name),
+            persistent=pending.persistent,
+            expires_at=now + SIGN_UP_LIFETIME,
+        )
+        return GoogleSignInOutcome(
+            return_path=pending.return_path, sign_up=google.sign_up_seal.seal(sign_up)
+        )
     session_identity = await auth.accounts.find_identity(user.id)
     if session_identity is None:
         return failure(GoogleSignInFailure.NO_WORKSPACE)

@@ -78,6 +78,22 @@ export interface SignupFormValues {
 /** Field of the sign-up form. */
 export type SignupField = keyof SignupFormValues;
 
+/**
+ * Values of the form of the step of the sign-up with Google, as typed. The address comes from
+ * Google, and so does the name when Google gives one: the form then hides its field.
+ */
+export interface GoogleSignupFormValues {
+  /** "Prénom et nom", asked only when Google gave no name. */
+  name: string;
+  /** "Nom de votre marque ou entreprise", which becomes the name of the workspace. */
+  workspaceName: string;
+  /** Box that accepts the terms of use and the privacy policy. */
+  terms: boolean;
+}
+
+/** Field of the form of the step of the sign-up with Google. */
+export type GoogleSignupField = keyof GoogleSignupFormValues;
+
 /** Field of the sign-in form that can hold an error. */
 export type LoginField = Exclude<keyof LoginFormValues, 'remember'>;
 

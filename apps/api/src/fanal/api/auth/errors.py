@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from fanal.api.auth.cookies import clear_refresh_cookie
+from fanal.api.auth.google_redirects import clear_sign_up_cookie
 from fanal.api.problems import ProblemError, ValidationIssue, problem_response
 from fanal.application.auth.errors import (
     AuthError,
@@ -14,10 +15,12 @@ from fanal.application.auth.errors import (
     DemoUnavailableError,
     EmailTakenError,
     GoogleSignInUnavailableError,
+    GoogleSignUpExpiredError,
     InvalidAccessTokenError,
     InvalidCredentialsError,
     InvalidResetLinkError,
     InvalidSessionError,
+    NameRequiredError,
     NoWorkspaceError,
     TooManyAttemptsError,
     WrongPasswordError,
@@ -34,6 +37,12 @@ BEARER_CHALLENGE = "Bearer"
 
 CURRENT_PASSWORD_FIELD = "current_password"  # noqa: S105 (name of a field)
 """Field of the current password in the body of `POST /me/password`."""
+
+NAME_FIELD = "name"
+"""Field of the name in the body of `POST /auth/google/signup`."""
+
+BLANK_NAME_CODE = "blank_name"
+"""Code of a missing or blank name, as the bodies of the sign-ups name it."""
 
 
 def problem_for(error: AuthError) -> ProblemError:
@@ -108,6 +117,23 @@ def problem_for(error: AuthError) -> ProblemError:
                 title="Sign-in with Google unavailable",
                 detail=str(error),
             )
+        case GoogleSignUpExpiredError():
+            return ProblemError(
+                status=HTTPStatus.UNAUTHORIZED,
+                code="google-sign-up-expired",
+                title="Sign-up with Google expired",
+                detail=str(error),
+            )
+        case NameRequiredError():
+            return ProblemError(
+                status=HTTPStatus.UNPROCESSABLE_CONTENT,
+                code="invalid-request",
+                title="Invalid request",
+                detail="Some values break the rules of the API.",
+                errors=[
+                    ValidationIssue(field=NAME_FIELD, code=BLANK_NAME_CODE, message=str(error))
+                ],
+            )
         case DemoAccountLockedError():
             return ProblemError(
                 status=HTTPStatus.FORBIDDEN,
@@ -128,13 +154,16 @@ def problem_for(error: AuthError) -> ProblemError:
 
 
 async def handle_auth_error(_request: Request, error: Exception) -> JSONResponse:
-    """Answer a refusal of the authentication; a closed session also drops its cookie."""
+    """Answer a refusal of the authentication; a closed session or an expired sign-up with Google
+    also drops its cookie."""
     if not isinstance(error, AuthError):
         raise error
     problem = problem_for(error)
     response = problem_response(problem.problem, headers=problem.headers)
     if isinstance(error, InvalidSessionError):
         clear_refresh_cookie(response)
+    if isinstance(error, GoogleSignUpExpiredError):
+        clear_sign_up_cookie(response)
     return response
 
 

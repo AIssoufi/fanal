@@ -1,10 +1,12 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { authClient } from './authClient';
-import { PASSWORD_RESET_LINK_QUERY_KEY } from './constants';
+import { GOOGLE_SIGN_UP_QUERY_KEY, PASSWORD_RESET_LINK_QUERY_KEY } from './constants';
 import type {
   GoogleAuthorizationResponse,
   GoogleSignInRequest,
+  GoogleSignUpRequest,
+  GoogleSignUpResponse,
   LoginRequest,
   PasswordResetAccount,
   PasswordResetConfirmRequest,
@@ -57,6 +59,46 @@ export async function startGoogleSignIn(
   body: GoogleSignInRequest,
 ): Promise<GoogleAuthorizationResponse> {
   return readApiData<GoogleAuthorizationResponse>(await authClient.POST('/auth/google', { body }));
+}
+
+/**
+ * Reads the address that Google verified without an account, and the name it gave
+ * (`GET /auth/google/signup`), from the cookie that the end of a sign-in with Google set.
+ *
+ * @returns The address, and the name or `null`.
+ * @throws {ApiError} 401 `google-sign-up-expired` without the cookie or once it expired, or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function readGoogleSignUp(): Promise<GoogleSignUpResponse> {
+  return readApiData<GoogleSignUpResponse>(await authClient.GET('/auth/google/signup'));
+}
+
+/**
+ * Query of the address of a sign-up with Google, which the step of the sign-up loads before it
+ * shows. The cookie it reads changes only with a new sign-in with Google, which reloads the app.
+ *
+ * @returns The options of the query, for `useQuery` or `ensureQueryData`.
+ */
+export function googleSignUpQueryOptions() {
+  return queryOptions({
+    queryKey: GOOGLE_SIGN_UP_QUERY_KEY,
+    queryFn: readGoogleSignUp,
+    staleTime: Infinity,
+  });
+}
+
+/**
+ * Creates the account of the address that Google verified, without a password, its workspace and
+ * a session on it (`POST /auth/google/signup`).
+ *
+ * @param body Name of the workspace, the acceptance of the terms, and the name of the user when
+ *   Google gave none.
+ * @returns The session that opened.
+ * @throws {ApiError} 401 `google-sign-up-expired`, 409 `email-taken`, 422 or 429.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function signUpWithGoogle(body: GoogleSignUpRequest): Promise<SessionResponse> {
+  return readApiData<SessionResponse>(await authClient.POST('/auth/google/signup', { body }));
 }
 
 /**

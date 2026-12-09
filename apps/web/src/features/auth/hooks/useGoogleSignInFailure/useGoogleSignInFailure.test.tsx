@@ -25,7 +25,7 @@ async function renderFailure({ path, ...params }: UseGoogleSignInFailureParams &
 }
 
 describe('useGoogleSignInFailure', () => {
-  it.each<GoogleSignInFailure>(['refus', 'compte-inconnu', 'indisponible'])(
+  it.each<GoogleSignInFailure>(['refus', 'sans-espace', 'indisponible'])(
     'keeps %s and drops it from the address, with the page to come back to',
     async (failure) => {
       const router = await renderFailure({
