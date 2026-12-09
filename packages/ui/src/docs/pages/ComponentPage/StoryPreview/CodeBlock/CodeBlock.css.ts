@@ -49,9 +49,10 @@ export const copyIcon = style({
 
 /**
  * The code, in the color of the surface: its long lines wrap, it never scrolls sideways. Selected,
- * as after a failed copy, it takes the accent with the text made for it, since the highlight of
- * the browser leaves the light text unreadable. Not the lighter accent of the dark theme: Safari
- * darkens an opaque selection, which would leave its dark text unreadable in turn.
+ * as after a failed copy, it takes the accent of the light theme with the text made for it, in
+ * both themes, as any text selected on the navigation (rule of the design system): the highlight
+ * of the browser leaves the light text unreadable, and Safari darkens an opaque selection, which
+ * leaves the dark text of the dark theme's pair unreadable in turn.
  */
 export const code = style({
   ...vars.text.label,
@@ -64,8 +65,8 @@ export const code = style({
   color: vars.color.surface,
   selectors: {
     '&::selection': {
-      background: vars.color.accent,
-      color: vars.color.onAccent,
+      background: themeValues.light.color.accent,
+      color: themeValues.light.color.onAccent,
     },
   },
 });
