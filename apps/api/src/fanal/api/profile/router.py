@@ -35,6 +35,7 @@ def profile_response(profile: Profile) -> ProfileResponse:
         name=details.name,
         time_zone=details.time_zone,
         password_changed_at=details.password_changed_at,
+        has_password=details.has_password,
         session_started_at=profile.session_started_at,
         is_demo=is_demo_visitor(details.email),
     )
@@ -44,8 +45,9 @@ def profile_response(profile: Profile) -> ProfileResponse:
     "",
     summary="Read my profile",
     description=(
-        "Returns the name, the address and the time zone of the signed-in user, when they last "
-        f"chose their password, and when their session started. {SIGNED_IN_DESCRIPTION}"
+        "Returns the name, the address and the time zone of the signed-in user, whether they "
+        "have a password and when they last chose it, and when their session started. "
+        f"{SIGNED_IN_DESCRIPTION}"
     ),
     response_description="The profile of the user.",
     responses=problem_responses(HTTPStatus.UNAUTHORIZED, HTTPStatus.SERVICE_UNAVAILABLE),
@@ -88,8 +90,10 @@ async def patch_me(
     description=(
         "Replaces the password of the signed-in user once their current one is checked, then "
         "closes every other session of theirs: the session of the access token stays open. A "
-        "wrong current password answers 422 on `current_password` and counts as a failed "
-        "sign-in: after 5 for the address, or 20 from an IP address, within 15 minutes, 429. "
+        "missing current password answers 422 `missing` on `current_password`; a wrong one, "
+        "422 `wrong_password`, and counts as a failed sign-in: after 5 for the address, or 20 "
+        "from an IP address, within 15 minutes, 429. An account without a password, created "
+        "with Google, chooses its first one the same way, without a current password. "
         "The shared demo account keeps its password: 403 `demo-account-locked`. "
         f"{SIGNED_IN_DESCRIPTION}"
     ),

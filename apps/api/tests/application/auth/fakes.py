@@ -214,6 +214,7 @@ class InMemoryAccounts:
             name=user.name,
             time_zone=user.time_zone,
             password_changed_at=user.password_changed_at,
+            has_password=user.password_hash is not None,
         )
 
     async def update_profile(self, *, user_id: uuid.UUID, changes: ProfileChanges) -> None:

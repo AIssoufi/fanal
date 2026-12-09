@@ -36,7 +36,11 @@ class StoredProfile:
     time_zone: str
     """IANA time zone that the dates of the interface follow, such as `Europe/Paris`."""
     password_changed_at: datetime
-    """When the user last chose their password."""
+    """When the user last chose their password; for an account without one, when it was
+    created."""
+    has_password: bool
+    """Whether the user has a password; an account created with Google, or the shared demo
+    account, has none."""
 
 
 @dataclass(frozen=True)

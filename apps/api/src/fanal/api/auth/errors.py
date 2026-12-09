@@ -11,6 +11,7 @@ from fanal.api.auth.google_redirects import clear_sign_up_cookie
 from fanal.api.problems import ProblemError, ValidationIssue, problem_response
 from fanal.application.auth.errors import (
     AuthError,
+    CurrentPasswordMissingError,
     DemoAccountLockedError,
     DemoUnavailableError,
     EmailTakenError,
@@ -37,6 +38,9 @@ BEARER_CHALLENGE = "Bearer"
 
 CURRENT_PASSWORD_FIELD = "current_password"  # noqa: S105 (name of a field)
 """Field of the current password in the body of `POST /me/password`."""
+
+MISSING_CODE = "missing"
+"""Code of a field that the body must give, as Pydantic names it."""
 
 NAME_FIELD = "name"
 """Field of the name in the body of `POST /auth/google/signup`."""
@@ -100,6 +104,18 @@ def problem_for(error: AuthError) -> ProblemError:
                 errors=[
                     ValidationIssue(
                         field=CURRENT_PASSWORD_FIELD, code="wrong_password", message=str(error)
+                    )
+                ],
+            )
+        case CurrentPasswordMissingError():
+            return ProblemError(
+                status=HTTPStatus.UNPROCESSABLE_CONTENT,
+                code="invalid-request",
+                title="Invalid request",
+                detail="Some values break the rules of the API.",
+                errors=[
+                    ValidationIssue(
+                        field=CURRENT_PASSWORD_FIELD, code=MISSING_CODE, message=str(error)
                     )
                 ],
             )

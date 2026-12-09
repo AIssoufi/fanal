@@ -79,6 +79,7 @@ export const MOCK_PROBLEMS = {
     code: 'google-sign-up-expired',
     title: 'Sign-up with Google expired',
   },
+  demoAccountLocked: { status: 403, code: 'demo-account-locked', title: 'Shared demo account' },
 } as const;
 
 /**

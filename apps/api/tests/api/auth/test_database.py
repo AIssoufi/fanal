@@ -525,9 +525,9 @@ def test_signs_in_with_google_on_the_account_of_the_address(
     assert renewal.json()["user"]["has_password"] is True
 
 
-def test_signs_up_with_google_an_address_without_an_account(
-    database_client: TestClient, db: Session
-) -> None:
+def sign_up_with_google(database_client: TestClient) -> Response:
+    """Sign Jade Morel up with Google, through the pages of Google and the sign-up step, and
+    return the answer of the sign-up."""
     app = database_client.app
     assert isinstance(app, FastAPI)
     google = FakeGoogle(identity=JADE)
@@ -544,10 +544,15 @@ def test_signs_up_with_google_an_address_without_an_account(
         "email": JADE.email,
         "name": "Jade Morel",
     }
-
-    response = database_client.post(
+    return database_client.post(
         "/auth/google/signup", json={"workspace_name": "Atelier Morel", "accept_terms": True}
     )
+
+
+def test_signs_up_with_google_an_address_without_an_account(
+    database_client: TestClient, db: Session
+) -> None:
+    response = sign_up_with_google(database_client)
 
     assert response.status_code == HTTPStatus.CREATED
     user = db.scalars(select(User).where(User.email == JADE.email)).one()
@@ -567,3 +572,32 @@ def test_signs_up_with_google_an_address_without_an_account(
     database_client.cookies.clear()
     login = database_client.post("/auth/login", json={"email": JADE.email, "password": PASSWORD})
     assert login.status_code == HTTPStatus.UNAUTHORIZED
+
+
+def test_lets_an_account_created_with_google_choose_a_password(
+    database_client: TestClient, db: Session, clock: FixedClock
+) -> None:
+    headers = bearer(sign_up_with_google(database_client))
+    assert database_client.get("/me", headers=headers).json()["has_password"] is False
+    clock.advance(timedelta(minutes=1))
+
+    response = database_client.post(
+        "/me/password", headers=headers, json={"new_password": NEW_PASSWORD}
+    )
+
+    assert response.status_code == HTTPStatus.NO_CONTENT
+    profile = database_client.get("/me", headers=headers).json()
+    assert (profile["has_password"], profile["password_changed_at"]) == (
+        True,
+        "2026-12-03T09:01:00Z",
+    )
+    database_client.cookies.clear()
+    login = database_client.post(
+        "/auth/login", json={"email": JADE.email, "password": NEW_PASSWORD}
+    )
+    assert login.status_code == HTTPStatus.OK
+    assert login.json()["user"]["has_password"] is True
+    missing = database_client.post(
+        "/me/password", headers=headers, json={"new_password": "Lanterne2027"}
+    )
+    assert missing.status_code == HTTPStatus.UNPROCESSABLE_CONTENT

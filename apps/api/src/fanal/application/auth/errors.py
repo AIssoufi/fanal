@@ -65,6 +65,13 @@ class WrongPasswordError(AuthError):
         super().__init__("The current password is wrong.")
 
 
+class CurrentPasswordMissingError(AuthError):
+    """The account has a password, but the request to change it gave no current one."""
+
+    def __init__(self) -> None:
+        super().__init__("Give the current password: this account has one.")
+
+
 class GoogleSignInUnavailableError(AuthError):
     """The API has no OAuth client of Google, so no one can sign in with Google."""
 
