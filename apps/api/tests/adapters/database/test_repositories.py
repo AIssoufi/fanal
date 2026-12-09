@@ -292,7 +292,26 @@ async def test_reads_and_updates_a_profile(session: AsyncSession) -> None:
         name="Camille Roux-Martin",
         time_zone="Indian/Comoro",
         password_changed_at=user.password_changed_at,
+        has_password=True,
     )
+
+
+async def test_tells_that_a_profile_created_with_google_has_no_password(
+    session: AsyncSession,
+) -> None:
+    accounts = SqlAccountRepository(session)
+    identity = await accounts.create_owner(
+        name="Jade Morel", email=EMAIL, password_hash=None, workspace_name="Atelier Morel"
+    )
+
+    profile = await accounts.find_profile(identity.user_id)
+    assert profile is not None
+    assert profile.has_password is False
+
+    await accounts.change_password(user_id=identity.user_id, password_hash=STORED_HASH, now=NOW)
+    profile = await accounts.find_profile(identity.user_id)
+    assert profile is not None
+    assert (profile.has_password, profile.password_changed_at) == (True, NOW)
 
 
 async def test_refuses_an_address_of_another_profile_and_goes_on(session: AsyncSession) -> None:

@@ -7,7 +7,9 @@ import pytest
 
 from fanal.application.auth.attempts import hash_attempt_key
 from fanal.application.auth.errors import (
+    CurrentPasswordMissingError,
     InvalidAccessTokenError,
+    InvalidCredentialsError,
     TooManyAttemptsError,
     WrongPasswordError,
 )
@@ -61,7 +63,7 @@ async def sign_in(fakes: FakeServices) -> AccessClaims:
 
 
 async def change(
-    fakes: FakeServices, caller: AccessClaims, *, current_password: str = PASSWORD
+    fakes: FakeServices, caller: AccessClaims, *, current_password: str | None = PASSWORD
 ) -> None:
     """Change the password of the caller from `current_password` to the new one."""
     command = PasswordChange(
@@ -105,14 +107,64 @@ async def test_refuses_a_wrong_current_password(fakes: FakeServices, user: FakeU
     assert fakes.attempts.count(AttemptKind.LOGIN_FAILURE_BY_IP) == 1
 
 
-async def test_refuses_an_account_without_password(fakes: FakeServices, user: FakeUser) -> None:
+async def test_refuses_a_missing_current_password_without_counting_it(
+    fakes: FakeServices, user: FakeUser
+) -> None:
+    caller = await sign_in(fakes)
+
+    with pytest.raises(CurrentPasswordMissingError):
+        await change(fakes, caller, current_password=None)
+
+    assert user.password_hash == HASH_PREFIX + PASSWORD
+    assert len(fakes.passwords.checked) == 1  # the sign-in only
+    assert fakes.attempts.attempts == []
+
+
+async def test_lets_an_account_without_password_choose_its_first(
+    fakes: FakeServices, user: FakeUser
+) -> None:
+    await sign_in(fakes)
+    caller = await sign_in(fakes)
+    user.password_hash = None
+    fakes.clock.advance(timedelta(minutes=5))
+
+    await change(fakes, caller, current_password=None)
+
+    assert user.password_hash == HASH_PREFIX + NEW_PASSWORD
+    assert user.password_changed_at == START + timedelta(minutes=5)
+    [kept] = fakes.sessions.valid()
+    assert kept.session_id == caller.session_id
+    assert len(fakes.passwords.checked) == 2  # the two sign-ins only
+    assert fakes.attempts.attempts == []
+
+
+async def test_ignores_a_current_password_of_an_account_without_one(
+    fakes: FakeServices, user: FakeUser
+) -> None:
     caller = await sign_in(fakes)
     user.password_hash = None
 
-    with pytest.raises(WrongPasswordError):
-        await change(fakes, caller)
+    await change(fakes, caller, current_password=WRONG_PASSWORD)
 
-    assert fakes.passwords.checked[-1] is None
+    assert user.password_hash == HASH_PREFIX + NEW_PASSWORD
+    assert fakes.attempts.attempts == []
+
+
+async def test_lets_an_account_without_password_choose_one_while_its_address_waits(
+    fakes: FakeServices, user: FakeUser
+) -> None:
+    caller = await sign_in(fakes)
+    user.password_hash = None
+    command = LoginCommand(email=EMAIL, password=WRONG_PASSWORD, persistent=False, client_ip=IP)
+    for _ in range(5):
+        with pytest.raises(InvalidCredentialsError):
+            await log_in(command=command, services=fakes.services)
+    with pytest.raises(TooManyAttemptsError):
+        await log_in(command=command, services=fakes.services)
+
+    await change(fakes, caller, current_password=None)
+
+    assert user.password_hash == HASH_PREFIX + NEW_PASSWORD
 
 
 async def test_waits_after_five_wrong_passwords_like_a_sign_in(fakes: FakeServices) -> None:

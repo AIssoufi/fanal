@@ -97,9 +97,9 @@ async def test_lets_the_name_and_the_time_zone_change(
     assert visitor.email == DEMO_VISITOR_EMAIL
 
 
-@pytest.mark.parametrize("current_password", ["", "Lanterne2026"])
+@pytest.mark.parametrize("current_password", [None, "", "Lanterne2026"])
 async def test_keeps_the_password_of_the_shared_account(
-    fakes: FakeServices, visitor: FakeUser, current_password: str
+    fakes: FakeServices, visitor: FakeUser, current_password: str | None
 ) -> None:
     caller = await open_demo(fakes)
     other_visitor = await open_demo(fakes)

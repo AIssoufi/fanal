@@ -54,9 +54,19 @@ async def test_reads_the_profile_and_the_start_of_the_session(
             name="Camille Roux",
             time_zone="Europe/Paris",
             password_changed_at=SIGNED_UP_AT,
+            has_password=True,
         ),
         session_started_at=START,
     )
+
+
+async def test_tells_that_an_account_has_no_password(fakes: FakeServices, user: FakeUser) -> None:
+    caller = await sign_in(fakes)
+    user.password_hash = None
+
+    profile = await read_profile(caller=caller, services=fakes.services)
+
+    assert profile.details.has_password is False
 
 
 async def test_reads_a_profile_whose_session_is_unknown(

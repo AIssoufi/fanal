@@ -60,8 +60,19 @@ class ProfileResponse(BaseModel):
         examples=[EXAMPLE_TIME_ZONE],
     )
     password_changed_at: datetime = Field(
-        description="When the user last chose their password, in UTC.",
+        description=(
+            "When the user last chose their password, in UTC; for an account without one, when "
+            "it was created."
+        ),
         examples=[EXAMPLE_PASSWORD_CHANGED_AT],
+    )
+    has_password: bool = Field(
+        description=(
+            "Whether the user has a password. An account created with Google has none until it "
+            'chooses one: the "Mot de passe" card then offers to choose one, without a current '
+            "password (`POST /me/password`)."
+        ),
+        examples=[True],
     )
     session_started_at: datetime | None = Field(
         description=(
@@ -106,20 +117,27 @@ class ProfileUpdateRequest(BaseModel):
 
 
 class PasswordChangeRequest(BaseModel):
-    """Form "Modifier le mot de passe" of the profile."""
+    """Form of the "Mot de passe" card of the profile: "Modifier le mot de passe", or "Choisir un
+    mot de passe" for an account without one."""
 
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [
-                {"current_password": EXAMPLE_PASSWORD, "new_password": EXAMPLE_NEW_PASSWORD}
+                {"current_password": EXAMPLE_PASSWORD, "new_password": EXAMPLE_NEW_PASSWORD},
+                {"new_password": EXAMPLE_NEW_PASSWORD},
             ]
         }
     )
 
-    current_password: str = Field(
+    current_password: str | None = Field(
+        default=None,
         min_length=1,
         max_length=PASSWORD_MAX_LENGTH,
-        description="Password of the account now.",
+        description=(
+            "Password of the account now. Required when the account has one (`has_password` of "
+            "`GET /me`): without it, 422 with the code `missing`. An account without one, "
+            "created with Google, leaves it out; one given is ignored."
+        ),
         examples=[EXAMPLE_PASSWORD],
     )
     new_password: NewPassword

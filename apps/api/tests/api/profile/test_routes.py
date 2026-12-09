@@ -48,9 +48,20 @@ def test_reads_the_profile(
         "name": "Camille Roux",
         "time_zone": "Europe/Paris",
         "password_changed_at": "2026-09-04T09:00:00Z",
+        "has_password": True,
         "session_started_at": START.isoformat().replace("+00:00", "Z"),
         "is_demo": False,
     }
+
+
+def test_tells_that_an_account_has_no_password(
+    auth_client: TestClient, user: FakeUser, headers: dict[str, str]
+) -> None:
+    user.password_hash = None
+
+    response = auth_client.get("/me", headers=headers)
+
+    assert response.json()["has_password"] is False
 
 
 @pytest.mark.parametrize(
@@ -174,6 +185,52 @@ def test_names_a_wrong_current_password(
     ]
     assert WRONG_PASSWORD not in response.text
     assert user.password_hash == HASH_PREFIX + PASSWORD
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{"new_password": NEW_PASSWORD}, {"current_password": None, "new_password": NEW_PASSWORD}],
+)
+def test_names_a_missing_current_password(
+    auth_client: TestClient, user: FakeUser, headers: dict[str, str], body: dict[str, str | None]
+) -> None:
+    response = auth_client.post("/me/password", headers=headers, json=body)
+
+    assert_problem(response, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
+    assert [(e["field"], e["code"]) for e in response.json()["errors"]] == [
+        ("current_password", "missing")
+    ]
+    assert user.password_hash == HASH_PREFIX + PASSWORD
+
+
+def test_lets_an_account_without_password_choose_one_then_sign_in_with_it(
+    auth_client: TestClient, fakes: FakeServices, user: FakeUser, headers: dict[str, str]
+) -> None:
+    user.password_hash = None
+
+    response = auth_client.post(
+        "/me/password", headers=headers, json={"new_password": NEW_PASSWORD}
+    )
+
+    assert response.status_code == HTTPStatus.NO_CONTENT
+    assert auth_client.get("/me", headers=headers).json()["has_password"] is True
+    login = auth_client.post("/auth/login", json={"email": EMAIL, "password": NEW_PASSWORD})
+    assert login.status_code == HTTPStatus.OK
+    assert login.json()["user"]["has_password"] is True
+
+
+def test_refuses_an_empty_current_password(
+    auth_client: TestClient, user: FakeUser, headers: dict[str, str]
+) -> None:
+    user.password_hash = None
+
+    response = auth_client.post(
+        "/me/password", headers=headers, json={"current_password": "", "new_password": NEW_PASSWORD}
+    )
+
+    assert_problem(response, status=HTTPStatus.UNPROCESSABLE_CONTENT, code="invalid-request")
+    assert [e["field"] for e in response.json()["errors"]] == ["current_password"]
+    assert user.password_hash is None
 
 
 def test_refuses_a_new_password_that_breaks_the_rules(

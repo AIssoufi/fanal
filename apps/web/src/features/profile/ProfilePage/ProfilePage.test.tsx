@@ -3,11 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it, vi } from 'vitest';
 
+import { logIn } from '../../../api/auth';
 import { sessionStore } from '../../../api/session/store';
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
 import { renderApp } from '../../../test/router';
-import { openDemoTestSession, signInWithMocks } from '../../../test/session';
+import {
+  openDemoTestSession,
+  openGoogleSignUpTestSession,
+  signInWithMocks,
+} from '../../../test/session';
 
 /** Title of the server error page. */
 const SERVER_ERROR_TITLE = 'Fanal ne répond pas pour le moment';
@@ -45,6 +50,33 @@ describe('ProfilePage', () => {
     expect(within(main).getByText('Rédacteur')).toBeInTheDocument();
     expect(within(main).getByText(/^Dans la démo depuis \d{2} h \d{2}\. /)).toBeVisible();
     expect(within(main).getByRole('button', { name: 'Quitter la démo' })).toBeInTheDocument();
+  });
+
+  it('lets an account created with Google choose a password, which then signs in', async () => {
+    const user = userEvent.setup();
+    const { user: jade } = await openGoogleSignUpTestSession();
+    await renderApp({ path: '/profil' });
+
+    const heading = within(screen.getByRole('main')).getByRole('heading', {
+      level: 2,
+      name: 'Mot de passe',
+    });
+    const card = within(heading.closest('section') ?? document.body);
+    expect(
+      card.getByText(
+        'Vous vous connectez avec Google. Ajoutez un mot de passe pour pouvoir aussi vous connecter avec votre e-mail.',
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(card.getByRole('button', { name: 'Choisir un mot de passe' }));
+    await user.type(card.getByLabelText('Nouveau mot de passe'), 'Phare2027');
+    await user.click(card.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await card.findByText('Mot de passe enregistré à l’instant.')).toBeInTheDocument();
+    expect(card.getByRole('button', { name: 'Modifier le mot de passe' })).toHaveFocus();
+    expect(sessionStore.getState().session?.user.has_password).toBe(true);
+    const signIn = await logIn({ email: jade.email, password: 'Phare2027', remember: false });
+    expect(signIn.user.has_password).toBe(true);
   });
 
   it('shows the new name in the navigation once saved', async () => {

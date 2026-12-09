@@ -257,7 +257,7 @@ export interface paths {
         };
         /**
          * Read my profile
-         * @description Returns the name, the address and the time zone of the signed-in user, when they last chose their password, and when their session started. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
+         * @description Returns the name, the address and the time zone of the signed-in user, whether they have a password and when they last chose it, and when their session started. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
          */
         get: operations["get_me_me_get"];
         put?: never;
@@ -283,7 +283,7 @@ export interface paths {
         put?: never;
         /**
          * Change my password
-         * @description Replaces the password of the signed-in user once their current one is checked, then closes every other session of theirs: the session of the access token stays open. A wrong current password answers 422 on `current_password` and counts as a failed sign-in: after 5 for the address, or 20 from an IP address, within 15 minutes, 429. The shared demo account keeps its password: 403 `demo-account-locked`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
+         * @description Replaces the password of the signed-in user once their current one is checked, then closes every other session of theirs: the session of the access token stays open. A missing current password answers 422 `missing` on `current_password`; a wrong one, 422 `wrong_password`, and counts as a failed sign-in: after 5 for the address, or 20 from an IP address, within 15 minutes, 429. An account without a password, created with Google, chooses its first one the same way, without a current password. The shared demo account keeps its password: 403 `demo-account-locked`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
          */
         post: operations["post_me_password_me_password_post"];
         delete?: never;
@@ -1564,19 +1564,23 @@ export interface components {
         };
         /**
          * PasswordChangeRequest
-         * @description Form "Modifier le mot de passe" of the profile.
+         * @description Form of the "Mot de passe" card of the profile: "Modifier le mot de passe", or "Choisir un
+         *     mot de passe" for an account without one.
          * @example {
          *       "current_password": "Lanterne2026",
+         *       "new_password": "Phare2027"
+         *     }
+         * @example {
          *       "new_password": "Phare2027"
          *     }
          */
         PasswordChangeRequest: {
             /**
              * Current Password
-             * @description Password of the account now.
+             * @description Password of the account now. Required when the account has one (`has_password` of `GET /me`): without it, 422 with the code `missing`. An account without one, created with Google, leaves it out; one given is ignored.
              * @example Lanterne2026
              */
-            current_password: string;
+            current_password?: string | null;
             /**
              * New Password
              * @description 8 to 256 characters, with a digit (0-9) and a capital letter (A-Z).
@@ -2018,10 +2022,16 @@ export interface components {
             /**
              * Password Changed At
              * Format: date-time
-             * @description When the user last chose their password, in UTC.
+             * @description When the user last chose their password, in UTC; for an account without one, when it was created.
              * @example 2026-09-03T07:30:00Z
              */
             password_changed_at: string;
+            /**
+             * Has Password
+             * @description Whether the user has a password. An account created with Google has none until it chooses one: the "Mot de passe" card then offers to choose one, without a current password (`POST /me/password`).
+             * @example true
+             */
+            has_password: boolean;
             /**
              * Session Started At
              * @description When the user signed in on this device, in UTC: the start of the session of the access token. None when the API no longer knows the session.

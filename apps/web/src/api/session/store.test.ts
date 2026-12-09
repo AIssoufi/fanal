@@ -112,11 +112,28 @@ describe('sessionStore', () => {
     sessionStore.getState().openSession({ response: buildSessionResponse() });
 
     sessionStore.getState().updateUser({ name: 'Camille Roux-Lemaire' });
-    sessionStore.getState().updateUser({ name: undefined, email: undefined });
+    sessionStore
+      .getState()
+      .updateUser({ name: undefined, email: undefined, hasPassword: undefined });
 
     expect(sessionStore.getState().session?.user).toMatchObject({
       name: 'Camille Roux-Lemaire',
       email: 'camille@maisonlumen.fr',
+      has_password: true,
+    });
+  });
+
+  it('tells that the user has a password once they chose their first one', () => {
+    const response = buildSessionResponse();
+    sessionStore.getState().openSession({
+      response: { ...response, user: { ...response.user, has_password: false } },
+    });
+
+    sessionStore.getState().updateUser({ hasPassword: true });
+
+    expect(sessionStore.getState().session?.user).toMatchObject({
+      name: response.user.name,
+      has_password: true,
     });
   });
 

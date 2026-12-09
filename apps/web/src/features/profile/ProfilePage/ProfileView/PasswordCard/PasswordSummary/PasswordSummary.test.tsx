@@ -36,4 +36,15 @@ describe('PasswordSummary', () => {
 
     expect(screen.getByRole('button', { name: 'Modifier le mot de passe' })).toHaveFocus();
   });
+
+  it('gives its button the text it is given, such as for an account created with Google', async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    render(<PasswordSummary editLabel="Choisir un mot de passe" onEdit={onEdit} />);
+
+    await user.click(screen.getByRole('button', { name: 'Choisir un mot de passe' }));
+
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Modifier le mot de passe' })).toBeNull();
+  });
 });

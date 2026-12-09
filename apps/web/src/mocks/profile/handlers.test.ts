@@ -54,6 +54,15 @@ async function signIn(): Promise<string> {
   return String(body?.access_token);
 }
 
+/** Takes the password of the demo account away, as an account created with Google has none. */
+function withoutPassword(): void {
+  const [account] = mockAuthState.accounts;
+  if (!account) {
+    throw new Error('The demo account is missing');
+  }
+  account.password = '';
+}
+
 describe('GET /me of the mocks', () => {
   it('answers the profile of the account of the token', async () => {
     const accessToken = await signIn();
@@ -66,8 +75,18 @@ describe('GET /me of the mocks', () => {
       name: 'Camille Roux',
       time_zone: 'Europe/Paris',
       password_changed_at: '2026-09-03T07:30:00Z',
+      has_password: true,
       session_started_at: expect.any(String) as unknown,
     });
+  });
+
+  it('tells that an account created with Google has no password', async () => {
+    const accessToken = await signIn();
+    withoutPassword();
+
+    const { body } = await send({ method: 'GET', route: '/me', accessToken });
+
+    expect(body?.has_password).toBe(false);
   });
 
   it('refuses a request without a token, or with an unknown one', async () => {
@@ -190,6 +209,59 @@ describe('POST /me/password of the mocks', () => {
       type: 'https://fanal.issoufi.fr/problems/invalid-request',
       errors: [{ field: 'current_password', code: 'wrong_password' }],
     });
+  });
+
+  it('refuses a missing current password of an account that has one', async () => {
+    const accessToken = await signIn();
+
+    const { status, body } = await send({
+      method: 'POST',
+      route: '/me/password',
+      accessToken,
+      body: { new_password: 'Phare2027' },
+    });
+
+    expect(status).toBe(422);
+    expect(body?.errors).toEqual([{ field: 'current_password', code: 'missing' }]);
+    expect(mockAuthState.accounts[0]?.password).toBe('Lanterne2026');
+  });
+
+  it('lets an account without a password choose one, which then signs in', async () => {
+    const accessToken = await signIn();
+    withoutPassword();
+
+    const { status } = await send({
+      method: 'POST',
+      route: '/me/password',
+      accessToken,
+      body: { new_password: 'Phare2027' },
+    });
+    const profile = await send({ method: 'GET', route: '/me', accessToken });
+    const signIn2 = await send({
+      method: 'POST',
+      route: '/auth/login',
+      body: { email: DEMO_ACCOUNT.email, password: 'Phare2027' },
+    });
+
+    expect(status).toBe(204);
+    expect(profile.body?.has_password).toBe(true);
+    expect(signIn2.status).toBe(200);
+    expect(signIn2.body).toMatchObject({ user: { has_password: true } });
+  });
+
+  it('keeps the shared demo account without a password', async () => {
+    const demo = await send({ method: 'POST', route: '/auth/demo' });
+    const accessToken = String(demo.body?.access_token);
+
+    const { status, body } = await send({
+      method: 'POST',
+      route: '/me/password',
+      accessToken,
+      body: { new_password: 'Phare2027' },
+    });
+
+    expect(status).toBe(403);
+    expect(body).toMatchObject({ type: 'https://fanal.issoufi.fr/problems/demo-account-locked' });
   });
 
   it('refuses a new password that breaks a rule', async () => {

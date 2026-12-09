@@ -15,7 +15,7 @@ a{color:#0F6B60}a:hover{color:#0B4F47}
 button,input,select{font:inherit}
 </style>
 </helmet>
-<div style="display:flex;flex-wrap:wrap;min-height:100vh;font-family:Inter,system-ui,sans-serif;color:#15181C;background:#F4F5F3">
+<div style="display:flex;flex-wrap:wrap;min-height:960px;font-family:Inter,system-ui,sans-serif;color:#15181C;background:#F4F5F3">
 <div style="flex:1 1 220px;background:#15181C">
 <dc-import name="Sidebar" active="profile" hint-size="100%,900px"></dc-import>
 </div>
@@ -85,8 +85,43 @@ button,input,select{font:inherit}
 <nav aria-label="Informations légales" style="display:flex;gap:20px;font-size:13px"><a href="LegalNotice.dc.html" style="color:#3E444A;display:inline-flex;align-items:center;min-height:44px">Mentions légales</a><a href="Privacy.dc.html" style="color:#3E444A;display:inline-flex;align-items:center;min-height:44px">Politique de confidentialité</a></nav>
 </main>
 </div>
+<div style="box-sizing:border-box;padding:40px;border-top:1px solid #E3E5E1;background:#F4F5F3;font-family:Inter,system-ui,sans-serif;color:#15181C;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<div style="flex:0 1 380px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Compte Google : fermée</h3>
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Mot de passe</h2>
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="margin:0;font-size:14px;line-height:1.5;color:#3E444A">Vous vous connectez avec Google. Ajoutez un mot de passe pour pouvoir aussi vous connecter avec votre e-mail.</p>
+<button type="button" style="align-self:flex-start;height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer">Choisir un mot de passe</button>
+</div>
+</section>
+</div>
+<div style="flex:0 1 380px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Compte Google : formulaire ouvert</h3>
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Mot de passe</h2>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-direction:column;gap:8px"><label for="pw-google-new" style="font-size:13px;font-weight:600;color:#3E444A">Nouveau mot de passe</label><input id="pw-google-new" type="password" autocomplete="new-password" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #D5D8D3;border-radius:10px;font-size:14px"><span style="font-size:12px;color:#5B6168">8 caractères minimum, dont un chiffre et une majuscule</span></div>
+<div style="display:flex;gap:8px">
+<button type="button" style="height:44px;padding:0 16px;border-radius:10px;border:0;background:{{accent}};color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer">Enregistrer</button>
+<button type="button" style="height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
+</div>
+</div>
+</section>
+</div>
+<div style="flex:0 1 380px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:13px;font-weight:600;color:#5B6168;letter-spacing:0.04em;text-transform:uppercase">Compte Google : après l’enregistrement</h3>
+<section style="background:#FFFFFF;border:1px solid #E3E5E1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Mot de passe</h2>
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="margin:0;font-size:14px;color:#3E444A">Mot de passe enregistré à l’instant.</p>
+<button type="button" style="align-self:flex-start;height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D8D3;background:#FFFFFF;color:#15181C;font-size:14px;font-weight:600;cursor:pointer">Modifier le mot de passe</button>
+</div>
+</section>
+</div>
+</div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F6B60","options":["#0F6B60","#2F4FD8","#B4441C"]},"$preview":{"width":1440,"height":960}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F6B60","options":["#0F6B60","#2F4FD8","#B4441C"]},"$preview":{"width":1440,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);

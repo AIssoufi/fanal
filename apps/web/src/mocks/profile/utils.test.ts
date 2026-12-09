@@ -6,11 +6,13 @@ import { createMockAuthState, openMockSession, toMockAccount } from '../auth/uti
 import {
   changeMockPassword,
   findAddressOwner,
+  findCurrentPasswordRefusal,
   findMockCaller,
   findPasswordChangeIssues,
   findProfileUpdateIssues,
   findTimeZoneIssue,
   isKnownTimeZone,
+  isMissingValue,
   toMockProfile,
   updateMockProfile,
 } from './utils';
@@ -100,22 +102,31 @@ describe('toMockProfile', () => {
       name: 'Camille Roux',
       time_zone: 'Europe/Paris',
       password_changed_at: '2026-09-03T07:30:00Z',
+      has_password: true,
       session_started_at: startedAt,
       is_demo: false,
     });
     expect(startedAt).toEqual(expect.any(String));
   });
 
-  it('tells the profile of the shared demo account', () => {
+  it('tells the profile of the shared demo account, which has no password', () => {
     const state = createMockAuthState();
     const visitor = state.accounts.find(({ email }) => email === 'demo@maisonlumen.fr');
     if (!visitor) {
       throw new Error('The mocks lack the demo account.');
     }
 
-    expect(toMockProfile({ state, account: visitor, sessionId: 'mock-session-9' }).is_demo).toBe(
-      true,
-    );
+    expect(toMockProfile({ state, account: visitor, sessionId: 'mock-session-9' })).toMatchObject({
+      is_demo: true,
+      has_password: false,
+    });
+  });
+
+  it('tells that an account created with Google has no password', () => {
+    const { state, account } = signedInState();
+    account.password = '';
+
+    expect(toMockProfile({ state, account, sessionId: 'mock-session-1' }).has_password).toBe(false);
   });
 
   it('gives no start for a session that the mocks do not know', () => {
@@ -252,16 +263,66 @@ describe('findPasswordChangeIssues', () => {
     expect(findPasswordChangeIssues(body)).toEqual([]);
   });
 
+  it.each([
+    ['left out', {}],
+    ['null', { current_password: null }],
+  ])('accepts a current password %s, which only the account may need', (_case, members) => {
+    expect(findPasswordChangeIssues({ ...members, new_password: 'Phare2027' })).toEqual([]);
+  });
+
   it('names the missing fields and the broken rules', () => {
-    expect(findPasswordChangeIssues({})).toEqual([
-      { field: 'current_password', code: 'missing' },
-      { field: 'new_password', code: 'missing' },
-    ]);
+    expect(findPasswordChangeIssues({})).toEqual([{ field: 'new_password', code: 'missing' }]);
+    expect(findPasswordChangeIssues(null)).toEqual([{ field: 'new_password', code: 'missing' }]);
     expect(findPasswordChangeIssues({ current_password: '', new_password: 'phare2027' })).toEqual([
       { field: 'current_password', code: 'string_too_short' },
       { field: 'new_password', code: 'password_rules' },
     ]);
+    expect(findPasswordChangeIssues({ current_password: 12, new_password: 'Phare2027' })).toEqual([
+      { field: 'current_password', code: 'string_type' },
+    ]);
   });
+});
+
+describe('isMissingValue', () => {
+  it.each([
+    [undefined, true],
+    [null, true],
+    ['', false],
+    [0, false],
+    [false, false],
+  ])('tells whether %j is left out: %s', (value, expected) => {
+    expect(isMissingValue(value)).toBe(expected);
+  });
+});
+
+describe('findCurrentPasswordRefusal', () => {
+  const withPassword = { password: 'Lanterne2026' };
+  const withoutPassword = { password: '' };
+
+  it('lets the right current password through', () => {
+    expect(
+      findCurrentPasswordRefusal({ account: withPassword, currentPassword: 'Lanterne2026' }),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    [undefined, 'missing'],
+    [null, 'missing'],
+    ['lanterne2026', 'wrong_password'],
+    ['', 'wrong_password'],
+    [42, 'wrong_password'],
+  ])('refuses %j for an account with a password: %s', (currentPassword, expected) => {
+    expect(findCurrentPasswordRefusal({ account: withPassword, currentPassword })).toBe(expected);
+  });
+
+  it.each([undefined, null, 'Lanterne2026', 'any'])(
+    'needs no current password from an account without one, even %j',
+    (currentPassword) => {
+      expect(
+        findCurrentPasswordRefusal({ account: withoutPassword, currentPassword }),
+      ).toBeUndefined();
+    },
+  );
 });
 
 describe('changeMockPassword', () => {
@@ -270,14 +331,14 @@ describe('changeMockPassword', () => {
     openMockSession({ state, account, persistent: true });
     const before = Date.now();
 
-    const isChanged = changeMockPassword({
+    const refusal = changeMockPassword({
       state,
       account,
       sessionId: 'mock-session-1',
       body: { current_password: 'Lanterne2026', new_password: 'Phare2027' },
     });
 
-    expect(isChanged).toBe(true);
+    expect(refusal).toBeUndefined();
     expect(account.password).toBe('Phare2027');
     expect(Date.parse(account.passwordChangedAt)).toBeGreaterThanOrEqual(before);
     expect(state.refreshTokens.get('mock-refresh-1')?.status).toBe('active');
@@ -303,16 +364,48 @@ describe('changeMockPassword', () => {
     const { state, account } = signedInState();
     openMockSession({ state, account, persistent: true });
 
-    const isChanged = changeMockPassword({
+    const refusal = changeMockPassword({
       state,
       account,
       sessionId: 'mock-session-1',
       body: { current_password: 'lanterne2026', new_password: 'Phare2027' },
     });
 
-    expect(isChanged).toBe(false);
+    expect(refusal).toBe('wrong_password');
     expect(account.password).toBe('Lanterne2026');
     expect(account.passwordChangedAt).toBe('2026-09-03T07:30:00Z');
     expect(state.refreshTokens.get('mock-refresh-2')?.status).toBe('active');
+  });
+
+  it('refuses a missing current password of an account that has one', () => {
+    const { state, account } = signedInState();
+
+    const refusal = changeMockPassword({
+      state,
+      account,
+      sessionId: 'mock-session-1',
+      body: { new_password: 'Phare2027' },
+    });
+
+    expect(refusal).toBe('missing');
+    expect(account.password).toBe('Lanterne2026');
+  });
+
+  it('chooses the first password of an account without one and closes its other sessions', () => {
+    const { state, account } = signedInState();
+    account.password = '';
+    openMockSession({ state, account, persistent: true });
+
+    const refusal = changeMockPassword({
+      state,
+      account,
+      sessionId: 'mock-session-1',
+      body: { new_password: 'Phare2027' },
+    });
+
+    expect(refusal).toBeUndefined();
+    expect(account.password).toBe('Phare2027');
+    expect(state.refreshTokens.get('mock-refresh-1')?.status).toBe('active');
+    expect(state.refreshTokens.get('mock-refresh-2')?.status).toBe('closed');
   });
 });

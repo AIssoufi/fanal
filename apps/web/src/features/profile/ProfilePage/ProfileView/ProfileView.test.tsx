@@ -19,6 +19,7 @@ const PROFILE: ProfileResponse = {
   email: 'camille@maisonlumen.fr',
   time_zone: 'Europe/Paris',
   password_changed_at: '2026-09-03T07:30:00Z',
+  has_password: true,
   session_started_at: '2026-12-01T08:15:00Z',
   is_demo: false,
 };

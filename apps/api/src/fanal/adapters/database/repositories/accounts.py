@@ -145,9 +145,13 @@ class SqlAccountRepository:
         """Return the profile of a user, or none."""
         row = (
             await self._session.execute(
-                select(User.email, User.name, User.timezone, User.password_changed_at).where(
-                    User.id == user_id
-                )
+                select(
+                    User.email,
+                    User.name,
+                    User.timezone,
+                    User.password_changed_at,
+                    User.password_hash.is_not(None).label("has_password"),
+                ).where(User.id == user_id)
             )
         ).one_or_none()
         if row is None:
@@ -158,6 +162,7 @@ class SqlAccountRepository:
             name=row.name,
             time_zone=row.timezone,
             password_changed_at=row.password_changed_at,
+            has_password=row.has_password,
         )
 
     async def update_profile(self, *, user_id: uuid.UUID, changes: ProfileChanges) -> None:

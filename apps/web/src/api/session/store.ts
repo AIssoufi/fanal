@@ -27,6 +27,10 @@ export interface UpdateUserParams {
   name?: string;
   /** New address of the user, as the API stored it; left out, the address stays. */
   email?: string;
+  /**
+   * Whether the user has a password now, as once they chose their first one; left out, it stays.
+   */
+  hasPassword?: boolean;
 }
 
 /** State of the session store. */
@@ -78,7 +82,7 @@ export const sessionStore = createStore<SessionState>()((set, get) => ({
     const { user, workspace, remember } = session;
     set({ session: null, expiredSession: { user, workspace, remember } });
   },
-  updateUser: ({ name, email }) => {
+  updateUser: ({ name, email, hasPassword }) => {
     const { session } = get();
     if (!session) {
       return;
@@ -87,6 +91,7 @@ export const sessionStore = createStore<SessionState>()((set, get) => ({
       ...session.user,
       ...(name !== undefined && { name }),
       ...(email !== undefined && { email }),
+      ...(hasPassword !== undefined && { has_password: hasPassword }),
     };
     set({ session: { ...session, user } });
   },

@@ -3,8 +3,8 @@ import { http, HttpResponse } from 'msw/http';
 import { MOCK_PROBLEMS, NO_CONTENT_STATUS } from '../auth/constants';
 import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
+import { isMockDemoVisitor } from '../auth/utils';
 import { apiUrl } from '../utils';
-import { WRONG_PASSWORD_CODE } from './constants';
 import {
   changeMockPassword,
   findAddressOwner,
@@ -18,8 +18,10 @@ import {
 /**
  * Mocks of the `/me` routes, which behave as the API for the account of the access token: they
  * read and change the profile, and change the password, which closes the other sessions of the
- * account. A missing or unknown token answers 401, after which the app renews its session once.
- * The mocks count no attempts: a wrong current password never answers 429.
+ * account. An account without a password, such as Jade Morel once signed up with Google, chooses
+ * its first one without a current password; Visiteur Démo keeps none (403). A missing or unknown
+ * token answers 401, after which the app renews its session once. The mocks count no attempts: a
+ * wrong current password never answers 429.
  */
 export const profileHandlers = [
   http.get(apiUrl('/me'), ({ request }) => {
@@ -58,11 +60,14 @@ export const profileHandlers = [
     if (errors.length > 0) {
       return problemResponse({ problem: MOCK_PROBLEMS.invalidRequest, errors });
     }
-    const isChanged = changeMockPassword({ state: mockAuthState, ...caller, body });
-    if (!isChanged) {
+    if (isMockDemoVisitor(caller.account.email)) {
+      return problemResponse({ problem: MOCK_PROBLEMS.demoAccountLocked });
+    }
+    const refusal = changeMockPassword({ state: mockAuthState, ...caller, body });
+    if (refusal !== undefined) {
       return problemResponse({
         problem: MOCK_PROBLEMS.invalidRequest,
-        errors: [{ field: 'current_password', code: WRONG_PASSWORD_CODE }],
+        errors: [{ field: 'current_password', code: refusal }],
       });
     }
     return new HttpResponse(null, { status: NO_CONTENT_STATUS });

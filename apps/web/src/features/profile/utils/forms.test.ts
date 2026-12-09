@@ -15,6 +15,7 @@ const PROFILE: ProfileResponse = {
   email: 'camille@maisonlumen.fr',
   time_zone: 'Indian/Comoro',
   password_changed_at: '2026-09-03T07:30:00Z',
+  has_password: true,
   session_started_at: '2026-12-01T08:15:00Z',
   is_demo: false,
 };
@@ -58,6 +59,13 @@ describe('toPasswordChangeRequest', () => {
     expect(
       toPasswordChangeRequest({ currentPassword: 'Lanterne2026', newPassword: 'Phare2027' }),
     ).toEqual({ current_password: 'Lanterne2026', new_password: 'Phare2027' });
+  });
+
+  it('leaves the current password out for an account that chooses its first one', () => {
+    const body = toPasswordChangeRequest({ currentPassword: undefined, newPassword: 'Phare2027' });
+
+    expect(body).toEqual({ new_password: 'Phare2027' });
+    expect(Object.hasOwn(body, 'current_password')).toBe(false);
   });
 });
 

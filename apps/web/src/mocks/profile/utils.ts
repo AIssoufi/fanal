@@ -12,11 +12,18 @@ import type { MockAccount, MockAuthState } from '../auth/types';
 import {
   findMockAccount,
   findTextIssues,
+  hasMockPassword,
   isMockDemoVisitor,
   normalizeEmail,
   readBodyMembers,
 } from '../auth/utils';
-import { PROFILE_UPDATE_FIELDS, TIME_ZONE_MAX_LENGTH } from './constants';
+import {
+  MISSING_CODE,
+  PROFILE_UPDATE_FIELDS,
+  TIME_ZONE_MAX_LENGTH,
+  WRONG_PASSWORD_CODE,
+} from './constants';
+import type { CurrentPasswordRefusal } from './types';
 
 /** Account and session of the access token of a request. */
 export interface MockCaller {
@@ -75,6 +82,7 @@ export function toMockProfile({ state, account, sessionId }: ToMockProfileParams
     name: account.name,
     time_zone: account.timeZone,
     password_changed_at: account.passwordChangedAt,
+    has_password: hasMockPassword(account),
     session_started_at: state.sessions.get(sessionId)?.startedAt ?? null,
     is_demo: isMockDemoVisitor(account.email),
   };
@@ -224,10 +232,57 @@ export function updateMockProfile({ account, body }: UpdateMockProfileParams): v
  * @returns The refused fields, empty when the body is valid.
  */
 export function findPasswordChangeIssues(body: unknown): ProblemIssue[] {
+  const members = readBodyMembers(body);
+  const hasCurrentPassword = !isMissingValue(members.current_password);
   return findTextIssues({
-    members: readBodyMembers(body),
-    rules: { current_password: findLoginPasswordIssue, new_password: findNewPasswordIssue },
+    members,
+    rules: {
+      ...(hasCurrentPassword && { current_password: findLoginPasswordIssue }),
+      new_password: findNewPasswordIssue,
+    },
   });
+}
+
+/**
+ * Tells whether a member of a body is left out, as Pydantic reads an optional field: missing or
+ * `null`.
+ *
+ * @param value Member of the body, of any type.
+ * @returns Whether the body gives no value.
+ * @example isMissingValue(null) // true
+ */
+export function isMissingValue(value: unknown): value is undefined | null {
+  return value === undefined || value === null;
+}
+
+/** Parameters of {@link findCurrentPasswordRefusal}. */
+export interface FindCurrentPasswordRefusalParams {
+  /** Account whose password changes. */
+  account: Pick<MockAccount, 'password'>;
+  /** `current_password` of the body, of any type. */
+  currentPassword: unknown;
+}
+
+/**
+ * Checks the current password that a change gives, as the API does: an account without a
+ * password, created with Google, needs none, and the one it sends is ignored.
+ *
+ * @param params The account and the current password sent.
+ * @returns The code of the refusal, `missing` or `wrong_password`, or `undefined` when the
+ *   password may change.
+ * @example findCurrentPasswordRefusal({ account: DEMO_ACCOUNT, currentPassword: null }) // 'missing'
+ */
+export function findCurrentPasswordRefusal({
+  account,
+  currentPassword,
+}: FindCurrentPasswordRefusalParams): CurrentPasswordRefusal | undefined {
+  if (!hasMockPassword(account)) {
+    return undefined;
+  }
+  if (isMissingValue(currentPassword)) {
+    return MISSING_CODE;
+  }
+  return currentPassword === account.password ? undefined : WRONG_PASSWORD_CODE;
 }
 
 /** Parameters of {@link changeMockPassword}. */
@@ -239,22 +294,27 @@ export interface ChangeMockPasswordParams extends MockCaller {
 }
 
 /**
- * Changes the password of the caller as the API does, once their current password is right: the
- * new one is chosen now, and every other session of the account closes; the session of the call
- * stays.
+ * Changes the password of the caller as the API does, once their current password is right, or
+ * chooses the first one of an account without a password: the new one is chosen now, and every
+ * other session of the account closes; the session of the call stays.
  *
  * @param params The state, the caller and the body.
- * @returns Whether the password changed: `false` when the current password is wrong.
+ * @returns The refusal of the current password, `missing` or `wrong_password`, which changes
+ *   nothing, or `undefined` once the password changed.
  */
 export function changeMockPassword({
   state,
   account,
   sessionId,
   body,
-}: ChangeMockPasswordParams): boolean {
+}: ChangeMockPasswordParams): CurrentPasswordRefusal | undefined {
   const members = readBodyMembers(body);
-  if (members.current_password !== account.password) {
-    return false;
+  const refusal = findCurrentPasswordRefusal({
+    account,
+    currentPassword: members.current_password,
+  });
+  if (refusal !== undefined) {
+    return refusal;
   }
   account.password = String(members.new_password);
   account.passwordChangedAt = new Date().toISOString();
@@ -264,5 +324,5 @@ export function changeMockPassword({
       token.status = 'closed';
     }
   });
-  return true;
+  return undefined;
 }

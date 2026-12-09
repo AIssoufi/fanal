@@ -49,5 +49,18 @@ export const passwordChangeSchema = z.object({
   }),
 });
 
-/** Values that the form of a new password gives once valid. */
-export type PasswordChangeFormOutput = z.output<typeof passwordChangeSchema>;
+/**
+ * Form of the first password of an account without one, created with Google: a new password that
+ * follows the rules of the API. The form shows no current password, so it leaves the profile
+ * without it.
+ */
+export const passwordChoiceSchema = passwordChangeSchema.extend({
+  currentPassword: z.string().transform(() => undefined),
+});
+
+/**
+ * Values that the form of a new password gives once valid: without a current password for an
+ * account that chooses its first one.
+ */
+export type PasswordChangeFormOutput =
+  z.output<typeof passwordChangeSchema> | z.output<typeof passwordChoiceSchema>;
