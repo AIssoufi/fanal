@@ -148,7 +148,7 @@ describe('PasswordCard of an account created with Google', () => {
     expect(
       screen.getByText('8 caractères minimum, dont un chiffre et une majuscule'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enregistrer le mot de passe' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mettre à jour' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Annuler' }));
@@ -165,7 +165,7 @@ describe('PasswordCard of an account created with Google', () => {
 
     await user.click(screen.getByRole('button', { name: 'Choisir un mot de passe' }));
     await user.type(screen.getByLabelText('Nouveau mot de passe'), 'Phare2027');
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer le mot de passe' }));
 
     expect(await screen.findByText('Mot de passe enregistré à l’instant.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Modifier le mot de passe' })).toHaveFocus();
@@ -184,7 +184,7 @@ describe('PasswordCard of an account created with Google', () => {
 
     await user.click(screen.getByRole('button', { name: 'Choisir un mot de passe' }));
     await user.type(screen.getByLabelText('Nouveau mot de passe'), 'phare');
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer le mot de passe' }));
 
     expect(
       await screen.findByText(

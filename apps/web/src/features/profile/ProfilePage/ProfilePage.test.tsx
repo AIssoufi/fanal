@@ -70,13 +70,30 @@ describe('ProfilePage', () => {
 
     await user.click(card.getByRole('button', { name: 'Choisir un mot de passe' }));
     await user.type(card.getByLabelText('Nouveau mot de passe'), 'Phare2027');
-    await user.click(card.getByRole('button', { name: 'Enregistrer' }));
+    await user.click(card.getByRole('button', { name: 'Enregistrer le mot de passe' }));
 
     expect(await card.findByText('Mot de passe enregistré à l’instant.')).toBeInTheDocument();
     expect(card.getByRole('button', { name: 'Modifier le mot de passe' })).toHaveFocus();
     expect(sessionStore.getState().session?.user.has_password).toBe(true);
     const signIn = await logIn({ email: jade.email, password: 'Phare2027', remember: false });
     expect(signIn.user.has_password).toBe(true);
+  });
+
+  it('names the button of the first password apart from the "Enregistrer" of the header', async () => {
+    const user = userEvent.setup();
+    await openGoogleSignUpTestSession();
+    await renderApp({ path: '/profil' });
+
+    const heading = within(screen.getByRole('main')).getByRole('heading', {
+      level: 2,
+      name: 'Mot de passe',
+    });
+    const card = within(heading.closest('section') ?? document.body);
+    await user.click(card.getByRole('button', { name: 'Choisir un mot de passe' }));
+
+    expect(card.getByRole('button', { name: 'Enregistrer le mot de passe' })).toBeInTheDocument();
+    expect(card.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Enregistrer' })).toHaveLength(1);
   });
 
   it('shows the new name in the navigation once saved', async () => {

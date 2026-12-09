@@ -162,7 +162,7 @@ describe('PasswordForm of an account without a password', () => {
     return { ...result, accountId: user.id };
   }
 
-  it('holds the new password alone, focused, and "Enregistrer"', async () => {
+  it('holds the new password alone, focused, and "Enregistrer le mot de passe"', async () => {
     await renderChoiceForm();
 
     await waitFor(() => {
@@ -172,7 +172,10 @@ describe('PasswordForm of an account without a password', () => {
     expect(screen.getByLabelText('Nouveau mot de passe')).toHaveAccessibleDescription(
       '8 caractères minimum, dont un chiffre et une majuscule',
     );
-    expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveAttribute('type', 'submit');
+    expect(screen.getByRole('button', { name: 'Enregistrer le mot de passe' })).toHaveAttribute(
+      'type',
+      'submit',
+    );
     expect(screen.getByRole('button', { name: 'Annuler' })).toHaveAttribute('type', 'button');
     expect(screen.queryByRole('button', { name: 'Mettre à jour' })).toBeNull();
   });
@@ -194,7 +197,7 @@ describe('PasswordForm of an account without a password', () => {
     const user = userEvent.setup();
     await renderChoiceForm();
 
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer le mot de passe' }));
 
     await waitFor(() => {
       expect(screen.getByLabelText('Nouveau mot de passe')).toHaveAccessibleDescription(
@@ -208,7 +211,7 @@ describe('PasswordForm of an account without a password', () => {
     const user = userEvent.setup();
     const { container } = await renderChoiceForm();
 
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer le mot de passe' }));
     await screen.findByText(
       'Le mot de passe doit faire 8 caractères minimum, dont un chiffre et une majuscule.',
     );
