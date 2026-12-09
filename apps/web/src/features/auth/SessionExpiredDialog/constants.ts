@@ -13,3 +13,13 @@ export const SESSION_EXPIRED_TEXTS = {
   changeAccount: 'Changer de compte',
   reconnect: 'Se reconnecter',
 } as const;
+
+/**
+ * Key of the form of an account with a password: the two forms take different keys, so that
+ * React builds the fields of each anew rather than turn the uncontrolled address of one into the
+ * controlled address of the other.
+ */
+export const PASSWORD_FORM_KEY = 'password';
+
+/** Key of the form of an account without a password, which signs in again with Google. */
+export const GOOGLE_FORM_KEY = 'google';

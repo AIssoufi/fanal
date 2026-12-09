@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { sessionStore } from '../../../api/session/store';
 import { DEMO_ACCOUNT } from '../../../mocks/auth/constants';
@@ -253,6 +253,31 @@ describe('SessionExpiredDialog of an account without a password', () => {
     ).toBeTruthy();
     expect(within(dialog).queryByRole('alert')).toBeNull();
     expect(await findAxeViolations(dialog)).toEqual([]);
+  });
+
+  it('swaps the fields of the two states without React warnings', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    openTestSession();
+    await renderApp({ path: '/brouillons' });
+
+    act(() => {
+      sessionStore.getState().expireSession();
+    });
+    act(() => {
+      openTestSession({ hasPassword: false });
+    });
+    act(() => {
+      sessionStore.getState().expireSession();
+    });
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Votre session a expiré' });
+    expect(within(dialog).getByLabelText('Compte')).toHaveValue('camille@maisonlumen.fr');
+    expect(within(dialog).queryByLabelText('Mot de passe')).toBeNull();
+    act(() => {
+      sessionStore.getState().closeSession();
+    });
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 
   it('puts the focus on « Continuer avec Google »', async () => {

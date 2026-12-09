@@ -8,7 +8,7 @@ import { isDemoSession, isPasswordlessSession } from '../../../api/session/utils
 import { GOOGLE_ERROR_CALLOUTS } from '../constants/google';
 import { FormAlert } from '../FormAlert/FormAlert';
 import { GoogleButton } from '../GoogleButton/GoogleButton';
-import { SESSION_EXPIRED_TEXTS } from './constants';
+import { GOOGLE_FORM_KEY, PASSWORD_FORM_KEY, SESSION_EXPIRED_TEXTS } from './constants';
 import { useGoogleReconnect } from './hooks/useGoogleReconnect/useGoogleReconnect';
 import { useReconnectForm } from './hooks/useReconnectForm/useReconnectForm';
 import * as styles from './SessionExpiredDialog.css';
@@ -102,7 +102,14 @@ export function SessionExpiredDialog() {
       }
     >
       {reconnectsWithGoogle ? (
-        <form id={formId} noValidate className={styles.form} onSubmit={startGoogle}>
+        // Its own key, so that React never reuses the uncontrolled fields of the other form.
+        <form
+          key={GOOGLE_FORM_KEY}
+          id={formId}
+          noValidate
+          className={styles.form}
+          onSubmit={startGoogle}
+        >
           <TextField
             name="email"
             label={SESSION_EXPIRED_TEXTS.accountLabel}
@@ -115,6 +122,7 @@ export function SessionExpiredDialog() {
         </form>
       ) : (
         <form
+          key={PASSWORD_FORM_KEY}
           id={formId}
           noValidate
           className={styles.form}
