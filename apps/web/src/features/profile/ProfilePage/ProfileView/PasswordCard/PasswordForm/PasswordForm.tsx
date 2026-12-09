@@ -11,26 +11,41 @@ export interface PasswordFormProps {
   onChanged?: () => unknown;
   /** Closes the form without sending it. Without it, "Annuler" does nothing. */
   onCancel?: () => unknown;
+  /**
+   * Whether the account has a password, which the form asks first. `false` for an account created
+   * with Google: the form holds the new password alone, saved by "Enregistrer".
+   *
+   * @default true
+   */
+  needsCurrentPassword?: boolean;
 }
 
 /**
  * Open state of the "Mot de passe" card of the Profile mockup: the current password, the new one
- * with the rules in its hint, then "Mettre à jour" and "Annuler". It takes the focus on the
- * current password as it opens; the errors show under their field, or under the buttons.
+ * with the rules in its hint, then "Mettre à jour" and "Annuler". For an account without a
+ * password, the state « Compte Google » of the decision on #148: the new password alone, then
+ * "Enregistrer" and "Annuler". It takes the focus on its first field as it opens; the errors show
+ * under their field, or under the buttons.
  */
-export function PasswordForm({ onChanged, onCancel }: PasswordFormProps) {
-  const { form, formError, submit } = usePasswordChangeForm({ onChanged });
+export function PasswordForm({
+  onChanged,
+  onCancel,
+  needsCurrentPassword = true,
+}: PasswordFormProps) {
+  const { form, formError, submit } = usePasswordChangeForm({ onChanged, needsCurrentPassword });
   const { errors, isSubmitting } = form.formState;
 
   return (
     <form noValidate className={styles.form} onSubmit={(event) => void submit(event)}>
-      <TextField
-        {...form.register('currentPassword')}
-        label={PROFILE_TEXTS.currentPasswordLabel}
-        type="password"
-        autoComplete="current-password"
-        error={errors.currentPassword?.message}
-      />
+      {needsCurrentPassword && (
+        <TextField
+          {...form.register('currentPassword')}
+          label={PROFILE_TEXTS.currentPasswordLabel}
+          type="password"
+          autoComplete="current-password"
+          error={errors.currentPassword?.message}
+        />
+      )}
       <TextField
         {...form.register('newPassword')}
         label={PROFILE_TEXTS.newPasswordLabel}
@@ -41,7 +56,7 @@ export function PasswordForm({ onChanged, onCancel }: PasswordFormProps) {
       />
       <div className={styles.buttons}>
         <Button type="submit" variant="primary" disabled={isSubmitting}>
-          {PROFILE_TEXTS.updatePassword}
+          {needsCurrentPassword ? PROFILE_TEXTS.updatePassword : PROFILE_TEXTS.savePassword}
         </Button>
         <Button onClick={() => void onCancel?.()}>{PROFILE_TEXTS.cancel}</Button>
       </div>

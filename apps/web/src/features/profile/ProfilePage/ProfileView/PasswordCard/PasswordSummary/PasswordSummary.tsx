@@ -11,6 +11,12 @@ export interface PasswordSummaryProps {
   /** Opens the form of a new password. Without it, the button does nothing. */
   onEdit?: () => unknown;
   /**
+   * Text of the button, such as "Choisir un mot de passe" for an account without a password.
+   *
+   * @default PROFILE_TEXTS.editPassword
+   */
+  editLabel?: string;
+  /**
    * Whether the button takes the focus when it shows, once the form it replaces closed, so that
    * the keyboard stays where the user was.
    *
@@ -23,14 +29,19 @@ export interface PasswordSummaryProps {
  * Closed state of the "Mot de passe" card of the Profile mockup: when the password last changed,
  * and the button that opens the form of a new password. Without info, the line is left out.
  */
-export function PasswordSummary({ info, onEdit, focusOnMount = false }: PasswordSummaryProps) {
+export function PasswordSummary({
+  info,
+  onEdit,
+  editLabel = PROFILE_TEXTS.editPassword,
+  focusOnMount = false,
+}: PasswordSummaryProps) {
   const editRef = useFocusOnMount<HTMLButtonElement>(focusOnMount);
 
   return (
     <div className={styles.summary}>
       {info && <p className={styles.info}>{info}</p>}
       <Button ref={editRef} className={styles.edit} onClick={() => void onEdit?.()}>
-        {PROFILE_TEXTS.editPassword}
+        {editLabel}
       </Button>
     </div>
   );

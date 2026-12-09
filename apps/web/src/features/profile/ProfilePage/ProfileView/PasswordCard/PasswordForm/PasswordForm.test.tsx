@@ -8,7 +8,7 @@ import { server } from '../../../../../../mocks/server';
 import { apiUrl } from '../../../../../../mocks/utils';
 import { findAxeViolations } from '../../../../../../test/axe';
 import { createQueryWrapper } from '../../../../../../test/query';
-import { signInWithMocks } from '../../../../../../test/session';
+import { openGoogleSignUpTestSession, signInWithMocks } from '../../../../../../test/session';
 import { PasswordForm } from './PasswordForm';
 
 /** Parameters of {@link renderForm}. */
@@ -142,6 +142,76 @@ describe('PasswordForm', () => {
 
     await user.click(screen.getByRole('button', { name: 'Mettre à jour' }));
     await screen.findByText('Saisissez votre mot de passe actuel.');
+
+    expect(await findAxeViolations(container)).toEqual([]);
+  });
+});
+
+describe('PasswordForm of an account without a password', () => {
+  /**
+   * Renders the form of Jade Morel, signed up with Google, inside a data layer.
+   *
+   * @param onChanged Called once the password is saved.
+   * @returns The render result and the id of the account.
+   */
+  async function renderChoiceForm(onChanged?: () => unknown) {
+    const { user } = await openGoogleSignUpTestSession();
+    const result = render(<PasswordForm needsCurrentPassword={false} onChanged={onChanged} />, {
+      wrapper: createQueryWrapper(),
+    });
+    return { ...result, accountId: user.id };
+  }
+
+  it('holds the new password alone, focused, and "Enregistrer"', async () => {
+    await renderChoiceForm();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Nouveau mot de passe')).toHaveFocus();
+    });
+    expect(screen.queryByLabelText('Mot de passe actuel')).toBeNull();
+    expect(screen.getByLabelText('Nouveau mot de passe')).toHaveAccessibleDescription(
+      '8 caractères minimum, dont un chiffre et une majuscule',
+    );
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveAttribute('type', 'submit');
+    expect(screen.getByRole('button', { name: 'Annuler' })).toHaveAttribute('type', 'button');
+    expect(screen.queryByRole('button', { name: 'Mettre à jour' })).toBeNull();
+  });
+
+  it('saves the first password with the Enter key, then calls onChanged', async () => {
+    const user = userEvent.setup();
+    const onChanged = vi.fn();
+    const { accountId } = await renderChoiceForm(onChanged);
+
+    await user.type(screen.getByLabelText('Nouveau mot de passe'), 'Phare2027{Enter}');
+
+    await waitFor(() => {
+      expect(onChanged).toHaveBeenCalledTimes(1);
+    });
+    expect(mockAuthState.accounts.find(({ id }) => id === accountId)?.password).toBe('Phare2027');
+  });
+
+  it('shows the rules under the new password, and no error of a current one', async () => {
+    const user = userEvent.setup();
+    await renderChoiceForm();
+
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Nouveau mot de passe')).toHaveAccessibleDescription(
+        'Le mot de passe doit faire 8 caractères minimum, dont un chiffre et une majuscule.',
+      );
+    });
+    expect(screen.queryByText('Saisissez votre mot de passe actuel.')).toBeNull();
+  });
+
+  it('has no axe violation, errors shown', async () => {
+    const user = userEvent.setup();
+    const { container } = await renderChoiceForm();
+
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await screen.findByText(
+      'Le mot de passe doit faire 8 caractères minimum, dont un chiffre et une majuscule.',
+    );
 
     expect(await findAxeViolations(container)).toEqual([]);
   });

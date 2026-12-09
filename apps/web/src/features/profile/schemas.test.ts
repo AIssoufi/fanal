@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { passwordChangeSchema, profileSchema } from './schemas';
+import { passwordChangeSchema, passwordChoiceSchema, profileSchema } from './schemas';
 
 /** Valid values of the "Informations" card. */
 const VALID_PROFILE = {
@@ -128,5 +128,38 @@ describe('passwordChangeSchema', () => {
       currentPassword: 'Raccourcissez le mot de passe : 256 caractères au plus.',
       newPassword: 'Raccourcissez le mot de passe : 256 caractères au plus.',
     });
+  });
+});
+
+describe('passwordChoiceSchema', () => {
+  it('gives the new password alone, whatever the current password holds', () => {
+    expect(passwordChoiceSchema.parse({ currentPassword: '', newPassword: 'Phare2027' })).toEqual({
+      currentPassword: undefined,
+      newPassword: 'Phare2027',
+    });
+    expect(
+      passwordChoiceSchema.parse({ currentPassword: 'Lanterne2026', newPassword: 'Phare2027' })
+        .currentPassword,
+    ).toBeUndefined();
+  });
+
+  it('tells the rules of a new password that breaks one, and nothing of the current one', () => {
+    const rules =
+      'Le mot de passe doit faire 8 caractères minimum, dont un chiffre et une majuscule.';
+
+    expect(
+      messagesOf(passwordChoiceSchema.safeParse({ currentPassword: '', newPassword: '' })),
+    ).toEqual({ newPassword: rules });
+    expect(
+      messagesOf(passwordChoiceSchema.safeParse({ currentPassword: '', newPassword: 'phare2027' })),
+    ).toEqual({ newPassword: rules });
+    expect(
+      messagesOf(
+        passwordChoiceSchema.safeParse({
+          currentPassword: '',
+          newPassword: `A1${'a'.repeat(255)}`,
+        }),
+      ),
+    ).toEqual({ newPassword: 'Raccourcissez le mot de passe : 256 caractères au plus.' });
   });
 });

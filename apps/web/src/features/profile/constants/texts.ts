@@ -32,6 +32,18 @@ export const PROFILE_TEXTS = {
   updatePassword: 'Mettre à jour',
   /** Button that closes the form of a new password. */
   cancel: 'Annuler',
+  /**
+   * Line of the card of an account without a password, created with Google, in place of when the
+   * password last changed: decision on #148, word for word.
+   */
+  googlePasswordInfo:
+    'Vous vous connectez avec Google. Ajoutez un mot de passe pour pouvoir aussi vous connecter avec votre e-mail.',
+  /** Button that opens the form of the first password of an account without one. */
+  choosePassword: 'Choisir un mot de passe',
+  /** Button that saves the first password of an account without one. */
+  savePassword: 'Enregistrer',
+  /** Line of the card once an account without a password chose one on this page. */
+  passwordJustSaved: 'Mot de passe enregistré à l’instant.',
   /** Title of the card of the session. */
   sessionTitle: 'Session',
   /**

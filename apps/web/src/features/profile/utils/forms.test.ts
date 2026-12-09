@@ -60,6 +60,13 @@ describe('toPasswordChangeRequest', () => {
       toPasswordChangeRequest({ currentPassword: 'Lanterne2026', newPassword: 'Phare2027' }),
     ).toEqual({ current_password: 'Lanterne2026', new_password: 'Phare2027' });
   });
+
+  it('leaves the current password out for an account that chooses its first one', () => {
+    const body = toPasswordChangeRequest({ currentPassword: undefined, newPassword: 'Phare2027' });
+
+    expect(body).toEqual({ new_password: 'Phare2027' });
+    expect(Object.hasOwn(body, 'current_password')).toBe(false);
+  });
 });
 
 describe('isSavedProfile', () => {

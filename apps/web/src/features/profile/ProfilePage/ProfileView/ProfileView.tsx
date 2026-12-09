@@ -41,7 +41,8 @@ export interface ProfileViewProps {
  * Content of the "Mon profil" page, from the Profile mockup: the header and its "Enregistrer"
  * button, then the "Informations" card on the left and, on the right, the "Mot de passe" and
  * "Session" cards. The columns stack on a narrow screen. "Notifications par e-mail" is left out
- * until the app sends those e-mails (agreed with Adam, T08c).
+ * until the app sends those e-mails (agreed with Adam, T08c). An account without a password,
+ * created with Google, gets the "Mot de passe" card that offers to choose one (decision on #148).
  *
  * The profile of Visiteur Démo follows the DemoProfile mockup: the address is locked, a card tells
  * that no e-mail leaves the demo, « Votre accès à la démo » gives the role from the session, the
@@ -97,7 +98,11 @@ export function ProfileView({
           {isDemo ? (
             <DemoPasswordCard />
           ) : (
-            <PasswordCard passwordChangedAt={profile?.password_changed_at} now={now} />
+            <PasswordCard
+              passwordChangedAt={profile?.password_changed_at}
+              hasPassword={profile?.has_password}
+              now={now}
+            />
           )}
           <SessionCard
             startedAt={profile?.session_started_at}

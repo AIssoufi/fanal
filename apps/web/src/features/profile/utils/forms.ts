@@ -36,10 +36,18 @@ export function toProfileUpdateRequest(values: ProfileFormOutput): ProfileUpdate
  * Turns the valid values of the form of a new password into the body of `POST /me/password`.
  *
  * @param values Values of the form once checked.
- * @returns The body.
+ * @returns The body, without `current_password` for an account that chooses its first password.
+ * @example toPasswordChangeRequest({ currentPassword: undefined, newPassword: 'Phare2027' })
+ *   // { new_password: 'Phare2027' }
  */
-export function toPasswordChangeRequest(values: PasswordChangeFormOutput): PasswordChangeRequest {
-  return { current_password: values.currentPassword, new_password: values.newPassword };
+export function toPasswordChangeRequest({
+  currentPassword,
+  newPassword,
+}: PasswordChangeFormOutput): PasswordChangeRequest {
+  if (currentPassword === undefined) {
+    return { new_password: newPassword };
+  }
+  return { current_password: currentPassword, new_password: newPassword };
 }
 
 /** Parameters of {@link isSavedProfile}. */
