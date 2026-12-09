@@ -1,9 +1,9 @@
 import { http } from 'msw/http';
 
-import { logIn, openDemoSession, signUpWithGoogle } from '../api/auth';
+import { logIn, openDemoSession, signUp, signUpWithGoogle } from '../api/auth';
 import { acceptInvitation } from '../api/team';
 import { sessionStore } from '../api/session/store';
-import type { SessionResponse } from '../api/types';
+import type { SessionResponse, SignUpRequest } from '../api/types';
 import type { SessionSummary } from '../components/AppLayout/types';
 import { DEMO_ACCOUNT } from '../mocks/auth/constants';
 import { mockAuthState } from '../mocks/auth/state';
@@ -159,6 +159,27 @@ export async function openGoogleSignUpTestSession(): Promise<SessionResponse> {
     workspace_name: TEST_GOOGLE_WORKSPACE_NAME,
     accept_terms: true,
   });
+  sessionStore.getState().openSession({ response, remember: false });
+  return response;
+}
+
+/** Account that the sign-up of the tests creates, with its workspace Atelier Morel. */
+export const TEST_SIGN_UP: SignUpRequest = {
+  name: 'Inès Morel',
+  email: 'ines@atelier-morel.fr',
+  password: 'Atelier2026',
+  workspace_name: 'Atelier Morel',
+};
+
+/**
+ * Signs the app in on a workspace created during the session by the sign-up form: Inès Morel
+ * signs up for Atelier Morel, of which she is the admin, and her session opens in the store, as
+ * the page `/inscription` does.
+ *
+ * @returns The session that the mocks answered, on the new workspace.
+ */
+export async function openSignUpTestSession(): Promise<SessionResponse> {
+  const response = await signUp(TEST_SIGN_UP);
   sessionStore.getState().openSession({ response, remember: false });
   return response;
 }

@@ -6,7 +6,6 @@ import { mockAccountsState, resetMockAccounts } from './state';
 import type { MockAccountsState } from './types';
 import {
   connectMockAccount,
-  listMockPostAccounts,
   reconnectMockAccount,
   simulatedHandle,
   toAccountResponse,
@@ -186,37 +185,5 @@ describe('toAccountResponse', () => {
     }
 
     expect(toAccountResponse({ ...first, workspaceId: MOCK_WORKSPACE_ID })).toEqual(first);
-  });
-});
-
-describe('listMockPostAccounts', () => {
-  it('finds the account of each network of a post, in its order', () => {
-    const accounts = listMockPostAccounts({
-      state: freshState(),
-      workspaceId: MOCK_WORKSPACE_ID,
-      networks: ['x', 'facebook'],
-    });
-
-    expect(accounts.map(({ id }) => id)).toEqual([
-      MOCK_SOCIAL_ACCOUNTS.x,
-      MOCK_SOCIAL_ACCOUNTS.facebook,
-    ]);
-  });
-
-  it('leaves out a disconnected account and those of another workspace', () => {
-    const state = freshState();
-    state.accounts = state.accounts.map((account) =>
-      account.network === 'x' ? { ...account, status: 'disconnected' as const } : account,
-    );
-
-    expect(
-      listMockPostAccounts({ state, workspaceId: MOCK_WORKSPACE_ID, networks: ['x', 'tiktok'] }),
-    ).toMatchObject([{ network: 'tiktok' }]);
-    expect(
-      listMockPostAccounts({ state, workspaceId: 'atelier-morel', networks: ['tiktok'] }),
-    ).toEqual([]);
-    expect(listMockPostAccounts({ state, workspaceId: MOCK_WORKSPACE_ID, networks: [] })).toEqual(
-      [],
-    );
   });
 });

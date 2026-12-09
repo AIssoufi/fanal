@@ -1,5 +1,6 @@
-import type { PostResponse, PostSort, PostStatus } from '../../api/types';
-import { MOCK_ACCOUNT_NAMES, MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
+import type { PostResponse, PostSort, PostStatus, PostTargetResponse } from '../../api/types';
+import { findMockNetworkAccount } from '../accounts/postAccounts';
+import { mockAccountsState } from '../accounts/state';
 import { mockMediaState } from '../media/state';
 import { findMockMedia } from '../media/utils';
 import {
@@ -49,11 +50,39 @@ export interface ToMockPostParams {
 }
 
 /**
+ * Builds the accounts of a post that the API answers, from the accounts of its workspace in the
+ * mocks of the accounts: the five of Maison Lumen, or those that the Simulator connected to a
+ * workspace created during the session, with their name in Fanal. A network on which the
+ * workspace never had an account gives none.
+ *
+ * @param seed Post of the mocks.
+ * @returns Its accounts, in the order of its networks, with how the publishing went on each.
+ */
+function toMockTargets(seed: MockPostSeed): PostTargetResponse[] {
+  const workspaceId = getMockPostWorkspaceId(seed);
+  return seed.networks.flatMap((network) => {
+    const account = findMockNetworkAccount({ state: mockAccountsState, workspaceId, network });
+    if (!account) {
+      return [];
+    }
+    return [
+      {
+        account_id: account.id,
+        network,
+        display_name: account.display_name,
+        handle: account.handle,
+        ...(seed.targets?.[network] ?? MOCK_UNTRIED_TARGET),
+      },
+    ];
+  });
+}
+
+/**
  * Builds the post that the API answers from a post of the mocks.
  *
  * @param params The post of the mocks and the time of the request.
- * @returns The post, with its accounts, its media as the library of the mocks gives them, and its
- * dates in UTC.
+ * @returns The post, with the accounts of its workspace, its media as the library of the mocks
+ * gives them, and its dates in UTC.
  */
 export function toMockPost({ seed, now }: ToMockPostParams): PostResponse {
   const changedAt = getMockChangedAt({ seed, now });
@@ -66,12 +95,7 @@ export function toMockPost({ seed, now }: ToMockPostParams): PostResponse {
     repeat_rule: seed.repeatRule ?? null,
     author: { ...seed.author },
     thread: [...seed.thread],
-    targets: seed.networks.map((network) => ({
-      account_id: MOCK_SOCIAL_ACCOUNTS[network],
-      network,
-      ...MOCK_ACCOUNT_NAMES[network],
-      ...(seed.targets?.[network] ?? MOCK_UNTRIED_TARGET),
-    })),
+    targets: toMockTargets(seed),
     media: (seed.mediaIds ?? []).flatMap((mediaId) => {
       const media = findMockMedia({ mediaId, state: mockMediaState });
       return media ? [media] : [];

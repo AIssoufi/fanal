@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { MS_PER_HOUR } from '../../constants/dates';
+import { MOCK_SOCIAL_ACCOUNTS } from '../accounts/constants';
+import { mockAccountsState } from '../accounts/state';
+import { connectMockAccount } from '../accounts/utils';
 import { MOCK_LAMP_ALT_TEXT, MOCK_MEDIA_SEEDS } from '../media/constants';
 import { mockMediaState } from '../media/state';
-import { MOCK_POST_SEEDS, MOCK_WORKSPACE_ID } from './constants';
+import { MOCK_POST_SEEDS, MOCK_UNTRIED_TARGET, MOCK_WORKSPACE_ID } from './constants';
 import type { MockPostSeed, MockPostsState } from './types';
 import {
   findMockPost,
@@ -137,6 +140,77 @@ describe('toMockPost', () => {
       ['Le four de l’atelier', 'Le four allumé'],
       ['Suspension Opaline', MOCK_LAMP_ALT_TEXT],
     ]);
+  });
+
+  it('gives the accounts of Maison Lumen to its posts, with how the publishing went', () => {
+    const seed: MockPostSeed = {
+      ...THREAD,
+      networks: ['facebook', 'tiktok'],
+      targets: { facebook: { ...MOCK_UNTRIED_TARGET, status: 'published' } },
+    };
+
+    expect(toMockPost({ seed, now: NOW }).targets).toEqual([
+      expect.objectContaining({
+        account_id: MOCK_SOCIAL_ACCOUNTS.facebook,
+        network: 'facebook',
+        display_name: 'Maison Lumen',
+        handle: '@maisonlumen',
+        status: 'published',
+      }),
+      expect.objectContaining({
+        account_id: MOCK_SOCIAL_ACCOUNTS.tiktok,
+        display_name: 'lumen.atelier',
+        handle: '@lumen.atelier',
+        status: 'pending',
+      }),
+    ]);
+  });
+
+  it('gives a post of a workspace created during the session the accounts of that workspace', () => {
+    const facebook = connectMockAccount({
+      state: mockAccountsState,
+      workspaceId: NEW_WORKSPACE_ID,
+      workspaceName: 'Atelier Morel',
+      network: 'facebook',
+      now: NOW,
+    });
+    const seed: MockPostSeed = { ...NEW_DRAFT, networks: ['facebook'] };
+
+    expect(toMockPost({ seed, now: NOW }).targets).toEqual([
+      expect.objectContaining({
+        account_id: facebook.id,
+        network: 'facebook',
+        display_name: 'Atelier Morel',
+        handle: '@ateliermorel',
+        status: 'pending',
+      }),
+    ]);
+  });
+
+  it('shows the name in Fanal of an account renamed since, and a disconnected one', () => {
+    const accounts = mockAccountsState.accounts.map((account) => {
+      if (account.id === MOCK_SOCIAL_ACCOUNTS.x) {
+        return { ...account, display_name: 'Lumen sur X' };
+      }
+      if (account.id === MOCK_SOCIAL_ACCOUNTS.facebook) {
+        return { ...account, status: 'disconnected' as const };
+      }
+      return account;
+    });
+    mockAccountsState.accounts = accounts;
+    const seed: MockPostSeed = { ...THREAD, networks: ['facebook', 'x'] };
+
+    expect(toMockPost({ seed, now: NOW }).targets).toMatchObject([
+      { account_id: MOCK_SOCIAL_ACCOUNTS.facebook, display_name: 'Maison Lumen' },
+      { account_id: MOCK_SOCIAL_ACCOUNTS.x, display_name: 'Lumen sur X' },
+    ]);
+  });
+
+  it('gives no account for a network on which the workspace never had one', () => {
+    const seed: MockPostSeed = { ...NEW_DRAFT, networks: ['facebook', 'x'] };
+
+    expect(toMockPost({ seed, now: NOW }).targets).toEqual([]);
+    expect(toMockPost({ seed: { ...THREAD, networks: [] }, now: NOW }).targets).toEqual([]);
   });
 });
 

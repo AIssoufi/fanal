@@ -5,7 +5,8 @@ import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
 import { findMockCaller } from '../profile/utils';
 import { mockAccountsState } from '../accounts/state';
-import { listMockPostAccounts } from '../accounts/utils';
+import { listMockPostAccounts } from '../accounts/postAccounts';
+import { listMockAccounts } from '../accounts/utils';
 import { MOCK_REVIEW_PROBLEMS } from '../reviews/constants';
 import { mockPostNeedsReview } from '../reviews/utils';
 import { apiUrl } from '../utils';
@@ -150,7 +151,10 @@ export const postHandlers = [
     if (account.workspace.role === 'viewer') {
       return problemResponse({ problem: MOCK_POST_PROBLEMS.roleNotAllowed });
     }
-    const { values, issues } = readMockPostValues(await readJson(request));
+    const { values, issues } = readMockPostValues({
+      body: await readJson(request),
+      accounts: listMockAccounts({ state: mockAccountsState, workspaceId: account.workspace.id }),
+    });
     if (issues) {
       return problemResponse({ problem: MOCK_POST_PROBLEMS.invalidRequest, errors: issues });
     }
@@ -186,7 +190,10 @@ export const postHandlers = [
     if (!isEditableStatus(post.status)) {
       return problemResponse({ problem: MOCK_POST_PROBLEMS.postNotEditable });
     }
-    const { values, issues } = readMockPostValues(await readJson(request));
+    const { values, issues } = readMockPostValues({
+      body: await readJson(request),
+      accounts: listMockAccounts({ state: mockAccountsState, workspaceId: workspace.id }),
+    });
     if (issues) {
       return problemResponse({ problem: MOCK_POST_PROBLEMS.invalidRequest, errors: issues });
     }

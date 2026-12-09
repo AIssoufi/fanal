@@ -12,7 +12,7 @@ import { findMockPost, stampMockChange, toMockPost } from '../posts/utils';
 import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
 import { mockAccountsState } from '../accounts/state';
-import { listMockPostAccounts } from '../accounts/utils';
+import { listMockPostAccounts } from '../accounts/postAccounts';
 import { MOCK_REVIEW_PROBLEMS, SUBMITTABLE_STATUSES } from './constants';
 import { mockReviewsState } from './state';
 import {
