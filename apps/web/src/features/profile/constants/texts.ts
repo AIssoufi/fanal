@@ -40,8 +40,11 @@ export const PROFILE_TEXTS = {
     'Vous vous connectez avec Google. Ajoutez un mot de passe pour pouvoir aussi vous connecter avec votre e-mail.',
   /** Button that opens the form of the first password of an account without one. */
   choosePassword: 'Choisir un mot de passe',
-  /** Button that saves the first password of an account without one. */
-  savePassword: 'Enregistrer',
+  /**
+   * Button that saves the first password of an account without one. Not the "Enregistrer" of the
+   * header, which saves the "Informations" card: decision on #178, word for word.
+   */
+  savePassword: 'Enregistrer le mot de passe',
   /** Line of the card once an account without a password chose one on this page. */
   passwordJustSaved: 'Mot de passe enregistré à l’instant.',
   /** Title of the card of the session. */

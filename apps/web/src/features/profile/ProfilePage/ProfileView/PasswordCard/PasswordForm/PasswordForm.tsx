@@ -13,7 +13,7 @@ export interface PasswordFormProps {
   onCancel?: () => unknown;
   /**
    * Whether the account has a password, which the form asks first. `false` for an account created
-   * with Google: the form holds the new password alone, saved by "Enregistrer".
+   * with Google: the form holds the new password alone, saved by "Enregistrer le mot de passe".
    *
    * @default true
    */
@@ -24,8 +24,8 @@ export interface PasswordFormProps {
  * Open state of the "Mot de passe" card of the Profile mockup: the current password, the new one
  * with the rules in its hint, then "Mettre à jour" and "Annuler". For an account without a
  * password, the state « Compte Google » of the decision on #148: the new password alone, then
- * "Enregistrer" and "Annuler". It takes the focus on its first field as it opens; the errors show
- * under their field, or under the buttons.
+ * "Enregistrer le mot de passe" (decision on #178) and "Annuler". It takes the focus on its first
+ * field as it opens; the errors show under their field, or under the buttons.
  */
 export function PasswordForm({
   onChanged,
