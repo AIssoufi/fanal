@@ -8,11 +8,13 @@ import {
   findLoginIssues,
   findMockAccount,
   findSignupIssues,
+  hasMockPassword,
   isMockDemoVisitor,
   normalizeEmail,
   openMockSession,
   readBodyMembers,
   renewMockSession,
+  toGoogleFailurePage,
   toMockAccount,
 } from './utils';
 
@@ -185,6 +187,32 @@ describe('isMockDemoVisitor', () => {
   );
 });
 
+describe('toGoogleFailurePage', () => {
+  it.each([
+    ['/publier', '/connexion?echec=erreur&retour=%2Fpublier'],
+    ['/calendrier?vue=semaine', '/connexion?echec=erreur&retour=%2Fcalendrier%3Fvue%3Dsemaine'],
+  ])('keeps the page %j to come back to', (returnPath, page) => {
+    expect(toGoogleFailurePage(returnPath)).toBe(page);
+  });
+
+  it.each(['/', '//evil.example', 'https://evil.example/', '', 12, null, undefined])(
+    'leaves out the dashboard or a value that is not a page of the app, %j',
+    (returnPath) => {
+      expect(toGoogleFailurePage(returnPath)).toBe('/connexion?echec=erreur');
+    },
+  );
+});
+
+describe('hasMockPassword', () => {
+  it.each(['Lanterne2026', ' ', 'a'])('tells that the password %j is one', (password) => {
+    expect(hasMockPassword({ password })).toBe(true);
+  });
+
+  it('tells that an account created with Google, or the demo account, has none', () => {
+    expect(hasMockPassword({ password: '' })).toBe(false);
+  });
+});
+
 describe('toMockAccount', () => {
   it('builds the account as the API stores it', () => {
     const account = toMockAccount({
@@ -253,7 +281,13 @@ describe('openMockSession', () => {
       access_token: 'mock-access-1',
       token_type: 'bearer',
       expires_in: 900,
-      user: { id: account.id, email: account.email, name: account.name, is_demo: false },
+      user: {
+        id: account.id,
+        email: account.email,
+        name: account.name,
+        is_demo: false,
+        has_password: true,
+      },
       workspace: account.workspace,
     });
     expect(state.cookie).toBe('mock-refresh-1');

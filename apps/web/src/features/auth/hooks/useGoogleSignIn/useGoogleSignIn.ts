@@ -15,6 +15,12 @@ export interface StartGoogleSignInParams {
   remember?: boolean;
   /** Page of the app to open once signed in; the dashboard when missing. */
   returnPath?: string;
+  /**
+   * Address of the account that signs in again, from the session expired dialog: Google offers
+   * it first, and the API opens no session on another address. The draft of the tab, which only
+   * that account can open, then stays. Any account when missing.
+   */
+  email?: string;
 }
 
 /** What {@link useGoogleSignIn} gives to « Continuer avec Google ». */
@@ -31,10 +37,11 @@ export interface GoogleSignIn {
 }
 
 /**
- * Starts a sign-in with Google from the sign-in page: the API answers the page of Google, where
- * the browser goes; Google then sends it back to the API, which opens the session and sends it on
- * to the page asked for. With the mocks, the answer is that page itself, whose session the mocks
- * opened already: the tab forgets the session, the reads and the draft it held, then opens the
+ * Starts a sign-in with Google, from the sign-in page or from the session expired dialog: the API
+ * answers the page of Google, where the browser goes; Google then sends it back to the API, which
+ * opens the session and sends it on to the page asked for. With the mocks, the answer is that page
+ * itself, whose session the mocks opened already: the tab forgets the session, the reads and the
+ * draft it held, the draft staying when the same account signs in again (`email`), then opens the
  * page, which restores the session from the cookie. A start that fails tells why, and a new try is
  * possible at once; a second call while one runs sends nothing. Back from Google with the back
  * button, a page that the browser kept in its cache can start again. Must be rendered inside a
@@ -69,7 +76,11 @@ export function useGoogleSignIn(): GoogleSignIn {
   }, [stopStarting]);
 
   const start = useCallback(
-    async ({ remember = false, returnPath }: StartGoogleSignInParams = {}): Promise<void> => {
+    async ({
+      remember = false,
+      returnPath,
+      email,
+    }: StartGoogleSignInParams = {}): Promise<void> => {
       if (isStartingRef.current) {
         return;
       }
@@ -78,18 +89,26 @@ export function useGoogleSignIn(): GoogleSignIn {
       setError(undefined);
       let url: string;
       try {
-        ({ authorize_url: url } = await startGoogleSignIn({ remember, return_path: returnPath }));
+        ({ authorize_url: url } = await startGoogleSignIn({
+          remember,
+          return_path: returnPath,
+          email,
+        }));
       } catch (caught) {
         setError(getGoogleStartError(caught));
         stopStarting();
         return;
       }
+      // Only the account of the address can sign in again: its draft stays for it.
+      const signsSameAccountIn = email !== undefined;
       followAuthorization({
         url,
         openInApp: (href) => {
           sessionStore.getState().closeSession();
           queryClient.clear();
-          composeDraftStore.getState().clearDraft();
+          if (!signsSameAccountIn) {
+            composeDraftStore.getState().clearDraft();
+          }
           stopStarting();
           void navigate({ href, replace: true });
         },

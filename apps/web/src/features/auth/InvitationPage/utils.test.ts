@@ -150,7 +150,13 @@ describe('formatElsewhereAdvice', () => {
 describe('formatWelcomeToast', () => {
   it('welcomes the new member to the workspace, with the role, without their name', () => {
     const session = buildSessionResponse({
-      user: { id: 'lea', email: 'lea@maisonlumen.fr', name: 'Léa Moreau', is_demo: false },
+      user: {
+        id: 'lea',
+        email: 'lea@maisonlumen.fr',
+        name: 'Léa Moreau',
+        is_demo: false,
+        has_password: true,
+      },
       workspace: { id: 'ws', name: 'Maison Lumen', role: 'editor', requires_review: true },
     });
 
@@ -167,7 +173,7 @@ describe('formatWelcomeToast', () => {
     });
     expect(
       formatWelcomeToast({
-        user: { id: 'x', email: 'x@y.fr', name: '  ', is_demo: false },
+        user: { id: 'x', email: 'x@y.fr', name: '  ', is_demo: false, has_password: true },
         workspace: { id: 'ws', name: ' ', role: 'owner' as 'admin', requires_review: false },
       }),
     ).toEqual({ title: 'Bienvenue', message: 'Vous avez rejoint l’équipe.' });

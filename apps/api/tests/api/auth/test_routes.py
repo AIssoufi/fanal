@@ -63,6 +63,7 @@ def test_signs_up_and_answers_the_session(auth_client: TestClient, fakes: FakeSe
         "email": EMAIL,
         "name": "Camille Roux",
         "is_demo": False,
+        "has_password": True,
     }
     assert body["workspace"] == {
         "id": str(user.workspaces[0][0]),

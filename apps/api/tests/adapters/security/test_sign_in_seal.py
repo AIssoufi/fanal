@@ -64,6 +64,31 @@ def test_gives_back_the_pending_sign_in(seal: JwtSignInSeal) -> None:
     assert seal.unseal(seal.seal(PENDING), now=START) == PENDING
 
 
+def test_gives_back_the_account_that_signs_in_again(seal: JwtSignInSeal) -> None:
+    pending = replace(PENDING, email="camille@maisonlumen.fr")
+
+    assert seal.unseal(seal.seal(pending), now=START) == pending
+
+
+def test_seals_no_address_for_any_account(seal: JwtSignInSeal) -> None:
+    claims = jwt.decode(
+        seal.seal(PENDING), key_of(SECRET), algorithms=["HS256"], options={"verify_exp": False}
+    )
+
+    assert "email" not in claims
+
+
+def test_reads_a_seal_without_an_address_as_one_for_any_account(seal: JwtSignInSeal) -> None:
+    # A seal from before the dialog of an account without a password holds no `email`.
+    sealed = jwt.encode(claims_of(), key_of(SECRET), algorithm="HS256")
+
+    unsealed = seal.unseal(sealed, now=START)
+
+    assert unsealed == PENDING
+    assert unsealed is not None
+    assert unsealed.email is None
+
+
 def test_gives_back_a_sign_in_until_its_last_second(seal: JwtSignInSeal) -> None:
     sealed = seal.seal(PENDING)
 
@@ -119,6 +144,8 @@ def test_refuses_a_seal_without_one_of_its_claims(seal: JwtSignInSeal, name: str
         {"verifier": 1.5},
         {"return_path": {"a": 1}},
         {"persistent": "yes"},
+        {"email": 7},
+        {"email": ["camille@maisonlumen.fr"]},
     ],
 )
 def test_refuses_a_seal_of_other_types(seal: JwtSignInSeal, changes: dict[str, Any]) -> None:

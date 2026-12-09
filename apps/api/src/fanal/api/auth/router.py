@@ -54,6 +54,7 @@ def session_response(grant: SessionGrant) -> SessionResponse:
             email=identity.email,
             name=identity.name,
             is_demo=is_demo_visitor(identity.email),
+            has_password=identity.has_password,
         ),
         workspace=SessionWorkspace(
             id=identity.workspace_id,

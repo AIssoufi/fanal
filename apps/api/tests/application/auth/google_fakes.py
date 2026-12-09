@@ -49,7 +49,13 @@ class FakeGoogle:
     exchanges: list[Exchange] = field(default_factory=list)
 
     def authorization_url(
-        self, *, redirect_uri: str, state: str, nonce: str, code_challenge: str
+        self,
+        *,
+        redirect_uri: str,
+        state: str,
+        nonce: str,
+        code_challenge: str,
+        login_hint: str | None = None,
     ) -> str:
         query = {
             "redirect_uri": redirect_uri,
@@ -57,6 +63,8 @@ class FakeGoogle:
             "nonce": nonce,
             "code_challenge": code_challenge,
         }
+        if login_hint is not None:
+            query["login_hint"] = login_hint
         return f"{GOOGLE_PAGE}?{urlencode(query)}"
 
     async def identity_of(

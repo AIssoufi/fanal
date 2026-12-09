@@ -59,7 +59,8 @@ class GoogleSignInFailure(StrEnum):
     """The account belongs to no workspace."""
     FAILED = "failed"
     """Google sent another error, refused the code or could not be reached, its token was not
-    valid, it did not verify the address, or the address is the one of the shared demo account."""
+    valid, it did not verify the address, it verified another address than the account that
+    signs in again, or the address is the one of the shared demo account."""
 
 
 @dataclass(frozen=True)
@@ -92,15 +93,22 @@ class GoogleSignInOutcome:
 
 
 def begin_google_sign_in(
-    *, persistent: bool, return_path: str, redirect_uri: str, services: GoogleSignInServices
+    *,
+    persistent: bool,
+    return_path: str,
+    redirect_uri: str,
+    services: GoogleSignInServices,
+    email: str | None = None,
 ) -> GoogleSignInStart:
     """Draw the state, the nonce and the PKCE verifier of a new sign-in, and return the address
     of Google with the pending sign-in sealed for the cookie of the browser.
 
-    Nothing is stored: the cookie alone carries the sign-in, so that only the browser that
-    started it can end it.
+    With `email`, the address of an account that signs in again, Google offers that account
+    first, and the end opens a session only if Google verifies that address. Nothing is stored:
+    the cookie alone carries the sign-in, so that only the browser that started it can end it.
     """
     verifier = secrets.token_urlsafe(VERIFIER_BYTES)
+    expected_email = None if email is None else normalize_email(email)
     pending = PendingGoogleSignIn(
         state=draw_token(),
         nonce=draw_token(),
@@ -108,12 +116,14 @@ def begin_google_sign_in(
         persistent=persistent,
         return_path=return_path,
         expires_at=services.clock.now() + SIGN_IN_LIFETIME,
+        email=expected_email,
     )
     url = services.google.authorization_url(
         redirect_uri=redirect_uri,
         state=pending.state,
         nonce=pending.nonce,
         code_challenge=code_challenge_of(verifier),
+        login_hint=expected_email,
     )
     return GoogleSignInStart(authorization_url=url, sealed=services.seal.seal(pending))
 
@@ -131,6 +141,12 @@ def sign_up_name_of(name: str | None) -> str | None:
 def is_same_state(pending: PendingGoogleSignIn, state: str | None) -> bool:
     """Tell whether Google sent back the state of the pending sign-in, in constant time."""
     return state is not None and hmac.compare_digest(pending.state, state)
+
+
+def is_expected_address(pending: PendingGoogleSignIn, email: str) -> bool:
+    """Tell whether Google verified the address that the pending sign-in expects: any address
+    when it expects none, or else that one, normalized."""
+    return pending.email is None or pending.email == email
 
 
 async def finish_google_sign_in(
@@ -176,6 +192,9 @@ async def finish_google_sign_in(
         return failure(GoogleSignInFailure.FAILED)
 
     email = normalize_email(identity.email)
+    if not is_expected_address(pending, email):
+        logger.warning("Google verified another address than the account that signs in again.")
+        return failure(GoogleSignInFailure.FAILED)
     if is_demo_visitor(email):
         logger.warning("Google verified the address of the shared demo account, never signed in.")
         return failure(GoogleSignInFailure.FAILED)

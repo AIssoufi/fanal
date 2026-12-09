@@ -121,6 +121,66 @@ describe('POST /auth/google of the mocks', () => {
     expect(mockAuthState.refreshTokens.get('mock-refresh-1')?.persistent).toBe(false);
   });
 
+  it('signs the account of the session expired dialog in again, without a password', async () => {
+    const jade = {
+      ...DEMO_ACCOUNT,
+      id: 'jade',
+      email: MOCK_GOOGLE_SIGN_UP.email,
+      name: MOCK_GOOGLE_SIGN_UP.name,
+      password: '',
+    };
+    mockAuthState.accounts.push(jade);
+
+    const { status, body } = await send({
+      route: '/auth/google',
+      body: { remember: false, return_path: '/publier', email: ' Jade.Morel@gmail.com' },
+    });
+
+    expect(status).toBe(200);
+    expect(body).toEqual({ authorize_url: '/publier' });
+    const session = await send({ route: '/auth/refresh' });
+    expect(session.body).toMatchObject({
+      user: { id: 'jade', email: MOCK_GOOGLE_SIGN_UP.email, has_password: false },
+    });
+    expect(mockAuthState.refreshTokens.get('mock-refresh-1')?.persistent).toBe(false);
+  });
+
+  it.each([
+    [
+      'an unknown address',
+      'personne@maisonlumen.fr',
+      '/publier',
+      '/connexion?echec=erreur&retour=%2Fpublier',
+    ],
+    ['the shared demo account', 'demo@maisonlumen.fr', '/', '/connexion?echec=erreur'],
+    ['an empty address', '', '//evil.example', '/connexion?echec=erreur'],
+  ])(
+    'answers the failure of the sign-in page for %s, without a session',
+    async (_case, email, returnPath, page) => {
+      const { status, body } = await send({
+        route: '/auth/google',
+        body: { return_path: returnPath, email },
+      });
+
+      expect(status).toBe(200);
+      expect(body).toEqual({ authorize_url: page });
+      expect(mockAuthState.cookie).toBeUndefined();
+    },
+  );
+
+  it.each([null, 12, undefined])(
+    'signs the demo account in for an address of another type, %j',
+    async (email) => {
+      const { body } = await send({ route: '/auth/google', body: { email } });
+
+      expect(body).toEqual({ authorize_url: '/' });
+      const session = await send({ route: '/auth/refresh' });
+      expect(session.body).toMatchObject({
+        user: { email: DEMO_ACCOUNT.email, has_password: true },
+      });
+    },
+  );
+
   it('answers 503 google-sign-in-unavailable without the demo account', async () => {
     mockAuthState.accounts = mockAuthState.accounts.filter(
       ({ email }) => email !== DEMO_ACCOUNT.email,

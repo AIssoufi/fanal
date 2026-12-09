@@ -152,6 +152,7 @@ def test_signs_up_the_admin_of_a_new_workspace(database_client: TestClient, db: 
     assert (membership.user_id, membership.workspace_id) == (user.id, workspace.id)
     assert membership.role is Role.ADMIN
     assert response.json()["user"]["id"] == str(user.id)
+    assert response.json()["user"]["has_password"] is True
     assert response.json()["workspace"]["id"] == str(workspace.id)
 
 
@@ -521,6 +522,7 @@ def test_signs_in_with_google_on_the_account_of_the_address(
     renewal = refresh_with(database_client, token)
     assert renewal.status_code == HTTPStatus.OK
     assert renewal.json()["user"]["email"] == EMAIL
+    assert renewal.json()["user"]["has_password"] is True
 
 
 def test_signs_up_with_google_an_address_without_an_account(
@@ -559,7 +561,9 @@ def test_signs_up_with_google_an_address_without_an_account(
     token = cookie_of(response)
     [session] = [session for session in sessions(db) if session.token_hash == sha256(token)]
     assert session.persistent
-    assert refresh_with(database_client, token).json()["user"]["email"] == JADE.email
+    assert response.json()["user"]["has_password"] is False
+    renewed_user = refresh_with(database_client, token).json()["user"]
+    assert (renewed_user["email"], renewed_user["has_password"]) == (JADE.email, False)
     database_client.cookies.clear()
     login = database_client.post("/auth/login", json={"email": JADE.email, "password": PASSWORD})
     assert login.status_code == HTTPStatus.UNAUTHORIZED

@@ -7,6 +7,7 @@ import { RENEWAL_LOCK_NAME, RENEWAL_MARGIN_MS } from './constants';
 import type { Session } from './types';
 import {
   isDemoSession,
+  isPasswordlessSession,
   isRenewalDue,
   isRoleRefused,
   isSessionRefused,
@@ -99,6 +100,37 @@ describe('isDemoSession', () => {
 
   it.each(['true', 1, 'yes'])('takes only true as the demo, not %j', (value) => {
     expect(isDemoSession({ user: { is_demo: value as unknown as boolean } })).toBe(false);
+  });
+});
+
+describe('isPasswordlessSession', () => {
+  it('tells a session of an account created with Google, which has no password', () => {
+    const response = buildSessionResponse();
+    const session = toSession({
+      response: { ...response, user: { ...response.user, has_password: false } },
+      now: NOW,
+    });
+
+    expect(isPasswordlessSession(session)).toBe(true);
+  });
+
+  it('tells that an account with a password is not one', () => {
+    const session = toSession({ response: buildSessionResponse(), now: NOW });
+
+    expect(isPasswordlessSession(session)).toBe(false);
+  });
+
+  it.each([null, undefined, {}, { user: null }, { user: {} }])(
+    'keeps the password for %j, which the API did not describe',
+    (session) => {
+      expect(isPasswordlessSession(session)).toBe(false);
+    },
+  );
+
+  it.each(['false', 0, null, ''])('takes only false as no password, not %j', (value) => {
+    expect(isPasswordlessSession({ user: { has_password: value as unknown as boolean } })).toBe(
+      false,
+    );
   });
 });
 

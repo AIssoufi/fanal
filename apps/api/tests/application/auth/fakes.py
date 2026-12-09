@@ -187,6 +187,7 @@ class InMemoryAccounts:
             workspace_id=workspace_id,
             workspace_name=workspace_name,
             role=role,
+            has_password=user.password_hash is not None,
             requires_review=review_required(role=role, requires_review=user.requires_review),
         )
 

@@ -142,6 +142,7 @@ def test_creates_the_account_and_opens_its_session(client: TestClient, fakes: Fa
     assert body["user"]["email"] == EMAIL
     assert body["user"]["name"] == "Jade Morel"
     assert body["user"]["is_demo"] is False
+    assert body["user"]["has_password"] is False
     assert body["workspace"]["name"] == "Atelier Morel"
     assert body["workspace"]["role"] == "admin"
     assert body["access_token"]

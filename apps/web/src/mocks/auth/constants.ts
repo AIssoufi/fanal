@@ -112,3 +112,15 @@ export const ACCEPTED_STATUS = 202;
 
 /** Status of a sign-out, which answers no body. */
 export const NO_CONTENT_STATUS = 204;
+
+/** Sign-in page of the web app, where a failed sign-in with Google leads, as the API writes it. */
+export const LOGIN_PAGE_PATH = '/connexion';
+
+/** Parameter of the sign-in page that tells why the sign-in with Google failed. */
+export const GOOGLE_FAILURE_PARAMETER = 'echec';
+
+/**
+ * Reason of the failure when Google verifies another address than the account of the session
+ * expired dialog, as the API writes it: the generic `erreur`.
+ */
+export const GOOGLE_FAILURE_VALUE = 'erreur';
