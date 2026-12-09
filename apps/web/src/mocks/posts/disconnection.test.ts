@@ -171,6 +171,37 @@ describe('removeMockAccountFromPosts', () => {
     expect(getCurrentMockPosts(mockPostsState)).toEqual(before);
   });
 
+  it('changes the posts of a workspace created during the session, and those alone', () => {
+    const atelier: MockPostSeed = {
+      ...currentPost(IDS.scheduled),
+      id: 'programme-atelier',
+      workspaceId: 'atelier-morel',
+    };
+    mockPostsState.savedPosts.set(atelier.id, atelier);
+
+    const inLumen = removeMockAccountFromPosts({
+      state: mockPostsState,
+      workspaceId: MOCK_WORKSPACE_ID,
+      network: 'facebook',
+      now: NOW,
+    });
+    expect(inLumen).not.toContain(atelier.id);
+    expect(currentPost(atelier.id)).toBe(atelier);
+
+    const inAtelier = removeMockAccountFromPosts({
+      state: mockPostsState,
+      workspaceId: 'atelier-morel',
+      network: 'facebook',
+      now: NOW,
+    });
+    expect(inAtelier).toEqual([atelier.id]);
+    expect(currentPost(atelier.id)).toMatchObject({
+      workspaceId: 'atelier-morel',
+      status: 'draft',
+    });
+    expect(currentPost(atelier.id).networks).not.toContain('facebook');
+  });
+
   it('leaves out the deleted posts', () => {
     mockPostsState.deletedIds.add(IDS.newYearDraft);
 

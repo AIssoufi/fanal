@@ -1,8 +1,7 @@
 import type { Network } from '../../api/types';
-import { MOCK_WORKSPACE_ID } from './constants';
 import { unscheduleMockPost } from './sending';
 import type { MockPostSeed, MockPostsState } from './types';
-import { getCurrentMockPosts, isUnschedulableStatus } from './utils';
+import { isUnschedulableStatus, listWorkspaceMockPosts } from './utils';
 
 /** Parameters of {@link withoutMockNetwork}. */
 interface WithoutMockNetworkParams {
@@ -59,11 +58,8 @@ export function removeMockAccountFromPosts({
   network,
   now,
 }: RemoveMockAccountFromPostsParams): string[] {
-  if (workspaceId !== MOCK_WORKSPACE_ID) {
-    return [];
-  }
   const changedIds: string[] = [];
-  for (const post of getCurrentMockPosts(state)) {
+  for (const post of listWorkspaceMockPosts({ state, workspaceId })) {
     const isOnAccount = post.networks.includes(network);
     const isPublishedThere = post.targets?.[network]?.status === 'published';
     if (!isOnAccount || isPublishedThere) {

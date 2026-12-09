@@ -1,6 +1,6 @@
 import { http } from 'msw/http';
 
-import { logIn, openDemoSession } from '../api/auth';
+import { logIn, openDemoSession, signUpWithGoogle } from '../api/auth';
 import { acceptInvitation } from '../api/team';
 import { sessionStore } from '../api/session/store';
 import type { SessionResponse } from '../api/types';
@@ -131,6 +131,25 @@ export async function openEditorTestSession(): Promise<void> {
  */
 export async function openDemoTestSession(): Promise<SessionResponse> {
   const response = await openDemoSession();
+  sessionStore.getState().openSession({ response, remember: false });
+  return response;
+}
+
+/** Workspace that the sign-up with Google of the tests creates, for Jade Morel. */
+export const TEST_GOOGLE_WORKSPACE_NAME = 'Atelier Morel';
+
+/**
+ * Signs the app in on a workspace created during the session: Jade Morel, the Google account of
+ * the mocks without an account of Fanal, signs up with Google for Atelier Morel, whose session
+ * opens in the store, as the step `/inscription/google` does.
+ *
+ * @returns The session that the mocks answered, on the new workspace.
+ */
+export async function openGoogleSignUpTestSession(): Promise<SessionResponse> {
+  const response = await signUpWithGoogle({
+    workspace_name: TEST_GOOGLE_WORKSPACE_NAME,
+    accept_terms: true,
+  });
   sessionStore.getState().openSession({ response, remember: false });
   return response;
 }

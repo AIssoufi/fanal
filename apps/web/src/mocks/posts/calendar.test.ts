@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MOCK_POST_SEEDS, MOCK_WORKSPACE_ID } from './constants';
 import { keepsMockCalendarPost, listMockCalendar, readMockCalendarQuery } from './calendar';
-import type { MockPostsState } from './types';
+import type { MockPostSeed, MockPostsState } from './types';
 
 /**
  * Builds an empty state of the mocks: no post written or deleted.
@@ -126,6 +126,31 @@ describe('listMockCalendar', () => {
         now: Date.now(),
       }),
     ).toEqual({ items: [] });
+  });
+
+  it('lists the drafts planned in a workspace created during the session, there alone', () => {
+    const planned: MockPostSeed = {
+      id: 'brouillon-atelier',
+      workspaceId: 'atelier-morel',
+      title: null,
+      body: 'Portes ouvertes',
+      thread: [],
+      status: 'draft',
+      networks: [],
+      author: { id: 'jade', name: 'Jade Morel' },
+      scheduledAt: '2026-12-07T10:00:00Z',
+      changedAgoMs: 0,
+    };
+    const state: MockPostsState = {
+      deletedIds: new Set(),
+      savedPosts: new Map([[planned.id, planned]]),
+    };
+    const listOf = (workspaceId: string) =>
+      listMockCalendar({ state, workspaceId, period: WEEK, networks: [], now: Date.now() });
+
+    expect(listOf('atelier-morel').items.map(({ id }) => id)).toEqual([planned.id]);
+    expect(listOf(MOCK_WORKSPACE_ID).items.map(({ id }) => id)).not.toContain(planned.id);
+    expect(listOf(MOCK_WORKSPACE_ID).items).toHaveLength(4);
   });
 
   it('lists the posts of the week, the earliest first', () => {

@@ -1,8 +1,7 @@
 import type { Network, PostListResponse, ProblemIssue } from '../../api/types';
 import { MS_PER_DAY } from '../../constants/dates';
-import { MOCK_WORKSPACE_ID } from './constants';
 import type { MockPostSeed, MockPostsState } from './types';
-import { getCurrentMockPosts, getMockChangedAt, toMockPost } from './utils';
+import { getMockChangedAt, listWorkspaceMockPosts, toMockPost } from './utils';
 
 /** Longest period that `GET /calendar` reads, in days, as the API allows. */
 const CALENDAR_MAX_DAYS = 62;
@@ -124,7 +123,7 @@ export function keepsMockCalendarPost({
 export interface ListMockCalendarParams {
   /** State of the mocks, which knows the deleted posts. */
   state: MockPostsState;
-  /** Workspace of the caller: only Maison Lumen holds posts in the mocks. */
+  /** Workspace of the caller, whose posts alone are listed. */
   workspaceId: string;
   /** Period of the calendar. */
   period: MockPeriod;
@@ -148,11 +147,7 @@ export function listMockCalendar({
   networks,
   now,
 }: ListMockCalendarParams): PostListResponse {
-  const isDemoWorkspace = workspaceId === MOCK_WORKSPACE_ID;
-  if (!isDemoWorkspace) {
-    return { items: [] };
-  }
-  const kept = getCurrentMockPosts(state)
+  const kept = listWorkspaceMockPosts({ state, workspaceId })
     .filter((post) => keepsMockCalendarPost({ post, period, networks }))
     .sort((first, second) => {
       const byDate = Date.parse(first.scheduledAt ?? '') - Date.parse(second.scheduledAt ?? '');

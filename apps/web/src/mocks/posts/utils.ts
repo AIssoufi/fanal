@@ -121,6 +121,43 @@ export function getCurrentMockPosts(state: MockPostsState): MockPostSeed[] {
 }
 
 /**
+ * Gives the workspace of a post of the mocks: its own, or Maison Lumen for a post without one,
+ * such as the posts of the mockups.
+ *
+ * @param post Post of the mocks.
+ * @returns The id of its workspace.
+ * @example getMockPostWorkspaceId(MOCK_POST_SEEDS[0]); // MOCK_WORKSPACE_ID
+ */
+export function getMockPostWorkspaceId(post: MockPostSeed): string {
+  return post.workspaceId ?? MOCK_WORKSPACE_ID;
+}
+
+/** Parameters of {@link listWorkspaceMockPosts}. */
+export interface ListWorkspaceMockPostsParams {
+  /** State of the mocks, which knows the posts written and deleted. */
+  state: MockPostsState;
+  /** Id of the workspace of the caller. */
+  workspaceId: string;
+}
+
+/**
+ * Gives the posts of one workspace as they stand, since each route of the API reads the posts of
+ * the workspace of its caller only: Maison Lumen holds the posts of the mockups and those written
+ * in it, a workspace created during the session (a sign-up) those written in it.
+ *
+ * @param params The state and the workspace.
+ * @returns The posts of the workspace, without the deleted ones, in no particular order.
+ * @example listWorkspaceMockPosts({ state: mockPostsState, workspaceId: MOCK_WORKSPACE_ID })
+ */
+export function listWorkspaceMockPosts({
+  state,
+  workspaceId,
+}: ListWorkspaceMockPostsParams): MockPostSeed[] {
+  const isOfWorkspace = (post: MockPostSeed) => getMockPostWorkspaceId(post) === workspaceId;
+  return getCurrentMockPosts(state).filter(isOfWorkspace);
+}
+
+/**
  * Tells whether a post holds a text in its title, its body or a message of its thread, whatever
  * the case, as the search of the API does.
  *
@@ -180,7 +217,7 @@ function compareScheduledAt(first: MockPostSeed, second: MockPostSeed): number {
 export interface ListMockPostsParams {
   /** State of the mocks, which knows the deleted posts. */
   state: MockPostsState;
-  /** Workspace of the caller: only Maison Lumen holds posts in the mocks. */
+  /** Workspace of the caller, whose posts alone are listed. */
   workspaceId: string;
   /** Filters of the request. */
   filters: MockPostFilters;
@@ -196,11 +233,7 @@ export interface ListMockPostsParams {
  * @returns The answer of `GET /posts`.
  */
 export function listMockPosts({ state, workspaceId, filters, now }: ListMockPostsParams) {
-  const isDemoWorkspace = workspaceId === MOCK_WORKSPACE_ID;
-  if (!isDemoWorkspace) {
-    return { items: [] };
-  }
-  const kept = getCurrentMockPosts(state)
+  const kept = listWorkspaceMockPosts({ state, workspaceId })
     .filter((post) => keepsMockPost({ post, filters }))
     .sort(
       (first, second) =>
@@ -223,7 +256,8 @@ export interface FindMockPostParams {
 }
 
 /**
- * Finds a post of the workspace that is not deleted.
+ * Finds a post of the workspace that is not deleted, in Maison Lumen as in a workspace created
+ * during the session: a post of another workspace is not found.
  *
  * @param params The state, the workspace and the id.
  * @returns The post of the mocks, or `undefined`, as the API answers 404.
@@ -233,11 +267,10 @@ export function findMockPost({
   workspaceId,
   postId,
 }: FindMockPostParams): MockPostSeed | undefined {
-  const isDemoWorkspace = workspaceId === MOCK_WORKSPACE_ID;
-  if (!isDemoWorkspace || typeof postId !== 'string') {
+  if (typeof postId !== 'string') {
     return undefined;
   }
-  return getCurrentMockPosts(state).find(({ id }) => id === postId);
+  return listWorkspaceMockPosts({ state, workspaceId }).find(({ id }) => id === postId);
 }
 
 /**

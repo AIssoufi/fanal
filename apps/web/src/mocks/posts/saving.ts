@@ -166,6 +166,8 @@ export function applyMockPostValues({ post, values, now }: ApplyMockPostValuesPa
 export interface NewMockPostParams {
   /** Id of the new post. */
   id: string;
+  /** Id of the workspace of the member who writes it, which the post belongs to. */
+  workspaceId: string;
   /** Member who writes it. */
   author: MockPostSeed['author'];
   /** Values that the request gives. */
@@ -175,14 +177,22 @@ export interface NewMockPostParams {
 }
 
 /**
- * Gives a new draft written through the mocks, empty where the request gives no value.
+ * Gives a new draft written through the mocks, in the workspace of its author, empty where the
+ * request gives no value.
  *
- * @param params The id, the author, the values and the time of the request.
+ * @param params The id, the workspace, the author, the values and the time of the request.
  * @returns The draft, dated from the request.
  */
-export function newMockPost({ id, author, values, now }: NewMockPostParams): MockPostSeed {
+export function newMockPost({
+  id,
+  workspaceId,
+  author,
+  values,
+  now,
+}: NewMockPostParams): MockPostSeed {
   const empty: MockPostSeed = {
     id,
+    workspaceId,
     title: null,
     body: '',
     thread: [],
