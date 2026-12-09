@@ -92,7 +92,10 @@ describe('GoogleSignIn', () => {
   it.each<[GoogleSignInFailure, string]>([
     ['refus', 'Connexion avec Google annulée.'],
     ['expire', 'La connexion avec Google a pris trop de temps. Réessayez.'],
-    ['sans-espace', 'Ce compte n’appartient à aucun espace de travail.'],
+    [
+      'sans-espace',
+      'Ce compte n’appartient à aucun espace de travail. Demandez une invitation à un administrateur de votre équipe.',
+    ],
     [
       'indisponible',
       'La connexion avec Google n’est pas disponible pour le moment. Connectez-vous avec votre e-mail.',
