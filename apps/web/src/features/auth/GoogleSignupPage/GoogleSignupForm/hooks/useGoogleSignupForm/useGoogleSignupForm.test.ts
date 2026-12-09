@@ -170,7 +170,7 @@ describe('useGoogleSignupForm', () => {
     await act(() => result.current.submit());
 
     expect(result.current.endError).toBe(
-      'Un compte utilise déjà cette adresse. Connectez-vous ou choisissez-en une autre.',
+      'Un compte Fanal utilise déjà cette adresse. Connectez-vous avec Google pour l’ouvrir.',
     );
   });
 

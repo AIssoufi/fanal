@@ -201,7 +201,7 @@ describe('getGoogleSignupEnd', () => {
 
   it('ends the step on an address that an account took meanwhile', () => {
     expect(getGoogleSignupEnd(problemError({ status: 409, code: 'email-taken' }))).toBe(
-      'Un compte utilise déjà cette adresse. Connectez-vous ou choisissez-en une autre.',
+      'Un compte Fanal utilise déjà cette adresse. Connectez-vous avec Google pour l’ouvrir.',
     );
   });
 

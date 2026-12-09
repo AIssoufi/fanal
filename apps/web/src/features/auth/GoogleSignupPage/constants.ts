@@ -8,6 +8,12 @@ export const GOOGLE_SIGNUP_TEXTS = {
   changeAccount: 'Changer de compte',
   submitting: 'Création du compte…',
   expired: 'Votre connexion avec Google a expiré. Recommencez depuis la page de connexion.',
+  /**
+   * Decision of the designer on écart #143: an account took the address meanwhile (409). Signup
+   * keeps its own text, since the address comes from Google and cannot be changed here.
+   */
+  emailTaken:
+    'Un compte Fanal utilise déjà cette adresse. Connectez-vous avec Google pour l’ouvrir.',
   backToLogin: 'Retour à la connexion',
   hasOtherAccount: 'Vous avez déjà un compte avec une autre adresse ?',
   logIn: 'Se connecter',
