@@ -8,10 +8,11 @@ Ce fichier est relu à chaque session. Il prime sur tes habitudes par défaut.
 
 | Sujet | Fichier | Règle |
 | --- | --- | --- |
-| Écrans, textes, états | `docs/maquettes/*.dc.html` | Reproduire fidèlement. Ne jamais modifier ces fichiers. |
+| Écrans, textes, états | `docs/maquettes/*.dc.html` | Reproduire fidèlement. Ne les modifier que pour appliquer une décision du designer (voir « Interdits »). |
 | Règles de conception | fin de `docs/design-system/README.md` | Valent pour les maquettes et le code ; elles priment sur une maquette plus ancienne. |
 | Couleurs, typo, espacements | `docs/design-system/tokens.json` | Aucune valeur en dur dans le code : tout passe par les jetons. |
-| Écarts au design | issues GitHub labellisées `deviation` | Tout choix de design fait en codant, absent des maquettes ou contraire à elles, devient au moment où il est fait une issue `deviation` et `needs-designer`, sous-issue du ticket, que le designer tranche par un commentaire « Décision : » (skill `ticket-deviations`, guide du designer dans `docs/deviations/README.md`). La skill `design-deviations` dit ce qui compte comme écart de design. `docs/maquettes/ecarts.md` et `decisions-6-decembre.md` sont une archive. |
+| Écarts au design | issues GitHub labellisées `deviation` | Tout choix de design fait en codant, absent des maquettes ou contraire à elles, devient au moment où il est fait une issue `deviation` et `needs-designer`, sous-issue du ticket, que le designer tranche par un commentaire « Décision : » (skill `ticket-deviations`, guide du designer dans `docs/deviations/README.md`). Une décision qui change une maquette, les jetons ou un document de design est reportée dans cette source par la session qui applique l'écart, dans sa pull request. La skill `design-deviations` dit ce qui compte comme écart de design. `docs/maquettes/ecarts.md` et `decisions-6-decembre.md` sont une archive. |
+| Paquets de design | issues GitHub labellisées `design-package` | Le paquet est copié sans changement dans les dossiers de design de Fanal, `docs/maquettes/` (écrans, captures, brief, `TICKETS.md`) et `docs/design-system/` (jetons, règles, composants), jamais dans `docs/design/`, par une pull request qui ferme l'issue. |
 | Composants de base | `docs/design-system/components/*/README.md` | API et variantes à respecter dans `@fanal/ui`. |
 | Architecture, données, API | `docs/architecture.md` | En cas de doute, ce document tranche. Une décision contraire passe par un ADR. |
 | Travail à faire | issues GitHub de `AIssoufi/fanal` | Un ticket par issue, écrit en français ; plusieurs tickets avancent en même temps, chacun dans son worktree. Plus de backlog local : l'ancien `docs/backlog.md` (T01 à T30) reste lisible par `git show 0f98e40:docs/backlog.md`. |
@@ -142,6 +143,6 @@ Elle répond dans l'espace cmux du ticket : `PLAN OK: issue-135`, ou `PLAN À RE
 - Écrire un secret, un mot de passe ou une clé dans le dépôt. Utiliser `.env` (ignoré) et `.env.example` (valeurs factices).
 - Activer un service payant, ou une option payante d'un service gratuit, sans accord explicite.
 - Lancer `gcloud`, `wrangler` ou toute action sur un compte en ligne sans accord explicite d'Adam dans la session. Seule exception, décidée par Adam le 8 décembre 2026 : une session de ticket pousse la branche de son ticket, ouvre sa pull request et la fusionne quand la CI est verte, sans demander ; les issues de ses sous-étapes aussi.
-- Modifier les fichiers `.dc.html`, `canvas.json` ou le contenu de `docs/design-system/` (ce sont des références). Seule la table des routes de `docs/maquettes/README.md` peut évoluer, avec accord.
+- Modifier les fichiers `.dc.html`, `canvas.json`, le contenu de `docs/design-system/` ou la table des routes de `docs/maquettes/README.md`, sauf pour appliquer une décision du designer ou copier un paquet de design, en citant son issue dans le commit et la pull request.
 - Désactiver un test, un contrôle de lint ou de type pour faire passer la CI.
 - Inventer des textes d'interface absents des maquettes sans ouvrir leur écart (skill `ticket-deviations`).

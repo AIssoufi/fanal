@@ -142,7 +142,7 @@ Ce qu’il faut coder pour ces écrans, ticket par ticket, est dans [complements
 
 ## Décisions du 6 décembre 2026 et contrôle des valeurs
 
-Les écarts remontés pendant le développement sont tranchés dans [decisions-6-decembre.md](decisions-6-decembre.md) : ces décisions priment sur les maquettes plus anciennes. Toutes les maquettes sont ramenées sur les jetons de `../design-system/tokens.json`, et les règles de conception sont en fin de `../design-system/README.md`.
+Les écarts remontés pendant le développement jusqu’au 9 décembre 2026 sont tranchés dans [decisions-6-decembre.md](decisions-6-decembre.md), qui reste valable : ces décisions priment sur les maquettes plus anciennes. Depuis, chaque écart est une issue GitHub labellisée `deviation`, que le designer tranche sur GitHub (guide : [../deviations/README.md](../deviations/README.md)). Toutes les maquettes sont ramenées sur les jetons de `../design-system/tokens.json`, et les règles de conception sont en fin de `../design-system/README.md`.
 
 Avant de livrer ou de modifier une maquette : `python3 docs/maquettes/check_tokens.py`. Il refuse toute couleur, taille de texte, marge ou rayon absent des jetons.
 

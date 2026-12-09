@@ -5,7 +5,7 @@ description: Says which design choices made while coding Fanal are deviations - 
 
 # Design deviations
 
-The design of Fanal is three references: the mockups (`docs/maquettes/*.dc.html`), `docs/design-system/tokens.json`, and the « Règles de conception » at the end of `docs/design-system/README.md`, which prime over an older mockup. The code reproduces them and never changes them (`CLAUDE.md`, « Interdits »). When they leave a point open, or when the code cannot follow them, the choice made while coding is a deviation (« écart »). The designer must see it to settle it: a choice that nobody wrote down is found weeks later, after other screens have copied it.
+The design of Fanal is three references: the mockups (`docs/maquettes/*.dc.html`), `docs/design-system/tokens.json`, and the « Règles de conception » at the end of `docs/design-system/README.md`, which prime over an older mockup. The code reproduces them; a session changes them only to apply a designer's decision or copy a design package, citing its issue (`CLAUDE.md`, « Interdits »). When they leave a point open, or when the code cannot follow them, the choice made while coding is a deviation (« écart »). The designer must see it to settle it: a choice that nobody wrote down is found weeks later, after other screens have copied it.
 
 Each deviation is a GitHub issue labelled `deviation` and `needs-designer`, a sub-issue of the ticket, opened with the global `ticket-deviations` skill: it says how to open, follow and apply an écart. This skill only says what counts as a design écart in Fanal and what its issue holds. The designer's guide is `docs/deviations/README.md`.
 
