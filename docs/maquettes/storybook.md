@@ -106,4 +106,4 @@ SbStory : fond du canevas `ground`, composant centré par défaut (`layout: 'cen
 - La navigation suit l’ordre ci-dessus, en français ; l’accueil s’ouvre par défaut.
 - Couleurs, typographie, espacements et rayons changent seuls quand `tokens.json` change.
 - Chaque composant a sa page « Documentation » complète selon le modèle.
-- Tout écart avec ces maquettes est noté dans `docs/maquettes/ecarts.md`.
+- Tout écart avec ces maquettes est ouvert en issue GitHub labellisée `deviation`, sous-issue du ticket (skill `ticket-deviations`).

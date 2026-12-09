@@ -130,6 +130,7 @@ In development, the web app answers its API requests with mocks: sign in with `c
 | [Tickets](https://github.com/AIssoufi/fanal/issues)   | French   |
 | [Design system](docs/design-system/README.md)         | French   |
 | [Mockups](docs/maquettes/README.md)                   | French   |
+| [Design deviations](docs/deviations/README.md)        | French   |
 
 ## Author
 
