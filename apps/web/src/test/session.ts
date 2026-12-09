@@ -30,6 +30,7 @@ export function buildSessionResponse(overrides: Partial<SessionResponse> = {}): 
       email: DEMO_ACCOUNT.email,
       name: DEMO_ACCOUNT.name,
       is_demo: false,
+      has_password: true,
     },
     workspace: { ...DEMO_ACCOUNT.workspace },
     ...overrides,
@@ -42,6 +43,12 @@ export interface OpenTestSessionParams {
   accessToken?: string;
   /** Milliseconds before the access token expires: 15 minutes by default. */
   expiresInMs?: number;
+  /**
+   * Whether the user has a password; `false` for an account created with Google.
+   *
+   * @default true
+   */
+  hasPassword?: boolean;
 }
 
 /** Session of the mocks that the access tokens of {@link openTestSession} belong to. */
@@ -58,9 +65,11 @@ const TEST_SESSION_ID = 'test-session';
 export function openTestSession({
   accessToken = 'test-access-token',
   expiresInMs = TEST_TOKEN_LIFETIME_SECONDS * 1000,
+  hasPassword = true,
 }: OpenTestSessionParams = {}): void {
+  const response = buildSessionResponse({ access_token: accessToken, expires_in: 0 });
   sessionStore.getState().openSession({
-    response: buildSessionResponse({ access_token: accessToken, expires_in: 0 }),
+    response: { ...response, user: { ...response.user, has_password: hasPassword } },
   });
   mockAuthState.accessTokens.set(accessToken, {
     accountId: DEMO_ACCOUNT.id,

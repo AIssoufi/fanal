@@ -58,6 +58,9 @@ class SessionIdentity:
     workspace_id: uuid.UUID
     workspace_name: str
     role: Role
+    has_password: bool
+    """Whether the user has a password; an account created with Google, or the shared demo
+    account, has none."""
     requires_review: bool = False
     """Whether the posts of the user go through a review before they go out: an editor's, when an
     admin asked for it."""
@@ -367,10 +370,17 @@ class GoogleAccounts(Protocol):
     """Google, as the provider of OpenID Connect that signs users in."""
 
     def authorization_url(
-        self, *, redirect_uri: str, state: str, nonce: str, code_challenge: str
+        self,
+        *,
+        redirect_uri: str,
+        state: str,
+        nonce: str,
+        code_challenge: str,
+        login_hint: str | None = None,
     ) -> str:
         """Return the address of Google where the user picks their account, which sends the
-        browser back to `redirect_uri` with the state and a code."""
+        browser back to `redirect_uri` with the state and a code. With `login_hint`, an address,
+        Google offers that account first."""
         ...
 
     async def identity_of(
@@ -402,6 +412,9 @@ class PendingGoogleSignIn:
     return_path: str
     """Page of the web app to open once signed in, such as `/calendrier`."""
     expires_at: datetime
+    email: str | None = None
+    """Normalized address of the account that signs in again, from the session expired dialog:
+    Google must verify that one, or no session opens. None for any account."""
 
 
 class PendingSignInSeal(Protocol):

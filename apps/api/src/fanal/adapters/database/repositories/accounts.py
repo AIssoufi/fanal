@@ -73,6 +73,7 @@ class SqlAccountRepository:
             workspace_id=workspace.id,
             workspace_name=workspace.name,
             role=Role.ADMIN,
+            has_password=password_hash is not None,
         )
 
     async def create_user(self, *, name: str, email: str, password_hash: str) -> uuid.UUID:
@@ -98,6 +99,7 @@ class SqlAccountRepository:
                 select(
                     User.email,
                     User.name,
+                    User.password_hash.is_not(None).label("has_password"),
                     Workspace.id.label("workspace_id"),
                     Workspace.name.label("workspace_name"),
                     Membership.role,
@@ -119,6 +121,7 @@ class SqlAccountRepository:
             workspace_id=row.workspace_id,
             workspace_name=row.workspace_name,
             role=row.role,
+            has_password=row.has_password,
             requires_review=review_required(role=row.role, requires_review=row.requires_review),
         )
 

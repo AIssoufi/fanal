@@ -121,6 +121,22 @@ def test_sends_the_user_to_google_for_their_id_their_address_and_their_name() ->
     assert CLIENT_SECRET not in url
 
 
+def test_offers_the_account_of_an_address_first() -> None:
+    google = google_of(answering())
+
+    url = google.authorization_url(
+        redirect_uri=REDIRECT_URI,
+        state="state-1",
+        nonce=NONCE,
+        code_challenge="challenge-1",
+        login_hint="camille+lumen@maisonlumen.fr",
+    )
+
+    query = query_of(url)
+    assert query["login_hint"] == "camille+lumen@maisonlumen.fr"
+    assert query["prompt"] == "select_account"
+
+
 async def test_exchanges_the_code_with_its_verifier_and_the_secret_of_the_client() -> None:
     requests: list[httpx.Request] = []
 

@@ -182,11 +182,22 @@ class LoginRequest(BaseModel):
     )
 
 
+Email = Annotated[str, AfterValidator(check_email)]
+"""E-mail address following the rules of `fanal.domain.users`, in lowercase, without surrounding
+blanks."""
+
+
 class GoogleSignInRequest(BaseModel):
-    """Button "Continuer avec Google" of the sign-in page."""
+    """Button "Continuer avec Google" of the sign-in page, or of the session expired dialog of an
+    account without a password."""
 
     model_config = ConfigDict(
-        json_schema_extra={"examples": [{"remember": True, "return_path": EXAMPLE_RETURN_PATH}]}
+        json_schema_extra={
+            "examples": [
+                {"remember": True, "return_path": EXAMPLE_RETURN_PATH},
+                {"remember": False, "return_path": EXAMPLE_RETURN_PATH, "email": EXAMPLE_EMAIL},
+            ]
+        }
     )
 
     remember: bool = Field(
@@ -203,6 +214,18 @@ class GoogleSignInRequest(BaseModel):
             "missing, or when it would lead out of the web app."
         ),
         examples=[EXAMPLE_RETURN_PATH],
+    )
+    email: Email | None = Field(
+        default=None,
+        max_length=EMAIL_MAX_LENGTH,
+        description=(
+            "Address of the account that signs in again, from the session expired dialog of an "
+            "account without a password. Google offers that account first, and no session "
+            "opens when Google verifies another address: the browser goes to "
+            "`/connexion?echec=erreur`. Any account of the address that Google verifies when "
+            "missing."
+        ),
+        examples=[EXAMPLE_EMAIL],
     )
 
 
@@ -282,6 +305,14 @@ class SessionUser(BaseModel):
         ),
         examples=[False],
     )
+    has_password: bool = Field(
+        description=(
+            "Whether the user has a password. An account created with Google has none until a "
+            "password reset: when its session expires, the web app offers to sign in again with "
+            "Google instead of a password."
+        ),
+        examples=[True],
+    )
 
 
 class SessionWorkspace(BaseModel):
@@ -314,10 +345,6 @@ class SessionResponse(BaseModel):
     user: SessionUser
     workspace: SessionWorkspace
 
-
-Email = Annotated[str, AfterValidator(check_email)]
-"""E-mail address following the rules of `fanal.domain.users`, in lowercase, without surrounding
-blanks."""
 
 ResetToken = Annotated[
     str,

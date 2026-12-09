@@ -195,7 +195,7 @@ export interface paths {
         put?: never;
         /**
          * Start a sign-in with Google
-         * @description What "Continuer avec Google" calls: the API keeps the sign-in in the `fanal_google_sign_in` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google`, ten minutes), and answers the page of Google where the user picks their account, where the web app sends the browser. Google then sends it back to `GET /auth/google/callback`, with the cookie. Needs no access token. Without the OAuth client of Google (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), 503 `google-sign-in-unavailable`.
+         * @description What "Continuer avec Google" calls: the API keeps the sign-in in the `fanal_google_sign_in` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google`, ten minutes), and answers the page of Google where the user picks their account, where the web app sends the browser. Google then sends it back to `GET /auth/google/callback`, with the cookie. With `email`, as the session expired dialog of an account without a password sends, Google offers that account first, and the end opens a session only on that address. Needs no access token. Without the OAuth client of Google (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), 503 `google-sign-in-unavailable`.
          */
         post: operations["start_google_sign_in_auth_google_post"];
         delete?: never;
@@ -213,7 +213,7 @@ export interface paths {
         };
         /**
          * End a sign-in with Google
-         * @description Where Google sends the browser back, with the state of the sign-in and a code, or an error such as `access_denied`. With the cookie of the start and its state, the API exchanges the code, checks the identity token of Google (its signature, issuer, audience, expiry and nonce), then opens a session on the account of the address that Google verified, in its first workspace, as `POST /auth/login` does. The refresh token goes in the `fanal_refresh` cookie, and the browser to the page asked for at the start, or the dashboard of the web app, which then renews the session with `POST /auth/refresh`. Otherwise, the browser goes to the sign-in page: `/connexion?echec=refus` when the user refused, `expire` without the cookie of the start, with another state or after ten minutes, `sans-espace` when the account belongs to no workspace, `indisponible` without the OAuth client of Google, `erreur` otherwise, the address of the shared demo account included; `retour` keeps the page asked for. An address without an account opens no session: the API keeps it in the `fanal_google_sign_up` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google/signup`, thirty minutes), with the name that Google gave, and sends the browser to `/inscription/google`, the step of the sign-up of the web app. The cookie of the start serves once.
+         * @description Where Google sends the browser back, with the state of the sign-in and a code, or an error such as `access_denied`. With the cookie of the start and its state, the API exchanges the code, checks the identity token of Google (its signature, issuer, audience, expiry and nonce), then opens a session on the account of the address that Google verified, in its first workspace, as `POST /auth/login` does. The refresh token goes in the `fanal_refresh` cookie, and the browser to the page asked for at the start, or the dashboard of the web app, which then renews the session with `POST /auth/refresh`. Otherwise, the browser goes to the sign-in page: `/connexion?echec=refus` when the user refused, `expire` without the cookie of the start, with another state or after ten minutes, `sans-espace` when the account belongs to no workspace, `indisponible` without the OAuth client of Google, `erreur` otherwise, the address of the shared demo account and another address than the `email` of the start included; `retour` keeps the page asked for. An address without an account opens no session: the API keeps it in the `fanal_google_sign_up` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google/signup`, thirty minutes), with the name that Google gave, and sends the browser to `/inscription/google`, the step of the sign-up of the web app. The cookie of the start serves once.
          */
         get: operations["end_google_sign_in_auth_google_callback_get"];
         put?: never;
@@ -1101,9 +1101,15 @@ export interface components {
         };
         /**
          * GoogleSignInRequest
-         * @description Button "Continuer avec Google" of the sign-in page.
+         * @description Button "Continuer avec Google" of the sign-in page, or of the session expired dialog of an
+         *     account without a password.
          * @example {
          *       "remember": true,
+         *       "return_path": "/calendrier?vue=semaine"
+         *     }
+         * @example {
+         *       "email": "camille@maisonlumen.fr",
+         *       "remember": false,
          *       "return_path": "/calendrier?vue=semaine"
          *     }
          */
@@ -1120,6 +1126,12 @@ export interface components {
              * @example /calendrier?vue=semaine
              */
             return_path?: string | null;
+            /**
+             * Email
+             * @description Address of the account that signs in again, from the session expired dialog of an account without a password. Google offers that account first, and no session opens when Google verifies another address: the browser goes to `/connexion?echec=erreur`. Any account of the address that Google verifies when missing.
+             * @example camille@maisonlumen.fr
+             */
+            email?: string | null;
         };
         /**
          * GoogleSignUpRequest
@@ -2112,6 +2124,12 @@ export interface components {
              * @example false
              */
             is_demo: boolean;
+            /**
+             * Has Password
+             * @description Whether the user has a password. An account created with Google has none until a password reset: when its session expires, the web app offers to sign in again with Google instead of a password.
+             * @example true
+             */
+            has_password: boolean;
         };
         /**
          * SessionWorkspace

@@ -60,9 +60,16 @@ class GoogleOpenIdAccounts:
         self._transport = transport
 
     def authorization_url(
-        self, *, redirect_uri: str, state: str, nonce: str, code_challenge: str
+        self,
+        *,
+        redirect_uri: str,
+        state: str,
+        nonce: str,
+        code_challenge: str,
+        login_hint: str | None = None,
     ) -> str:
-        """Return the address of Google where the user picks their account."""
+        """Return the address of Google where the user picks their account, the one of
+        `login_hint` first when given (an address)."""
         query = {
             "client_id": self._client_id,
             "redirect_uri": redirect_uri,
@@ -74,6 +81,8 @@ class GoogleOpenIdAccounts:
             "code_challenge_method": CODE_CHALLENGE_METHOD,
             "prompt": PICK_ACCOUNT_PROMPT,
         }
+        if login_hint is not None:
+            query["login_hint"] = login_hint
         return f"{AUTHORIZATION_ENDPOINT}?{urlencode(query)}"
 
     async def identity_of(

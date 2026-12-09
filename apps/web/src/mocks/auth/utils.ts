@@ -9,10 +9,14 @@ import {
   findNewPasswordIssue,
   stripBlanks,
 } from '../../features/auth/utils/rules';
+import { toLoginSearch } from '../../router/utils/returnPath';
 import {
   DEMO_ACCOUNT,
   DEMO_RESET_TOKEN,
   DEMO_VISITOR,
+  GOOGLE_FAILURE_PARAMETER,
+  GOOGLE_FAILURE_VALUE,
+  LOGIN_PAGE_PATH,
   MOCK_ACCESS_TOKEN_LIFETIME_SECONDS,
   MOCK_ACCESS_TOKEN_PREFIX,
   MOCK_GOOGLE_SIGN_UP,
@@ -138,6 +142,34 @@ export function isMockDemoVisitor(email: string): boolean {
   return normalizeEmail(email) === DEMO_VISITOR.email;
 }
 
+/**
+ * Tells whether an account of the mocks has a password, as `has_password` of the API does: an
+ * account created with Google and the shared demo account have none, kept as an empty password.
+ *
+ * @param account Account of the mocks.
+ * @returns Whether its password is not empty.
+ * @example hasMockPassword(DEMO_ACCOUNT) // true
+ */
+export function hasMockPassword(account: Pick<MockAccount, 'password'>): boolean {
+  return account.password !== '';
+}
+
+/**
+ * Gives the sign-in page that a failed sign-in with Google leads to, as the API writes it:
+ * `/connexion?echec=erreur`, with the page to come back to unless it is the dashboard.
+ *
+ * @param returnPath Page that the start asked for, of any type.
+ * @returns The path of the sign-in page, with its search.
+ * @example toGoogleFailurePage('/publier') // "/connexion?echec=erreur&retour=%2Fpublier"
+ */
+export function toGoogleFailurePage(returnPath: unknown): string {
+  const search = new URLSearchParams({
+    [GOOGLE_FAILURE_PARAMETER]: GOOGLE_FAILURE_VALUE,
+    ...toLoginSearch(returnPath),
+  });
+  return `${LOGIN_PAGE_PATH}?${search.toString()}`;
+}
+
 /** Parameters of {@link openMockSession}. */
 export interface OpenMockSessionParams {
   /** State of the mocks, whose cookie changes. */
@@ -194,6 +226,7 @@ export function openMockSession({
       email: account.email,
       name: account.name,
       is_demo: isMockDemoVisitor(account.email),
+      has_password: hasMockPassword(account),
     },
     workspace: account.workspace,
   };

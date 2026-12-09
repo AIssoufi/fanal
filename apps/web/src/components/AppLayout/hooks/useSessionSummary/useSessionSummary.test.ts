@@ -29,7 +29,13 @@ describe('useSessionSummary', () => {
     act(() => {
       sessionStore.getState().openSession({
         response: buildSessionResponse({
-          user: { id: 'u2', email: 'hugo@maisonlumen.fr', name: 'Hugo Lefèvre', is_demo: false },
+          user: {
+            id: 'u2',
+            email: 'hugo@maisonlumen.fr',
+            name: 'Hugo Lefèvre',
+            is_demo: false,
+            has_password: true,
+          },
         }),
       });
     });

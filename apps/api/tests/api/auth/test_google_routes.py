@@ -137,8 +137,24 @@ def test_answers_503_when_the_sign_in_with_google_is_off(auth_client: TestClient
     assert "set-cookie" not in response.headers
 
 
+def test_offers_the_account_that_signs_in_again_first(client: TestClient) -> None:
+    response = start(client, return_path=RETURN_PATH, email=" Camille@MaisonLumen.fr")
+
+    assert response.status_code == HTTPStatus.OK
+    assert query_of(google_page_of(response))["login_hint"] == CAMILLE.email
+
+
 @pytest.mark.parametrize(
-    "body", [{"remember": "maybe"}, {"return_path": 12}, {"remember": None}, []]
+    "body",
+    [
+        {"remember": "maybe"},
+        {"return_path": 12},
+        {"remember": None},
+        [],
+        {"email": "camille"},
+        {"email": 12},
+        {"email": f"{'c' * 320}@maisonlumen.fr"},
+    ],
 )
 def test_refuses_a_body_of_other_types(client: TestClient, body: object) -> None:
     response = client.post("/auth/google", json=body)
@@ -290,6 +306,32 @@ def test_tells_a_failure_for_the_address_of_the_shared_demo_account(
 
     assert failure_of(response) == {"echec": ["erreur"]}
     assert SIGN_UP_COOKIE_NAME not in response.headers.get("set-cookie", "")
+
+
+def test_signs_the_account_of_the_session_expired_dialog_in_again(
+    client: TestClient, fakes: FakeServices
+) -> None:
+    user = fakes.accounts.add_user(email=CAMILLE.email, password_hash=None)
+
+    response = sign_in(client, return_path="/publier", email=CAMILLE.email)
+
+    assert response.headers["location"] == f"{WEB_APP_URL}/publier"
+    [session] = fakes.sessions.valid()
+    assert session.user_id == user.id
+
+
+def test_tells_a_failure_when_google_verifies_another_account_than_the_dialog(
+    client: TestClient, fakes: FakeServices, google: FakeGoogle, camille: FakeUser
+) -> None:
+    fakes.accounts.add_user(email=JADE.email, password_hash=None)
+    google.identity = JADE
+
+    response = sign_in(client, return_path="/publier", email=CAMILLE.email)
+
+    assert failure_of(response) == {"echec": ["erreur"], "retour": ["/publier"]}
+    assert REFRESH_COOKIE_NAME not in response.headers.get("set-cookie", "")
+    assert SIGN_UP_COOKIE_NAME not in response.headers.get("set-cookie", "")
+    assert fakes.sessions.valid() == []
 
 
 def test_tells_an_account_without_a_workspace(client: TestClient, fakes: FakeServices) -> None:

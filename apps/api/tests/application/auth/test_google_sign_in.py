@@ -77,14 +77,20 @@ def services(google: FakeGoogle, fakes: FakeServices) -> GoogleSignInServices:
 
 
 def start(
-    services: GoogleSignInServices, *, persistent: bool = False, return_path: str = RETURN_PATH
+    services: GoogleSignInServices,
+    *,
+    persistent: bool = False,
+    return_path: str = RETURN_PATH,
+    email: str | None = None,
 ) -> GoogleSignInStart:
-    """Start a sign-in, as "Continuer avec Google" does."""
+    """Start a sign-in, as "Continuer avec Google" does, or as the session expired dialog does
+    for the account of `email`."""
     return begin_google_sign_in(
         persistent=persistent,
         return_path=return_path,
         redirect_uri=REDIRECT_URI,
         services=services,
+        email=email,
     )
 
 
@@ -129,6 +135,15 @@ def test_sends_the_browser_to_google_with_a_state_a_nonce_and_a_challenge(
     assert pending.persistent
     assert pending.return_path == RETURN_PATH
     assert pending.expires_at == START + SIGN_IN_LIFETIME
+    assert pending.email is None
+    assert "login_hint" not in query
+
+
+def test_offers_the_account_that_signs_in_again_first(services: GoogleSignInServices) -> None:
+    started = start(services, email="  Camille@MaisonLumen.FR ")
+
+    assert pending_of(started).email == CAMILLE.email
+    assert query_of(started.authorization_url)["login_hint"] == CAMILLE.email
 
 
 def test_draws_new_values_at_each_start(services: GoogleSignInServices) -> None:
@@ -490,3 +505,65 @@ async def test_signs_in_an_account_without_a_password(
 
     assert outcome.grant is not None
     assert outcome.grant.identity.user_id == user.id
+    assert not outcome.grant.identity.has_password
+
+
+async def test_tells_that_an_account_has_a_password(
+    services: GoogleSignInServices, fakes: FakeServices, camille: FakeUser
+) -> None:
+    outcome = await finish(services=services, fakes=fakes, started=start(services))
+
+    assert outcome.grant is not None
+    assert outcome.grant.identity.has_password
+
+
+async def test_signs_the_same_account_in_again(
+    services: GoogleSignInServices, fakes: FakeServices, google: FakeGoogle
+) -> None:
+    user = fakes.accounts.add_user(email=CAMILLE.email, password_hash=None)
+    google.identity = GoogleIdentity(
+        subject=CAMILLE.subject, email="Camille@MaisonLumen.fr", email_verified=True
+    )
+
+    outcome = await finish(
+        services=services, fakes=fakes, started=start(services, email=CAMILLE.email)
+    )
+
+    assert outcome.grant is not None
+    assert outcome.grant.identity.user_id == user.id
+    assert outcome.return_path == RETURN_PATH
+
+
+@pytest.mark.parametrize(
+    "identity",
+    [
+        JADE,
+        GoogleIdentity(
+            subject="104857600000000000009", email="nobody@gmail.com", email_verified=True
+        ),
+        GoogleIdentity(
+            subject="104857600000000000002", email=DEMO_VISITOR_EMAIL, email_verified=True
+        ),
+    ],
+    ids=["another-account", "no-account", "demo-account"],
+)
+async def test_fails_when_google_verifies_another_address_than_the_account(
+    services: GoogleSignInServices,
+    fakes: FakeServices,
+    google: FakeGoogle,
+    camille: FakeUser,
+    identity: GoogleIdentity,
+) -> None:
+    fakes.accounts.add_user(email=JADE.email, password_hash=None)
+    fakes.accounts.add_demo_visitor()
+    google.identity = identity
+
+    outcome = await finish(
+        services=services, fakes=fakes, started=start(services, email=CAMILLE.email)
+    )
+
+    assert outcome == GoogleSignInOutcome(
+        return_path=RETURN_PATH, failure=GoogleSignInFailure.FAILED
+    )
+    assert fakes.sessions.valid() == []
+    assert fakes.unit_of_work.commits == 0

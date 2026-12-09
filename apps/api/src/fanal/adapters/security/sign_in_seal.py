@@ -21,7 +21,7 @@ SEAL_ALGORITHM = "HS256"
 """Signature of the seals."""
 
 SEALED_CLAIMS = ["state", "nonce", "verifier", "persistent", "return_path", "exp"]
-"""Claims that a seal must hold."""
+"""Claims that a seal must hold; it holds an `email` only when the sign-in expects one account."""
 
 SIGN_UP_SEALED_CLAIMS = ["email", "persistent", "exp"]
 """Claims that a seal of a sign-up must hold; it holds a `name` only when Google gave one."""
@@ -46,7 +46,7 @@ class JwtSignInSeal:
 
     def seal(self, pending: PendingGoogleSignIn) -> str:
         """Return the pending sign-in as a JWT, which expires with it."""
-        claims = {
+        claims: dict[str, object] = {
             "state": pending.state,
             "nonce": pending.nonce,
             "verifier": pending.code_verifier,
@@ -54,6 +54,8 @@ class JwtSignInSeal:
             "return_path": pending.return_path,
             "exp": int(pending.expires_at.timestamp()),
         }
+        if pending.email is not None:
+            claims["email"] = pending.email
         return jwt.encode(claims, self._key, algorithm=SEAL_ALGORITHM)
 
     def unseal(self, value: str, *, now: datetime) -> PendingGoogleSignIn | None:
@@ -69,8 +71,10 @@ class JwtSignInSeal:
         except jwt.PyJWTError:
             return None
         texts = [claims[name] for name in ("state", "nonce", "verifier", "return_path")]
+        email = claims.get("email")
         has_valid_types = (
             all(isinstance(text, str) for text in texts)
+            and (email is None or isinstance(email, str))
             and isinstance(claims["persistent"], bool)
             and isinstance(claims["exp"], int)
         )
@@ -86,6 +90,7 @@ class JwtSignInSeal:
             persistent=claims["persistent"],
             return_path=claims["return_path"],
             expires_at=expires_at,
+            email=email,
         )
 
 

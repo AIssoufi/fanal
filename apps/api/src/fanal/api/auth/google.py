@@ -61,7 +61,9 @@ router = APIRouter(prefix="/auth/google", tags=["auth"])
         "`fanal_google_sign_in` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path "
         "`/auth/google`, ten minutes), and answers the page of Google where the user picks "
         "their account, where the web app sends the browser. Google then sends it back to "
-        "`GET /auth/google/callback`, with the cookie. Needs no access token. Without the OAuth "
+        "`GET /auth/google/callback`, with the cookie. With `email`, as the session expired "
+        "dialog of an account without a password sends, Google offers that account first, and "
+        "the end opens a session only on that address. Needs no access token. Without the OAuth "
         "client of Google (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), 503 "
         "`google-sign-in-unavailable`."
     ),
@@ -79,6 +81,7 @@ async def start_google_sign_in(
         return_path=return_path_of(body.return_path),
         redirect_uri=str(request.url_for(CALLBACK_ROUTE)),
         services=google,
+        email=body.email,
     )
     set_google_cookie(response, start.sealed)
     return GoogleAuthorizationResponse(authorize_url=start.authorization_url)
@@ -100,7 +103,8 @@ async def start_google_sign_in(
         "`/connexion?echec=refus` when the user refused, `expire` without the cookie of the "
         "start, with another state or after ten minutes, `sans-espace` when the account belongs "
         "to no workspace, `indisponible` without the OAuth client of Google, `erreur` otherwise, "
-        "the address of the shared demo account included; `retour` keeps the page asked for. "
+        "the address of the shared demo account and another address than the `email` of the "
+        "start included; `retour` keeps the page asked for. "
         "An address without an account opens no session: the API keeps it in the "
         "`fanal_google_sign_up` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path "
         "`/auth/google/signup`, thirty minutes), with the name that Google gave, and sends the "

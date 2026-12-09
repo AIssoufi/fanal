@@ -57,6 +57,7 @@ def test_opens_a_session_of_the_shared_account(
         "email": DEMO_VISITOR_EMAIL,
         "name": "Visiteur Démo",
         "is_demo": True,
+        "has_password": False,
     }
     assert body["workspace"] == {
         "id": str(visitor.workspaces[0][0]),
