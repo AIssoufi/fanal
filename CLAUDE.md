@@ -142,7 +142,7 @@ Elle répond dans l'espace cmux du ticket : `PLAN OK: issue-135`, ou `PLAN À RE
 
 - Écrire un secret, un mot de passe ou une clé dans le dépôt. Utiliser `.env` (ignoré) et `.env.example` (valeurs factices).
 - Activer un service payant, ou une option payante d'un service gratuit, sans accord explicite.
-- Lancer `gcloud`, `wrangler` ou toute action sur un compte en ligne sans accord explicite d'Adam dans la session. Seule exception, décidée par Adam le 8 décembre 2026 : une session de ticket pousse la branche de son ticket, ouvre sa pull request et la fusionne quand la CI est verte, sans demander ; les issues de ses sous-étapes aussi.
+- Lancer `gcloud`, `wrangler` ou toute action sur un compte en ligne sans accord explicite d'Adam dans la session. Seule exception, décidée par Adam le 8 décembre 2026 et élargie aux écarts le 9 décembre (#156) : une session de ticket pousse la branche de son ticket, ouvre sa pull request et la fusionne quand la CI est verte, sans demander ; les issues de ses sous-étapes aussi, et les issues de ses écarts (`deviations.pl add`, labels compris).
 - Modifier les fichiers `.dc.html`, `canvas.json`, le contenu de `docs/design-system/` ou la table des routes de `docs/maquettes/README.md`, sauf pour appliquer une décision du designer ou copier un paquet de design, en citant son issue dans le commit et la pull request.
 - Désactiver un test, un contrôle de lint ou de type pour faire passer la CI.
 - Inventer des textes d'interface absents des maquettes sans ouvrir leur écart (skill `ticket-deviations`).
