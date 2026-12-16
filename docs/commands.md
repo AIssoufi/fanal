@@ -36,8 +36,11 @@ Run it after any change to `tokens.json`, and commit the generated module: a tes
 | `pnpm --filter @fanal/tokens build:package` | Build the published `@fanal/tokens` in `packages/tokens/dist`: JavaScript, theme CSS, types                          |
 | `pnpm --filter @fanal/ui build:package`     | Build the published `@fanal/ui` in `packages/ui/dist`, from the build of `@fanal/tokens`                             |
 | `pnpm packages:check`                       | Pack both packages, check the tarballs, then install them in an app outside the monorepo that type-checks and builds |
+| `pnpm packages:check --tarballs <folder>`   | The same, then keep the checked tarballs in that empty folder, for their publication                                 |
+| `pnpm packages:check --registry`            | Check a publication: install from npm the versions of their `package.json`, with their signatures and provenance     |
+| `pnpm packages:publish <folder>`            | Publish the released versions of the tarballs of that folder on npm; run by the Release Please workflow              |
 
-`pnpm packages:check` needs the npm registry, for React, TypeScript and Vite, and takes about 20 seconds. Details in [CI and releases](ci.md#npm-packages).
+`pnpm packages:check` needs the npm registry, for React, TypeScript and Vite, and takes about 20 seconds. `pnpm packages:publish` needs npm 11.15 or later, and only publishes from the CI. Details in [CI and releases](ci.md#npm-packages).
 
 ## API
 
