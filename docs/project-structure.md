@@ -54,7 +54,7 @@ fanal/
 ├── docs/                    documentation, mockups, design system, designer's guide to the deviations, ADRs, screenshots of the README
 ├── infra/                   Deployment scripts: Google Cloud setup, API, Pages, Scheduler, Cloud Tasks, domain, Neon branches
 ├── scripts/
-│   └── check-packages/      `pnpm packages:check`: packs the npm packages and builds an app with them, see ci.md
+│   └── npm-packages/        `pnpm packages:check` packs the npm packages and builds an app with them; `pnpm packages:publish` publishes them, see ci.md
 ├── LICENSE                  PolyForm Noncommercial 1.0.0, for the whole repository and the npm packages
 ├── docker-compose.yml       local Postgres 16
 ├── eslint.config.js         ESLint for every workspace

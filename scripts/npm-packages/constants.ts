@@ -1,13 +1,82 @@
+import { join, resolve } from 'node:path';
+
 import type { PackageManifest, PublishedPackage } from './types.ts';
 
+/** Root of the repository, two folders above the scripts. */
+export const REPOSITORY_ROOT = resolve(import.meta.dirname, '../..');
+
+/** Manifest of `@fanal/ui`, whose development ranges the app of the check installs. */
+export const UI_MANIFEST_PATH = join(REPOSITORY_ROOT, 'packages/ui/package.json');
+
 /**
- * Packages of the monorepo published on npm, in the order of their builds: the build of
- * `@fanal/ui` reads the one of `@fanal/tokens` (`packages/ui/vite.package.config.ts`).
+ * Packages of the monorepo published on npm, in the order of their builds and publications: the
+ * build of `@fanal/ui` reads the one of `@fanal/tokens` (`packages/ui/vite.package.config.ts`),
+ * and the published `@fanal/ui` depends on the published `@fanal/tokens`.
  */
 export const PUBLISHED_PACKAGES: readonly PublishedPackage[] = [
-  { name: '@fanal/tokens', folder: 'packages/tokens' },
-  { name: '@fanal/ui', folder: 'packages/ui' },
+  { name: '@fanal/tokens', folder: 'packages/tokens', component: 'tokens' },
+  { name: '@fanal/ui', folder: 'packages/ui', component: 'ui' },
 ];
+
+/** Option of `pnpm packages:check` that installs the published versions from the registry. */
+export const REGISTRY_OPTION = 'registry';
+
+/** Option of `pnpm packages:check` that keeps the checked tarballs in the folder it names. */
+export const TARBALLS_OPTION = 'tarballs';
+
+/**
+ * Tries of the install from the registry: a version published a moment ago can take a few
+ * seconds to reach every server of the registry.
+ */
+export const REGISTRY_INSTALL_ATTEMPTS = 3;
+
+/** Wait between two tries of the install from the registry, in milliseconds. */
+export const REGISTRY_RETRY_DELAY_MS = 20_000;
+
+/**
+ * Start of the predicate type of a provenance attestation that npm stores with a version
+ * published from the CI, in `dist.attestations.provenance.predicateType`.
+ */
+export const PROVENANCE_PREDICATE_PREFIX = 'https://slsa.dev/provenance/';
+
+/** The npm registry, where the packages are published. */
+export const NPM_REGISTRY_URL = 'https://registry.npmjs.org/';
+
+/** HTTP status of the registry for a package it does not know. */
+export const REGISTRY_NOT_FOUND_STATUS = 404;
+
+/**
+ * Media type of the short metadata of a package on the registry, the one npm installs from: it
+ * lists the versions without their readmes.
+ */
+export const ABBREVIATED_METADATA_TYPE = 'application/vnd.npm.install-v1+json';
+
+/**
+ * Version that npm publishes in place of a new package while its first version waits for the
+ * approval of a maintainer (`npm stage publish`): it is no release of the package.
+ */
+export const STAGE_PLACEHOLDER_VERSION = '0.0.0-stage';
+
+/** Major, minor and patch numbers at the start of a version, such as `12.2.3`. */
+export const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)/;
+
+/** Oldest version of the npm CLI that has `npm stage publish`, as `[major, minor]`. */
+export const MIN_STAGE_NPM_VERSION: readonly [major: number, minor: number] = [11, 15];
+
+/**
+ * Options of every publication: a provenance attestation signed from the CI, and a public
+ * package, which a scoped package is not by default.
+ */
+export const PUBLISH_FLAGS: readonly string[] = ['--provenance', '--access', 'public'];
+
+/** End of the ref of an annotated tag peeled to its commit, in the output of `git ls-remote`. */
+export const PEELED_TAG_SUFFIX = '^{}';
+
+/**
+ * Output of the publication step of the workflow: `true` when every package is public on npm at
+ * the version of its tarball, so the workflow can check them from the registry.
+ */
+export const PUBLIC_OUTPUT_NAME = 'public';
 
 /** Folder that npm puts in front of every path of a tarball. */
 export const TARBALL_ROOT = 'package/';

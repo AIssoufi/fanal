@@ -1,16 +1,21 @@
 name: Release Please
 
 # Opens or updates the release pull request after each push on main, and creates the GitHub
-# releases and tags once that pull request is merged. Nothing is published to npm or PyPI.
+# releases and tags once that pull request is merged. A release of @fanal/tokens or @fanal/ui
+# then publishes it on npm (docs/ci.md, "npm packages"). Nothing is published to PyPI.
 on:
   push:
     branches: [main]
+  # Publishes again the released versions that npm lacks, after a failed run, then checks them
+  # from the registry once they are all public. Run it on the tag of the release:
+  # gh workflow run release-please.yml --ref tokens-v0.2.0
+  workflow_dispatch:
 
 concurrency:
   group: release-please
   cancel-in-progress: false
 
-# The workflow acts with RELEASE_PLEASE_TOKEN, not with the default token.
+# The release job acts with RELEASE_PLEASE_TOKEN, not with the default token.
 permissions:
   contents: read
 
@@ -19,18 +24,79 @@ jobs:
     name: Release Please
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      tokens-released: ${{ steps.release.outputs['packages/tokens--release_created'] }}
+      ui-released: ${{ steps.release.outputs['packages/ui--release_created'] }}
     env:
       # Fine-grained personal token. A pull request opened with the default token would not
       # trigger the CI workflow, so the release pull request could never pass the required checks.
       RELEASE_PLEASE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
     steps:
       - name: Skip when the token is missing
-        if: env.RELEASE_PLEASE_TOKEN == ''
+        if: env.RELEASE_PLEASE_TOKEN == '' && github.event_name == 'push'
         run: echo "::notice::RELEASE_PLEASE_TOKEN is not set, no release pull request. See docs/ci.md."
 
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
-        if: env.RELEASE_PLEASE_TOKEN != ''
+      # A manual run only publishes: it neither opens a release pull request nor releases.
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        if: env.RELEASE_PLEASE_TOKEN != '' && github.event_name == 'push'
         with:
           token: ${{ env.RELEASE_PLEASE_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  npm:
+    name: npm packages
+    needs: release-please
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      needs.release-please.outputs.tokens-released == 'true' ||
+      needs.release-please.outputs.ui-released == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Trusted publishing of npm (OIDC) and the provenance attestations.
+      id-token: write
+    env:
+      # npm 11.15 or later stages a package (npm stage publish). Node 22 comes with npm 10.
+      NPM_VERSION: 12.2.3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # No cache in a job that publishes: what it sends comes from the lockfile alone.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - run: npm install --global "npm@${NPM_VERSION}"
+      - run: pnpm install --frozen-lockfile
+
+      # Packs and checks @fanal/tokens and @fanal/ui as on every pull request, and keeps the
+      # tarballs that passed, the very ones published next.
+      - run: pnpm packages:check --tarballs "$RUNNER_TEMP/npm-tarballs"
+
+      # Stages the first version of a package, for the approval of a maintainer with 2FA, and
+      # publishes the next ones at once, with provenance. npm authenticates through the trusted
+      # publishing of the package (OIDC), or with NPM_TOKEN when that fails: a granular token
+      # that can only stage, for the first version, removed once the trusted publishing works.
+      - name: Publish the released packages
+        id: publish
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            npm config set --location=user "//registry.npmjs.org/:_authToken=${NPM_TOKEN}"
+          fi
+          pnpm packages:publish "$RUNNER_TEMP/npm-tarballs"
+
+      # Once every version is public, installs them from npm in an app outside the monorepo,
+      # which checks their signatures and provenance, type-checks and builds.
+      - name: Check the packages from the registry
+        if: steps.publish.outputs.public == 'true'
+        run: pnpm packages:check --registry
