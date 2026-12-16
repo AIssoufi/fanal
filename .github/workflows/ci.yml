@@ -117,7 +117,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: uv sync --locked
         working-directory: apps/api
+      # The cache of the browser is keyed on the Playwright version, which pins its Chromium build.
+      - name: Read the Playwright version
+        id: playwright
+        working-directory: apps/web
+        run: |
+          version=$(node -p "require('@playwright/test/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Restore the Chromium of Playwright
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-headless-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       # Headless Chromium of the locked Playwright version, with the system libraries it needs.
+      # A browser restored from the cache is not downloaded again; the system libraries and fonts
+      # are installed at each run, so the journeys always render with the same ones.
       - run: pnpm e2e:install --with-deps --only-shell
       # Empties and migrates the database of the journeys, starts the API on it, builds the web
       # app, serves it with `vite preview` and runs the journeys of apps/web/e2e.
