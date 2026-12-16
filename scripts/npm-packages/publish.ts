@@ -12,9 +12,11 @@
  *   the version waits for the approval of a maintainer with 2FA;
  * - a later version is published at once (`npm publish`).
  *
- * Both take a provenance attestation. npm authenticates through the trusted publishing of the
- * package (OIDC), or with the token of its user configuration when that fails: the token of
- * the first version (`docs/ci.md`, "npm packages"). The first failure stops the run, so
+ * Both take a provenance attestation. npm authenticates only through the trusted publishing of
+ * the package (OIDC), with no token: the one that staged the first versions served once, then
+ * was revoked and deleted on 16 December 2026 (`docs/ci.md`, "npm packages"). Since npm only
+ * trusts a workflow for a package that exists, the run cannot stage the first version of a new
+ * package: npm refuses it, and the run says so. The first failure stops the run, so
  * `@fanal/ui` never goes without `@fanal/tokens`. In GitHub Actions, the step output `public`
  * says whether every package is now public at the version of its tarball.
  */
@@ -33,7 +35,7 @@ import {
 } from './constants.ts';
 import { run } from './steps.ts';
 import { readTarballManifest } from './tarballs.ts';
-import type { PublicationAction } from './types.ts';
+import type { PublicationAction, SendingAction } from './types.ts';
 import {
   parseRegistryVersions,
   registryPackageUrl,
@@ -44,6 +46,7 @@ import {
   areAllPublic,
   decidePublication,
   parseTagCommit,
+  publicationRefusalMessage,
   releaseTag,
 } from './utils/publication.ts';
 
@@ -138,7 +141,7 @@ async function fetchRegistryVersions(name: string): Promise<string[]> {
 /** Parameters of {@link sendTarball}. */
 interface SendTarballParams {
   /** `stage` or `publish`. */
-  action: Extract<PublicationAction, 'stage' | 'publish'>;
+  action: SendingAction;
   /** Name of the package, for the messages. */
   name: string;
   /** The tarball to send. */
@@ -159,11 +162,7 @@ function sendTarball({ action, name, tarball }: SendTarballParams): void {
       cwd: resolve(tarball.path, '..'),
     });
   } catch {
-    throw new Error(
-      `npm refused to ${action} ${name}@${tarball.version}. A first version needs the NPM_TOKEN ` +
-        'secret; a later one, the trusted publisher of the package, unused for 2 days at most ' +
-        'after its creation. See docs/ci.md, "npm packages".',
-    );
+    throw new Error(publicationRefusalMessage({ action, name, version: tarball.version }));
   }
 }
 

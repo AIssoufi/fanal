@@ -81,19 +81,13 @@ jobs:
       # tarballs that passed, the very ones published next.
       - run: pnpm packages:check --tarballs "$RUNNER_TEMP/npm-tarballs"
 
-      # Stages the first version of a package, for the approval of a maintainer with 2FA, and
-      # publishes the next ones at once, with provenance. npm authenticates through the trusted
-      # publishing of the package (OIDC), or with NPM_TOKEN when that fails: a granular token
-      # that can only stage, for the first version, removed once the trusted publishing works.
+      # Publishes the released versions at once, with provenance. npm authenticates only through
+      # the trusted publishing of each package (OIDC, id-token: write above), with no secret. The
+      # granular token that staged the first versions served once, then was revoked and deleted
+      # on 16 December 2026 (#196).
       - name: Publish the released packages
         id: publish
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "$NPM_TOKEN" ]; then
-            npm config set --location=user "//registry.npmjs.org/:_authToken=${NPM_TOKEN}"
-          fi
-          pnpm packages:publish "$RUNNER_TEMP/npm-tarballs"
+        run: pnpm packages:publish "$RUNNER_TEMP/npm-tarballs"
 
       # Once every version is public, installs them from npm in an app outside the monorepo,
       # which checks their signatures and provenance, type-checks and builds.

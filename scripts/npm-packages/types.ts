@@ -43,6 +43,9 @@ export interface PublishedPackage {
 export type PublicationAction =
   'skip-unreleased' | 'skip-published' | 'refuse-other-commit' | 'stage' | 'publish';
 
+/** An action that sends a tarball to npm. */
+export type SendingAction = Extract<PublicationAction, 'stage' | 'publish'>;
+
 /** Where the check takes the packages it installs. */
 export type PackageSource = 'tarballs' | 'registry';
 

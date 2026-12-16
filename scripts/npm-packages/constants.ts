@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path';
 
-import type { PackageManifest, PublishedPackage } from './types.ts';
+import type { PackageManifest, PublishedPackage, SendingAction } from './types.ts';
 
 /** Root of the repository, two folders above the scripts. */
 export const REPOSITORY_ROOT = resolve(import.meta.dirname, '../..');
@@ -68,6 +68,19 @@ export const MIN_STAGE_NPM_VERSION: readonly [major: number, minor: number] = [1
  * package, which a scoped package is not by default.
  */
 export const PUBLISH_FLAGS: readonly string[] = ['--provenance', '--access', 'public'];
+
+/**
+ * Why npm refuses to send a version, by action. The job authenticates only through the trusted
+ * publishing of npm (OIDC), with no token, so a refusal comes from the trusted publisher.
+ */
+export const REFUSAL_REASONS: Readonly<Record<SendingAction, string>> = {
+  stage:
+    'npm only trusts a workflow for a package that already exists, so the job cannot ' +
+    'publish the first version of a new package. See docs/ci.md, "First publication".',
+  publish:
+    'The trusted publisher of the package is missing, or expired since no publication used ' +
+    'it within 2 days of its creation. See docs/ci.md, "Next releases".',
+};
 
 /** End of the ref of an annotated tag peeled to its commit, in the output of `git ls-remote`. */
 export const PEELED_TAG_SUFFIX = '^{}';

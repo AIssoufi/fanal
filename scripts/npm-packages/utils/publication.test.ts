@@ -3,9 +3,20 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { PUBLISHED_PACKAGES, REPOSITORY_ROOT } from '../constants.ts';
-import type { PublicationAction } from '../types.ts';
-import { areAllPublic, decidePublication, parseTagCommit, releaseTag } from './publication.ts';
+import {
+  PUBLISH_FLAGS,
+  PUBLISHED_PACKAGES,
+  REFUSAL_REASONS,
+  REPOSITORY_ROOT,
+} from '../constants.ts';
+import type { PublicationAction, SendingAction } from '../types.ts';
+import {
+  areAllPublic,
+  decidePublication,
+  parseTagCommit,
+  publicationRefusalMessage,
+  releaseTag,
+} from './publication.ts';
 
 /** Configuration of release-please, which names the components and their tags. */
 const RELEASE_PLEASE_CONFIG = JSON.parse(
@@ -157,5 +168,96 @@ describe('areAllPublic', () => {
     [[], false],
   ])('reads %j as %s', (actions, expected) => {
     expect(areAllPublic(actions)).toBe(expected);
+  });
+});
+
+/** Lines of `docs/ci.md`, whose sections the refusal messages point to. */
+const CI_DOC_LINES = readFileSync(join(REPOSITORY_ROOT, 'docs/ci.md'), 'utf8').split('\n');
+
+/** Where a refusal message points to in `docs/ci.md`: the title of a section. */
+const CI_DOC_SECTION_PATTERN = /docs\/ci\.md, "([^"]+)"/;
+
+/** Asks for an npm token, by its secret or as a word. */
+const TOKEN_REQUEST_PATTERN = /NPM_TOKEN|\btoken\b/i;
+
+describe('publicationRefusalMessage', () => {
+  it('points a refused publication to the trusted publisher of the package', () => {
+    expect(
+      publicationRefusalMessage({ action: 'publish', name: '@fanal/ui', version: '0.3.0' }),
+    ).toBe(
+      'npm refused to publish @fanal/ui@0.3.0. The trusted publisher of the package is ' +
+        'missing, or expired since no publication used it within 2 days of its creation. ' +
+        'See docs/ci.md, "Next releases".',
+    );
+  });
+
+  it('says that the job cannot stage the first version of a new package', () => {
+    const message = publicationRefusalMessage({
+      action: 'stage',
+      name: '@fanal/icons',
+      version: '0.1.0',
+    });
+
+    expect(message).toMatch(/^npm refused to stage @fanal\/icons@0\.1\.0\. /);
+    expect(message).toContain('cannot publish the first version of a new package');
+    expect(message).toContain('docs/ci.md, "First publication"');
+  });
+
+  it('keeps a prerelease version whole', () => {
+    expect(
+      publicationRefusalMessage({
+        action: 'publish',
+        name: '@fanal/tokens',
+        version: '1.0.0-rc.1',
+      }),
+    ).toMatch(/^npm refused to publish @fanal\/tokens@1\.0\.0-rc\.1\. /);
+  });
+
+  it.each<SendingAction>(['stage', 'publish'])(
+    'asks for no npm token on a refused %s',
+    (action) => {
+      const message = publicationRefusalMessage({ action, name: '@fanal/ui', version: '0.3.0' });
+
+      expect(message).not.toMatch(TOKEN_REQUEST_PATTERN);
+    },
+  );
+
+  it.each(Object.entries(REFUSAL_REASONS))(
+    'points a refused %s to a section that docs/ci.md has',
+    (_action, reason) => {
+      const section = CI_DOC_SECTION_PATTERN.exec(reason)?.[1];
+
+      expect(section).toBeDefined();
+      expect(CI_DOC_LINES).toContain(`### ${section ?? ''}`);
+    },
+  );
+});
+
+/**
+ * Code of the release workflow, without its comment lines: a comment may tell the story of the
+ * token, the code may not read it.
+ */
+const RELEASE_WORKFLOW_CODE = readFileSync(
+  join(REPOSITORY_ROOT, '.github/workflows/release-please.yml'),
+  'utf8',
+)
+  .split('\n')
+  .filter((line) => !line.trimStart().startsWith('#'))
+  .join('\n');
+
+describe('release workflow', () => {
+  it.each(['NPM_TOKEN', '_authToken', 'NODE_AUTH_TOKEN'])(
+    'publishes on npm without a token: never reads %s',
+    (name) => {
+      expect(RELEASE_WORKFLOW_CODE).not.toContain(name);
+    },
+  );
+
+  it('lets the npm job sign in through the trusted publishing of npm (OIDC)', () => {
+    expect(RELEASE_WORKFLOW_CODE).toMatch(/^ {6}id-token: write$/m);
+  });
+
+  it('publishes with a provenance attestation', () => {
+    expect(PUBLISH_FLAGS).toContain('--provenance');
   });
 });

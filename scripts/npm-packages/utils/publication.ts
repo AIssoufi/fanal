@@ -1,5 +1,5 @@
-import { PEELED_TAG_SUFFIX, STAGE_PLACEHOLDER_VERSION } from '../constants.ts';
-import type { PublicationAction } from '../types.ts';
+import { PEELED_TAG_SUFFIX, REFUSAL_REASONS, STAGE_PLACEHOLDER_VERSION } from '../constants.ts';
+import type { PublicationAction, SendingAction } from '../types.ts';
 
 /** Parameters of {@link releaseTag}. */
 interface ReleaseTagParams {
@@ -65,8 +65,9 @@ interface DecidePublicationParams {
 
 /**
  * Decides what the publication does with a tarball. Only the code of the release commit is
- * sent. The first version of a package is staged, since npm only lets a package that exists
- * trust the workflow: a maintainer approves it with 2FA. The next ones are published at once.
+ * sent. The first version of a package is staged, for a maintainer to approve with 2FA; since
+ * npm only lets a package that exists trust the workflow, the job, which has no token, can no
+ * longer send it (see {@link REFUSAL_REASONS}). The next ones are published at once.
  *
  * @returns The action, see {@link PublicationAction}.
  * @example
@@ -107,4 +108,31 @@ export function areAllPublic(actions: readonly PublicationAction[]): boolean {
   const isPublic = (action: PublicationAction): boolean =>
     action === 'skip-published' || action === 'publish';
   return actions.length > 0 && actions.every(isPublic);
+}
+
+/** Parameters of {@link publicationRefusalMessage}. */
+interface PublicationRefusalMessageParams {
+  /** What npm refused to do with the tarball. */
+  action: SendingAction;
+  /** Name of the package, such as `@fanal/ui`. */
+  name: string;
+  /** Version of the tarball, such as `0.3.0`. */
+  version: string;
+}
+
+/**
+ * Explains a version that npm refused to stage or publish, and where to look. The job has no
+ * token: a refusal points to the trusted publisher of the package.
+ *
+ * @returns The message, which names the package, its version and the section of `docs/ci.md`.
+ * @example
+ * publicationRefusalMessage({ action: 'publish', name: '@fanal/ui', version: '0.3.0' });
+ * // 'npm refused to publish @fanal/ui@0.3.0. The trusted publisher of the package is missing…'
+ */
+export function publicationRefusalMessage({
+  action,
+  name,
+  version,
+}: PublicationRefusalMessageParams): string {
+  return `npm refused to ${action} ${name}@${version}. ${REFUSAL_REASONS[action]}`;
 }
