@@ -20,6 +20,24 @@ Every component of the « Composants » group has its « Documentation » page (
 
 The title of every story file and of every documentation page (`.mdx`) must appear in the sidebar order of `packages/ui/.storybook/constants.ts` (`storyOrder.test.ts`): a component or a page added without its place in the order fails the tests. The documentation pages of `packages/ui/src/docs` are React components with their own tests, axe included, and their MDX files only place them in the sidebar.
 
+## Where they run
+
+Locally, run targeted checks, on what the change touches; the full suites run in the [CI](ci.md) on every pull request and every push to `main`.
+
+| Before a push, locally                                                                                             | In the CI                                                      |
+| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| `pnpm exec eslint <files>` and `pnpm exec prettier --check <files>`, on the changed files                          | `pnpm lint`, on every file                                     |
+| `pnpm --filter <package> typecheck`, for the changed package                                                       | `pnpm typecheck`, every package                                |
+| `pnpm vitest related --run <changed files>`                                                                        | `pnpm test`, every Vitest test                                 |
+| `pnpm api:lint`, `pnpm api:typecheck`, and the touched pytest files: `pnpm api:test tests/<file>.py`               | Ruff, mypy, and every pytest test, those of the database too   |
+| `pnpm api:types:check`                                                                                             | the pytest check of `openapi.json`, the check of `schema.d.ts` |
+| the journey the change adds or touches, alone: `pnpm e2e e2e/<spec>.spec.ts` (Postgres: `docker compose up -d db`) | `pnpm e2e`, every journey                                      |
+| `pnpm build`, only when the change can break it: build config, a dependency, an import only the build resolves     | `pnpm build`, the API image, the npm packages                  |
+
+- Outside the CI, which sets `CI` on every runner, Vitest runs 2 workers at most (`vitest.config.ts` and the config of each workspace) and Playwright 1 (`apps/web/playwright.config.ts`): the coding agents share one server of 4 threads. The CI keeps the defaults of both.
+- Run the full suites locally, or start Postgres for them, only to reproduce a failure of the CI.
+- On the server of the coding agents, a heavy command (a build, a journey, a full suite) goes through `~/.claude/skills/verify-and-merge/scripts/heavy.sh <command>`, which lets only two of them run at once ([Working with the coding agent](coding-agent.md#checks)).
+
 ## Writing tests
 
 - Each component ships with its test, in its own folder.

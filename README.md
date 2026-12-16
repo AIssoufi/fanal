@@ -99,6 +99,10 @@ pnpm api:dev                 # API on http://localhost:8000, Swagger on /docs (n
 
 In development, the web app answers its API requests with mocks: sign in with `camille@maisonlumen.fr` and `Lanterne2026`, the demo account. See [Getting started](docs/getting-started.md) for the prerequisites, the configuration and the real API.
 
+## Checks
+
+Locally, run targeted checks: lint and format of the changed files, the typecheck of the changed package, `pnpm vitest related --run <files>`, the touched Playwright spec alone, and a build only when the change can break it. The full suites run in the [CI](docs/ci.md) on every pull request. Outside the CI, Vitest takes 2 workers at most and Playwright 1. [Tests](docs/testing.md#where-they-run) gives the commands.
+
 ## Documentation
 
 | Topic                                                 | Language |
