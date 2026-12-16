@@ -90,7 +90,7 @@ The workflow `.github/workflows/deploy.yml` deploys `main`, `.github/workflows/p
 | `pnpm api:types:check`                     | Run `pnpm api:types`, then fail when either file differs from the one in the git index                                   |
 | `pnpm --filter @fanal/web api:types:check` | Fail when `schema.d.ts` no longer matches `openapi.json`                                                                 |
 
-Run `pnpm api:types` after any change to a route or a schema of the API, and commit both files. The export needs no running API. Before a push, `pnpm api:types:check` fails while either file is out of date or not staged yet, and leaves the regenerated files in place, ready to commit. A pytest test fails while `openapi.json` is out of date, and the CI runs the check of `schema.d.ts`. The web app calls the API only through the client typed by `schema.d.ts`, so a route that changes breaks its build.
+Run `pnpm api:types` after any change to a route or a schema of the API, and commit both files. The export needs no running API, and replaces `openapi.json` only once it succeeded (`python -m fanal.openapi --output openapi.json`): a failed export leaves the file as it was. Before a push, `pnpm api:types:check` fails while either file is out of date or not staged yet, and leaves the regenerated files in place, ready to commit. A pytest test fails while `openapi.json` is out of date, and the CI runs the check of `schema.d.ts`. The web app calls the API only through the client typed by `schema.d.ts`, so a route that changes breaks its build.
 
 ## Database
 
