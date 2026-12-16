@@ -35,6 +35,13 @@ const ROLES_JOURNEY = /roles\.spec\.ts$/u;
 const isCi = Boolean(process.env.CI);
 
 /**
+ * Workers of a run outside the CI: the machine of the coding agents, 4 threads, runs several
+ * sessions at once, and each worker opens its own Chromium. The CI keeps the default of
+ * Playwright.
+ */
+const LOCAL_WORKERS = 1;
+
+/**
  * Empties the database of the journeys, migrates it and writes the demo in it, then starts the
  * API on it: each run starts from the demo alone, which "Essayer la démo" opens.
  */
@@ -55,6 +62,7 @@ const API_COMMAND = [
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  workers: isCi ? undefined : LOCAL_WORKERS,
   // A `test.only` left behind would skip every other journey of the CI.
   forbidOnly: isCi,
   // No second try: a journey that fails once in a while is a bug to fix, not to hide.
