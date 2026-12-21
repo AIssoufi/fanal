@@ -12,6 +12,7 @@ import { resetMockPosts } from '../mocks/posts/state';
 import { resetMockReviews } from '../mocks/reviews/state';
 import { resetMockTeam } from '../mocks/team/state';
 import { server } from '../mocks/server';
+import { settleTestQueryClients } from './query';
 
 // Every request of a test meets the mocks of the API; one that no handler answers fails the
 // test, so that no test reaches a real network.
@@ -20,12 +21,15 @@ beforeAll(() => {
 });
 
 // Tests import the Vitest helpers explicitly (no globals), so Testing Library cannot register
-// its automatic cleanup: unmount the rendered trees after each test here. Then the handlers
-// replaced by the test come back, the network state of TanStack Query, shared by the whole
-// file, is online again, nobody is signed in, neither in the app nor in the mocks, and no draft
-// is in progress in the editor.
-afterEach(() => {
+// its automatic cleanup: unmount the rendered trees after each test here. The reads and changes
+// that the test left on their way then get their answers from its own mocks, before anything is
+// reset: one still on its way would meet the next test's session and mocks (issue #198). Then
+// the handlers replaced by the test come back, the network state of TanStack Query, shared by
+// the whole file, is online again, nobody is signed in, neither in the app nor in the mocks, and
+// no draft is in progress in the editor.
+afterEach(async () => {
   cleanup();
+  await settleTestQueryClients();
   server.resetHandlers();
   onlineManager.setOnline(true);
   sessionStore.getState().closeSession();
