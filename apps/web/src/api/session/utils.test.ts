@@ -10,6 +10,7 @@ import {
   isPasswordlessSession,
   isRenewalDue,
   isRoleRefused,
+  isSameAccount,
   isSessionRefused,
   readLockManager,
   runWithRenewalLock,
@@ -131,6 +132,58 @@ describe('isPasswordlessSession', () => {
     expect(isPasswordlessSession({ user: { has_password: value as unknown as boolean } })).toBe(
       false,
     );
+  });
+});
+
+describe('isSameAccount', () => {
+  const response = buildSessionResponse();
+  const session = toSession({ response, now: NOW });
+
+  it('tells the same account behind two access tokens, as after a renewal', () => {
+    const renewed = toSession({
+      response: buildSessionResponse({ access_token: 'renewed' }),
+      now: NOW + 1,
+    });
+
+    expect(isSameAccount({ session: renewed, otherSession: session })).toBe(true);
+  });
+
+  it('tells another user of the same workspace apart', () => {
+    const otherUser = { ...session, user: { ...session.user, id: 'another-user' } };
+
+    expect(isSameAccount({ session: otherUser, otherSession: session })).toBe(false);
+    expect(isSameAccount({ session, otherSession: otherUser })).toBe(false);
+  });
+
+  it('tells the same user in another workspace apart', () => {
+    const otherWorkspace = { ...session, workspace: { ...session.workspace, id: 'elsewhere' } };
+
+    expect(isSameAccount({ session: otherWorkspace, otherSession: session })).toBe(false);
+  });
+
+  it.each([null, undefined, {}, { user: null }, { workspace: null }, { user: {}, workspace: {} }])(
+    'never takes %j for the account of a session',
+    (incomplete) => {
+      expect(isSameAccount({ session: incomplete, otherSession: session })).toBe(false);
+      expect(isSameAccount({ session, otherSession: incomplete })).toBe(false);
+    },
+  );
+
+  it.each([null, undefined])('never takes two sessions of %j for an account', (missing) => {
+    expect(isSameAccount({ session: missing, otherSession: missing })).toBe(false);
+  });
+
+  it('never takes two sessions without ids for the same account', () => {
+    const anonymous = { user: { id: '' }, workspace: { id: '' } };
+
+    expect(isSameAccount({ session: anonymous, otherSession: { ...anonymous } })).toBe(false);
+    expect(isSameAccount({ session: {}, otherSession: {} })).toBe(false);
+  });
+
+  it.each([1, true, { id: 'x' }])('takes only a string for an id, not %j', (id) => {
+    const odd = { user: { id: id as unknown as string }, workspace: { id: 'workspace' } };
+
+    expect(isSameAccount({ session: odd, otherSession: { ...odd } })).toBe(false);
   });
 });
 
