@@ -46,6 +46,8 @@ async function getSessionAfterRefusal(usedSession: Session | null): Promise<Sess
  * Renews the session after the API refused the role it holds, so that the app follows the role
  * that an admin gave since: a viewer then meets the access denied screen in place of the editor.
  * A renewal that fails changes nothing more, since the refused request goes back to its caller.
+ * When the cookie belongs to another account, the session of the tab expires instead of taking
+ * that one (`renewSession`).
  */
 async function followRoleChange(): Promise<void> {
   await renewSession().catch(() => undefined);
@@ -65,7 +67,11 @@ async function followRoleChange(): Promise<void> {
  *   back to the caller.
  *
  * A request renews the session once at most. When the API refuses the renewal, the session
- * expires and the 401 comes back to the caller.
+ * expires and the 401 comes back to the caller. So it does when the cookie belongs to another
+ * user or another workspace, signed in from another tab: a renewal never opens that session in
+ * the tab, whatever its path, so a request renewed before it leaves goes without a token, and no
+ * request of the account of the tab reaches the workspace of the other one. A tab without any
+ * session, as after a reload, takes the account of the cookie.
  *
  * @param request Request built by the client of the API.
  * @returns The response of the API.

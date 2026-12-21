@@ -315,6 +315,8 @@ describe('authorizedFetch, account changed while a request was refused', () => {
     expect(response.status).toBe(401);
     expect(received.map((request) => request.authorization)).toEqual([`Bearer ${STALE_TOKEN}`]);
     expect(refreshes.count).toBe(1);
+    expect(sessionStore.getState().session).toBeNull();
+    expect(sessionStore.getState().expiredSession?.user.email).toBe('camille@maisonlumen.fr');
   });
 });
 
@@ -413,5 +415,47 @@ describe('authorizedFetch, roles changed by an admin', () => {
     expect(response.status).toBe(403);
     expect(sessionStore.getState().session).toBeNull();
     expect(sessionStore.getState().expiredSession?.user.email).toBe('camille@maisonlumen.fr');
+  });
+});
+
+describe('authorizedFetch, cookie of another account signed in from another tab', () => {
+  it('sends without the token of the other account a request renewed before it leaves', async () => {
+    await openDemoTestSession();
+    const received = serveProtectedPosts();
+    const refreshes = countRefreshRequests();
+    openTestSession({ accessToken: 'about-to-expire', expiresInMs: 30_000 });
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(401);
+    expect(refreshes.count).toBe(1);
+    expect(received.map((request) => request.authorization)).toEqual([null]);
+    expect(sessionStore.getState().session).toBeNull();
+    expect(sessionStore.getState().expiredSession?.user.email).toBe('camille@maisonlumen.fr');
+  });
+
+  it('expires the session after a 403 role-not-allowed in place of taking the other account', async () => {
+    await openDemoTestSession();
+    openTestSession();
+    const received = refusePosts('role-not-allowed');
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(403);
+    expect(received.count).toBe(1);
+    expect(sessionStore.getState().session).toBeNull();
+    expect(sessionStore.getState().expiredSession?.user.email).toBe('camille@maisonlumen.fr');
+  });
+
+  it('restores the session of the cookie, whatever its account, in a tab without any', async () => {
+    await openDemoTestSession();
+    sessionStore.getState().closeSession();
+    const received = serveProtectedPosts();
+
+    const response = await authorizedFetch(postRequest());
+
+    expect(response.status).toBe(201);
+    expect(received).toHaveLength(2);
+    expect(sessionStore.getState().session?.user.email).toBe(DEMO_VISITOR.email);
   });
 });
