@@ -2,7 +2,7 @@ import { UNAUTHORIZED_STATUS } from './constants';
 import { renewSession } from './renewal';
 import { sessionStore } from './store';
 import type { Session, UsableSession } from './types';
-import { isRenewalDue, isRoleRefused, withAccessToken } from './utils';
+import { isRenewalDue, isRoleRefused, isSameAccount, withAccessToken } from './utils';
 
 /**
  * Gives the session that a request leaves with, renewed first when its access token expires
@@ -21,15 +21,25 @@ async function getUsableSession(): Promise<UsableSession> {
 
 /**
  * Gives the session to send a refused request again with: the one another request renewed in
- * the meantime, or else a renewal of its own.
+ * the meantime, or else a renewal of its own. A request that carried a session leaves again only
+ * with a session of the same account, the same user in the same workspace: after a sign-out and
+ * another sign-in, it would otherwise read or write in the workspace of someone else. When the
+ * store already holds another account, nothing is renewed, since the cookie of the browser no
+ * longer belongs to the refused account.
  *
- * @param usedSession Session the refused request carried, or `null` when it had none.
- * @returns The session to try again with, or `null` when the API refused to renew it.
+ * @param usedSession Session the refused request carried, or `null` when it had none, as after a
+ *   reload: any session then serves.
+ * @returns The session to try again with, or `null` when the API refused to renew it or when the
+ *   session belongs to another account.
  */
 async function getSessionAfterRefusal(usedSession: Session | null): Promise<Session | null> {
   const { session } = sessionStore.getState();
   const hasNewerSession = session !== null && session.accessToken !== usedSession?.accessToken;
-  return hasNewerSession ? session : renewSession();
+  const nextSession = hasNewerSession ? session : await renewSession();
+  if (!usedSession) {
+    return nextSession;
+  }
+  return isSameAccount({ session: nextSession, otherSession: usedSession }) ? nextSession : null;
 }
 
 /**
@@ -46,7 +56,10 @@ async function followRoleChange(): Promise<void> {
  *
  * - before the request, when the token is missing from a session or expires within a minute;
  * - after a 401, once, then the request leaves again from a copy taken before it was sent, body
- *   included. Without a session in memory, as after a reload, this restores it from the cookie;
+ *   included. Without a session in memory, as after a reload, this restores it from the cookie.
+ *   A request sent with a session leaves again only with a session of the same user in the same
+ *   workspace, the one another request renewed meanwhile or its own renewal: when another account
+ *   signed in since, its 401 comes back to the caller, and the tab keeps the session of that one;
  * - after a 403 `role-not-allowed`, when the session was not renewed just before: the new session
  *   brings the role that an admin gave since. The request does not leave again, and its 403 comes
  *   back to the caller.

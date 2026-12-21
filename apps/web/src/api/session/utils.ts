@@ -83,6 +83,50 @@ export function isPasswordlessSession(
   return session?.user?.has_password === false;
 }
 
+/** What {@link isSameAccount} reads of a session: the ids of its user and of its workspace. */
+export interface AccountCheckableSession {
+  /** User of the session, possibly incomplete when it comes from outside TypeScript. */
+  user?: Partial<Pick<SessionResponse['user'], 'id'>> | null;
+  /** Workspace of the session, possibly incomplete when it comes from outside TypeScript. */
+  workspace?: Partial<Pick<SessionResponse['workspace'], 'id'>> | null;
+}
+
+/** Parameters of {@link isSameAccount}. */
+export interface IsSameAccountParams {
+  /** One session, or `null` without any. */
+  session: AccountCheckableSession | null | undefined;
+  /** The session to compare it with, or `null` without any. */
+  otherSession: AccountCheckableSession | null | undefined;
+}
+
+/**
+ * Tells whether an id is one the API gave: a string that is not empty.
+ *
+ * @param id Value of an id, of any kind.
+ * @returns Whether it can identify a user or a workspace.
+ */
+function isKnownId(id: unknown): id is string {
+  return typeof id === 'string' && id !== '';
+}
+
+/**
+ * Tells whether two sessions belong to the same account: the same user, in the same workspace.
+ * Their access tokens may differ, as after a renewal.
+ *
+ * @param params The two sessions.
+ * @returns Whether both name the same user and the same workspace; `false` when an id is missing
+ *   from either, so that a session nobody can identify is never taken for another.
+ * @example isSameAccount({ session: renewed, otherSession: refused }) // true after a renewal
+ */
+export function isSameAccount({ session, otherSession }: IsSameAccountParams): boolean {
+  const userId = session?.user?.id;
+  const workspaceId = session?.workspace?.id;
+  const hasIds = isKnownId(userId) && isKnownId(workspaceId);
+  const isSameUser = userId === otherSession?.user?.id;
+  const isSameWorkspace = workspaceId === otherSession?.workspace?.id;
+  return hasIds && isSameUser && isSameWorkspace;
+}
+
 /** Parameters of {@link isRenewalDue}. */
 export interface IsRenewalDueParams {
   /** Session whose access token to check. */
