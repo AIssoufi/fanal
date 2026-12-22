@@ -7,7 +7,7 @@ Target cost: €0 a month. Keep a budget alert wherever possible.
 ## Before launching the agent
 
 1. **Claude Code** installed and signed in (`claude` in a terminal).
-2. **Local tools**: Git, Node 22 (through nvm or fnm), pnpm 9 (`corepack enable`), Python 3.13 and uv, Docker Desktop.
+2. **Local tools**: Git, Node 26 (through nvm or fnm), pnpm 9 (installed with npm, see [Getting started](getting-started.md#install)), Python 3.13 and uv, Docker Desktop.
 3. **GitHub CLI** signed in: `gh auth login`.
 4. An empty `fanal` folder, in which you extract this kit (CLAUDE.md must be at the root).
 
