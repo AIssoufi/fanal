@@ -62,9 +62,9 @@ describe('ConnectAccountDialog', () => {
 
     expect(screen.getByRole('dialog', { name: 'Autoriser Fanal' })).toBeInTheDocument();
     expect(screen.getByText('ÉTAPE 2 SUR 2')).toBeInTheDocument();
-    expect(screen.getByText(/^Une fenêtre LinkedIn va s’ouvrir\./u)).toBeInTheDocument();
+    expect(screen.getByText(/^La connexion à LinkedIn est simulée/u)).toBeInTheDocument();
     expect(await findAxeViolations(dialog)).toEqual([]);
-    await userEvent.click(screen.getByRole('button', { name: 'Continuer vers LinkedIn' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Connecter le compte' }));
 
     expect(onConnect).toHaveBeenCalledExactlyOnceWith('linkedin');
   });
@@ -91,7 +91,7 @@ describe('ConnectAccountDialog', () => {
 
     expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Continuer vers TikTok' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Connecter le compte' }));
 
     expect(onConnect).toHaveBeenCalledExactlyOnceWith('tiktok');
   });
@@ -100,12 +100,13 @@ describe('ConnectAccountDialog', () => {
     await renderWithRouter({ ui: <ConnectingDialog /> });
     await userEvent.click(screen.getByRole('button', { name: 'Facebook Page' }));
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
-    const goOn = screen.getByRole('button', { name: 'Continuer vers Facebook' });
+    const goOn = screen.getByRole('button', { name: 'Connecter le compte' });
     expect(goOn).toBeEnabled();
 
     await userEvent.click(goOn);
 
     expect(goOn).toBeDisabled();
+    expect(goOn).toHaveAccessibleName('Connecter le compte');
   });
 
   it('closes on « Annuler »', async () => {

@@ -2,18 +2,18 @@ import { Icon, isNetwork, NetworkBadge } from '@fanal/ui';
 import { useId } from 'react';
 
 import { CONNECT_TEXTS, PERMISSIONS } from '../../constants/texts';
-import { formatWindowNotice } from '../utils';
+import { formatConnectionNotice } from '../utils';
 import * as styles from './AuthorizeStep.css';
 
 /** Props of {@link AuthorizeStep}. */
 export interface AuthorizeStepProps {
-  /** Network about to open. Nothing renders for a missing or unknown one. */
+  /** Network of the account to connect. Nothing renders for a missing or unknown one. */
   network?: string;
 }
 
 /**
- * « Autoriser Fanal » step of the ConnectAccount mockup: the window of the network that is about
- * to open, then what Fanal may do on the account, and what it may not.
+ * « Autoriser Fanal » step of the ConnectAccount mockup: the connection is simulated, then
+ * what Fanal may do on the account, and what it may not.
  */
 export function AuthorizeStep({ network }: AuthorizeStepProps) {
   const grantedId = useId();
@@ -26,7 +26,7 @@ export function AuthorizeStep({ network }: AuthorizeStepProps) {
     <div className={styles.step}>
       <div className={styles.notice}>
         <NetworkBadge network={network} />
-        <p className={styles.noticeText}>{formatWindowNotice(network)}</p>
+        <p className={styles.noticeText}>{formatConnectionNotice(network)}</p>
       </div>
       <div className={styles.permissions}>
         <p id={grantedId} className={styles.heading}>

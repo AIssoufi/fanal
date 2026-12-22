@@ -5,7 +5,6 @@ import { useState } from 'react';
 import type { Network } from '../../../api/types';
 import { useFocusWhen } from '../../../hooks/useFocusWhen/useFocusWhen';
 import { CONNECT_TEXTS } from '../constants/texts';
-import { formatContinueTo } from '../utils/networks';
 import { AuthorizeStep } from './AuthorizeStep/AuthorizeStep';
 import * as styles from './ConnectAccountDialog.css';
 import { CONNECT_STEPS } from './constants';
@@ -42,7 +41,7 @@ export interface ConnectAccountDialogProps {
   /** Network of the account connected, at the end. */
   connectedNetwork?: string;
   /**
-   * Whether the connection is on its way to the network: « Continuer vers … » is then disabled.
+   * Whether the connection is on its way to the network: « Connecter le compte » is then disabled.
    *
    * @default false
    */
@@ -125,7 +124,7 @@ export function ConnectAccountDialog({
           {CONNECT_TEXTS.back}
         </Button>
         <Button variant="primary" disabled={isConnecting} onClick={goToNetwork}>
-          {formatContinueTo(network)}
+          {CONNECT_TEXTS.connect}
         </Button>
       </>
     );

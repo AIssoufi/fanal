@@ -59,7 +59,7 @@ test('connects a LinkedIn page, changes its settings, then disconnects it', asyn
 
   await test.step('goes through the network, and comes back with the page connected', async () => {
     const authorize = page.getByRole('dialog', { name: 'Autoriser Fanal' });
-    await authorize.getByRole('button', { name: 'Continuer vers LinkedIn' }).click();
+    await authorize.getByRole('button', { name: 'Connecter le compte' }).click();
 
     // The browser leaves for the Simulator, whose page sends it to the callback of the API.
     await expect(page).toHaveURL(CONNECTED_PAGE);

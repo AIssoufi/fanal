@@ -5,7 +5,6 @@ import { useFocusWhen } from '../../../hooks/useFocusWhen/useFocusWhen';
 import { RECONNECT_TEXTS } from '../constants/texts';
 import type { ConnectionState } from '../types';
 import { readConnectionState } from '../utils/expiry';
-import { formatContinueTo } from '../utils/networks';
 import { AccountRow } from './AccountRow/AccountRow';
 import * as styles from './ReconnectDialog.css';
 import { formatReconnectTitle, formatRenewalNotice } from './utils';
@@ -41,7 +40,8 @@ export interface ReconnectDialogProps {
   /** The posts that the expiry stops, under « Publications concernées »; no box without them. */
   affectedPosts?: string;
   /**
-   * Whether the reconnection is on its way to the network: « Continuer vers … » is then disabled.
+   * Whether the reconnection is on its way to the network: « Renouveler la connexion » is then
+   * disabled.
    *
    * @default false
    */
@@ -55,7 +55,7 @@ export interface ReconnectDialogProps {
 /**
  * Dialog of the Reconnect mockup, from « Reconnecter » on the card of an account that expires or
  * expired. It shows the account and when its connection stops, the posts that would not go out,
- * then sends the admin to the network with « Continuer vers TikTok ». The network sends the
+ * then sends the admin to the network with « Renouveler la connexion ». The network sends the
  * browser back to the accounts page, where the dialog opens on « Compte reconnecté », which takes
  * the focus.
  */
@@ -87,7 +87,7 @@ export function ReconnectDialog({
           onReconnect?.();
         }}
       >
-        {formatContinueTo(network)}
+        {RECONNECT_TEXTS.renew}
       </Button>
     </>
   );

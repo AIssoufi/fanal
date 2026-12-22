@@ -21,7 +21,7 @@ export const notice = style({
   background: vars.color.ground,
 });
 
-/** « Une fenêtre … va s’ouvrir… », 14 px. */
+/** « La connexion à … est simulée… », 14 px. */
 export const noticeText = style({
   ...vars.text.body,
   margin: 0,

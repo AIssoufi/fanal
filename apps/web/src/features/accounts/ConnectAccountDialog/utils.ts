@@ -1,6 +1,5 @@
-import { isNetwork, NETWORKS } from '@fanal/ui';
-
 import { CONNECT_TEXTS } from '../constants/texts';
+import { formatSimulatedNotice } from '../utils/networks';
 import { CONNECT_STEPS } from './constants';
 import type { ConnectStep } from './types';
 
@@ -32,15 +31,12 @@ export function formatChooseNetwork(workspaceName?: string): string {
 }
 
 /**
- * Writes the notice of the window of the network that is about to open.
+ * Writes the notice of the authorization step: the connection is simulated, and what it adds.
  *
  * @param network Network of the account.
- * @returns Such as « Une fenêtre LinkedIn va s’ouvrir. Connectez-vous… », or the sentence without
- *   a name for an unknown network.
+ * @returns Such as « La connexion à LinkedIn est simulée : … Fanal ajoute un compte simulé au nom
+ *   de l’espace. », or the sentences without a name for an unknown network.
  */
-export function formatWindowNotice(network?: string): string {
-  const parts = isNetwork(network)
-    ? [CONNECT_TEXTS.windowStart, NETWORKS[network].name, CONNECT_TEXTS.windowEnd]
-    : [CONNECT_TEXTS.windowStart, CONNECT_TEXTS.windowEnd];
-  return parts.join(' ');
+export function formatConnectionNotice(network?: string): string {
+  return `${formatSimulatedNotice(network)} ${CONNECT_TEXTS.simulatedAccount}`;
 }

@@ -19,7 +19,7 @@ export const pending = style({
   gap: vars.space[3],
 });
 
-/** « Par sécurité, TikTok demande… », 14 px in the soft ink. */
+/** « La connexion à TikTok est simulée… », 14 px in the soft ink. */
 export const notice = style({
   ...vars.text.body,
   margin: 0,

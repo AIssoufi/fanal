@@ -93,7 +93,7 @@ describe('AccountsPage', () => {
     expect(within(dialog).getByText('Expire dans 5 jours')).toBeInTheDocument();
     expect(await within(dialog).findByText(AFFECTED)).toBeInTheDocument();
     expect(await findAxeViolations(dialog)).toEqual([]);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Continuer vers TikTok' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Renouveler la connexion' }));
 
     const done = await screen.findByRole('dialog', { name: 'Compte reconnecté' });
     expect(history.location.search).toBe(`?reconnecte=${MOCK_SOCIAL_ACCOUNTS.tiktok}`);
@@ -225,7 +225,7 @@ describe('AccountsPage', () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'YouTube Chaîne' }));
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Continuer vers YouTube' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Connecter le compte' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'C’est fait' });
     const added = mockAccountsState.accounts.at(-1);
