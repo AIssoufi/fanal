@@ -111,17 +111,27 @@ mouse, header arrows included.
 
 The day and the time change. The drop saves at once.
 
-- The time comes from the top edge of the held card, by steps of **15 minutes**, from 08:00 to 19:00,
-  the slots the grid shows (56 px per hour, so 14 px per step).
+- The pointer chooses the column of the day and the row: the hours, « Avant 8 h » or « Après 19 h ».
+  In the hours, the time comes from the top edge of the held card, by steps of **15 minutes**, from
+  08:00 to 19:00, the slots the grid shows (56 px per hour, so 14 px per step). A card that sticks out
+  of the hours takes 08:00 or 19:00. The dashed outline always shows the place that the drop will
+  take.
+- The place of origin is the point where the post was lifted: the post is there while the top edge of
+  its card is less than half a step (7 px) away from that point, on the same day, whatever its
+  minutes. From 7 px on, the nearest step is a normal target. A post of 09:20 put back keeps 09:20;
+  7 px lower, it takes 09:30.
 - Held by a finger, the post follows the same rule, as if its card had stayed under the finger at the
   point where it was taken: a finger that stays still keeps the time, one that goes down 56 px adds an
   hour. The compact card only writes the time, its own top edge aims at nothing.
 - While the post is held, its card shows the exact time, and so does a chip in the hour column.
-- Slots before now are washed and refused with « Heure passée ».
+  Over « Avant 8 h » or « Après 19 h », the card keeps the time of the post, the one that the dialog
+  proposes, and there is no chip.
+- Slots before now are washed and refused with « Heure passée ». So is « Avant 8 h » or « Après 19 h »
+  when the whole row has passed: both on a past day, and « Avant 8 h » today from 08:00 on.
 - **« Avant 8 h » and « Après 19 h »** are targets only when the week already shows them, so that the
-  grid never shifts during a drag. A drop there opens the dialog on the aimed day with the time of
-  the post, since these rows hold no exact position. A post dragged out of them into the grid takes
-  the time of the slot.
+  grid never shifts during a drag. Aimed at, the row takes the dashed outline over its whole height. A
+  drop there opens the dialog on the aimed day with the time of the post, since these rows hold no
+  exact position. A post dragged out of them into the grid takes the time of the slot.
 - Another week: the header arrows, as in the month, with the same return to the first week, and its open
   detail, when nothing was moved.
 

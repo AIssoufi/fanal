@@ -157,6 +157,7 @@ Les dates et le titre sont des exemples. Une date dans une phrase s’écrit « 
 | --- | --- | --- | --- |
 | Calendrier | Publication prise | « « Portrait de verrier » : déplacement commencé, depuis jeudi 3 décembre à 12 h 00. » | |
 | Calendrier | Cible | « samedi 5 décembre, 12 h 00 » | À chaque changement de cible |
+| Semaine | Cible « Avant 8 h » ou « Après 19 h » | « samedi 5 décembre, après 19 h » | De même « avant 8 h » ; l’heure se choisit dans la fenêtre |
 | Calendrier | Cible refusée | « mercredi 2 décembre, jour passé » | Même raison que le texte visible |
 | Calendrier | Retour sur la place d’origine | « jeudi 3 décembre, place d’origine » | En y revenant, pas au début du déplacement |
 | Calendrier | Déplacement abandonné | « Déplacement abandonné. » | Échap, dépôt hors des cibles ou sur la place d’origine |
