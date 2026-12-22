@@ -1,4 +1,4 @@
-import { MS_PER_MINUTE } from '../constants/dates';
+import { MS_PER_DAY, MS_PER_MINUTE } from '../constants/dates';
 import { APP_LOCALE, DEFAULT_TIME_ZONE } from '../constants/locale';
 import {
   DATE_FIELD_PATTERN,
@@ -250,7 +250,7 @@ export interface FromZonedDateTimeParams {
 /**
  * Gives the moment that a day and a time show on the clock of a time zone. A time that summer
  * time skips, such as 02:30 on the last Sunday of March in Paris, moves forward by the hour
- * skipped.
+ * skipped; a time that the end of summer time shows twice is the first of the two.
  *
  * @param params The day, the time and the time zone.
  * @returns The moment, or `undefined` for a missing or impossible day or time (31 April, 24:00)
@@ -270,11 +270,17 @@ export function fromZonedDateTime({
   }
   const clockAsUtc = new Date(day.getTime());
   clockAsUtc.setUTCHours(clockTime.hours, clockTime.minutes);
-  const firstOffset = getUtcOffsetMinutes({ timeZone, date: clockAsUtc });
-  if (firstOffset === undefined) {
+  const clockMs = clockAsUtc.getTime();
+  // The offsets on both sides of a change of time: the same one on any other day.
+  const offsetBefore = getUtcOffsetMinutes({ timeZone, date: new Date(clockMs - MS_PER_DAY) });
+  const offsetAfter = getUtcOffsetMinutes({ timeZone, date: new Date(clockMs + MS_PER_DAY) });
+  if (offsetBefore === undefined || offsetAfter === undefined) {
     return undefined;
   }
-  const firstGuess = clockAsUtc.getTime() - firstOffset * MS_PER_MINUTE;
-  const secondOffset = getUtcOffsetMinutes({ timeZone, date: new Date(firstGuess) }) ?? firstOffset;
-  return new Date(clockAsUtc.getTime() - secondOffset * MS_PER_MINUTE);
+  // The earlier side first, which a time shown twice keeps.
+  const shown = [offsetBefore, offsetAfter]
+    .map((offset) => ({ offset, moment: new Date(clockMs - offset * MS_PER_MINUTE) }))
+    .find(({ offset, moment }) => getUtcOffsetMinutes({ timeZone, date: moment }) === offset);
+  // A time skipped shows on neither side: the offset before the change moves it forward.
+  return shown?.moment ?? new Date(clockMs - offsetBefore * MS_PER_MINUTE);
 }
