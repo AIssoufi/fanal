@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getEdgeScroll, isDragStart, swallowNextClick } from './utils';
+import { getEdgeScroll, getSideScroll, isDragStart, swallowNextClick } from './utils';
 
 describe('isDragStart', () => {
   it.each([
@@ -14,6 +14,27 @@ describe('isDragStart', () => {
   });
 });
 
+describe('getSideScroll', () => {
+  const area = { left: 100, right: 700, top: 200, bottom: 900 };
+
+  it.each([
+    ['its left edge', { x: 147, y: 500 }, -12],
+    ['its middle', { x: 400, y: 500 }, 0],
+    ['its right edge', { x: 653, y: 500 }, 12],
+    ['a point above it', { x: 110, y: 199 }, 0],
+    ['a point beside it', { x: 720, y: 500 }, 0],
+  ])('scrolls an area near %s', (_name, point, step) => {
+    expect(getSideScroll({ point, area, windowWidth: 1000 })).toBe(step);
+  });
+
+  it('takes the edge of the window when it cuts the area', () => {
+    expect(getSideScroll({ point: { x: 460, y: 500 }, area, windowWidth: 500 })).toBe(12);
+    expect(
+      getSideScroll({ point: { x: 40, y: 500 }, area: { ...area, left: -80 }, windowWidth: 800 }),
+    ).toBe(-12);
+  });
+});
+
 describe('getEdgeScroll', () => {
   it.each([
     [0, -12],
@@ -24,7 +45,7 @@ describe('getEdgeScroll', () => {
     [753, 12],
     [900, 12],
   ])('scrolls from %i px of a window of 800 px by %i px', (y, step) => {
-    expect(getEdgeScroll({ y, height: 800 })).toBe(step);
+    expect(getEdgeScroll({ position: y, length: 800 })).toBe(step);
   });
 });
 

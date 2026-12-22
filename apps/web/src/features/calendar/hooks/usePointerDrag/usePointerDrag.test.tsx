@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { usePointerDrag, type UsePointerDragParams } from './usePointerDrag';
@@ -231,5 +231,38 @@ describe('usePointerDrag', () => {
 
     expect(onMove).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('scrolls a wide grid while the item is held near its side', async () => {
+    const area = document.createElement('div');
+    area.getBoundingClientRect = () => new DOMRect(0, 0, 300, 300);
+    /** An item over the grid. */
+    function Item() {
+      const press = usePointerDrag<string>({
+        onLift: () => true,
+        onMove: vi.fn(),
+        onDrop: vi.fn(),
+        onCancel: vi.fn(),
+        sideScrollRef: { current: area },
+      });
+      return (
+        <button
+          type="button"
+          onPointerDown={(event) => {
+            press({ event, item: 'post' });
+          }}
+        >
+          Item
+        </button>
+      );
+    }
+    render(<Item />);
+
+    pressAndMove(screen.getByRole('button'), 170);
+
+    await waitFor(() => {
+      expect(area.scrollLeft).toBeGreaterThan(0);
+    });
+    fireEvent.pointerUp(window, { ...PRESSED_MOUSE, buttons: 0 });
   });
 });

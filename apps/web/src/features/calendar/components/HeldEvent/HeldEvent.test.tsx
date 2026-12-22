@@ -43,4 +43,27 @@ describe('HeldEvent', () => {
 
     expect(container.firstElementChild).toHaveClass(refusedLayer);
   });
+
+  it('writes the reason of a refusal under the card, and only then', () => {
+    const place = { left: 0, top: 0, width: 96 };
+    const { rerender } = render(<HeldEvent entry={ENTRY} place={place} refusal="Heure passée" />);
+    expect(screen.queryByText('Heure passée')).not.toBeInTheDocument();
+
+    rerender(<HeldEvent entry={ENTRY} place={place} refusal="Heure passée" isRefused />);
+    expect(screen.getByText('Heure passée')).toBeInTheDocument();
+  });
+
+  it('takes the short form of the week, with its height and the time aimed at', () => {
+    const { container } = render(
+      <HeldEvent
+        entry={ENTRY}
+        place={{ left: 0, top: 0, width: 96, height: 52 }}
+        time="14:45"
+        compact
+      />,
+    );
+
+    expect(container.firstElementChild?.firstElementChild).toHaveStyle({ height: '52px' });
+    expect(container).toHaveTextContent(/^14:45 · ProgramméeNouvelles suspensions$/u);
+  });
 });

@@ -37,6 +37,16 @@ export function shiftMonth({ day, months }: ShiftMonthParams): string | undefine
 }
 
 /**
+ * Gives the first day of the month of a day.
+ *
+ * @param day The day, `YYYY-MM-DD`.
+ * @returns `YYYY-MM-01`, or `undefined` for a malformed day.
+ */
+export function getMonthStart(day: string): string | undefined {
+  return shiftMonth({ day, months: 0 });
+}
+
+/**
  * Lists the days of the grid of a month: whole weeks from Monday, with the days of the months
  * around it that fill its first and last weeks.
  *

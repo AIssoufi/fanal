@@ -7,11 +7,14 @@ import { NO_BREAK_SPACE } from './moveTexts';
 /** Movement that starts a drag with a mouse or a pen, in pixels. */
 export const DRAG_THRESHOLD_PX = 6;
 
-/** Distance from the top or the bottom of the window under which the page scrolls, in pixels. */
+/** Distance from the edge of the window, or of a wide grid, under which it scrolls, in pixels. */
 export const SCROLL_EDGE_PX = 48;
 
-/** Scroll of the page at each frame near an edge, in pixels. */
+/** Scroll of the page or of the grid at each frame near an edge, in pixels. */
 export const SCROLL_STEP_PX = 12;
+
+/** Step of the time that a post takes in the hours of the week, in minutes. */
+export const TIME_STEP_MINUTES = 15;
 
 /** Time over an arrow of the header before the page turns, in milliseconds. */
 export const ARROW_HOLD_MS = 600;
@@ -26,6 +29,8 @@ export const SAVING_NOTICE_DELAY_MS = 300;
 export const DRAG_TEXTS = {
   pastDay: 'Jour passé',
   otherMonth: 'Autre mois',
+  /** A slot of the week, or a row out of its hours, that has passed. */
+  pastTime: 'Heure passée',
   /** « jeudi 3 décembre, place d’origine », read out alone: the day itself shows no target. */
   own: 'place d’origine',
   /** « « Portrait de verrier » : déplacement commencé, depuis jeudi 3 décembre à 12 h 00. » */
@@ -41,6 +46,7 @@ export const DRAG_TOASTS = {
   adminOnly:
     'Cette publication est en cours de validation. Seul un administrateur peut changer sa date.',
   pastDay: 'Ce jour est passé. Choisissez aujourd’hui ou un jour à venir.',
+  pastTime: 'Cette heure est passée. Choisissez une date et une heure à venir.',
   otherMonth:
     'Ce jour est dans un autre mois. Maintenez la publication sur la flèche pour y aller.',
 } as const;

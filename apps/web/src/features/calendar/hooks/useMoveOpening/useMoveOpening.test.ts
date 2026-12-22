@@ -48,6 +48,11 @@ describe('useMoveOpening', () => {
       result.current.openMove(post.id);
     });
     expect(result.current.opening).toEqual({ id: 2, post, isOpen: true });
+
+    act(() => {
+      result.current.openMoveOn({ post, aimedDate: '2026-12-04', isTimeAhead: true });
+    });
+    expect(result.current.opening).toMatchObject({ aimedDate: '2026-12-04', isTimeAhead: true });
   });
 
   it('keeps the post as the user saw it when the list is read again', () => {

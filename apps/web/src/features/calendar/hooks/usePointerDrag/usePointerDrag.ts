@@ -1,7 +1,13 @@
-import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef } from 'react';
+import {
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+} from 'react';
 
 import { DRAG_THRESHOLD_PX } from '../../constants/drag';
-import { getEdgeScroll, isDragStart, swallowNextClick } from './utils';
+import { getEdgeScroll, getSideScroll, isDragStart, swallowNextClick } from './utils';
 
 /** A point of the window, in pixels. */
 export interface DragPoint {
@@ -24,6 +30,8 @@ export interface UsePointerDragParams<Item> {
   onDrop: (point: DragPoint) => void;
   /** Called when Escape or the system ends the gesture. */
   onCancel: () => void;
+  /** Area that scrolls sideways when the item is held near its left or right edge, if any. */
+  sideScrollRef?: RefObject<HTMLElement | null>;
 }
 
 /** Parameters of the press that may become a drag. */
@@ -40,7 +48,8 @@ type DragPhase = 'pressed' | 'held' | 'over';
 /**
  * Drags an item with a mouse or a pen: the drag starts after 6 px of movement with the primary
  * button down, and Escape gives it up. The click that ends a drag does nothing, while a press that
- * does not move stays a plain click. Near the top and the bottom of the window, the page scrolls.
+ * does not move stays a plain click. Near the top and the bottom of the window, the page scrolls, and
+ * near the sides of a wide area, that area.
  *
  * The gesture listens to the window, not to the item: the item may leave the page meanwhile, such
  * as when the calendar turns to another month. A finger never starts a drag here.
@@ -78,11 +87,19 @@ export function usePointerDrag<Item>(
     let last = start;
     let frame = 0;
 
-    /** Scrolls the page while the item stays near an edge; the scroll then moves the target. */
+    /** Scrolls while the item stays near an edge; the scroll then moves the target. */
     const scrollNearEdge = () => {
-      const step = getEdgeScroll({ y: last.y, height: window.innerHeight });
+      const step = getEdgeScroll({ position: last.y, length: window.innerHeight });
       if (step !== 0) {
         window.scrollBy(0, step);
+      }
+      const area = paramsRef.current.sideScrollRef?.current;
+      if (area) {
+        area.scrollLeft += getSideScroll({
+          point: last,
+          area: area.getBoundingClientRect(),
+          windowWidth: window.innerWidth,
+        });
       }
       frame = requestAnimationFrame(scrollNearEdge);
     };

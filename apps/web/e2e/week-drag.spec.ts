@@ -1,0 +1,186 @@
+import { expect, type Locator, type Page, test } from '@playwright/test';
+
+import type { E2eAccount } from './constants';
+import {
+  connectLinkedInPage,
+  findAxeViolations,
+  parisDay,
+  signInThroughApi,
+  signUpThroughApi,
+  writePost,
+} from './utils';
+
+/** Admin of the journey, new in the empty database of the run. */
+const WEEK_DRAG_ACCOUNT = {
+  name: 'Alice Fontaine',
+  email: 'alice@verrerie-fontaine.fr',
+  password: 'Semaine2026',
+  workspaceName: 'Verrerie Fontaine',
+} as const satisfies E2eAccount;
+
+/** Text of the post that the journey drags, short enough to be its name in the calendar. */
+const POST_TEXT = 'Soufflage en direct.';
+
+/** Days of a week. */
+const WEEK_DAYS = 7;
+
+/** Window tall enough for the whole week, so that the page never scrolls under the mouse. */
+const VIEWPORT = { width: 1440, height: 1200 };
+
+/** Steps of a movement of the mouse, as a hand makes them. */
+const MOUSE_STEPS = 8;
+
+/** Where the mouse takes the card, in pixels from its top left corner. */
+const GRIP = { x: 30, y: 30 } as const;
+
+/** Height of an hour of the grid, in pixels, and the first hour that it shows. */
+const GRID = { hourHeight: 56, firstHour: 8 } as const;
+
+/** Days from today to the Monday of the next week, in Paris: none of its slots is past. */
+const NEXT_MONDAY_DAYS =
+  WEEK_DAYS - ((new Date(`${parisDay(0)}T12:00:00Z`).getUTCDay() + WEEK_DAYS - 1) % WEEK_DAYS);
+
+/** Days of the journey: that of the post, where it goes, and the same a week later. */
+const DAYS = {
+  start: parisDay(NEXT_MONDAY_DAYS + 1),
+  target: parisDay(NEXT_MONDAY_DAYS + 3),
+  nextWeek: parisDay(NEXT_MONDAY_DAYS + 3 + WEEK_DAYS),
+} as const;
+
+/**
+ * Finds the hours of a day of the week.
+ *
+ * @param page Page of the browser.
+ * @param day The day, `YYYY-MM-DD`.
+ * @returns Its column, from 08:00.
+ */
+function getHours(page: Page, day: string): Locator {
+  return page.locator(`[data-drop-day="${day}"][data-drop-row="hours"]`);
+}
+
+/**
+ * Finds the post in a day.
+ *
+ * @param page Page of the browser.
+ * @param day The day, `YYYY-MM-DD`.
+ * @returns Its link.
+ */
+function getPost(page: Page, day: string): Locator {
+  return getHours(page, day).locator('[data-post-id]');
+}
+
+/**
+ * Finds where an element is.
+ *
+ * @param target The element.
+ * @returns Its box in the window.
+ */
+async function getBox(target: Locator) {
+  const box = await target.boundingBox();
+  if (!box) {
+    throw new Error('Nothing to aim at.');
+  }
+  return box;
+}
+
+/**
+ * Presses the mouse on the post, once its last landing is over: until then its box still moves.
+ *
+ * @param page Page of the browser.
+ * @param day Day of the post.
+ */
+async function pressPost(page: Page, day: string) {
+  const post = getPost(page, day);
+  await expect(post).toHaveCSS('animation-name', 'none');
+  const { x, y } = await getBox(post);
+  await page.mouse.move(x + GRIP.x, y + GRIP.y);
+  await page.mouse.down();
+}
+
+/** Parameters of {@link aimAt}. */
+interface AimAtParams {
+  /** Page of the browser. */
+  page: Page;
+  /** The day, `YYYY-MM-DD`. */
+  day: string;
+  /** The hour that the top of the card reaches: 14.75 for 14:45. */
+  hour: number;
+}
+
+/** Moves the post held so that the top of its card reaches a slot. */
+async function aimAt({ page, day, hour }: AimAtParams) {
+  const { x, y } = await getBox(getHours(page, day));
+  const top = y + (hour - GRID.firstHour) * GRID.hourHeight;
+  await page.mouse.move(x + GRIP.x, top + GRIP.y, { steps: MOUSE_STEPS });
+}
+
+test('drags a post to other days and times of the week', async ({ page, request }) => {
+  await page.setViewportSize(VIEWPORT);
+  await signUpThroughApi({ request, account: WEEK_DRAG_ACCOUNT });
+  await signInThroughApi({ page, account: WEEK_DRAG_ACCOUNT });
+
+  await test.step('schedules a post', async () => {
+    await connectLinkedInPage(page);
+    await page.goto('/publier');
+    await writePost({ page, text: POST_TEXT });
+    await page.getByLabel('Date').fill(DAYS.start);
+    await page.getByLabel('Heure').fill('12:00');
+    await page.locator('main header').first().getByRole('button', { name: 'Programmer' }).click();
+    await expect(page.getByRole('dialog', { name: 'Publication programmée' })).toBeVisible();
+    await page.goto(`/calendrier?vue=semaine&jour=${DAYS.start}`);
+    await expect(getPost(page, DAYS.start)).toBeVisible();
+  });
+
+  await test.step('gives up with Escape', async () => {
+    await pressPost(page, DAYS.start);
+    await aimAt({ page, day: DAYS.target, hour: 14.75 });
+    // The card held and the chip of the hours column.
+    await expect(page.getByText('14:45')).toHaveCount(2);
+    expect(await findAxeViolations(page)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+
+    await expect(page.getByText('14:45')).toHaveCount(0);
+    await expect(getPost(page, DAYS.start)).toBeFocused();
+  });
+
+  await test.step('drops it on another day and time, then undoes it', async () => {
+    await pressPost(page, DAYS.start);
+    await aimAt({ page, day: DAYS.target, hour: 14.75 });
+    await page.mouse.up();
+
+    await expect(page.getByText(/^Publication déplacée au .* à 14\sh\s45\.$/u)).toBeVisible();
+    await expect(getPost(page, DAYS.target)).toContainText('14:45');
+    await expect(getPost(page, DAYS.target)).toBeFocused();
+    await page.getByRole('status').getByRole('button', { name: 'Annuler' }).click();
+
+    await expect(page.getByText(/^Déplacement annulé/u)).toBeVisible();
+    await expect(getPost(page, DAYS.start)).toContainText('12:00');
+  });
+
+  await test.step('keeps the move after a reload, without any animation when asked', async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await pressPost(page, DAYS.start);
+    await aimAt({ page, day: DAYS.target, hour: 9.25 });
+    await page.mouse.up();
+
+    await expect(page.getByText(/^Publication déplacée au/u)).toBeVisible();
+    await expect(getPost(page, DAYS.target)).toHaveCSS('animation-name', 'none');
+    await page.reload();
+    await expect(getPost(page, DAYS.target)).toContainText('09:15');
+  });
+
+  await test.step('turns the week over an arrow, and drops the post there', async () => {
+    await pressPost(page, DAYS.target);
+    const arrow = await getBox(page.getByRole('button', { name: 'Semaine suivante' }));
+    await page.mouse.move(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2, {
+      steps: MOUSE_STEPS,
+    });
+    await expect(getHours(page, DAYS.nextWeek)).toBeVisible();
+    await aimAt({ page, day: DAYS.nextWeek, hour: 16 });
+    await page.mouse.up();
+
+    await expect(page.getByText(/^Publication déplacée au .* à 16\sh\s00\.$/u)).toBeVisible();
+    await expect(getPost(page, DAYS.nextWeek)).toBeFocused();
+  });
+});
