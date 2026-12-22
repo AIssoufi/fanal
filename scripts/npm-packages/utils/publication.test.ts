@@ -181,13 +181,14 @@ const CI_DOC_SECTION_PATTERN = /docs\/ci\.md, "([^"]+)"/;
 const TOKEN_REQUEST_PATTERN = /NPM_TOKEN|\btoken\b/i;
 
 describe('publicationRefusalMessage', () => {
-  it('points a refused publication to the trusted publisher of the package', () => {
+  it('points a refused publication to a version still processed, or the trusted publisher', () => {
     expect(
       publicationRefusalMessage({ action: 'publish', name: '@fanal/ui', version: '0.3.0' }),
     ).toBe(
-      'npm refused to publish @fanal/ui@0.3.0. The trusted publisher of the package is ' +
-        'missing, or expired since no publication used it within 2 days of its creation. ' +
-        'See docs/ci.md, "Next releases".',
+      'npm refused to publish @fanal/ui@0.3.0. Either an earlier run already sent this version ' +
+        'and npm still processes it: once npm view shows it, run the job again. Or the trusted ' +
+        'publisher of the package is missing, or expired since no publication used it within 2 ' +
+        'days of its creation. See docs/ci.md, "Next releases".',
     );
   });
 

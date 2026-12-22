@@ -53,7 +53,8 @@ jobs:
       needs.release-please.outputs.tokens-released == 'true' ||
       needs.release-please.outputs.ui-released == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Holds the 15 minutes that the last step may wait for npm (REGISTRY_WAIT_LIMIT_MS).
+    timeout-minutes: 25
     permissions:
       contents: read
       # Trusted publishing of npm (OIDC) and the provenance attestations.
@@ -89,8 +90,9 @@ jobs:
         id: publish
         run: pnpm packages:publish "$RUNNER_TEMP/npm-tarballs"
 
-      # Once every version is public, installs them from npm in an app outside the monorepo,
-      # which checks their signatures and provenance, type-checks and builds.
+      # Once every version is sent, waits until the registry shows them, 15 minutes at most, then
+      # installs them from npm in an app outside the monorepo, which checks their signatures and
+      # provenance, type-checks and builds.
       - name: Check the packages from the registry
         if: steps.publish.outputs.public == 'true'
         run: pnpm packages:check --registry

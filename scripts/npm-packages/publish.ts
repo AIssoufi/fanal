@@ -25,22 +25,18 @@ import { appendFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import {
-  ABBREVIATED_METADATA_TYPE,
+  INSTALL_METADATA_ACCEPT,
   PEELED_TAG_SUFFIX,
   PUBLIC_OUTPUT_NAME,
   PUBLISH_FLAGS,
   PUBLISHED_PACKAGES,
-  REGISTRY_NOT_FOUND_STATUS,
   REPOSITORY_ROOT,
 } from './constants.ts';
+import { fetchRegistryVersions } from './registry.ts';
 import { run } from './steps.ts';
 import { readTarballManifest } from './tarballs.ts';
 import type { PublicationAction, SendingAction } from './types.ts';
-import {
-  parseRegistryVersions,
-  registryPackageUrl,
-  supportsStagedPublishing,
-} from './utils/npm.ts';
+import { supportsStagedPublishing } from './utils/npm.ts';
 import { readPublishOptions } from './utils/options.ts';
 import {
   areAllPublic,
@@ -118,26 +114,6 @@ function readReleaseCommit(tag: string): string | undefined {
   return parseTagCommit({ output, tag });
 }
 
-/**
- * Reads the versions of a package on the npm registry.
- *
- * @param name - Name of the package, such as `@fanal/ui`.
- * @returns Its versions; empty when npm does not know the package.
- * @throws {Error} When the registry answers with another error.
- */
-async function fetchRegistryVersions(name: string): Promise<string[]> {
-  const response = await fetch(registryPackageUrl(name), {
-    headers: { accept: ABBREVIATED_METADATA_TYPE },
-  });
-  if (response.status === REGISTRY_NOT_FOUND_STATUS) {
-    return [];
-  }
-  if (!response.ok) {
-    throw new Error(`The npm registry answered ${String(response.status)} for ${name}.`);
-  }
-  return parseRegistryVersions(await response.json());
-}
-
 /** Parameters of {@link sendTarball}. */
 interface SendTarballParams {
   /** `stage` or `publish`. */
@@ -186,7 +162,10 @@ try {
       version: tarball.version,
       releaseCommit: readReleaseCommit(tag),
       checkoutCommit,
-      registryVersions: await fetchRegistryVersions(pkg.name),
+      registryVersions: await fetchRegistryVersions({
+        name: pkg.name,
+        accept: INSTALL_METADATA_ACCEPT,
+      }),
     });
     console.log(`\n${pkg.name}@${tarball.version} (tag ${tag}): ${action}`);
     if (action === 'refuse-other-commit') {

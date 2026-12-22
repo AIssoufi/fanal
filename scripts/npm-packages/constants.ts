@@ -25,13 +25,18 @@ export const REGISTRY_OPTION = 'registry';
 export const TARBALLS_OPTION = 'tarballs';
 
 /**
- * Tries of the install from the registry: a version published a moment ago can take a few
- * seconds to reach every server of the registry.
+ * Longest wait for the registry to show the published versions, all packages together, in
+ * milliseconds. npm processes a version for a few minutes once it accepted it (4 for 0.3.0),
+ * then a cached answer without it can be served for 5 more. It must fit in the
+ * `timeout-minutes` of the npm job of `.github/workflows/release-please.yml`.
  */
-export const REGISTRY_INSTALL_ATTEMPTS = 3;
+export const REGISTRY_WAIT_LIMIT_MS = 15 * 60_000;
 
-/** Wait between two tries of the install from the registry, in milliseconds. */
-export const REGISTRY_RETRY_DELAY_MS = 20_000;
+/** Wait between two looks at the registry, in milliseconds. */
+export const REGISTRY_WAIT_INTERVAL_MS = 20_000;
+
+/** Longest wait for one answer of the registry, in milliseconds. */
+export const REGISTRY_REQUEST_TIMEOUT_MS = 30_000;
 
 /**
  * Start of the predicate type of a provenance attestation that npm stores with a version
@@ -45,11 +50,21 @@ export const NPM_REGISTRY_URL = 'https://registry.npmjs.org/';
 /** HTTP status of the registry for a package it does not know. */
 export const REGISTRY_NOT_FOUND_STATUS = 404;
 
+/** HTTP status of the registry for a client that sends too many requests. */
+export const REGISTRY_TOO_MANY_REQUESTS_STATUS = 429;
+
+/** First HTTP status of the failures of the registry itself. */
+export const REGISTRY_SERVER_ERROR_STATUS = 500;
+
 /**
- * Media type of the short metadata of a package on the registry, the one npm installs from: it
- * lists the versions without their readmes.
+ * `Accept` header of the short metadata of a package, the one `npm install` reads. The registry
+ * caches one answer per header, so it is the very one npm sends.
  */
-export const ABBREVIATED_METADATA_TYPE = 'application/vnd.npm.install-v1+json';
+export const INSTALL_METADATA_ACCEPT =
+  'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*';
+
+/** `Accept` header of the full metadata of a package, the one `npm view` reads. */
+export const FULL_METADATA_ACCEPT = 'application/json';
 
 /**
  * Version that npm publishes in place of a new package while its first version waits for the
@@ -78,8 +93,10 @@ export const REFUSAL_REASONS: Readonly<Record<SendingAction, string>> = {
     'npm only trusts a workflow for a package that already exists, so the job cannot ' +
     'publish the first version of a new package. See docs/ci.md, "First publication".',
   publish:
-    'The trusted publisher of the package is missing, or expired since no publication used ' +
-    'it within 2 days of its creation. See docs/ci.md, "Next releases".',
+    'Either an earlier run already sent this version and npm still processes it: once ' +
+    'npm view shows it, run the job again. Or the trusted publisher of the package is ' +
+    'missing, or expired since no publication used it within 2 days of its creation. ' +
+    'See docs/ci.md, "Next releases".',
 };
 
 /** End of the ref of an annotated tag peeled to its commit, in the output of `git ls-remote`. */
