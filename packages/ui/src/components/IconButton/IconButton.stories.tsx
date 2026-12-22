@@ -18,20 +18,20 @@ const meta = {
       mockup: 'Main.dc.html',
       usage: {
         do: [
-          'Un libellé qui dit l’action : « Gras », « Fermer », « Mois suivant ».',
+          'Un libellé qui dit l’action\u00a0: «\u00a0Gras\u00a0», «\u00a0Fermer\u00a0», «\u00a0Mois suivant\u00a0».',
           'Contour pour la navigation du calendrier, simple dans une barre d’outils.',
           '`aria-disabled` et un `title` pour dire pourquoi l’action est indisponible.',
         ],
         dont: [
-          'Un libellé qui décrit l’icône (« Croix ») plutôt que l’action (« Fermer »).',
-          'Une action que l’icône seule n’explique pas : préférez un bouton avec libellé.',
+          'Un libellé qui décrit l’icône («\u00a0Croix\u00a0») plutôt que l’action («\u00a0Fermer\u00a0»).',
+          'Une action que l’icône seule n’explique pas\u00a0: préférez un bouton avec libellé.',
         ],
       },
       a11y: [
-        '`aria-label` tiré de `label`, obligatoire : l’icône seule ne dit rien à un lecteur d’écran.',
+        '`aria-label` tiré de `label`, obligatoire\u00a0: l’icône seule ne dit rien à un lecteur d’écran.',
         'Carré de 44 px (`control-lg`), icône au trait de 24 px en `currentColor`.',
-        '`disabled` retire le bouton de l’ordre de tabulation ; `aria-disabled` l’y garde et ignore ses clics.',
-        'Focus visible : anneau de 2 px en accent, décalé de 2 px.',
+        '`disabled` retire le bouton de l’ordre de tabulation\u00a0; `aria-disabled` l’y garde et ignore ses clics.',
+        'Focus visible\u00a0: anneau de 2 px en accent, décalé de 2 px.',
       ],
       tokens: [
         'ink',
@@ -47,7 +47,7 @@ const meta = {
   },
   args: { label: 'Fermer', icon: 'close' },
   argTypes: {
-    label: { description: 'Nom accessible : l’action du bouton' },
+    label: { description: 'Nom accessible\u00a0: l’action du bouton' },
     icon: {
       description: 'Icône dessinée dans le bouton',
       table: { type: { summary: 'IconName' } },
@@ -55,14 +55,14 @@ const meta = {
     variant: {
       control: 'inline-radio',
       options: ICON_BUTTON_VARIANTS,
-      description: 'Apparence : simple, ou contour pour la navigation du calendrier',
+      description: 'Apparence\u00a0: simple, ou contour pour la navigation du calendrier',
     },
     type: {
       description:
-        'Type natif ; `button` par défaut, pour ne jamais envoyer un formulaire par erreur',
+        'Type natif\u00a0; `button` par défaut, pour ne jamais envoyer un formulaire par erreur',
     },
     children: {
-      description: 'Contenu dessiné après l’icône, comme le « B » du gras',
+      description: 'Contenu dessiné après l’icône, comme le «\u00a0B\u00a0» du gras',
       table: { type: { summary: 'ReactNode' } },
     },
   },
@@ -115,6 +115,7 @@ export const Unavailable: Story = {
   name: 'Indisponible',
   args: {
     'aria-disabled': true,
-    title: 'Les réseaux ne publient que du texte brut : la mise en forme n’est pas disponible.',
+    title:
+      'Les réseaux ne publient que du texte brut\u00a0: la mise en forme n’est pas disponible.',
   },
 };

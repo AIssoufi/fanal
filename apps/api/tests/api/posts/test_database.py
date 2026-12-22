@@ -711,7 +711,7 @@ def test_fails_a_try_on_an_expired_account_until_it_is_reconnected(
     target = db.scalars(select(PostTarget)).one()
     assert (target.status, target.last_error) == (
         TargetStatus.PENDING,
-        "La connexion à X a expiré : reconnectez le compte dans Fanal pour publier.",
+        "La connexion à X a expiré\u00a0: reconnectez le compte dans Fanal pour publier.",
     )
 
     # Saved as expired, the account still refuses the post whatever the end of its token.

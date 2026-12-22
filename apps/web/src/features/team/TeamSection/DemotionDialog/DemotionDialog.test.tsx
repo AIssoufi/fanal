@@ -22,7 +22,7 @@ describe('DemotionDialog', () => {
     const onCancel = vi.fn();
     render(<DemotionDialog role="editor" onConfirm={onConfirm} onCancel={onCancel} />);
 
-    const dialog = screen.getByRole('alertdialog', { name: 'Ne plus être administrateur ?' });
+    const dialog = screen.getByRole('alertdialog', { name: 'Ne plus être administrateur\u00a0?' });
     expect(dialog).toHaveAccessibleDescription(`Vous deviendrez rédacteur. ${DEMOTION_END}`);
     await userEvent.click(screen.getByRole('button', { name: 'Devenir rédacteur' }));
 

@@ -18,18 +18,18 @@ const meta = {
       mockup: 'SystemFeedback.dc.html',
       usage: {
         do: [
-          'Un état qui dure, avec une action pour en sortir : « Réessayer ».',
+          'Un état qui dure, avec une action pour en sortir\u00a0: «\u00a0Réessayer\u00a0».',
           'Le ton succès quand l’état prend fin.',
         ],
         dont: [
-          'Le résultat d’une action : utilisez un message court (Toast).',
-          'L’échec d’un bouton précis : utilisez un encadré (Callout) sous ce bouton.',
+          'Le résultat d’une action\u00a0: utilisez un message court (Toast).',
+          'L’échec d’un bouton précis\u00a0: utilisez un encadré (Callout) sous ce bouton.',
         ],
       },
       a11y: [
         'Annoncé poliment (`role="status"`).',
-        'L’icône est décorative : le message dit l’état.',
-        'Action de 44 px de haut (`control-lg`) ; focus visible, anneau de 2 px.',
+        'L’icône est décorative\u00a0: le message dit l’état.',
+        'Action de 44 px de haut (`control-lg`)\u00a0; focus visible, anneau de 2 px.',
       ],
       tokens: [
         'nav',
@@ -56,7 +56,7 @@ const meta = {
     tone: {
       control: 'inline-radio',
       options: BANNER_TONES,
-      description: 'Ton : `notice` pour un état qui dure, `success` pour un état terminé',
+      description: 'Ton\u00a0: `notice` pour un état qui dure, `success` pour un état terminé',
     },
     icon: {
       control: 'select',
@@ -64,7 +64,7 @@ const meta = {
       description: 'Icône avant le message, décorative',
       table: { type: { summary: 'IconName' } },
     },
-    actionLabel: { description: 'Texte de l’action ; sans lui, pas d’action' },
+    actionLabel: { description: 'Texte de l’action\u00a0; sans lui, pas d’action' },
     onAction: { description: 'Appelée quand l’utilisateur presse l’action' },
     className: { description: 'Classe ajoutée au bandeau, pour le placer' },
   },

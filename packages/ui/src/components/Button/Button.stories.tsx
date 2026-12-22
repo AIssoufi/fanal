@@ -14,27 +14,27 @@ const meta = {
     docs: {
       description: {
         component:
-          'Déclenche une action : enregistrer, programmer, envoyer. Une seule action principale par écran ; les autres sont secondaires ou discrètes.',
+          'Déclenche une action\u00a0: enregistrer, programmer, envoyer. Une seule action principale par écran\u00a0; les autres sont secondaires ou discrètes.',
       },
       mockup: 'Main.dc.html',
       usage: {
         do: [
-          'Un verbe à l’infinitif : « Programmer », « Envoyer l’invitation ».',
+          'Un verbe à l’infinitif\u00a0: «\u00a0Programmer\u00a0», «\u00a0Envoyer l’invitation\u00a0».',
           'Une seule action principale par écran.',
-          '« Chargement » pendant l’appel, au même endroit.',
-          'Danger pour confirmer une suppression dans un dialogue ; Danger contour pour l’ouvrir depuis une page.',
+          '«\u00a0Chargement\u00a0» pendant l’appel, au même endroit.',
+          'Danger pour confirmer une suppression dans un dialogue\u00a0; Danger contour pour l’ouvrir depuis une page.',
         ],
         dont: [
-          'Un lien déguisé en bouton pour naviguer : utilisez un lien.',
+          'Un lien déguisé en bouton pour naviguer\u00a0: utilisez un lien.',
           'Deux boutons principaux côte à côte.',
-          'Désactiver sans dire pourquoi : préférez un message sous le bouton.',
+          'Désactiver sans dire pourquoi\u00a0: préférez un message sous le bouton.',
         ],
       },
       a11y: [
-        'Élément `button` natif ; 44 px de haut, 48 px sur téléphone.',
-        'Pendant le chargement : `aria-busy` et `aria-disabled`, le bouton garde le focus.',
-        'Contraste du texte : 6,4:1 sur l’accent, 5,5:1 en Danger, 8,6:1 en Danger contour.',
-        'Focus visible : anneau de 2 px en accent, décalé de 2 px.',
+        'Élément `button` natif\u00a0; 44 px de haut, 48 px sur téléphone.',
+        'Pendant le chargement\u00a0: `aria-busy` et `aria-disabled`, le bouton garde le focus.',
+        'Contraste du texte\u00a0: 6,4:1 sur l’accent, 5,5:1 en Danger, 8,6:1 en Danger contour.',
+        'Focus visible\u00a0: anneau de 2 px en accent, décalé de 2 px.',
       ],
       tokens: [
         'accent',
@@ -63,7 +63,7 @@ const meta = {
     icon: { description: 'Icône avant le libellé', table: { type: { summary: 'IconName' } } },
     type: {
       description:
-        'Type natif ; `button` par défaut, pour ne jamais envoyer un formulaire par erreur',
+        'Type natif\u00a0; `button` par défaut, pour ne jamais envoyer un formulaire par erreur',
     },
     isLoading: { description: 'Action en cours' },
   },

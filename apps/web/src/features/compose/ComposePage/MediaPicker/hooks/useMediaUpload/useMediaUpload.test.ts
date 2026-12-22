@@ -75,8 +75,8 @@ describe('useMediaUpload', () => {
 
     expect(hasJoined).toBe(false);
     expect(result.current.errors).toEqual([
-      '« Notes.pdf » n’est pas une image ou une vidéo acceptée : JPEG, PNG, WebP, GIF, MP4 ou MOV.',
-      '« Vide.png » est vide.',
+      '«\u00a0Notes.pdf\u00a0» n’est pas une image ou une vidéo acceptée\u00a0: JPEG, PNG, WebP, GIF, MP4 ou MOV.',
+      '«\u00a0Vide.png\u00a0» est vide.',
     ]);
     expect(onUploaded).toHaveBeenCalledOnce();
   });
@@ -92,7 +92,9 @@ describe('useMediaUpload', () => {
       await result.current.upload([file('Le four.png')]);
     });
 
-    expect(result.current.errors).toEqual(['« Le four.png » n’a pas pu être envoyé. Réessayez.']);
+    expect(result.current.errors).toEqual([
+      '«\u00a0Le four.png\u00a0» n’a pas pu être envoyé. Réessayez.',
+    ]);
     expect(onUploaded).not.toHaveBeenCalled();
   });
 

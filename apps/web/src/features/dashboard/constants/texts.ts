@@ -75,7 +75,7 @@ export const DASHBOARD_TEXTS = {
   /** Name of the avatar of a phone, which opens the menu. */
   menuAndProfile: 'Menu et profil',
   /** « TikTok : la connexion expire dans 5 jours. », the alert of a phone. */
-  networkSeparator: ' : ',
+  networkSeparator: '\u00a0: ',
   connection: 'la connexion',
   /** « À valider · 2 » on a tablet or a phone. */
   countSeparator: '· ',

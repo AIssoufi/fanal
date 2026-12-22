@@ -15,7 +15,7 @@ describe('DemoBanner', () => {
     await renderWithRouter({ ui: <DemoBanner />, path: '/' });
 
     const banner = screen.getByRole('note', { name: 'Démo' });
-    expect(banner).toHaveTextContent(DEMO_BANNER_TEXTS.message);
+    expect(banner.textContent).toContain(DEMO_BANNER_TEXTS.message);
     expect(within(banner).getByText(DEMO_BANNER_TEXTS.compactMessage)).toHaveAttribute(
       'aria-hidden',
       'true',

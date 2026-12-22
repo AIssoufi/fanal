@@ -14,7 +14,7 @@ export const INVITATION_TEXTS = {
   /** Not in the mockups: after the name of the admin who invites, when the role is unknown. */
   invitesYou: 'vous invite.',
   /** Not in the mockups: before the role, once the account of the admin is gone. */
-  yourRole: 'Votre rôle dans l’équipe :',
+  yourRole: 'Votre rôle dans l’équipe\u00a0:',
   /** Invitation mockup: the label of the address of the invitation, read only. */
   emailLabel: 'Adresse e-mail',
   /** Invitation mockup: the help under the address. */
@@ -22,7 +22,7 @@ export const INVITATION_TEXTS = {
   /** Invitation mockup: before the name of the admin who invites, in the summary. */
   invitationFrom: 'Invitation de',
   /** Invitation mockup: before the role, in the summary. */
-  roleLabel: 'Rôle :',
+  roleLabel: 'Rôle\u00a0:',
   /** Invitation mockup: above the password of an address that has an account. */
   accountNotice:
     'Vous avez déjà un compte Fanal avec cette adresse. Saisissez son mot de passe pour rejoindre l’espace.',
@@ -39,7 +39,7 @@ export const INVITATION_TEXTS = {
   /** Not in the mockups: that button while the account signs in and joins. */
   loggingIn: 'Connexion…',
   /** Login mockup. */
-  forgotPassword: 'Mot de passe oublié ?',
+  forgotPassword: 'Mot de passe oublié\u00a0?',
   /** Not in the mockups: title of a link that no longer works. */
   invalidTitle: 'Ce lien d’invitation ne fonctionne plus',
   /** Not in the mockups: what to do with a link that no longer works. */
@@ -50,14 +50,14 @@ export const INVITATION_TEXTS = {
   /** Invitation mockup: start of the line under the card, before the last day of the link. */
   validUntil: 'Ce lien reste valable jusqu’au',
   /** Invitation mockup: end of the line under the card. */
-  notYou: 'Ce n’est pas vous ? Ignorez simplement cette invitation.',
+  notYou: 'Ce n’est pas vous\u00a0? Ignorez simplement cette invitation.',
   /** Invitation mockup: what screen readers read while the invitation loads. */
   loading: 'Lecture de l’invitation…',
   /** Invitation mockup: title of an invitation that the API did not answer. */
   loadErrorTitle: 'Impossible d’ouvrir l’invitation',
   /** Invitation mockup: what to do then. */
   loadErrorText:
-    'Fanal ne répond pas pour le moment. Votre lien reste valable : réessayez dans un instant.',
+    'Fanal ne répond pas pour le moment. Votre lien reste valable\u00a0: réessayez dans un instant.',
   /** Invitation mockup: the button that reads the invitation again. */
   retry: 'Réessayer',
   /** Invitation mockup: the way out of an account that is a member already. */

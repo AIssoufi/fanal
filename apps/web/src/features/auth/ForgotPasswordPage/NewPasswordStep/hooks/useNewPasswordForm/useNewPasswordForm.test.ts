@@ -13,7 +13,7 @@ import { useNewPasswordForm } from './useNewPasswordForm';
 
 /** Message of a link that no longer works. */
 const INVALID_LINK =
-  'Ce lien n’est plus valable : il a expiré ou a déjà servi. Demandez-en un nouveau.';
+  'Ce lien n’est plus valable\u00a0: il a expiré ou a déjà servi. Demandez-en un nouveau.';
 
 /** Result of the hook, as `renderHook` gives it. */
 interface HookResult {

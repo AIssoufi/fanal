@@ -195,7 +195,7 @@ ACCOUNTS: tuple[DemoAccount, ...] = (
 """The five accounts of the Accounts mockup, in its order."""
 
 X_DUPLICATE_ERROR = (
-    "X a refusé la publication : ce texte est identique à un post récent du compte. "
+    "X a refusé la publication\u00a0: ce texte est identique à un post récent du compte. "
     "Modifiez quelques mots avant de republier."
 )
 """Answer of X in the PublishFailed mockup."""
@@ -211,8 +211,8 @@ EARLIER_POSTS: tuple[DemoPost, ...] = (
         key="amber-is-back",
         title="Retour de la teinte ambre",
         body=(
-            "La teinte ambre revient à l’atelier : une lumière chaude, presque dorée, pour les "
-            "soirées d’hiver. Disponible sur nos suspensions et nos lampes à poser. "
+            "La teinte ambre revient à l’atelier\u00a0: une lumière chaude, presque dorée, pour "
+            "les soirées d’hiver. Disponible sur nos suspensions et nos lampes à poser. "
             "#verresouffle #luminaire"
         ),
         author="camille",
@@ -233,7 +233,7 @@ EARLIER_POSTS: tuple[DemoPost, ...] = (
         key="glassblower-gesture",
         title="Le geste du verrier",
         body=(
-            "Cueillir, souffler, tourner : trente secondes du geste de Paul, sans montage. "
+            "Cueillir, souffler, tourner\u00a0: trente secondes du geste de Paul, sans montage. "
             "#verresouffle #artisanat"
         ),
         author="hugo",
@@ -243,16 +243,16 @@ EARLIER_POSTS: tuple[DemoPost, ...] = (
     ),
     DemoPost(
         key="choosing-a-pendant",
-        title="Fil : bien choisir sa suspension",
+        title="Fil\u00a0: bien choisir sa suspension",
         body=(
             "Bien choisir sa suspension en trois questions. Un fil pour s’y retrouver avant de "
             "passer en boutique."
         ),
         thread=(
-            "Quelle hauteur ? Comptez 70 à 80 cm entre le bas de la suspension et la table.",
-            "Quelle teinte ? Le verre clair éclaire, l’ambre et le fumé créent une ambiance.",
-            "Une ou plusieurs ? Au-dessus d’une grande table, deux ou trois petites suspensions "
-            "valent mieux qu’une grande.",
+            "Quelle hauteur\u00a0? Comptez 70 à 80 cm entre le bas de la suspension et la table.",
+            "Quelle teinte\u00a0? Le verre clair éclaire, l’ambre et le fumé créent une ambiance.",
+            "Une ou plusieurs\u00a0? Au-dessus d’une grande table, deux ou trois petites "
+            "suspensions valent mieux qu’une grande.",
         ),
         author="camille",
         networks=(Network.X,),
@@ -263,8 +263,8 @@ EARLIER_POSTS: tuple[DemoPost, ...] = (
         key="one-lamp-three-tints",
         title="Une lampe, trois teintes",
         body=(
-            "Clair, ambre ou fumé : la même lampe à poser, trois lumières différentes. Laquelle "
-            "irait chez vous ? #luminaire #decoration"
+            "Clair, ambre ou fumé\u00a0: la même lampe à poser, trois lumières différentes. "
+            "Laquelle irait chez vous\u00a0? #luminaire #decoration"
         ),
         author="hugo",
         networks=(Network.FACEBOOK, Network.LINKEDIN),
@@ -275,7 +275,7 @@ EARLIER_POSTS: tuple[DemoPost, ...] = (
         key="workshop-tour",
         title="Visite de l’atelier",
         body=(
-            "Samedi, visite guidée de l’atelier à 11 h et à 15 h : le four, les cannes, les "
+            "Samedi, visite guidée de l’atelier à 11 h et à 15 h\u00a0: le four, les cannes, les "
             "moules en bois. Entrée libre, sans réservation. #artisanat #maisonlumen"
         ),
         author="camille",
@@ -300,7 +300,7 @@ EARLIER_POSTS: tuple[DemoPost, ...] = (
         key="from-sand-to-glass",
         title="Du sable au verre",
         body=(
-            "Sable, soude, chaux et 1 100 °C : en quatre minutes, comment le verre naît dans "
+            "Sable, soude, chaux et 1 100 °C\u00a0: en quatre minutes, comment le verre naît dans "
             "notre four. #verresouffle #faitmain"
         ),
         author="hugo",
@@ -312,8 +312,8 @@ EARLIER_POSTS: tuple[DemoPost, ...] = (
         key="opaline-in-the-kitchen",
         title="L’Opaline en cuisine",
         body=(
-            "Trois suspensions Opaline au-dessus d’un îlot de cuisine : la lumière est douce, le "
-            "verre se fait oublier. Merci à Claire pour la photo. #luminaire #decoration"
+            "Trois suspensions Opaline au-dessus d’un îlot de cuisine\u00a0: la lumière est douce, "
+            "le verre se fait oublier. Merci à Claire pour la photo. #luminaire #decoration"
         ),
         author="camille",
         networks=(Network.FACEBOOK, Network.LINKEDIN, Network.X),
@@ -336,7 +336,7 @@ EARLIER_POSTS: tuple[DemoPost, ...] = (
         key="caring-for-glass-lamps",
         title="Entretenir sa lampe en verre",
         body=(
-            "Pour entretenir une lampe en verre soufflé : un chiffon doux, de l’eau tiède, "
+            "Pour entretenir une lampe en verre soufflé\u00a0: un chiffon doux, de l’eau tiède, "
             "jamais de produit abrasif. Et l’ampoule toujours éteinte et froide. #luminaire"
         ),
         author="camille",
@@ -358,10 +358,10 @@ EARLIER_POSTS: tuple[DemoPost, ...] = (
     ),
     DemoPost(
         key="glass-colours",
-        title="D’où vient la couleur du verre ?",
+        title="D’où vient la couleur du verre\u00a0?",
         body=(
-            "D’où vient la couleur du verre ? D’oxydes métalliques ajoutés à la fonte : le "
-            "cuivre pour le bleu, le fer pour le vert, le manganèse pour le violet. "
+            "D’où vient la couleur du verre\u00a0? D’oxydes métalliques ajoutés à la fonte\u00a0: "
+            "le cuivre pour le bleu, le fer pour le vert, le manganèse pour le violet. "
             "#verresouffle"
         ),
         author="camille",
@@ -465,10 +465,10 @@ CALENDAR_POSTS: tuple[DemoPost, ...] = (
     ),
     DemoPost(
         key="blown-glass-thread",
-        title="Fil : 5 étapes du verre soufflé",
+        title="Fil\u00a0: 5 étapes du verre soufflé",
         body=(
-            "Comment naît une suspension en verre soufflé ? Les 5 étapes, de la canne à souffler "
-            "jusqu’au luminaire allumé."
+            "Comment naît une suspension en verre soufflé\u00a0? Les 5 étapes, de la canne à "
+            "souffler jusqu’au luminaire allumé."
         ),
         thread=(
             "Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne pour "
@@ -487,8 +487,8 @@ CALENDAR_POSTS: tuple[DemoPost, ...] = (
         title="Nouvelles suspensions",
         body=(
             "Nos nouvelles suspensions en verre soufflé arrivent jeudi en boutique.\n\n"
-            "L’atelier reste ouvert samedi et dimanche de 10 h à 18 h : venez les voir allumées "
-            "et choisir la teinte qui vous ressemble.\n\n"
+            "L’atelier reste ouvert samedi et dimanche de 10 h à 18 h\u00a0: venez les voir "
+            "allumées et choisir la teinte qui vous ressemble.\n\n"
             "#artisanat #luminaire #faitmain"
         ),
         author="hugo",
@@ -501,8 +501,8 @@ CALENDAR_POSTS: tuple[DemoPost, ...] = (
         key="pendant-assembly",
         title="Montage d’une suspension",
         body=(
-            "Douille, câble textile, rosace : pas à pas, le montage d’une suspension Opaline, de "
-            "l’établi au plafond."
+            "Douille, câble textile, rosace\u00a0: pas à pas, le montage d’une suspension Opaline, "
+            "de l’établi au plafond."
         ),
         author="hugo",
         networks=(Network.YOUTUBE,),
@@ -514,8 +514,8 @@ CALENDAR_POSTS: tuple[DemoPost, ...] = (
         key="christmas-gift-ideas",
         title="Idées cadeaux de Noël",
         body=(
-            "Une lampe à poser, une suspension, une veilleuse : nos idées de cadeaux faits main, "
-            "à retrouver en boutique et à l’atelier. #faitmain #decoration"
+            "Une lampe à poser, une suspension, une veilleuse\u00a0: nos idées de cadeaux faits "
+            "main, à retrouver en boutique et à l’atelier. #faitmain #decoration"
         ),
         author="camille",
         networks=(Network.FACEBOOK, Network.LINKEDIN),
@@ -537,7 +537,7 @@ CALENDAR_POSTS: tuple[DemoPost, ...] = (
     ),
     DemoPost(
         key="customer-story",
-        title="Témoignage client : la suspension Opaline",
+        title="Témoignage client\u00a0: la suspension Opaline",
         body=(
             "Claire nous raconte comment la suspension Opaline a transformé sa cuisine. "
             "[CITATION À CONFIRMER AVEC LA CLIENTE]"
@@ -551,7 +551,7 @@ CALENDAR_POSTS: tuple[DemoPost, ...] = (
         key="last-weekend-before-christmas",
         title="Dernier week-end avant Noël",
         body=(
-            "Dernier week-end avant Noël : l’atelier est ouvert samedi et dimanche de 10 h à "
+            "Dernier week-end avant Noël\u00a0: l’atelier est ouvert samedi et dimanche de 10 h à "
             "18 h. Emballage cadeau offert. #maisonlumen"
         ),
         author="hugo",

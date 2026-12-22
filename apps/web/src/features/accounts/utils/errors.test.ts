@@ -24,7 +24,7 @@ describe('getAccountSettingsErrors', () => {
 
     expect(getAccountSettingsErrors(error)).toEqual([
       { field: 'name', message: 'Renseignez le nom affiché du compte.' },
-      { field: 'signature', message: 'Raccourcissez la signature : 200 caractères au plus.' },
+      { field: 'signature', message: 'Raccourcissez la signature\u00a0: 200 caractères au plus.' },
     ]);
   });
 
@@ -41,8 +41,8 @@ describe('getAccountSettingsErrors', () => {
     });
 
     expect(getAccountSettingsErrors(error)).toEqual([
-      { field: 'name', message: 'Raccourcissez le nom : 120 caractères au plus.' },
-      { field: 'signature', message: 'Raccourcissez la signature : 200 caractères au plus.' },
+      { field: 'name', message: 'Raccourcissez le nom\u00a0: 120 caractères au plus.' },
+      { field: 'signature', message: 'Raccourcissez la signature\u00a0: 200 caractères au plus.' },
     ]);
   });
 

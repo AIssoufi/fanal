@@ -24,12 +24,12 @@ export const DRAFTS_TEXTS = {
   deleteDescription:
     'Le texte et les médias de ce brouillon seront supprimés pour toute l’équipe. Cette action ne peut pas être annulée.',
   /** Not in the mockups: title of the confirmation for a draft without title. */
-  deleteUntitledTitle: 'Supprimer ce brouillon ?',
+  deleteUntitledTitle: 'Supprimer ce brouillon\u00a0?',
   /** Not in the mockups: the short message once the draft is deleted, asked by T09. */
   deleted: 'Brouillon supprimé.',
   /** Not in the mockups: a draft that left the drafts while the page was open. */
   notEditable:
-    'Ce brouillon ne peut plus être supprimé : il a été envoyé en validation ou programmé.',
+    'Ce brouillon ne peut plus être supprimé\u00a0: il a été envoyé en validation ou programmé.',
   serverUnreachable: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
   retry: 'Réessayer',
 } as const;

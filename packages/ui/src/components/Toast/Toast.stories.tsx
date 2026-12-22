@@ -12,23 +12,23 @@ const meta = {
     docs: {
       description: {
         component:
-          'Message court sur le résultat d’une action, avec un titre et une action facultatifs : « Brouillon enregistré · Annuler ».',
+          'Message court sur le résultat d’une action, avec un titre et une action facultatifs\u00a0: «\u00a0Brouillon enregistré · Annuler\u00a0».',
       },
       mockup: 'SystemFeedback.dc.html',
       usage: {
         do: [
-          'Le résultat d’une action, en quelques mots : « Brouillon enregistré ».',
-          'Une action pour revenir en arrière ou réessayer : « Annuler », « Réessayer ».',
+          'Le résultat d’une action, en quelques mots\u00a0: «\u00a0Brouillon enregistré\u00a0».',
+          'Une action pour revenir en arrière ou réessayer\u00a0: «\u00a0Annuler\u00a0», «\u00a0Réessayer\u00a0».',
         ],
         dont: [
-          'Un état qui dure : utilisez un bandeau (Banner).',
-          'Une question qui attend une réponse : utilisez un dialogue.',
+          'Un état qui dure\u00a0: utilisez un bandeau (Banner).',
+          'Une question qui attend une réponse\u00a0: utilisez un dialogue.',
         ],
       },
       a11y: [
         'Échec annoncé tout de suite (`role="alert"`), les autres poliment (`role="status"`).',
         'Le point de couleur est décoratif.',
-        'Action de 44 px de haut (`control-lg`) ; focus visible, anneau de 2 px.',
+        'Action de 44 px de haut (`control-lg`)\u00a0; focus visible, anneau de 2 px.',
       ],
       tokens: [
         'surface',
@@ -55,9 +55,9 @@ const meta = {
     tone: {
       control: 'inline-radio',
       options: TOAST_TONES,
-      description: 'Ton : `error` pour un échec, annoncé tout de suite',
+      description: 'Ton\u00a0: `error` pour un échec, annoncé tout de suite',
     },
-    actionLabel: { description: 'Texte de l’action ; sans lui, pas d’action' },
+    actionLabel: { description: 'Texte de l’action\u00a0; sans lui, pas d’action' },
     onAction: { description: 'Appelée quand l’utilisateur presse l’action' },
     className: { description: 'Classe ajoutée au message, pour le placer' },
   },

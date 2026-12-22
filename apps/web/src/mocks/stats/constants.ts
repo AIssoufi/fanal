@@ -73,7 +73,7 @@ export const MOCK_TOP_POSTS: readonly TopPostResponse[] = [
   {
     post_id: '5b1c2d3e-0001-4f5a-8b6c-7d8e9f0a1b2c',
     title: 'Soufflage d’une suspension',
-    body: 'Trente secondes de souffle et de rotation : une suspension Opaline prend forme au bout de la canne.',
+    body: 'Trente secondes de souffle et de rotation\u00a0: une suspension Opaline prend forme au bout de la canne.',
     network: 'tiktok',
     published_at: '2026-11-24T17:00:00Z',
     interactions: 388,

@@ -12,20 +12,20 @@ const meta = {
     docs: {
       description: {
         component:
-          'Publication dans une case du calendrier : son heure et son état, son titre, puis une pastille nommée par réseau. La forme compacte, pour la vue semaine, garde l’heure et le titre.',
+          'Publication dans une case du calendrier\u00a0: son heure et son état, son titre, puis une pastille nommée par réseau. La forme compacte, pour la vue semaine, garde l’heure et le titre.',
       },
       mockup: 'Calendar.dc.html',
       usage: {
         do: [
-          'Une heure déjà écrite dans le fuseau de l’utilisateur : « 09:30 ».',
+          'Une heure déjà écrite dans le fuseau de l’utilisateur\u00a0: «\u00a009:30\u00a0».',
           'La forme compacte dans les heures de la vue semaine.',
         ],
-        dont: ['Un état hors du calendrier : utilisez StatusPill.'],
+        dont: ['Un état hors du calendrier\u00a0: utilisez StatusPill.'],
       },
       a11y: [
         'Pastilles des réseaux nommées (`role="img"`), faute de place pour leur nom.',
-        'Poignée décorative : masquée aux lecteurs d’écran et sans arrêt au clavier.',
-        'Forme compacte : l’état reste lu par les lecteurs d’écran, masqué à l’écran.',
+        'Poignée décorative\u00a0: masquée aux lecteurs d’écran et sans arrêt au clavier.',
+        'Forme compacte\u00a0: l’état reste lu par les lecteurs d’écran, masqué à l’écran.',
       ],
       tokens: [
         'ground',
@@ -53,23 +53,25 @@ const meta = {
     status: {
       control: 'inline-radio',
       options: EVENT_STATUSES,
-      description: 'État de la publication ; un état inconnu ne rend rien',
+      description: 'État de la publication\u00a0; un état inconnu ne rend rien',
     },
     time: { description: 'Heure de publication, déjà écrite dans le fuseau de l’utilisateur' },
     title: { description: 'Titre de la publication' },
     networks: {
-      description: 'Réseaux de la publication ; les inconnus et les doublons sont écartés',
+      description: 'Réseaux de la publication\u00a0; les inconnus et les doublons sont écartés',
     },
-    compact: { description: 'Forme courte de la vue semaine : l’heure et le titre sur une ligne' },
+    compact: {
+      description: 'Forme courte de la vue semaine\u00a0: l’heure et le titre sur une ligne',
+    },
     movable: {
       description:
-        'Publication que l’utilisateur peut glisser : poignée au survol de la souris et au focus',
+        'Publication que l’utilisateur peut glisser\u00a0: poignée au survol de la souris et au focus',
     },
     moveState: {
       control: 'inline-radio',
       options: ['lifted', 'left', 'saving', 'moved'],
       description:
-        'Étape du déplacement : tenue, place laissée, en cours d’enregistrement, tout juste déplacée',
+        'Étape du déplacement\u00a0: tenue, place laissée, en cours d’enregistrement, tout juste déplacée',
     },
     className: { description: 'Classe ajoutée à l’évènement, pour le placer dans sa case' },
   },

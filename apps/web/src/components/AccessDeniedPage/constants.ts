@@ -26,7 +26,8 @@ export const ACCESS_DENIED_TEXTS = {
    */
   replyByEmail: 'Vous recevrez un e-mail dès sa réponse.',
   /** An admin or an editor, whose session predates their new role. */
-  accessNotNeeded: 'Votre rôle vous permet déjà de créer des publications : rechargez la page.',
+  accessNotNeeded:
+    'Votre rôle vous permet déjà de créer des publications\u00a0: rechargez la page.',
   /** A workspace whose admins' accounts are all gone. */
   noAdmin:
     'Votre espace de travail n’a plus d’administrateur pour recevoir la demande. Écrivez à fanal@issoufi.fr.',

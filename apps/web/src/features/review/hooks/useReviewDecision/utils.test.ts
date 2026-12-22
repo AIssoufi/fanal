@@ -23,7 +23,7 @@ describe('getInfoMessage', () => {
 
   it('tells a post that cannot go out', () => {
     expect(getInfoMessage({ outcome: 'notReady' })).toBe(
-      'Cette publication ne peut pas partir telle quelle : demandez des modifications.',
+      'Cette publication ne peut pas partir telle quelle\u00a0: demandez des modifications.',
     );
   });
 

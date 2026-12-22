@@ -20,7 +20,7 @@ export const COLORS_TITLE = 'Couleurs';
 /** End of the lede, after the number of tokens (SbColors mockup). */
 export const COLORS_LEDE_END =
   'jetons de couleur, chacun avec sa valeur en thème clair (moitié gauche) et sombre (moitié ' +
-  'droite). Le code les lit dans vars.color ; une couleur absente d’ici ne s’utilise pas.';
+  'droite). Le code les lit dans vars.color\u00a0; une couleur absente d’ici ne s’utilise pas.';
 
 /** Token whose values the legend of the themes shows, as the mockup does. */
 export const LEGEND_TOKEN = 'ground';

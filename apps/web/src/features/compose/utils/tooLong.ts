@@ -50,7 +50,7 @@ export function formatTooLongText(excesses: readonly TextExcess[]): string {
     return PUBLISH_ISSUE_TEXTS.tooLongGeneric;
   }
   const names = listFormat.format(networks.map((network) => NETWORKS[network].name));
-  const start = `${PUBLISH_ISSUE_TEXTS.tooLongStart} ${names} :`;
+  const start = `${PUBLISH_ISSUE_TEXTS.tooLongStart} ${names}\u00a0:`;
   if (networks.length > 1) {
     return `${start} ${PUBLISH_ISSUE_TEXTS.tooLongShorten} ${PUBLISH_ISSUE_TEXTS.tooLongEnd}`;
   }

@@ -91,14 +91,15 @@ export const NETWORK_KINDS: Readonly<Record<Network, string>> = {
  * `docs/maquettes/textes.md`. A refusal names its network when the API gives it.
  */
 export const FAILURE_MESSAGES: Readonly<Record<ConnectionFailure, string>> = {
-  refus: 'Connexion annulée : le réseau n’a pas autorisé Fanal.',
-  expire: 'La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ».',
+  refus: 'Connexion annulée\u00a0: le réseau n’a pas autorisé Fanal.',
+  expire:
+    'La connexion a pris trop de temps. Recommencez depuis «\u00a0Connecter un compte\u00a0».',
   erreur: 'Le compte n’a pas pu être connecté. Réessayez.',
 };
 
 /** Refusal of a known network: « Connexion annulée : LinkedIn n’a pas autorisé Fanal. ». */
 export const REFUSAL_TEXTS = {
-  start: 'Connexion annulée :',
+  start: 'Connexion annulée\u00a0:',
   end: 'n’a pas autorisé Fanal.',
 } as const;
 
@@ -128,7 +129,7 @@ export const RECONNECT_TEXTS = {
   /** Start of the end to come: « Sans renouvellement, la connexion s’arrêtera dans 5 jours. ». */
   stopsWithout: 'Sans renouvellement, la connexion s’arrêtera',
   /** Absent from the mockup, which tells an expiry to come. */
-  stopped: 'La connexion s’est arrêtée : Fanal ne publie plus sur ce compte.',
+  stopped: 'La connexion s’est arrêtée\u00a0: Fanal ne publie plus sur ce compte.',
   affectedTitle: 'Publications concernées',
   kept: 'Vos publications et vos statistiques sont conservées. Rien n’est supprimé.',
   later: 'Plus tard',

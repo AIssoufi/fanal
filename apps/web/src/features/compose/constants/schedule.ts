@@ -20,7 +20,7 @@ export const HOUR_SEPARATOR = ' h ';
 export const TIME_DIGITS = 2;
 
 /** What follows « Créneaux habituels », before the slots (MobileCompose mockup). */
-export const USUAL_SLOTS_SEPARATOR = ' : ';
+export const USUAL_SLOTS_SEPARATOR = '\u00a0: ';
 
 /** What sets two usual slots apart: « 09 h 30, 12 h 00 ». */
 export const USUAL_SLOT_LIST_SEPARATOR = ', ';

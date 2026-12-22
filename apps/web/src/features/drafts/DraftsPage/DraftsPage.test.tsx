@@ -16,9 +16,9 @@ const NOW = new Date('2026-12-03T08:00:00Z');
 
 /** Titles of the drafts of the mockup, the most recent changes first. */
 const DRAFTS_BY_CHANGE = [
-  'Fil : 5 étapes du verre soufflé',
+  'Fil\u00a0: 5 étapes du verre soufflé',
   'Live depuis l’atelier',
-  'Témoignage client : la suspension Opaline',
+  'Témoignage client\u00a0: la suspension Opaline',
   'Bonne année 2027',
 ];
 
@@ -104,7 +104,7 @@ describe('DraftsPage', () => {
     expect(await screen.findByText('2 brouillons')).toBeInTheDocument();
     expect(listedTitles()).toEqual([
       'Live depuis l’atelier',
-      'Témoignage client : la suspension Opaline',
+      'Témoignage client\u00a0: la suspension Opaline',
     ]);
 
     await user.clear(screen.getByRole('searchbox'));
@@ -132,10 +132,10 @@ describe('DraftsPage', () => {
 
     await waitFor(() => {
       expect(listedTitles()).toEqual([
-        'Fil : 5 étapes du verre soufflé',
+        'Fil\u00a0: 5 étapes du verre soufflé',
         'Live depuis l’atelier',
         'Bonne année 2027',
-        'Témoignage client : la suspension Opaline',
+        'Témoignage client\u00a0: la suspension Opaline',
       ]);
     });
     expect(screen.getByRole('button', { name: 'Par date prévue' })).toHaveAttribute(
@@ -153,7 +153,7 @@ describe('DraftsPage', () => {
       within(cardOf('Live depuis l’atelier')).getByRole('button', { name: 'Supprimer' }),
     );
     const dialog = screen.getByRole('alertdialog', {
-      name: 'Supprimer le brouillon « Live depuis l’atelier » ?',
+      name: 'Supprimer le brouillon «\u00a0Live depuis l’atelier\u00a0»\u00a0?',
     });
     await user.click(within(dialog).getByRole('button', { name: 'Garder le brouillon' }));
 

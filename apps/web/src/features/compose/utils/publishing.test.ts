@@ -34,7 +34,7 @@ describe('getPublishIssues', () => {
     });
 
     expect(issues.body).toBe(
-      'Texte trop long pour TikTok et X : raccourcissez-le ou découpez-le en fil.',
+      'Texte trop long pour TikTok et X\u00a0: raccourcissez-le ou découpez-le en fil.',
     );
   });
 
@@ -42,7 +42,7 @@ describe('getPublishIssues', () => {
     const issues = getPublishIssues({ ...READY, body: 'a'.repeat(292) });
 
     expect(issues.body).toBe(
-      'Texte trop long pour X : retirez 12 caractères ou découpez-le en fil.',
+      'Texte trop long pour X\u00a0: retirez 12 caractères ou découpez-le en fil.',
     );
   });
 
@@ -56,7 +56,7 @@ describe('getPublishIssues', () => {
 
     expect(getPublishIssues({ ...READY, body, signatures })).toEqual({});
     expect(getPublishIssues({ ...READY, body: `${body}a`, signatures }).body).toBe(
-      'Texte trop long pour X : retirez 1 caractère ou découpez-le en fil.',
+      'Texte trop long pour X\u00a0: retirez 1 caractère ou découpez-le en fil.',
     );
   });
 
@@ -152,7 +152,7 @@ describe('readApiPublishIssues', () => {
         { field: 'thread.0', code: 'too_long', network: 'x', excess: 4 },
       ]),
     ).toEqual({
-      body: 'Texte trop long pour X : retirez 2 caractères ou découpez-le en fil.',
+      body: 'Texte trop long pour X\u00a0: retirez 2 caractères ou découpez-le en fil.',
       thread: '1 message trop long pour TikTok, 2 messages trop longs pour X',
     });
     expect(
@@ -161,7 +161,7 @@ describe('readApiPublishIssues', () => {
         { field: 'body', code: 'too_long', network: 'x', excess: 2721 },
       ]),
     ).toEqual({
-      body: 'Texte trop long pour LinkedIn et X : raccourcissez-le ou découpez-le en fil.',
+      body: 'Texte trop long pour LinkedIn et X\u00a0: raccourcissez-le ou découpez-le en fil.',
     });
   });
 

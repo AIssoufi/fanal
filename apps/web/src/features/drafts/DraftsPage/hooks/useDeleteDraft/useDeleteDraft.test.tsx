@@ -170,7 +170,7 @@ describe('useDeleteDraft', () => {
     expect(toasts).toEqual([
       {
         message:
-          'Ce brouillon ne peut plus être supprimé : il a été envoyé en validation ou programmé.',
+          'Ce brouillon ne peut plus être supprimé\u00a0: il a été envoyé en validation ou programmé.',
       },
     ]);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['posts'] });

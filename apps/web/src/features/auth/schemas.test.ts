@@ -104,10 +104,13 @@ describe('signupSchema', () => {
     expect(describeIssues(result.error?.issues ?? [])).toEqual([
       {
         field: 'name',
-        message: 'Raccourcissez votre nom ou celui de votre marque : 120 caractères au plus.',
+        message: 'Raccourcissez votre nom ou celui de votre marque\u00a0: 120 caractères au plus.',
       },
       { field: 'email', message: 'Saisissez une adresse e-mail de 320 caractères au plus.' },
-      { field: 'password', message: 'Raccourcissez le mot de passe : 256 caractères au plus.' },
+      {
+        field: 'password',
+        message: 'Raccourcissez le mot de passe\u00a0: 256 caractères au plus.',
+      },
     ]);
   });
 });
@@ -181,7 +184,10 @@ describe('resetPasswordSchema', () => {
     const result = resetPasswordSchema.safeParse({ password, confirmation: password });
 
     expect(describeIssues(result.error?.issues ?? [])).toEqual([
-      { field: 'password', message: 'Raccourcissez le mot de passe : 256 caractères au plus.' },
+      {
+        field: 'password',
+        message: 'Raccourcissez le mot de passe\u00a0: 256 caractères au plus.',
+      },
     ]);
   });
 

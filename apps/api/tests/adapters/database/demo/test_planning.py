@@ -37,7 +37,7 @@ CALENDAR = [
     ("Portrait de verrier", datetime(2026, 12, 3, 12, 0), PostStatus.SCHEDULED),
     ("Soufflage en direct", datetime(2026, 12, 3, 18, 0), PostStatus.SCHEDULED),
     ("Ouverture du week-end", datetime(2026, 12, 5, 10, 0), PostStatus.SCHEDULED),
-    ("Fil : 5 étapes du verre soufflé", datetime(2026, 12, 8, 9, 0), PostStatus.DRAFT),
+    ("Fil\u00a0: 5 étapes du verre soufflé", datetime(2026, 12, 8, 9, 0), PostStatus.DRAFT),
     ("Nouvelles suspensions", datetime(2026, 12, 10, 9, 30), PostStatus.PENDING_REVIEW),
     ("Montage d’une suspension", datetime(2026, 12, 12, 14, 0), PostStatus.PENDING_REVIEW),
     ("Idées cadeaux de Noël", datetime(2026, 12, 15, 11, 0), PostStatus.SCHEDULED),
@@ -63,9 +63,9 @@ PUBLISHED_IN_7_DAYS = 9
 """Published targets over the 7 days of the Stats mockup."""
 
 DRAFTS_BY_LAST_CHANGE = [
-    ("Fil : 5 étapes du verre soufflé", timedelta(hours=2)),
+    ("Fil\u00a0: 5 étapes du verre soufflé", timedelta(hours=2)),
     ("Live depuis l’atelier", timedelta(days=1)),
-    ("Témoignage client : la suspension Opaline", timedelta(days=3)),
+    ("Témoignage client\u00a0: la suspension Opaline", timedelta(days=3)),
     ("Bonne année 2027", timedelta(days=5)),
 ]
 """Drafts of the Drafts mockup, "Modifiés récemment" first: "il y a 2 h", "hier", "il y a
@@ -119,7 +119,7 @@ def test_places_the_posts_of_the_calendar_mockup(
 
 
 def test_keeps_a_draft_without_a_date() -> None:
-    post = by_title(MOCKUP_DAY)["Témoignage client : la suspension Opaline"]
+    post = by_title(MOCKUP_DAY)["Témoignage client\u00a0: la suspension Opaline"]
 
     assert post.status is PostStatus.DRAFT
     assert post.scheduled_at is None
@@ -190,9 +190,9 @@ def test_orders_the_drafts_as_the_drafts_mockup() -> None:
 
 
 def test_writes_the_thread_of_the_thread_mockup() -> None:
-    post = by_title(MOCKUP_DAY)["Fil : 5 étapes du verre soufflé"]
+    post = by_title(MOCKUP_DAY)["Fil\u00a0: 5 étapes du verre soufflé"]
 
-    assert post.body.startswith("Comment naît une suspension en verre soufflé ?")
+    assert post.body.startswith("Comment naît une suspension en verre soufflé\u00a0?")
     assert len(post.thread) == 2
     assert post.thread[0].startswith("Le verrier cueille le verre en fusion à 1 100 °C")
 

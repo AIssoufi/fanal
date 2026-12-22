@@ -60,7 +60,7 @@ describe('FailedPostDialog', () => {
       name: 'La publication n’est pas partie sur X',
     });
     expect(dialog).toHaveAccessibleDescription(
-      '« Ouverture du week-end » · samedi 5 décembre à 10 h 00',
+      '«\u00a0Ouverture du week-end\u00a0» · samedi 5 décembre à 10 h 00',
     );
     expect(within(dialog).getByText('Échec sur 1 réseau')).toBeInTheDocument();
     const [facebook, x] = rows();
@@ -193,7 +193,7 @@ describe('FailedPostDialog', () => {
       name: 'La publication n’est pas partie sur Facebook et X',
     });
     expect(dialog).toHaveAccessibleDescription(
-      '« L’atelier est ouvert ce samedi de 10 h à 18 h… »',
+      '«\u00a0L’atelier est ouvert ce samedi de 10 h à 18 h…\u00a0»',
     );
     expect(within(dialog).getByText('Échec sur 2 réseaux')).toBeInTheDocument();
     expect(rows()[0]).not.toHaveTextContent('Réponse de');

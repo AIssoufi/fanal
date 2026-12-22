@@ -58,7 +58,7 @@ describe('DraftCard', () => {
     const card = screen.getByRole('listitem');
 
     expect(
-      within(card).getByRole('heading', { level: 2, name: 'Fil : 5 étapes du verre soufflé' }),
+      within(card).getByRole('heading', { level: 2, name: 'Fil\u00a0: 5 étapes du verre soufflé' }),
     ).toBeInTheDocument();
     expect(within(card).getByText('Fil de 3 messages')).toBeInTheDocument();
     expect(within(card).getByText(/^Comment naît une suspension/)).toBeInTheDocument();

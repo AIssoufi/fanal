@@ -11,7 +11,7 @@ export const AUTH_MESSAGES = {
   /** Signup mockup: a name or the brand is missing. */
   namesMissing: 'Renseignez votre nom et celui de votre marque.',
   /** Not in the mockups, approved by Adam: a name over `NAME_MAX_LENGTH` characters. */
-  namesTooLong: 'Raccourcissez votre nom ou celui de votre marque : 120 caractères au plus.',
+  namesTooLong: 'Raccourcissez votre nom ou celui de votre marque\u00a0: 120 caractères au plus.',
   /** Not in the mockups, approved by Adam: the sign-in form without an address. */
   emailMissing: 'Saisissez votre adresse e-mail.',
   /** Signup mockup: an address that is not complete. */
@@ -27,7 +27,7 @@ export const AUTH_MESSAGES = {
   /** Signup mockup: the new password breaks one of the three rules. */
   passwordRules: 'Le mot de passe doit respecter les trois règles.',
   /** Not in the mockups, approved by Adam: a password over `PASSWORD_MAX_LENGTH` characters. */
-  passwordTooLong: 'Raccourcissez le mot de passe : 256 caractères au plus.',
+  passwordTooLong: 'Raccourcissez le mot de passe\u00a0: 256 caractères au plus.',
   /** ForgotPassword mockup: the confirmation does not repeat the new password. */
   passwordsDiffer: 'Les deux mots de passe ne sont pas identiques.',
   /**
@@ -35,16 +35,17 @@ export const AUTH_MESSAGES = {
    * expired (400 `invalid-reset-link`).
    */
   invalidResetLink:
-    'Ce lien n’est plus valable : il a expiré ou a déjà servi. Demandez-en un nouveau.',
+    'Ce lien n’est plus valable\u00a0: il a expiré ou a déjà servi. Demandez-en un nouveau.',
   /**
    * Not in the mockups: the page of an invitation without a name; that of the Signup mockup,
    * without the brand.
    */
   nameMissing: 'Renseignez votre nom.',
   /** Not in the mockups: a name over `NAME_MAX_LENGTH` characters, on the page of an invitation. */
-  nameTooLong: 'Raccourcissez votre nom : 120 caractères au plus.',
+  nameTooLong: 'Raccourcissez votre nom\u00a0: 120 caractères au plus.',
   /** Invitation mockup: a wrong password of the account invited (401). */
-  wrongPassword: 'Mot de passe incorrect. Vérifiez-le ou choisissez « Mot de passe oublié ? ».',
+  wrongPassword:
+    'Mot de passe incorrect. Vérifiez-le ou choisissez «\u00a0Mot de passe oublié\u00a0?\u00a0».',
   /** Invitation mockup: the account invited is a member of the workspace already (409). */
   alreadyMember: 'Vous faites déjà partie de cet espace de travail. Connectez-vous pour y accéder.',
   /** Invitation mockup: the account invited works in another workspace (409). */
@@ -54,7 +55,7 @@ export const AUTH_MESSAGES = {
    * `invitation-not-found`).
    */
   invalidInvitation:
-    'Ce lien d’invitation n’est plus valable : il a expiré, a déjà servi ou a été remplacé.',
+    'Ce lien d’invitation n’est plus valable\u00a0: il a expiré, a déjà servi ou a été remplacé.',
   /** Signup mockup: the terms are not accepted. */
   termsNotAccepted: 'Acceptez les conditions pour continuer.',
   /**
@@ -63,7 +64,7 @@ export const AUTH_MESSAGES = {
    */
   brandMissing: 'Renseignez le nom de votre marque.',
   /** Not in the mockups: the brand over `NAME_MAX_LENGTH` characters, alone on its form. */
-  brandTooLong: 'Raccourcissez le nom de votre marque : 120 caractères au plus.',
+  brandTooLong: 'Raccourcissez le nom de votre marque\u00a0: 120 caractères au plus.',
   /** Not in the mockups, approved by Adam: wrong address or password (401). */
   invalidCredentials: 'Adresse e-mail ou mot de passe incorrect.',
   /**

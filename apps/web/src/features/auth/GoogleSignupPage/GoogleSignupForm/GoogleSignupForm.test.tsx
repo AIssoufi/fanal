@@ -132,7 +132,7 @@ describe('GoogleSignupForm', () => {
       expect(screen.getByLabelText(BRAND)).toHaveAttribute('aria-invalid', 'true');
     });
     expect(screen.getByLabelText(BRAND)).toHaveAccessibleDescription(
-      /Raccourcissez le nom de votre marque : 120 caractères au plus\./,
+      /Raccourcissez le nom de votre marque\u00a0: 120 caractères au plus\./,
     );
   });
 

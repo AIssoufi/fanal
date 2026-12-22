@@ -52,5 +52,5 @@ export interface FormatUploadIssueParams {
  * @returns "« Le four.pdf » n’est pas une image ou une vidéo acceptée : …".
  */
 export function formatUploadIssue({ issue, fileName }: FormatUploadIssueParams): string {
-  return `« ${fileName} » ${UPLOAD_ISSUE_TEXTS[issue]}`;
+  return `«\u00a0${fileName}\u00a0» ${UPLOAD_ISSUE_TEXTS[issue]}`;
 }

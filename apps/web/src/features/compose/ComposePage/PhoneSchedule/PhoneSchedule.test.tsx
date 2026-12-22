@@ -15,7 +15,7 @@ describe('PhoneSchedule', () => {
 
     await user.click(button);
 
-    const panel = screen.getByRole('dialog', { name: 'Quand publier ?' });
+    const panel = screen.getByRole('dialog', { name: 'Quand publier\u00a0?' });
     expect(within(panel).getByRole('button', { name: 'Programmer' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -38,7 +38,7 @@ describe('PhoneSchedule', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Programmation Jeudi 10 déc. à 09 h 30' }));
-    const panel = screen.getByRole('dialog', { name: 'Quand publier ?' });
+    const panel = screen.getByRole('dialog', { name: 'Quand publier\u00a0?' });
     fireEvent.change(within(panel).getByLabelText('Date'), { target: { value: '2026-12-11' } });
     await user.click(within(panel).getByRole('button', { name: 'Brouillon' }));
 

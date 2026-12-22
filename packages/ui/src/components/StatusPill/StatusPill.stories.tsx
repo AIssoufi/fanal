@@ -17,15 +17,15 @@ const meta = {
       mockup: 'Drafts.dc.html',
       usage: {
         do: [
-          'L’état écrit en toutes lettres : « Programmée », « À valider ».',
+          'L’état écrit en toutes lettres\u00a0: «\u00a0Programmée\u00a0», «\u00a0À valider\u00a0».',
           'Dans les listes de publications, à côté de leur titre.',
         ],
         dont: [
           'La couleur seule pour dire l’état.',
-          'Une étiquette dans une case du calendrier : utilisez CalendarEvent.',
+          'Une étiquette dans une case du calendrier\u00a0: utilisez CalendarEvent.',
         ],
       },
-      a11y: ['L’état est écrit : la couleur et le pointillé ne sont pas les seuls repères.'],
+      a11y: ['L’état est écrit\u00a0: la couleur et le pointillé ne sont pas les seuls repères.'],
       tokens: [
         'ground',
         'surface',

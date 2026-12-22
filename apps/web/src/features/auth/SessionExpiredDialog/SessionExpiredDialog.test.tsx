@@ -53,7 +53,7 @@ describe('SessionExpiredDialog', () => {
 
     expect(dialog).toHaveAccessibleDescription(
       'Par sécurité, Fanal vous déconnecte après une longue inactivité. Saisissez votre mot de ' +
-        'passe pour reprendre là où vous en étiez : le texte en cours est conservé.',
+        'passe pour reprendre là où vous en étiez\u00a0: le texte en cours est conservé.',
     );
     expect(within(dialog).getByLabelText('Compte')).toHaveValue('camille@maisonlumen.fr');
     expect(within(dialog).getByLabelText('Compte')).toHaveAttribute('readonly');
@@ -238,7 +238,7 @@ describe('SessionExpiredDialog of an account without a password', () => {
 
     expect(dialog).toHaveAccessibleDescription(
       'Par sécurité, Fanal vous déconnecte après une longue inactivité. Reconnectez-vous avec ' +
-        'Google pour reprendre là où vous en étiez : le texte en cours est conservé.',
+        'Google pour reprendre là où vous en étiez\u00a0: le texte en cours est conservé.',
     );
     expect(within(dialog).getByLabelText('Compte')).toHaveValue('camille@maisonlumen.fr');
     expect(within(dialog).getByLabelText('Compte')).toHaveAttribute('readonly');

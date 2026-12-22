@@ -375,7 +375,7 @@ describe('ComposePage', () => {
 
     const [composeLink] = screen.getAllByRole('link', { name: 'Nouvelle publication' });
     if (!composeLink) {
-      throw new Error('The link « Nouvelle publication » is missing.');
+      throw new Error('The link «\u00a0Nouvelle publication\u00a0» is missing.');
     }
     await user.click(composeLink);
 
@@ -931,7 +931,7 @@ describe('ComposePage', () => {
     );
     await user.click(within(dialog).getByRole('button', { name: 'Ajouter une réponse' }));
     await user.keyboard('Résultat jeudi.');
-    await user.click(within(dialog).getByRole('button', { name: 'Monter : Réponse 3' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Monter\u00a0: Réponse 3' }));
     await user.click(within(dialog).getByRole('button', { name: 'Insérer le fil' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -1285,7 +1285,7 @@ describe('ComposePage on a phone', () => {
 
     await user.click(scheduleButton);
 
-    const panel = screen.getByRole('dialog', { name: 'Quand publier ?' });
+    const panel = screen.getByRole('dialog', { name: 'Quand publier\u00a0?' });
     fireEvent.change(within(panel).getByLabelText('Date'), { target: { value: '2027-01-08' } });
     expect(within(panel).getByText(/^Créneaux habituels/u)).toBeInTheDocument();
     expect(await findAxeViolations(panel)).toEqual([]);
@@ -1304,7 +1304,7 @@ describe('ComposePage on a phone', () => {
       expect(contentBox()).toHaveValue(NEW_YEAR?.body);
     });
     await user.click(screen.getByRole('button', { name: /^Programmation/u }));
-    const panel = screen.getByRole('dialog', { name: 'Quand publier ?' });
+    const panel = screen.getByRole('dialog', { name: 'Quand publier\u00a0?' });
     fireEvent.change(within(panel).getByLabelText('Date'), { target: { value: '' } });
     await user.click(within(panel).getByRole('button', { name: 'Valider l’horaire' }));
 

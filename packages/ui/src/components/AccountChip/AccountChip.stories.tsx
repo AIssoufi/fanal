@@ -14,7 +14,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Puce sélectionnable d’un compte social : la pastille du réseau, le nom du compte, puis le réseau et le pseudo.',
+          'Puce sélectionnable d’un compte social\u00a0: la pastille du réseau, le nom du compte, puis le réseau et le pseudo.',
       },
       mockup: 'Main.dc.html',
       usage: {
@@ -22,13 +22,13 @@ const meta = {
           'Plusieurs puces dans une grille de colonnes d’au moins 190 px.',
           'L’état choisi tenu par l’appelant, avec `onSelectedChange`.',
         ],
-        dont: ['Un choix unique entre deux à quatre options : utilisez SegmentedControl.'],
+        dont: ['Un choix unique entre deux à quatre options\u00a0: utilisez SegmentedControl.'],
       },
       a11y: [
-        '`button` avec `aria-pressed` : choisie ou non.',
-        'Choisie : contour accent et coche, en plus de l’état annoncé.',
-        'La pastille du réseau est décorative : le réseau est écrit dans la puce.',
-        'Focus visible : anneau de 2 px en accent, décalé de 2 px.',
+        '`button` avec `aria-pressed`\u00a0: choisie ou non.',
+        'Choisie\u00a0: contour accent et coche, en plus de l’état annoncé.',
+        'La pastille du réseau est décorative\u00a0: le réseau est écrit dans la puce.',
+        'Focus visible\u00a0: anneau de 2 px en accent, décalé de 2 px.',
       ],
       tokens: ['surface', 'surface-muted', 'border', 'ink', 'ink-muted', 'accent', 'radius-lg'],
       variantColumns: 2,
@@ -40,7 +40,7 @@ const meta = {
     network: {
       control: 'select',
       options: NETWORK_IDS,
-      description: 'Réseau du compte ; un réseau inconnu ne rend rien',
+      description: 'Réseau du compte\u00a0; un réseau inconnu ne rend rien',
     },
     handle: { description: 'Pseudo du compte' },
     selected: { description: 'Compte choisi, avec un contour accent et une coche' },

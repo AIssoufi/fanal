@@ -90,6 +90,46 @@ describe('ToastProvider toasts', () => {
     expect(region()).toBeEmptyDOMElement();
   });
 
+  it('takes a confirmation with « Annuler » away after five seconds too', () => {
+    act(() => {
+      toasts.showToast({
+        message: 'Publication déplacée',
+        actionLabel: 'Annuler',
+        onAction: vi.fn(),
+      });
+    });
+    act(() => {
+      vi.advanceTimersByTime(TOAST_DURATION_MS - 1);
+    });
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    expect(region()).toBeEmptyDOMElement();
+  });
+
+  it.each(['Réessayer', 'Fermer'])(
+    'keeps an error with « %s » past five seconds',
+    (actionLabel) => {
+      act(() => {
+        toasts.showToast({
+          tone: 'error',
+          message: 'Impossible de déplacer la publication.',
+          actionLabel,
+          onAction: vi.fn(),
+        });
+      });
+
+      act(() => {
+        vi.advanceTimersByTime(TOAST_DURATION_MS * 3);
+      });
+
+      expect(screen.getByRole('button', { name: actionLabel })).toBeInTheDocument();
+    },
+  );
+
   it('keeps an error until its action, then runs it', () => {
     const retry = vi.fn();
     act(() => {

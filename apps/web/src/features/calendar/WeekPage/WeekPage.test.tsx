@@ -400,7 +400,7 @@ describe('WeekPage', () => {
       await screen.findByRole('heading', { level: 1, name: 'Semaine du 7 décembre' }),
     ).toBeInTheDocument();
     expect(history.location.href).toBe('/calendrier?vue=semaine&jour=2026-12-07');
-    expect(await findDetail('Fil : 5 étapes du verre soufflé')).toBeInTheDocument();
+    expect(await findDetail('Fil\u00a0: 5 étapes du verre soufflé')).toBeInTheDocument();
     expect(screen.queryByRole('listitem', { current: 'date' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Semaine précédente' }));

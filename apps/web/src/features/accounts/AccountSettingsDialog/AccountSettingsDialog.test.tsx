@@ -306,7 +306,7 @@ describe('AccountSettingsDialog', () => {
     });
     await waitFor(() => {
       expect(signature).toHaveAccessibleDescription(
-        'Raccourcissez la signature : 200 caractères au plus.',
+        'Raccourcissez la signature\u00a0: 200 caractères au plus.',
       );
     });
   });

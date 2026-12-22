@@ -13,7 +13,7 @@ export const LEGAL_NOTICE: LegalDocument = {
         {
           kind: 'paragraph',
           parts: [
-            'Fanal est un projet personnel de démonstration technique, non commercial. Il montre comment se construit un outil de programmation de publications ; il n’est pas vendu.',
+            'Fanal est un projet personnel de démonstration technique, non commercial. Il montre comment se construit un outil de programmation de publications\u00a0; il n’est pas vendu.',
           ],
         },
         {
@@ -73,14 +73,14 @@ export const LEGAL_NOTICE: LegalDocument = {
               'L’espace de démonstration Maison Lumen est fictif et partagé entre tous les visiteurs. Ce que vous y écrivez est visible des autres visiteurs.',
             ],
             [
-              'Cet espace revient à zéro chaque nuit : tout ce qui y a été ajouté ou modifié est effacé, et les visiteurs connectés sont déconnectés.',
+              'Cet espace revient à zéro chaque nuit\u00a0: tout ce qui y a été ajouté ou modifié est effacé, et les visiteurs connectés sont déconnectés.',
             ],
             [
-              'Depuis la démo, rien n’est publié sur les réseaux sociaux : chaque envoi est simulé.',
+              'Depuis la démo, rien n’est publié sur les réseaux sociaux\u00a0: chaque envoi est simulé.',
             ],
             ['N’y saisissez ni données personnelles, ni informations confidentielles.'],
             [
-              'Autres règles d’utilisation et limites de responsabilité : ',
+              'Autres règles d’utilisation et limites de responsabilité\u00a0: ',
               LEGAL_PLACEHOLDERS.otherRules,
             ],
           ],
@@ -94,7 +94,7 @@ export const LEGAL_NOTICE: LegalDocument = {
         {
           kind: 'paragraph',
           parts: [
-            'Maison Lumen est une marque inventée pour la démonstration. Facebook, LinkedIn, YouTube, TikTok et X sont des marques de leurs propriétaires respectifs ; Fanal n’est affilié à aucun d’eux.',
+            'Maison Lumen est une marque inventée pour la démonstration. Facebook, LinkedIn, YouTube, TikTok et X sont des marques de leurs propriétaires respectifs\u00a0; Fanal n’est affilié à aucun d’eux.',
           ],
         },
       ],
@@ -129,7 +129,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         {
           kind: 'paragraph',
           parts: [
-            'Adam Issoufi, éditeur de Fanal, projet personnel de démonstration non commercial. Pour toute question : ',
+            'Adam Issoufi, éditeur de Fanal, projet personnel de démonstration non commercial. Pour toute question\u00a0: ',
             { kind: 'mail' },
             '.',
           ],
@@ -146,7 +146,7 @@ export const PRIVACY_POLICY: LegalDocument = {
             {
               term: 'Votre compte',
               parts: [
-                'Nom, adresse e-mail et mot de passe. Le mot de passe est stocké haché : personne, pas même l’éditeur, ne peut le lire.',
+                'Nom, adresse e-mail et mot de passe. Le mot de passe est stocké haché\u00a0: personne, pas même l’éditeur, ne peut le lire.',
               ],
             },
             {
@@ -162,7 +162,7 @@ export const PRIVACY_POLICY: LegalDocument = {
             {
               term: 'Pourquoi',
               parts: [
-                'Faire fonctionner votre compte et publier vos publications à l’heure prévue. Base légale : ',
+                'Faire fonctionner votre compte et publier vos publications à l’heure prévue. Base légale\u00a0: ',
                 LEGAL_PLACEHOLDERS.legalBasis,
               ],
             },
@@ -174,7 +174,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       id: 'sous-traitants',
       title: 'Qui les héberge',
       blocks: [
-        { kind: 'paragraph', parts: ['Fanal s’appuie sur ces prestataires :'] },
+        { kind: 'paragraph', parts: ['Fanal s’appuie sur ces prestataires\u00a0:'] },
         {
           kind: 'table',
           rows: [
@@ -202,7 +202,7 @@ export const PRIVACY_POLICY: LegalDocument = {
             { term: 'Journaux d’erreurs (Sentry)', parts: [LEGAL_PLACEHOLDERS.errorLogRetention] },
             {
               term: 'Espace de démonstration',
-              parts: ['Remis à zéro chaque nuit : ce qu’un visiteur y saisit est effacé.'],
+              parts: ['Remis à zéro chaque nuit\u00a0: ce qu’un visiteur y saisit est effacé.'],
             },
           ],
         },
@@ -215,7 +215,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         {
           kind: 'paragraph',
           parts: [
-            'Fanal dépose un seul cookie : le cookie de session, nécessaire pour rester connecté. Il est inaccessible aux scripts de la page (httpOnly). Aucun cookie de mesure d’audience ni de publicité : c’est pourquoi aucun bandeau ne vous demande votre accord.',
+            'Fanal dépose un seul cookie\u00a0: le cookie de session, nécessaire pour rester connecté. Il est inaccessible aux scripts de la page (httpOnly). Aucun cookie de mesure d’audience ni de publicité\u00a0: c’est pourquoi aucun bandeau ne vous demande votre accord.',
           ],
         },
       ],
@@ -235,7 +235,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         {
           kind: 'paragraph',
           parts: [
-            'Supprimer son compte depuis l’application : ',
+            'Supprimer son compte depuis l’application\u00a0: ',
             LEGAL_PLACEHOLDERS.accountDeletion,
           ],
         },

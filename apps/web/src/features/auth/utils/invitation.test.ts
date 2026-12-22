@@ -44,7 +44,7 @@ describe('getInvitationBlocker', () => {
   it.each([
     [INVITATION_DEFAULT_VALUES, 'Renseignez votre nom.'],
     [{ ...READY, name: '   ' }, 'Renseignez votre nom.'],
-    [{ ...READY, name: 'a'.repeat(121) }, 'Raccourcissez votre nom : 120 caractères au plus.'],
+    [{ ...READY, name: 'a'.repeat(121) }, 'Raccourcissez votre nom\u00a0: 120 caractères au plus.'],
     [{ ...READY, password: 'verrerie' }, 'Le mot de passe doit respecter les trois règles.'],
     [{ ...READY, password: '' }, 'Le mot de passe doit respecter les trois règles.'],
     [{ ...READY, terms: false }, 'Acceptez les conditions pour continuer.'],
@@ -131,7 +131,8 @@ describe('getInvitationErrors', () => {
       [
         {
           field: 'password',
-          message: 'Mot de passe incorrect. Vérifiez-le ou choisissez « Mot de passe oublié ? ».',
+          message:
+            'Mot de passe incorrect. Vérifiez-le ou choisissez «\u00a0Mot de passe oublié\u00a0?\u00a0».',
         },
       ],
     ],
@@ -162,7 +163,7 @@ describe('getInvitationErrors', () => {
       [
         {
           message:
-            'Ce lien d’invitation n’est plus valable : il a expiré, a déjà servi ou a été remplacé.',
+            'Ce lien d’invitation n’est plus valable\u00a0: il a expiré, a déjà servi ou a été remplacé.',
         },
       ],
     ],
@@ -183,7 +184,7 @@ describe('getInvitationErrors', () => {
         }),
       ),
     ).toEqual([
-      { field: 'name', message: 'Raccourcissez votre nom : 120 caractères au plus.' },
+      { field: 'name', message: 'Raccourcissez votre nom\u00a0: 120 caractères au plus.' },
       { field: 'password', message: 'Le mot de passe doit respecter les trois règles.' },
     ]);
   });

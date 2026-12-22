@@ -126,9 +126,9 @@ describe('formatShortReconnectAlert', () => {
   const tiktok = account({ handle: '@lumen.atelier' });
 
   it.each([
-    [{ kind: 'expiring', days: 5 }, 'TikTok : la connexion expire dans 5 jours.'],
-    [{ kind: 'expiring', days: 0 }, 'TikTok : la connexion expire aujourd’hui.'],
-    [{ kind: 'expired' }, 'TikTok : la connexion a expiré.'],
+    [{ kind: 'expiring', days: 5 }, 'TikTok\u00a0: la connexion expire dans 5 jours.'],
+    [{ kind: 'expiring', days: 0 }, 'TikTok\u00a0: la connexion expire aujourd’hui.'],
+    [{ kind: 'expired' }, 'TikTok\u00a0: la connexion a expiré.'],
   ] as const)('writes %j as %s', (state, text) => {
     expect(formatShortReconnectAlert({ account: tiktok, state })).toBe(text);
   });

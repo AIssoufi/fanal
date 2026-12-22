@@ -18,7 +18,7 @@ const FIRST_LINK_PATH = '/mot-de-passe-oublie?jeton=mock-reset-1';
 
 /** Message of a link that no longer works. */
 const INVALID_LINK =
-  'Ce lien n’est plus valable : il a expiré ou a déjà servi. Demandez-en un nouveau.';
+  'Ce lien n’est plus valable\u00a0: il a expiré ou a déjà servi. Demandez-en un nouveau.';
 
 /**
  * Makes the request for a link answer 429, as the API past its limit.
@@ -111,7 +111,7 @@ describe('ForgotPasswordPage, request of a link', () => {
     const user = userEvent.setup();
     const { history } = await renderApp({ path: '/connexion' });
 
-    await user.click(screen.getByRole('link', { name: 'Mot de passe oublié ?' }));
+    await user.click(screen.getByRole('link', { name: 'Mot de passe oublié\u00a0?' }));
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Mot de passe oublié' }),
@@ -287,7 +287,7 @@ describe('ForgotPasswordPage, link of the e-mail', () => {
   it('asks for a new link when the link no longer works, without violation', async () => {
     const { container } = await renderApp({ path: '/mot-de-passe-oublie?jeton=mock-reset-9' });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(INVALID_LINK);
+    expect((await screen.findByRole('alert')).textContent).toContain(INVALID_LINK);
     const title = screen.getByRole('heading', { level: 1, name: 'Mot de passe oublié' });
     expect(title).toHaveFocus();
     expect(screen.getByLabelText('Adresse e-mail')).toBeInTheDocument();
@@ -315,7 +315,7 @@ describe('ForgotPasswordPage, link of the e-mail', () => {
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer le mot de passe' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(INVALID_LINK);
+    expect((await screen.findByRole('alert')).textContent).toContain(INVALID_LINK);
     expect(screen.getByRole('heading', { level: 1, name: 'Mot de passe oublié' })).toHaveFocus();
     expect(mockAuthState.accounts[0]?.password).toBe(DEMO_ACCOUNT.password);
   });

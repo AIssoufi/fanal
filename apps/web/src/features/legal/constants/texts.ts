@@ -11,7 +11,7 @@ export const LEGAL_TEXTS = {
   /** Name and title of the contents, written in capitals by the style. */
   contents: 'Sur cette page',
   /** Date of the texts, above the title. */
-  updatedOn: 'Dernière mise à jour : 5 décembre 2026',
+  updatedOn: 'Dernière mise à jour\u00a0: 5 décembre 2026',
   /** Start of the foot of the article. */
   footer: 'Fanal · Démo technique',
   /** Contact address of Fanal, the choice of Adam of 5 December 2026. */

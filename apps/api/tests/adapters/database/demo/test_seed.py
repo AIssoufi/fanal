@@ -237,7 +237,7 @@ def test_writes_a_thread_in_its_order(session: Session) -> None:
         select(ThreadItem).where(ThreadItem.post_id == post.id).order_by(ThreadItem.position)
     ).all()
 
-    assert post.title == "Fil : 5 étapes du verre soufflé"
+    assert post.title == "Fil\u00a0: 5 étapes du verre soufflé"
     assert [item.position for item in items] == [1, 2]
     assert items[1].body.endswith("Résultat jeudi en boutique.")
 

@@ -54,10 +54,10 @@ describe('readUploadIssue', () => {
 describe('formatUploadIssue', () => {
   it('writes the reason after the name of the file', () => {
     expect(formatUploadIssue({ issue: 'empty_file', fileName: 'Le four.png' })).toBe(
-      '« Le four.png » est vide.',
+      '«\u00a0Le four.png\u00a0» est vide.',
     );
     expect(formatUploadIssue({ issue: 'failed', fileName: '' })).toBe(
-      '«  » n’a pas pu être envoyé. Réessayez.',
+      '«\u00a0\u00a0» n’a pas pu être envoyé. Réessayez.',
     );
   });
 });

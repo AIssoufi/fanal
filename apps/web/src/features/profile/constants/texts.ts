@@ -61,23 +61,23 @@ export const DEMO_PROFILE_TEXTS = {
   /** Line next to the initials, in place of a photo. */
   noPhoto: 'Le compte de démonstration n’a pas de photo.',
   /** Hint under the address, which the demo account cannot change. */
-  emailLocked: 'Compte de démonstration partagé : l’adresse ne se change pas.',
+  emailLocked: 'Compte de démonstration partagé\u00a0: l’adresse ne se change pas.',
   /** Title of the card of the notifications. */
   notificationsTitle: 'Notifications par e-mail',
   /** Sentence of the card of the notifications. */
   notifications:
-    'Aucun e-mail ne part depuis la démo : les adresses de Maison Lumen sont fictives.',
+    'Aucun e-mail ne part depuis la démo\u00a0: les adresses de Maison Lumen sont fictives.',
   /** Title of the card of the role of the visitor. */
   accessTitle: 'Votre accès à la démo',
   /** What the visitor may do, under their role. */
   access:
-    'Vous pouvez écrire, programmer et publier. Rien ne part vraiment sur les réseaux : Fanal simule chaque envoi et ses statistiques.',
+    'Vous pouvez écrire, programmer et publier. Rien ne part vraiment sur les réseaux\u00a0: Fanal simule chaque envoi et ses statistiques.',
   /** Sentence of the card of the password, on a tablet or a desktop. */
   noPassword:
-    'Le compte de démonstration n’a pas de mot de passe à changer : il s’ouvre depuis « Essayer la démo », sur la page de connexion.',
+    'Le compte de démonstration n’a pas de mot de passe à changer\u00a0: il s’ouvre depuis «\u00a0Essayer la démo\u00a0», sur la page de connexion.',
   /** Shorter sentence of the card of the password, on a phone (MobileDemo mockup). */
   noPasswordCompact:
-    'Pas de mot de passe à changer : le compte s’ouvre depuis « Essayer la démo ».',
+    'Pas de mot de passe à changer\u00a0: le compte s’ouvre depuis «\u00a0Essayer la démo\u00a0».',
   /** Start of the line of the session, before the hour it opened: « Dans la démo depuis 14 h 32 ». */
   sessionStart: 'Dans la démo depuis',
   /** End of the line of the session. */

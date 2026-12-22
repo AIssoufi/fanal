@@ -12,9 +12,9 @@ export const ACCOUNT_SETTINGS_MESSAGES = {
   /** The name is empty or blank. */
   nameMissing: 'Renseignez le nom affiché du compte.',
   /** The name is over `NAME_MAX_LENGTH` characters. */
-  nameTooLong: 'Raccourcissez le nom : 120 caractères au plus.',
+  nameTooLong: 'Raccourcissez le nom\u00a0: 120 caractères au plus.',
   /** The signature is over `SIGNATURE_MAX_LENGTH` characters. */
-  signatureTooLong: 'Raccourcissez la signature : 200 caractères au plus.',
+  signatureTooLong: 'Raccourcissez la signature\u00a0: 200 caractères au plus.',
   /** The user is no longer an admin (403). */
   roleNotAllowed: 'Seuls les administrateurs peuvent changer les paramètres d’un compte.',
   /** The account was disconnected meanwhile (404). */

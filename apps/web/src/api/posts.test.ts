@@ -57,7 +57,7 @@ describe('listPosts', () => {
 
     expect(list.items.map(({ id }) => id)).toEqual(DRAFT_IDS);
     expect(list.items[0]).toMatchObject({
-      title: 'Fil : 5 étapes du verre soufflé',
+      title: 'Fil\u00a0: 5 étapes du verre soufflé',
       status: 'draft',
       scheduled_at: '2026-12-08T08:00:00Z',
       author: { name: 'Camille Roux' },
@@ -95,17 +95,17 @@ describe('listPosts', () => {
     const list = await listPosts({ statuses: ['draft'], sort: 'scheduled' });
 
     expect(titlesOf(list)).toEqual([
-      'Fil : 5 étapes du verre soufflé',
+      'Fil\u00a0: 5 étapes du verre soufflé',
       'Live depuis l’atelier',
       'Bonne année 2027',
-      'Témoignage client : la suspension Opaline',
+      'Témoignage client\u00a0: la suspension Opaline',
     ]);
   });
 
   it.each([
     ['  LIVE ', ['Live depuis l’atelier']],
-    ['1 100 °C', ['Fil : 5 étapes du verre soufflé']],
-    ['citation', ['Témoignage client : la suspension Opaline']],
+    ['1 100 °C', ['Fil\u00a0: 5 étapes du verre soufflé']],
+    ['citation', ['Témoignage client\u00a0: la suspension Opaline']],
     ['lustre', []],
   ])('searches %j in the titles, the texts and the threads', async (query, titles) => {
     await signInWithMocks();
@@ -229,7 +229,10 @@ describe('getPost', () => {
 
     const post = await getPost(DRAFT_IDS[0] ?? '');
 
-    expect(post).toMatchObject({ title: 'Fil : 5 étapes du verre soufflé', repeat_rule: null });
+    expect(post).toMatchObject({
+      title: 'Fil\u00a0: 5 étapes du verre soufflé',
+      repeat_rule: null,
+    });
     expect(post.thread).toHaveLength(2);
   });
 

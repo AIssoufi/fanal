@@ -27,7 +27,7 @@ const UPCOMING = [
   'jeu.3Portrait de verrier12 h 00 · LinkedIn',
   'jeu.3Soufflage en direct18 h 00 · TikTok',
   'sam.5Ouverture du week-end10 h 00 · Facebook, X',
-  'mar.8Fil : 5 étapes du verre soufflé09 h 00 · X',
+  'mar.8Fil\u00a0: 5 étapes du verre soufflé09 h 00 · X',
   'jeu.10Nouvelles suspensions09 h 30 · Facebook, LinkedIn, X',
   'sam.12Montage d’une suspension14 h 00 · YouTube',
 ];
@@ -97,7 +97,7 @@ function counter(label: string): string | undefined {
 function upcomingItems(): string[] {
   const upcoming = screen.getByRole('heading', { level: 2, name: 'À venir' }).closest('section');
   if (!(upcoming instanceof HTMLElement)) {
-    throw new Error('No « À venir ».');
+    throw new Error('No «\u00a0À venir\u00a0».');
   }
   return within(upcoming)
     .queryAllByRole('listitem')
@@ -192,7 +192,7 @@ describe('CalendarPage', () => {
     await user.click(screen.getByRole('button', { name: 'X' }));
 
     expect(eventsOf('mardi 8 décembre')).toEqual([
-      '09:00 · BrouillonFil : 5 étapes du verre soufflé',
+      '09:00 · BrouillonFil\u00a0: 5 étapes du verre soufflé',
     ]);
     expect(upcomingItems()).toEqual(UPCOMING);
   });

@@ -63,7 +63,7 @@ describe('LoginPage', () => {
   it('links to the password reset and to the sign-up', async () => {
     await renderApp({ path: '/connexion' });
 
-    expect(screen.getByRole('link', { name: 'Mot de passe oublié ?' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Mot de passe oublié\u00a0?' })).toHaveAttribute(
       'href',
       '/mot-de-passe-oublie',
     );
@@ -216,7 +216,7 @@ describe('LoginPage', () => {
     const password = screen.getByLabelText('Mot de passe');
     await waitFor(() => {
       expect(password).toHaveAccessibleDescription(
-        'Raccourcissez le mot de passe : 256 caractères au plus.',
+        'Raccourcissez le mot de passe\u00a0: 256 caractères au plus.',
       );
     });
     expect(password).toHaveFocus();

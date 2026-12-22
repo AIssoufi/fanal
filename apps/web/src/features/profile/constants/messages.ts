@@ -7,7 +7,7 @@ export const PROFILE_MESSAGES = {
   /** The name is empty or blank. */
   nameMissing: 'Renseignez votre prénom et votre nom.',
   /** The name is over `NAME_MAX_LENGTH` characters. */
-  nameTooLong: 'Raccourcissez votre nom : 120 caractères au plus.',
+  nameTooLong: 'Raccourcissez votre nom\u00a0: 120 caractères au plus.',
   /** Another account uses the address (409). */
   emailTaken: 'Un autre compte utilise déjà cette adresse. Choisissez-en une autre.',
   /** The current password is empty. */

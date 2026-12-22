@@ -231,7 +231,7 @@ describe('useReviewDecision', () => {
           problem: MOCK_POST_PROBLEMS.invalidRequest,
           errors: [{ field: 'body', code: 'no_text' }],
         }),
-      'Cette publication ne peut pas partir telle quelle : demandez des modifications.',
+      'Cette publication ne peut pas partir telle quelle\u00a0: demandez des modifications.',
     ],
   ])('tells a post %s and reads the posts again', async (_case, answer, message) => {
     server.use(http.post(apiUrl('/posts/{post_id}/approve'), answer));

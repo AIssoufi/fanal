@@ -119,7 +119,7 @@ describe('TeamSection', () => {
     const menu = screen.getByRole('combobox', { name: 'Rôle de Camille Roux (vous)' });
     await userEvent.selectOptions(menu, 'Rédacteur');
     expect(
-      screen.getByRole('alertdialog', { name: 'Ne plus être administrateur ?' }),
+      screen.getByRole('alertdialog', { name: 'Ne plus être administrateur\u00a0?' }),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
 

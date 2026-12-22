@@ -95,7 +95,7 @@ describe('InvitationForm', () => {
       'autocomplete',
       'current-password',
     );
-    expect(screen.getByRole('link', { name: 'Mot de passe oublié ?' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Mot de passe oublié\u00a0?' })).toHaveAttribute(
       'href',
       '/mot-de-passe-oublie',
     );

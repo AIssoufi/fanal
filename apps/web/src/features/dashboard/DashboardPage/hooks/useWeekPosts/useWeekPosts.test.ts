@@ -84,7 +84,7 @@ describe('useWeekPosts', () => {
       '2026-12-03 18:00 Soufflage en direct scheduled',
       '2026-12-05 10:00 Ouverture du week-end scheduled',
       '2026-12-05 10:00 Ouverture du week-end failed',
-      '2026-12-08 09:00 Fil : 5 étapes du verre soufflé draft',
+      '2026-12-08 09:00 Fil\u00a0: 5 étapes du verre soufflé draft',
     ]);
   });
 

@@ -62,14 +62,14 @@ describe('accountSettingsSchema', () => {
   it('takes a name of 120 characters and refuses 121', () => {
     expect(refusalsOf({ ...MOCKUP_VALUES, name: 'a'.repeat(120) })).toEqual({});
     expect(refusalsOf({ ...MOCKUP_VALUES, name: 'a'.repeat(121) })).toEqual({
-      name: 'Raccourcissez le nom : 120 caractères au plus.',
+      name: 'Raccourcissez le nom\u00a0: 120 caractères au plus.',
     });
   });
 
   it('takes a signature of 200 characters and refuses 201', () => {
     expect(refusalsOf({ ...MOCKUP_VALUES, signature: 'a'.repeat(200) })).toEqual({});
     expect(refusalsOf({ ...MOCKUP_VALUES, signature: 'a'.repeat(201) })).toEqual({
-      signature: 'Raccourcissez la signature : 200 caractères au plus.',
+      signature: 'Raccourcissez la signature\u00a0: 200 caractères au plus.',
     });
   });
 

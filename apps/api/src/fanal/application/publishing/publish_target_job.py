@@ -43,7 +43,7 @@ def expired_connection_answer(network: Network) -> str:
     """Return the answer that a target gets when the connection of its account has ended, such
     as « La connexion à TikTok a expiré : reconnectez le compte dans Fanal pour publier. »."""
     name = NETWORK_NAMES[network]
-    return f"La connexion à {name} a expiré : reconnectez le compte dans Fanal pour publier."
+    return f"La connexion à {name} a expiré\u00a0: reconnectez le compte dans Fanal pour publier."
 
 
 def is_account_expired(*, target: TargetToPublish, now: datetime) -> bool:
