@@ -40,6 +40,9 @@ export interface CalendarEntry {
   canMove?: boolean;
 }
 
+/** Arrow of the header of the calendar. */
+export type ArrowDirection = 'previous' | 'next';
+
 /** Number of posts of a month by state, for the counters of the Calendar mockup. */
 export interface CalendarCounts {
   /** « Programmées ». */

@@ -13,10 +13,16 @@ import { PAGES } from '../../../router/constants';
 import { TABLET_ONLY_MEDIA } from '../../../styles/media';
 import { toZonedDateTime } from '../../../utils/timeZones';
 import { CalendarHeader } from '../components/CalendarHeader/CalendarHeader';
+import { HeldEvent } from '../components/HeldEvent/HeldEvent';
+import { MoveAnnouncer } from '../components/MoveAnnouncer/MoveAnnouncer';
 import { MoveDialog } from '../components/MoveDialog/MoveDialog';
 import { MONTH_STEP } from '../constants/calendar';
 import { useHiddenNetworks } from '../hooks/useHiddenNetworks/useHiddenNetworks';
+import { useMonthDrag } from '../hooks/useMonthDrag/useMonthDrag';
+import { canTakeFocus } from '../hooks/useSettledPost/utils';
 import { useMoveOpening } from '../hooks/useMoveOpening/useMoveOpening';
+import { usePendingMoves } from '../hooks/usePendingMoves/usePendingMoves';
+import { applyMoves } from '../utils/drag';
 import {
   countEntries,
   getUpcomingEntries,
@@ -24,7 +30,9 @@ import {
   keepVisibleNetworks,
   toCalendarEntries,
 } from '../utils/entries';
+import type { ArrowDirection } from '../types';
 import { getToday } from '../utils/days';
+import { getMoveStates } from '../utils/moveStates';
 import { formatMonthTitle, getMonthGrid, getMonthPeriod, shiftMonth } from '../utils/month';
 import { formatSelectedDayTitle } from '../utils/selectedDay';
 import * as styles from './CalendarPage.css';
@@ -48,6 +56,9 @@ const NO_PERIOD = { from: '', to: '' };
  * while the next one loads, and filters the networks without asking the API again. A failed read
  * opens the server error page, as every page does.
  *
+ * On a desktop, admins and editors drag a post to another day with a mouse or a pen, from the design
+ * package of 22 December 2026: the post shows at its new day at once, while its date is being saved.
+ *
  * On a tablet, the page follows the TabletCalendar mockup: a shorter header, then the month, whose
  * days are buttons that choose one, and under it the posts of the day chosen, that of `?jour=`
  * or today, each with « Déplacer » when the user may move it. It has no network filter, so it shows every post, and no counters.
@@ -69,10 +80,23 @@ export function CalendarPage() {
     enabled: hasSession && period !== undefined,
     placeholderData: keepPreviousData,
   });
-  const allEntries = toCalendarEntries({ posts: data?.items ?? [], timeZone });
+  const { opening, openMove, openMoveOn, closeMove } = useMoveOpening(data?.items ?? []);
+  const { pendingMoves, movedId, saveMove } = usePendingMoves({
+    onSettled: (move, outcome) => {
+      if (outcome.kind === 'past') {
+        const aimed = toZonedDateTime({ value: move.scheduledAt, timeZone });
+        openMoveOn({ post: move.post, aimedDate: aimed?.date ?? today });
+      }
+      // The post goes back to its day, and the focus follows it.
+      if (outcome.kind !== 'moved' && canTakeFocus(move.post.id)) {
+        settle({ postId: move.post.id });
+      }
+    },
+  });
+  const posts = applyMoves({ posts: data?.items ?? [], moves: pendingMoves, period });
+  const allEntries = toCalendarEntries({ posts, timeZone });
   const entries = keepVisibleNetworks({ entries: allEntries, hidden });
   const allEntriesByDay = groupEntriesByDay(allEntries);
-  const { opening, openMove, closeMove } = useMoveOpening(data?.items ?? []);
   const { ref: dayTitleRef, requestFocus } = useFocusRequest<HTMLHeadingElement>();
 
   /**
@@ -83,6 +107,30 @@ export function CalendarPage() {
   const showMonth = (nextDay: string | undefined) => {
     void navigate({ to: '/calendrier', search: nextDay === undefined ? {} : { jour: nextDay } });
   };
+
+  /**
+   * Shows the month before or after.
+   *
+   * @param arrow Arrow of the header.
+   */
+  const turnMonth = (arrow: ArrowDirection) => {
+    showMonth(shiftMonth({ day, months: arrow === 'next' ? MONTH_STEP : -MONTH_STEP }));
+  };
+
+  const days = getMonthGrid(day);
+  const savingIds = new Set(pendingMoves.map(({ post }) => post.id));
+  const { held, layerRef, cardRef, dropDay, arrow, announcement, press, settle } = useMonthDrag({
+    posts,
+    entries,
+    days,
+    today,
+    timeZone,
+    savingIds,
+    onTurn: turnMonth,
+    onDrop: saveMove,
+    onTimePast: openMoveOn,
+  });
+  const moveStates = getMoveStates({ heldId: held?.post.id, movedId, pendingMoves });
 
   /**
    * Chooses a day of the month on a tablet, in place of the day before in the history.
@@ -111,24 +159,25 @@ export function CalendarPage() {
         title={formatMonthTitle(day)}
         view="mois"
         onPrevious={() => {
-          showMonth(shiftMonth({ day, months: -MONTH_STEP }));
+          turnMonth('previous');
         }}
         onToday={() => {
           showMonth(undefined);
         }}
         onNext={() => {
-          showMonth(shiftMonth({ day, months: MONTH_STEP }));
+          turnMonth('next');
         }}
         onViewChange={(view) => {
           void navigate({ to: '/calendrier', search: { vue: view, jour: day } });
         }}
         canWrite={canWrite}
         isCompact={isTablet}
+        heldArrow={arrow}
       />
       {isTablet ? (
         <>
           <TabletMonth
-            days={getMonthGrid(day)}
+            days={days}
             entriesByDay={allEntriesByDay}
             today={today}
             selected={day}
@@ -148,16 +197,36 @@ export function CalendarPage() {
           <NetworkFilters hidden={hidden} onToggle={toggle} />
           <div className={styles.body}>
             <MonthGrid
-              days={getMonthGrid(day)}
+              days={days}
               entriesByDay={groupEntriesByDay(entries)}
               today={today}
               isUpdating={isPlaceholderData}
+              isDragging={held !== undefined}
+              dropDay={dropDay}
+              moveStates={moveStates}
+              savingIds={savingIds}
+              onPressPost={canWrite ? press : undefined}
             />
             <MonthSummary
               counts={countEntries(entries)}
               upcoming={getUpcomingEntries({ entries, today })}
             />
           </div>
+          <HeldEvent
+            entry={held?.entry}
+            place={held?.card}
+            isRefused={dropDay?.kind === 'refused'}
+            layerRef={layerRef}
+            cardRef={cardRef}
+          />
+          <MoveAnnouncer message={announcement} />
+          <MoveDialog
+            opening={opening}
+            onClose={closeMove}
+            onMoved={({ id }) => {
+              settle({ postId: id });
+            }}
+          />
         </>
       )}
     </div>
