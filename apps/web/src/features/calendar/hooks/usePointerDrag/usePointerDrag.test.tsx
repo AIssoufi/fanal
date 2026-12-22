@@ -1,4 +1,5 @@
 import { cleanup, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { touchHold } from '../../styles/touchHold.css';
@@ -57,6 +58,46 @@ function pressAndMove(item: HTMLElement, distance: number) {
 describe('usePointerDrag', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('calls the functions of the render that shows the item held, for a movement at once', () => {
+    const onMove = vi.fn<(isHeld: boolean) => void>();
+
+    /** An item that the pointer moves as soon as the page shows it held. */
+    function HeldItem() {
+      const [isHeld, setIsHeld] = useState(false);
+      const press = usePointerDrag<string>({
+        onLift: () => {
+          setIsHeld(true);
+          return true;
+        },
+        onMove: () => {
+          onMove(isHeld);
+        },
+        onDrop: vi.fn(),
+        onCancel: vi.fn(),
+      });
+      useLayoutEffect(() => {
+        if (isHeld) {
+          fireEvent.pointerMove(window, { ...PRESSED_MOUSE, clientX: 120, clientY: 100 });
+        }
+      }, [isHeld]);
+      return (
+        <button
+          type="button"
+          onPointerDown={(event) => {
+            press({ event, item: 'post' });
+          }}
+        >
+          Item
+        </button>
+      );
+    }
+    render(<HeldItem />);
+
+    pressAndMove(screen.getByRole('button'), 6);
+
+    expect(onMove).toHaveBeenLastCalledWith(true);
   });
 
   it('starts after 6 px, and a shorter movement stays a click', () => {

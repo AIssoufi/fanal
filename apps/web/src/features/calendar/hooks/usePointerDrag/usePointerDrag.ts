@@ -3,6 +3,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
 } from 'react';
 
@@ -93,7 +94,8 @@ export function usePointerDrag<Item>(
   const paramsRef = useRef(params);
   const gestureRef = useRef<AbortController>(undefined);
 
-  useEffect(() => {
+  // Before the browser hands over the next event: the first movement after a lift counts too.
+  useLayoutEffect(() => {
     paramsRef.current = params;
   });
 
