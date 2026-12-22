@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +11,9 @@ import type { MockPostSeed } from '../../../../mocks/posts/types';
 import { toMockPost } from '../../../../mocks/posts/utils';
 import { server } from '../../../../mocks/server';
 import { apiUrl } from '../../../../mocks/utils';
+import { PHONE_MEDIA, TOUCH_MEDIA } from '../../../../styles/media';
 import { findAxeViolations } from '../../../../test/axe';
+import { type MatchMediaMock, mockMatchMedia } from '../../../../test/media';
 import { renderWithRouter } from '../../../../test/router';
 import { openTestSession } from '../../../../test/session';
 import { MoveDialog } from './MoveDialog';
@@ -140,6 +142,83 @@ describe('MoveDialog', () => {
     expect(screen.getByText('Jeudi 3 décembre à 12 h 00')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  describe('when the main pointer is a finger', () => {
+    let media: MatchMediaMock;
+
+    beforeEach(() => {
+      media = mockMatchMedia([TOUCH_MEDIA]);
+    });
+
+    afterEach(() => {
+      media.restore();
+    });
+
+    it('opens with the focus on its title, not on « Date »', async () => {
+      const { container } = await openDialog();
+
+      expect(screen.getByRole('heading', { name: 'Déplacer la publication' })).toHaveFocus();
+      expect(await findAxeViolations(container)).toEqual([]);
+    });
+
+    it('opens on its title after a drop whose time has passed, the error on « Heure »', async () => {
+      const post = toMockPost({ seed: seedOf('Nouvelles suspensions'), now: NOW.getTime() });
+      vi.setSystemTime(new Date('2026-12-03T09:20:00Z'));
+      await renderWithRouter({
+        ui: (
+          <ToastProvider>
+            <MoveDialog opening={{ id: 1, post, aimedDate: '2026-12-03', isOpen: true }} />
+          </ToastProvider>
+        ),
+        path: '/calendrier',
+      });
+
+      expect(screen.getByRole('heading', { name: 'Déplacer la publication' })).toHaveFocus();
+      expect(screen.getByLabelText('Heure')).toHaveAccessibleDescription(
+        /Cette heure est passée\./u,
+      );
+    });
+
+    it('still puts the focus on a missing date', async () => {
+      const { user } = await openDialog();
+
+      await user.clear(screen.getByLabelText('Date'));
+      await user.click(screen.getByRole('button', { name: 'Déplacer' }));
+
+      expect(screen.getByLabelText('Date')).toHaveFocus();
+    });
+
+    it('still puts the focus on the time of a past date', async () => {
+      const { user } = await openDialog();
+
+      await fill({ label: 'Date', value: '2026-12-02' });
+      await user.click(screen.getByRole('button', { name: 'Déplacer' }));
+
+      expect(screen.getByLabelText('Heure')).toHaveFocus();
+    });
+
+    it('keeps the focus where it is when a mouse is plugged in', async () => {
+      const { user } = await openDialog();
+      await user.click(screen.getByLabelText('Heure'));
+
+      act(() => {
+        media.setMatching([]);
+      });
+
+      expect(screen.getByLabelText('Heure')).toHaveFocus();
+    });
+  });
+
+  it('keeps the focus on « Date » in a small window with a mouse', async () => {
+    const media = mockMatchMedia([PHONE_MEDIA]);
+    try {
+      await openDialog();
+
+      expect(screen.getByLabelText('Date')).toHaveFocus();
+    } finally {
+      media.restore();
+    }
   });
 
   it('offers the usual slots of the accounts of the post', async () => {

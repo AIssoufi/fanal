@@ -27,5 +27,11 @@ export const NARROW_PHONE_MEDIA = `screen and (max-width: ${String(NARROW_PHONE_
 /** Media query of the tablets only, from the width of a tablet to that of a desktop. */
 export const TABLET_ONLY_MEDIA = `screen and (min-width: ${String(TABLET_MIN_WIDTH_PX)}px) and (max-width: ${String(DESKTOP_MIN_WIDTH_PX - MEDIA_EDGE_PX)}px)`;
 
+/**
+ * Media query of the devices whose main pointer is a finger: phones and tablets, whatever the width
+ * of the window.
+ */
+export const TOUCH_MEDIA = '(pointer: coarse)';
+
 /** Media query of a user who asks for less motion: animations stop. */
 export const REDUCED_MOTION_MEDIA = '(prefers-reduced-motion: reduce)';

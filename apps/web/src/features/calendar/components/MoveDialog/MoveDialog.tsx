@@ -7,8 +7,10 @@ import type { PostResponse } from '../../../../api/types';
 import { PlannedDateFields } from '../../../../components/PlannedDateFields/PlannedDateFields';
 import { useFocusRequest } from '../../../../hooks/useFocusRequest/useFocusRequest';
 import { useFocusWhen } from '../../../../hooks/useFocusWhen/useFocusWhen';
+import { useMediaQuery } from '../../../../hooks/useMediaQuery/useMediaQuery';
 import { useUserTimeZone } from '../../../../hooks/useUserTimeZone/useUserTimeZone';
 import { phoneSheet } from '../../../../styles/dialogs.css';
+import { TOUCH_MEDIA } from '../../../../styles/media';
 import { hiddenOnPhone } from '../../../../styles/visibility.css';
 import { toZonedDateTime, type ZonedDateTime } from '../../../../utils/timeZones';
 import { PUBLISH_ISSUE_TEXTS } from '../../../compose/constants/texts';
@@ -38,6 +40,10 @@ export interface MoveDialogProps {
  *
  * After a drop on today when the time of the post has passed, it opens on today with the error of a
  * past date, the focus on « Heure ».
+ *
+ * When the main pointer is a finger, the focus goes to the title instead: on an iPhone, the focus on
+ * a date or time field opens the picker of the system at once, which hides the panel. The same holds
+ * after such a drop.
  *
  * A date that is missing or past shows its error, and no request leaves. A request that fails keeps
  * the dialog open with what was typed, its notice and « Réessayer ». The same date as before closes
@@ -87,13 +93,18 @@ function MoveDialogOpening({ post, aimedDate, isOpen, onClose, onMoved }: MoveDi
   );
   const [hasFailed, setHasFailed] = useState(false);
   const { move, isMoving } = useMovePost();
-  const dateRef = useFocusWhen<HTMLInputElement>(isOpen && !isTimePast);
+  const isTouch = useMediaQuery(TOUCH_MEDIA);
+  // Kept for the whole opening: a mouse plugged in meanwhile does not move the focus.
+  const [isTitleFocused] = useState(isTouch);
+  const isDateFocused = !isTitleFocused && !isTimePast;
+  const isTimeFocused = !isTitleFocused && isTimePast;
+  const dateRef = useFocusWhen<HTMLInputElement>(isOpen && isDateFocused);
   const { ref: timeRef, requestFocus: focusTime } = useFocusRequest<HTMLInputElement>();
   useEffect(() => {
-    if (isOpen && isTimePast) {
+    if (isOpen && isTimeFocused) {
       focusTime();
     }
-  }, [isOpen, isTimePast, focusTime]);
+  }, [isOpen, isTimeFocused, focusTime]);
   // The usual slots only help: without the accounts, the dialog works as well.
   const { data: accounts } = useQuery({
     ...accountsQueryOptions(),
@@ -176,6 +187,7 @@ function MoveDialogOpening({ post, aimedDate, isOpen, onClose, onMoved }: MoveDi
       open={isOpen}
       onClose={onClose}
       dismissible={!isMoving}
+      focusTitle={isTitleFocused}
       title={MOVE_TEXTS.title}
       description={describePlannedDate({ post, timeZone, today })}
       size="sm"
