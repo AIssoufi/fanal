@@ -1,6 +1,6 @@
 # Queue of jobs
 
-The work that waits for its time, publishing a scheduled post on each of its accounts or sending an e-mail, goes through a queue of jobs in Postgres, the `jobs` table. A dispatcher runs the jobs whose time has come: Cloud Scheduler calls `POST /internal/dispatch` every 15 minutes in production ([ADR 0009](adr/0009-dispatcher-woken-at-job-time.md): Cloud Tasks will wake it at the time of each job, T05d), and a developer runs `uv run fanal dispatch` or calls the route with a shared secret.
+The work that waits for its time, publishing a scheduled post on each of its accounts or sending an e-mail, goes through a queue of jobs in Postgres, the `jobs` table. A dispatcher runs the jobs whose time has come: Cloud Scheduler calls `POST /internal/dispatch` every hour in production, as a safety net, while Cloud Tasks wakes it at the time of each job ([ADR 0009](adr/0009-dispatcher-woken-at-job-time.md)), and a developer runs `uv run fanal dispatch` or calls the route with a shared secret.
 
 ## Jobs
 
@@ -57,7 +57,7 @@ A post whose `repeat_rule` is `daily` comes back each day at the same time, as t
 
 ## Simulator
 
-Until the real connectors (T17), the Simulator publishes on every network without calling any (`fanal/adapters/publishers/simulator.py`). Its posts get an id `sim-<network>-<16 hex digits>`, derived from the idempotency key. Two settings of the API change how it behaves:
+The Simulator, the only connector, publishes on every network without calling any (`fanal/adapters/publishers/simulator.py`). Its posts get an id `sim-<network>-<16 hex digits>`, derived from the idempotency key. Two settings of the API change how it behaves:
 
 | Variable                 | Does                                                           | Default |
 | ------------------------ | -------------------------------------------------------------- | ------- |

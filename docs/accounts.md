@@ -1,6 +1,6 @@
 # Social accounts
 
-A workspace publishes to its social accounts: a Facebook page, a LinkedIn page, a YouTube channel, a TikTok account, an X account. An admin connects them with OAuth 2.0 and PKCE; until the real networks come (T18 for LinkedIn), the Simulator plays every network. Fanal keeps the token of each account encrypted in the database, with a key kept out of it.
+A workspace publishes to its social accounts: a Facebook page, a LinkedIn page, a YouTube channel, a TikTok account, an X account. An admin connects them with OAuth 2.0 and PKCE. The Simulator plays every network: no real account is ever connected. Fanal keeps the token of each account encrypted in the database, with a key kept out of it.
 
 ## Routes
 
@@ -36,12 +36,12 @@ A target due on an expired account fails without reaching the network, as the ne
 
 `GET /accounts` gives each account its `settings`, which the network does not know, kept in the `settings` column (JSONB) of `social_accounts`; `PATCH /accounts/{account_id}` changes them, with the name of the account in Fanal (`display_name`). A field left out, or null, keeps its value.
 
-| Field             | Holds                                                                                                                                                                                               |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `display_name`    | Name of the account in Fanal, seen by the team only: not blank, up to 120 characters, without its surrounding blanks. The name on the network does not change.                                      |
-| `slots`           | Usual times of its posts, `HH:MM` on 24 hours, up to 12, in the time zone of the user who schedules; answered sorted, each once. The scheduling offers them first ([Posts](posts.md#editor), T17j). |
-| `signature`       | Text added at the end of its posts ([Posts](posts.md#rules), T17i), up to 200 characters once its surrounding blanks are removed; empty adds nothing.                                               |
-| `requires_review` | Whether the posts of the editors on the account go through a review by an admin ([Posts](posts.md#reviews), T17g).                                                                                  |
+| Field             | Holds                                                                                                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `display_name`    | Name of the account in Fanal, seen by the team only: not blank, up to 120 characters, without its surrounding blanks. The name on the network does not change.                                |
+| `slots`           | Usual times of its posts, `HH:MM` on 24 hours, up to 12, in the time zone of the user who schedules; answered sorted, each once. The scheduling offers them first ([Posts](posts.md#editor)). |
+| `signature`       | Text added at the end of its posts ([Posts](posts.md#rules)), up to 200 characters once its surrounding blanks are removed; empty adds nothing.                                               |
+| `requires_review` | Whether the posts of the editors on the account go through a review by an admin ([Posts](posts.md#reviews)).                                                                                  |
 
 An account connected before its settings has none: no slot, no signature, no review (`domain/social_accounts.py`, `settings_of`, which also gives its default to a malformed value). A reconnection, or a new connection of the same handle, keeps the name in Fanal and the settings. The demo gives the Facebook page the settings of the AccountSettings mockup: 09:30, 12:00 and 18:00, « Maison Lumen, atelier de luminaires · #maisonlumen », and the review of the editors.
 

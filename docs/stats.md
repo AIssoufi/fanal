@@ -40,7 +40,7 @@ The mocks answer the figures of the Stats mockup over a period that ends on Wedn
 
 ## Simulator
 
-Until the real connectors, the Simulator gives the figures (`adapters/publishers/simulator_stats.py`): credible, and always the same for a post on a day, since they derive from its id on the network.
+The Simulator gives the figures (`adapters/publishers/simulator_stats.py`): credible, and always the same for a post on a day, since they derive from its id on the network.
 
 | Network  | Impressions on the first day | Interaction rate |
 | -------- | ---------------------------- | ---------------- |

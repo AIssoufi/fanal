@@ -73,8 +73,8 @@ The month view asks for its month, from midnight of its first day to midnight of
   whatever their case and accents, in the order of the directory, up to `limit` (20 by default,
   from 1 to 100, 422 `invalid-request` otherwise); all of them for a blank `q`. The directory is
   that of the Simulator (`adapters/publishers/simulator_mentions.py`): the four accounts of the
-  Main mockup, two on X and two on LinkedIn, behind the `MentionDirectory` port, until the real
-  connectors give theirs. The rule lives in `domain/mentions.py`.
+  Main mockup, two on X and two on LinkedIn, behind the `MentionDirectory` port. The rule
+  lives in `domain/mentions.py`.
 - **Accounts**: `GET /accounts` lists the accounts of the workspace for every member, in the order of the networks then by name, with their status (`connected`, `expired`) and their settings, without their tokens nor the disconnected accounts. Each one tells its posts published since the start of the month (`published_this_month`) and its scheduled posts (`scheduled`): see [Social accounts](accounts.md#activity-of-an-account).
 - **Deletion**: the database deletes the thread, the targets, the media links and the reviews of the post with it (`ON DELETE CASCADE`); the media stay in the library of the workspace.
 
