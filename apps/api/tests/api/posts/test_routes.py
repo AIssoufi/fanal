@@ -64,6 +64,7 @@ def test_lists_the_posts_with_their_thread_and_accounts(
                     }
                 ],
                 "media": [],
+                "move": {"allowed": True, "reason": None},
                 "created_at": utc_text(START),
                 "updated_at": utc_text(START),
             }

@@ -10,6 +10,7 @@ import pytest
 from fanal.domain.posts import (
     DECISION_STATUSES,
     TRANSITIONS,
+    MoveRefusal,
     PostAction,
     PostStatus,
     PostTransitionError,
@@ -18,6 +19,7 @@ from fanal.domain.posts import (
     allowed_actions,
     can_cancel_decision,
     is_editable,
+    move_refusal,
     next_daily_date,
     next_status,
     normalize_review_comment,
@@ -25,6 +27,7 @@ from fanal.domain.posts import (
     normalize_title,
     settled_action,
 )
+from fanal.domain.workspaces import Role
 
 ALLOWED = [
     (status, action, target)
@@ -450,3 +453,58 @@ def test_cancels_a_request_of_changes_whatever_the_date(scheduled_at: datetime |
         scheduled_at=scheduled_at,
         now=DECIDED_AT + timedelta(days=3),
     )
+
+
+MOVE_REFUSALS: dict[tuple[PostStatus, Role], MoveRefusal | None] = {
+    (PostStatus.DRAFT, Role.ADMIN): None,
+    (PostStatus.DRAFT, Role.EDITOR): None,
+    (PostStatus.CHANGES_REQUESTED, Role.ADMIN): None,
+    (PostStatus.CHANGES_REQUESTED, Role.EDITOR): None,
+    (PostStatus.PENDING_REVIEW, Role.ADMIN): None,
+    (PostStatus.PENDING_REVIEW, Role.EDITOR): MoveRefusal.ADMIN_ONLY,
+    (PostStatus.SCHEDULED, Role.ADMIN): None,
+    (PostStatus.SCHEDULED, Role.EDITOR): None,
+    (PostStatus.PUBLISHED, Role.ADMIN): MoveRefusal.PUBLISHED,
+    (PostStatus.PUBLISHED, Role.EDITOR): MoveRefusal.PUBLISHED,
+    (PostStatus.FAILED, Role.ADMIN): MoveRefusal.FAILED,
+    (PostStatus.FAILED, Role.EDITOR): MoveRefusal.FAILED,
+}
+"""Who moves which post, without a review nor a sending."""
+
+
+@pytest.mark.parametrize(("status", "role"), product(PostStatus, Role))
+def test_tells_who_moves_which_post(status: PostStatus, role: Role) -> None:
+    refusal = move_refusal(status=status, role=role, needs_review=False, is_being_sent=False)
+
+    expected = (
+        MoveRefusal.ROLE_NOT_ALLOWED if role is Role.VIEWER else MOVE_REFUSALS[(status, role)]
+    )
+    assert refusal is expected
+
+
+@pytest.mark.parametrize("status", [PostStatus.DRAFT, PostStatus.CHANGES_REQUESTED])
+def test_moves_the_unapproved_posts_of_an_editor_under_review(status: PostStatus) -> None:
+    refusal = move_refusal(status=status, role=Role.EDITOR, needs_review=True, is_being_sent=False)
+
+    assert refusal is None
+
+
+@pytest.mark.parametrize(
+    ("role", "is_being_sent", "expected"),
+    [
+        (Role.EDITOR, False, MoveRefusal.REVIEW_REQUIRED),
+        (Role.EDITOR, True, MoveRefusal.BEING_SENT),
+        (Role.ADMIN, True, MoveRefusal.BEING_SENT),
+    ],
+)
+def test_keeps_a_scheduled_post_under_review_or_being_sent(
+    role: Role, is_being_sent: bool, expected: MoveRefusal
+) -> None:
+    refusal = move_refusal(
+        status=PostStatus.SCHEDULED,
+        role=role,
+        needs_review=role is Role.EDITOR,
+        is_being_sent=is_being_sent,
+    )
+
+    assert refusal is expected

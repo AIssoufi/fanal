@@ -10,9 +10,12 @@ from fanal.application.posts.errors import (
     BlankReviewCommentError,
     DecisionNotCancellableError,
     InvalidPeriodError,
+    PastMoveDateError,
+    PostChangedError,
     PostError,
     PostNotEditableError,
     PostNotFoundError,
+    PostNotMovableError,
     PostNotPendingReviewError,
     PostNotReadyError,
     PostNotRetryableError,
@@ -26,6 +29,7 @@ from fanal.application.posts.errors import (
     UnknownMediaError,
 )
 from fanal.domain.networks import TEXT_LIMITS
+from fanal.domain.posts import MoveRefusal
 from fanal.domain.publishing import PublishingIssue, PublishingIssueCode
 
 ACCOUNT_IDS_FIELD = "account_ids"
@@ -102,6 +106,17 @@ def validation_issue(issue: PublishingIssue) -> ValidationIssue:
         network=issue.network,
         excess=issue.excess,
     )
+
+
+MOVE_REFUSAL_ANSWERS: dict[MoveRefusal, tuple[HTTPStatus, str]] = {
+    MoveRefusal.ROLE_NOT_ALLOWED: (HTTPStatus.FORBIDDEN, "role-not-allowed"),
+    MoveRefusal.ADMIN_ONLY: (HTTPStatus.FORBIDDEN, "post-move-admin-only"),
+    MoveRefusal.REVIEW_REQUIRED: (HTTPStatus.FORBIDDEN, "post-move-review-required"),
+    MoveRefusal.PUBLISHED: (HTTPStatus.CONFLICT, "post-already-sent"),
+    MoveRefusal.BEING_SENT: (HTTPStatus.CONFLICT, "post-already-sent"),
+    MoveRefusal.FAILED: (HTTPStatus.CONFLICT, "post-move-failed-post"),
+}
+"""Status and code that answer each reason not to move a post."""
 
 
 def problem_for(error: PostError) -> ProblemError:
@@ -193,6 +208,32 @@ def problem_for(error: PostError) -> ProblemError:
                 code="post-not-retryable",
                 title="Post cannot be sent again",
                 detail=str(error),
+            )
+        case PostNotMovableError():
+            status, code = MOVE_REFUSAL_ANSWERS[error.refusal]
+            return ProblemError(
+                status=status, code=code, title="Post cannot be moved", detail=str(error)
+            )
+        case PostChangedError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="post-changed",
+                title="Post changed meanwhile",
+                detail=str(error),
+            )
+        case PastMoveDateError():
+            return ProblemError(
+                status=HTTPStatus.UNPROCESSABLE_CONTENT,
+                code="invalid-request",
+                title="Invalid request",
+                detail="Some values break the rules of the API.",
+                errors=[
+                    ValidationIssue(
+                        field=SCHEDULED_AT_FIELD,
+                        code=PublishingIssueCode.PAST_DATE.value,
+                        message=str(error),
+                    )
+                ],
             )
         case PostNotReadyError():
             return ProblemError(

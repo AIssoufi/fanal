@@ -4,13 +4,26 @@ import uuid
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import Select, delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from fanal.adapters.database.due_times import note_due_time
 from fanal.adapters.database.models import Job
 from fanal.application.jobs.ports import JobPayload, StoredJob
 from fanal.domain.jobs import JobStatus
+
+
+def _select_queued(
+    *, kind: str, workspace_id: uuid.UUID, matching: JobPayload
+) -> Select[uuid.UUID]:
+    """Return the query of the ids of the queued jobs of a kind and a workspace whose payload
+    holds the values of `matching`."""
+    return select(Job.id).where(
+        Job.kind == kind,
+        Job.workspace_id == workspace_id,
+        Job.status == JobStatus.QUEUED,
+        Job.payload.contains(matching),
+    )
 
 
 class SqlJobs:
@@ -44,17 +57,30 @@ class SqlJobs:
         A job that a dispatcher holds is skipped rather than waited for: the dispatcher locks the
         job before the post, and the caller holds the post, so waiting could lock both forever.
         """
-        held = (
-            select(Job.id)
-            .where(
-                Job.kind == kind,
-                Job.workspace_id == workspace_id,
-                Job.status == JobStatus.QUEUED,
-                Job.payload.contains(matching),
-            )
-            .with_for_update(skip_locked=True)
-        )
-        await self._session.execute(delete(Job).where(Job.id.in_(held)))
+        free = _select_queued(
+            kind=kind, workspace_id=workspace_id, matching=matching
+        ).with_for_update(skip_locked=True)
+        await self._session.execute(delete(Job).where(Job.id.in_(free)))
+
+    async def reschedule_queued(
+        self, *, kind: str, workspace_id: uuid.UUID, matching: JobPayload, run_at: datetime
+    ) -> bool:
+        """Make the queued jobs of a kind and a workspace whose payload holds the values of
+        `matching` due at `run_at`; return false, without any change, when a dispatcher holds one.
+
+        A held job is never waited for, for the reason of `cancel_queued`. The jobs keep their
+        rows: a dispatcher that read one before the change checks its due time again as it locks
+        it, and leaves it.
+        """
+        queued = _select_queued(kind=kind, workspace_id=workspace_id, matching=matching)
+        free = set(await self._session.scalars(queued.with_for_update(skip_locked=True)))
+        every = set(await self._session.scalars(queued))
+        if free != every:
+            return False
+        if free:
+            await self._session.execute(update(Job).where(Job.id.in_(free)).values(run_at=run_at))
+            note_due_time(session=self._session, run_at=run_at)
+        return True
 
     async def take_next_due(self, *, kinds: Collection[str], now: datetime) -> StoredJob | None:
         """Return the oldest queued job of these kinds due at `now`, locked until the end of

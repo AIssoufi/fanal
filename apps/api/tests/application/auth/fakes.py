@@ -380,6 +380,8 @@ class InMemoryJobs:
     """Queue of jobs in a list, in the order they were added."""
 
     jobs: list[FakeJob] = field(default_factory=list)
+    held: set[uuid.UUID] = field(default_factory=set)
+    """Ids of the jobs that a dispatcher runs meanwhile."""
 
     async def enqueue(
         self,
@@ -412,6 +414,23 @@ class InMemoryJobs:
                 and matching.items() <= job.payload.items()
             )
         ]
+
+    async def reschedule_queued(
+        self, *, kind: str, workspace_id: uuid.UUID, matching: JobPayload, run_at: datetime
+    ) -> bool:
+        queued = [
+            job
+            for job in self.jobs
+            if job.kind == kind
+            and job.workspace_id == workspace_id
+            and job.status is JobStatus.QUEUED
+            and matching.items() <= job.payload.items()
+        ]
+        if any(job.id in self.held for job in queued):
+            return False
+        for job in queued:
+            job.run_at = run_at
+        return True
 
     async def take_next_due(self, *, kinds: Collection[str], now: datetime) -> StoredJob | None:
         due = [

@@ -344,6 +344,26 @@ export interface paths {
         patch: operations["patch_post_posts__post_id__patch"];
         trace?: never;
     };
+    "/posts/{post_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a post to another date
+         * @description Changes the planned date of a post and nothing else: it keeps its status and its repetition, and the jobs that wait to publish it follow the new date. The body gives the date that the user saw, as the API answered it: when the post has another one by now, 409 `post-changed`. A draft and a post sent back by a review move for admins and editors; a post that waits for a review for admins only, else 403 `post-move-admin-only`; a scheduled post for admins and for the editors whose post needs no review, else 403 `post-move-review-required`. A post published or being sent answers 409 `post-already-sent`, a failed one 409 `post-move-failed-post`. A new date that is not ahead answers 422 `past_date`. A refusal changes nothing; `move` of each post tells beforehand whether the user may move it. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.
+         */
+        post: operations["move_posts_item_posts__post_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/posts/{post_id}/schedule": {
         parameters: {
             query?: never;
@@ -1534,6 +1554,12 @@ export interface components {
             network: components["schemas"]["Network"];
         };
         /**
+         * MoveRefusal
+         * @description Why a member cannot move a post to another date.
+         * @enum {string}
+         */
+        MoveRefusal: "role_not_allowed" | "admin_only" | "review_required" | "published" | "being_sent" | "failed";
+        /**
          * Network
          * @description Social network, in the order of the design system (`packages/ui` constants).
          * @enum {string}
@@ -1780,6 +1806,41 @@ export interface components {
             items: components["schemas"]["PostResponse"][];
         };
         /**
+         * PostMoveRequest
+         * @description New date of a post, and the one that the user saw.
+         */
+        PostMoveRequest: {
+            /**
+             * Scheduled At
+             * Format: date-time
+             * @description New planned date, ahead of now, with its offset; answered in UTC.
+             * @example 2026-12-04T16:30:00Z
+             */
+            scheduled_at: string;
+            /**
+             * Seen Scheduled At
+             * @description Planned date that the user saw, as `scheduled_at` of the post gave it; null for a draft without a date.
+             * @example 2026-12-03T08:15:00Z
+             */
+            seen_scheduled_at: string | null;
+        };
+        /**
+         * PostMoveResponse
+         * @description Whether the signed-in user may move a post to another date.
+         */
+        PostMoveResponse: {
+            /**
+             * Allowed
+             * @description Whether `POST /posts/{post_id}/move` takes the post, at a date ahead.
+             */
+            allowed: boolean;
+            /**
+             * @description Why it does not, none when it does: `role_not_allowed` for a viewer, `admin_only` for an editor on a post that waits for a review, `review_required` for an editor on a scheduled post that a review covers, `published`, `being_sent` or `failed`.
+             * @example null
+             */
+            reason: components["schemas"]["MoveRefusal"] | null;
+        };
+        /**
          * PostResponse
          * @description Post of the workspace, with its thread, the accounts it goes out on and its media.
          */
@@ -1828,6 +1889,8 @@ export interface components {
              * @description Media of the library that the post shows, in their order; empty without.
              */
             media: components["schemas"]["MediaResponse"][];
+            /** @description Whether the signed-in user may move the post to another date, and why not. */
+            move: components["schemas"]["PostMoveResponse"];
             /**
              * Created At
              * Format: date-time
@@ -3502,6 +3565,86 @@ export interface operations {
         };
         responses: {
             /** @description The post, changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    move_posts_item_posts__post_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description The post, at its new date. */
             200: {
                 headers: {
                     [name: string]: unknown;

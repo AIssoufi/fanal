@@ -12,6 +12,8 @@ from datetime import UTC, datetime, timedelta, tzinfo
 from enum import StrEnum
 from itertools import count
 
+from fanal.domain.workspaces import Role, can_review_posts, can_write_posts
+
 TITLE_MAX_LENGTH = 120
 """Longest title of a post, as the lists and the calendar show it."""
 
@@ -116,6 +118,53 @@ sent back by a review. A submitted, scheduled or published post must leave its s
 def is_editable(status: PostStatus) -> bool:
     """Return whether a post in this status may still be changed or deleted."""
     return status in EDITABLE_STATUSES
+
+
+class MoveRefusal(StrEnum):
+    """Why a member cannot move a post to another date."""
+
+    ROLE_NOT_ALLOWED = "role_not_allowed"
+    """They are a viewer, who changes nothing."""
+    ADMIN_ONLY = "admin_only"
+    """The post waits for a review: only an admin moves it."""
+    REVIEW_REQUIRED = "review_required"
+    """Their posts go through a review, and the approval of this one covers its date."""
+    PUBLISHED = "published"
+    BEING_SENT = "being_sent"
+    """The post reached its date, or the queue started to send it."""
+    FAILED = "failed"
+    """The failure screen handles it: it is sent again, or goes back to the drafts."""
+
+
+def move_refusal(
+    *, status: PostStatus, role: Role, needs_review: bool, is_being_sent: bool
+) -> MoveRefusal | None:
+    """Return why a member cannot move a post to another date, or none when they can.
+
+    The rules of the calendar live here only: the operation applies them, and each post tells
+    the web app their answer.
+
+    Args:
+        status: Status of the post.
+        role: Role of the member.
+        needs_review: Whether the post of this member goes through a review.
+        is_being_sent: Whether a scheduled post reached its date, or started to go out.
+    """
+    if not can_write_posts(role):
+        return MoveRefusal.ROLE_NOT_ALLOWED
+    match status:
+        case PostStatus.DRAFT | PostStatus.CHANGES_REQUESTED:
+            return None
+        case PostStatus.PENDING_REVIEW:
+            return None if can_review_posts(role) else MoveRefusal.ADMIN_ONLY
+        case PostStatus.SCHEDULED:
+            if is_being_sent:
+                return MoveRefusal.BEING_SENT
+            return MoveRefusal.REVIEW_REQUIRED if needs_review else None
+        case PostStatus.PUBLISHED:
+            return MoveRefusal.PUBLISHED
+        case PostStatus.FAILED:
+            return MoveRefusal.FAILED
 
 
 def normalize_title(title: str | None) -> str | None:

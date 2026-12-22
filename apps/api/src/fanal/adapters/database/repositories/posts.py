@@ -272,6 +272,21 @@ class SqlPostRepository:
             texts[post_id].append(text)
         return [tuple(post_texts) for post_texts in texts.values()]
 
+    async def save_date(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        post_id: uuid.UUID,
+        scheduled_at: datetime,
+        now: datetime,
+    ) -> None:
+        """Change the planned date of a post of a workspace, changed at `now`."""
+        await self._session.execute(
+            update(Post)
+            .where(Post.id == post_id, Post.workspace_id == workspace_id)
+            .values(scheduled_at=scheduled_at, updated_at=now)
+        )
+
     async def save_status(
         self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, status: PostStatus, now: datetime
     ) -> None:

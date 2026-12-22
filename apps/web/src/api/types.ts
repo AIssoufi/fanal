@@ -81,6 +81,9 @@ export type ChangesRequest = components['schemas']['ChangesRequest'];
 /** Social account that a post goes out on. */
 export type PostTargetResponse = components['schemas']['PostTargetResponse'];
 
+/** Whether the signed-in user may move a post to another date and, if not, why. */
+export type PostMoveResponse = components['schemas']['PostMoveResponse'];
+
 /** Posts that the filters of `GET /posts` keep, in the order asked. */
 export type PostListResponse = components['schemas']['PostListResponse'];
 

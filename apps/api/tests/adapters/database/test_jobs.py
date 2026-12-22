@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import Engine, delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
+from fanal.adapters.database.due_times import take_committed_due_times
 from fanal.adapters.database.models import Job, Workspace
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.domain.jobs import JobStatus
@@ -223,3 +224,70 @@ async def test_skips_a_job_that_a_dispatcher_holds_rather_than_wait(
 
     assert held.payload["account_id"] in {"held", "free"}
     assert await payloads_left(engine) == [held.payload]
+
+
+LATER = NOW + timedelta(days=2)
+"""Date that the jobs of a moved post get."""
+
+
+async def run_times(engine: AsyncEngine) -> dict[str, datetime]:
+    """Return the due time of each job, by its account."""
+    async with AsyncSession(engine) as session:
+        rows = await session.execute(select(Job.payload["account_id"].astext, Job.run_at))
+        return dict(rows.tuples().all())
+
+
+async def test_moves_the_queued_jobs_of_a_post(
+    engine: AsyncEngine, workspace_id: uuid.UUID
+) -> None:
+    await enqueue_in(
+        engine,
+        ("publish_target", {"post_id": "a", "account_id": "1"}, workspace_id),
+        ("publish_target", {"post_id": "a", "account_id": "2"}, workspace_id),
+        ("publish_target", {"post_id": "a", "account_id": "done"}, workspace_id),
+        ("publish_target", {"post_id": "b", "account_id": "other post"}, workspace_id),
+        ("send_email", {"post_id": "a", "account_id": "other kind"}, workspace_id),
+        ("publish_target", {"post_id": "a", "account_id": "no workspace"}, None),
+    )
+    async with engine.begin() as connection:
+        await connection.execute(
+            update(Job)
+            .where(Job.payload["account_id"].astext == "done")
+            .values(status=JobStatus.DONE)
+        )
+    before = await run_times(engine)
+
+    async with AsyncSession(engine) as session:
+        are_moved = await SqlJobs(session).reschedule_queued(
+            kind="publish_target", workspace_id=workspace_id, matching=POST_A, run_at=LATER
+        )
+        await session.commit()
+        due_times = take_committed_due_times(session)
+
+    assert are_moved
+    assert due_times == [LATER]
+    assert await run_times(engine) == {**before, "1": LATER, "2": LATER}
+
+
+async def test_moves_no_job_when_a_dispatcher_holds_one(
+    engine: AsyncEngine, workspace_id: uuid.UUID
+) -> None:
+    await enqueue_in(
+        engine,
+        ("publish_target", {"post_id": "a", "account_id": "1"}, workspace_id),
+        ("publish_target", {"post_id": "a", "account_id": "2"}, workspace_id),
+    )
+    before = await run_times(engine)
+
+    async with AsyncSession(engine) as dispatcher, AsyncSession(engine) as team:
+        await SqlJobs(dispatcher).take_next_due(kinds=PUBLISH_KINDS, now=NOW)
+        # A wait for the lock fails the test at once instead of hanging it.
+        await team.execute(text("SET LOCAL lock_timeout = '1s'"))
+        are_moved = await SqlJobs(team).reschedule_queued(
+            kind="publish_target", workspace_id=workspace_id, matching=POST_A, run_at=LATER
+        )
+        await team.commit()
+        await dispatcher.rollback()
+
+    assert not are_moved
+    assert await run_times(engine) == before

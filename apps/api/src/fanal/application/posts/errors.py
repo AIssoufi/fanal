@@ -5,7 +5,7 @@ from collections.abc import Collection, Sequence
 from datetime import timedelta
 from enum import StrEnum
 
-from fanal.domain.posts import PostStatus
+from fanal.domain.posts import MoveRefusal, PostStatus
 from fanal.domain.publishing import PublishingIssue
 
 
@@ -155,6 +155,43 @@ class PostNotReadyError(PostError):
     def __init__(self, issues: Sequence[PublishingIssue]) -> None:
         super().__init__("The post cannot go out yet: " + ", ".join(issue.code for issue in issues))
         self.issues = tuple(issues)
+
+
+MOVE_REFUSAL_MESSAGES = {
+    MoveRefusal.ROLE_NOT_ALLOWED: "Your role in the workspace does not let you move posts.",
+    MoveRefusal.ADMIN_ONLY: "The post waits for a review: only an admin can move it.",
+    MoveRefusal.REVIEW_REQUIRED: (
+        "The approval of the post covers its date: send it back to the drafts to change the "
+        "date, then submit it again."
+    ),
+    MoveRefusal.PUBLISHED: "The post is already published.",
+    MoveRefusal.BEING_SENT: "The post is being sent.",
+    MoveRefusal.FAILED: "The post failed: send it again, or send it back to the drafts.",
+}
+"""Explanation of each reason not to move a post, for the developers."""
+
+
+class PostNotMovableError(PostError):
+    """The user cannot move the post to another date: their role, its review or its status
+    forbids it."""
+
+    def __init__(self, refusal: MoveRefusal) -> None:
+        super().__init__(MOVE_REFUSAL_MESSAGES[refusal])
+        self.refusal = refusal
+
+
+class PostChangedError(PostError):
+    """The post no longer has the date that the user saw: someone moved it meanwhile."""
+
+    def __init__(self) -> None:
+        super().__init__("The date of the post changed since you read it: read it again.")
+
+
+class PastMoveDateError(PostError):
+    """The new date of the post is not ahead."""
+
+    def __init__(self) -> None:
+        super().__init__("The new date of the post is not ahead.")
 
 
 class PeriodIssue(StrEnum):
