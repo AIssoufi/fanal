@@ -10,7 +10,7 @@ In the main checkout of the repository, on `main`:
 claude
 ```
 
-Then `/repo-master`. The master launches one session per ready ticket, that is an open issue without the `needs-owner`, `needs-designer` or `blocked` labels, with the single instruction "Traite le ticket issue-135.". It validates the plan of each session (`CLAUDE.md`, "Validation des plans par la session maître"), passes on to you what is yours to decide, and removes the merged worktrees.
+Then `/repo-master`. The master launches one session per ready ticket, that is an open issue without a label that holds it back ([New ticket](#new-ticket)), with the single instruction "Traite le ticket issue-135.". It validates the plan of each session (`CLAUDE.md`, "Validation des plans par la session maître"), passes on to you what is yours to decide, and removes the merged worktrees.
 
 ## A ticket without a master
 
@@ -28,7 +28,28 @@ Locally, a session runs targeted checks: lint and format of the changed files, t
 
 ## New ticket
 
-An issue in French: the context, the prerequisites, then the criteria as checkboxes. The `needs-owner` label while it waits for your agreement or for an online account, `needs-designer` while it waits for a mockup: the master launches it only once the label is removed.
+An issue in English:
+
+- **Title**: `<area>: <result>`, such as `docs: README and docs promise only what exists`.
+- **Body**: the expected result, then the acceptance criteria as checkboxes, each one checkable.
+- **Priority**: one label, from `P0` to `P3`.
+- **Milestone**: the one of its lot.
+
+| Priority | Means                                                   |
+| -------- | ------------------------------------------------------- |
+| `P0`     | Production broken or `main` red: before everything else |
+| `P1`     | The current lot                                         |
+| `P2`     | The next lot, or useful soon                            |
+| `P3`     | Later                                                   |
+
+Four labels hold a ticket back. The master launches it only once they are removed:
+
+| Label            | The ticket waits for                                                     |
+| ---------------- | ------------------------------------------------------------------------ |
+| `blocked`        | Another ticket, or something outside the repository, named in the ticket |
+| `to-refine`      | A missing part of the ticket, such as its acceptance criteria            |
+| `needs-owner`    | Your agreement, or an online account                                     |
+| `needs-designer` | A mockup, or an answer of the designer                                   |
 
 ## Deviations
 

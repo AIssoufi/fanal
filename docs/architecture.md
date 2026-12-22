@@ -4,7 +4,7 @@ Version of 3 December 2026. Source: the architecture document of Fanal (Adam Iss
 
 ## Goals and constraints
 
-Fanal runs for €0 a month: a React front end on Cloudflare Pages, a Python API (FastAPI) on Cloud Run, a Postgres database on Neon and side services taken in their free tiers. Only real publishing on X would cost money, and it stays optional.
+Fanal runs for €0 a month: a React front end on Cloudflare Pages, a Python API (FastAPI) on Cloud Run, a Postgres database on Neon and side services taken in their free tiers. Every network is simulated: Fanal publishes nothing for real.
 
 The app is a technical demo. It must show three things to a recruiter:
 
@@ -12,16 +12,14 @@ The app is a technical demo. It must show three things to a recruiter:
 - a structured back end: a typed API, isolated business rules, a reliable queue of jobs, tests;
 - a clean release to production: automatic deployment, a preview per pull request, error tracking.
 
-| Part                                      | In the demo                              | Why                                                                                |
-| ----------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| Accounts, sign-in, roles, team            | Real                                     | Core of the back-end demo                                                          |
-| Posts, drafts, threads, review            | Real                                     | Data in the database, tested business rules                                        |
-| Media                                     | Real                                     | Stored in Cloudflare R2                                                            |
-| Scheduling at the planned time            | Real                                     | Queue of jobs in the database, dispatcher woken at the time of each job (ADR 0009) |
-| Publishing on LinkedIn (personal profile) | Real, optional                           | Self-service and free access                                                       |
-| Publishing on X                           | Real, a paid option                      | Pay-per-use API, without a free tier                                               |
-| Facebook, YouTube, TikTok                 | Simulated                                | The Simulator connector, which mimics a post and its statistics                    |
-| Statistics                                | Simulated, real for LinkedIn if possible | The Simulator makes believable figures each day                                    |
+| Part                           | In the demo | Why                                                                                |
+| ------------------------------ | ----------- | ---------------------------------------------------------------------------------- |
+| Accounts, sign-in, roles, team | Real        | Core of the back-end demo                                                          |
+| Posts, drafts, threads, review | Real        | Data in the database, tested business rules                                        |
+| Media                          | Real        | Stored in Cloudflare R2                                                            |
+| Scheduling at the planned time | Real        | Queue of jobs in the database, dispatcher woken at the time of each job (ADR 0009) |
+| Publishing on the networks     | Simulated   | The Simulator connector mimics a post on Facebook, LinkedIn, YouTube, TikTok and X |
+| Statistics                     | Simulated   | The Simulator makes believable figures each day                                    |
 
 A demo account, reset every night, lets a visitor try the app without creating an account.
 
@@ -35,11 +33,11 @@ flowchart LR
   SCHED["Cloud Scheduler<br/>safety run, stats, demo reset"] -- "POST /internal/dispatch" --> DISP["Dispatcher<br/>same image as the API"]
   TASKS["Cloud Tasks<br/>at the time of each job"] -- "POST /internal/dispatch" --> DISP
   DISP -- "due jobs (SKIP LOCKED)" --> DB
-  DISP -- publishes --> CONN["Network connectors<br/>Simulator, LinkedIn, X"]
+  DISP -- publishes --> CONN["Network connector<br/>Simulator"]
   DISP -- e-mails --> MAIL["Resend"]
 ```
 
-The browser talks to the API only, the one part that reaches the database. Media go straight to R2 through a URL that the API signs. At the time of each job, Cloud Tasks wakes the dispatcher, which publishes the due jobs and sends the e-mails; Cloud Scheduler also wakes it as a safety net (ADR 0009: every 15 minutes until T05d, then every hour).
+The browser talks to the API only, the one part that reaches the database. Media go straight to R2 through a URL that the API signs. At the time of each job, Cloud Tasks wakes the dispatcher, which publishes the due jobs and sends the e-mails; Cloud Scheduler also wakes it as a safety net (every hour, ADR 0009).
 
 ## Front end
 
@@ -90,7 +88,7 @@ Layered architecture:
 | team     | GET /members, PATCH /members/{id}, POST /invitations, GET /invitations/{token}, POST /invitations/{token}/accept, POST /access-requests                         | Comptes et équipe, Inviter un membre, Accès refusé      |
 | stats    | GET /stats?period=7d, 30d or 90d                                                                                                                                | Statistiques, Tableau de bord                           |
 | me       | GET and PATCH /me, POST /me/password                                                                                                                            | Mon profil                                              |
-| internal | POST /internal/dispatch, POST /internal/demo-reset                                                                                                              | Called by Cloud Scheduler                               |
+| internal | POST /internal/dispatch, POST /internal/collect-stats, POST /internal/demo-reset                                                                                | Called by Cloud Scheduler                               |
 
 Errors in the JSON "problem details" format (RFC 9457).
 
@@ -99,7 +97,7 @@ Errors in the JSON "problem details" format (RFC 9457).
 - `/docs` (Swagger UI, with Authorize by JWT), `/redoc`, `/openapi.json`.
 - A description, examples and errors on each route, grouped by resource.
 - `/internal` routes hidden (`include_in_schema=False`).
-- Public documentation in production, on `/docs` and `/redoc`. No separate static documentation (decision of Adam of 5 December 2026, T23e).
+- Public documentation in production, on `/docs` and `/redoc`. No separate static documentation (decision of Adam of 5 December 2026).
 
 ## Database
 
@@ -115,7 +113,7 @@ Postgres on Neon (free plan: 1 GB and 100 hours of compute per month per project
 | password_resets     | Forgotten-password links, valid for an hour              | user_id, token_hash, expires_at                                                                                        |
 | auth_attempts       | Sign-in and sign-up attempts, counted against the limits | kind, key_hash, attempted_at                                                                                           |
 | social_accounts     | Connected social accounts                                | workspace_id, network, display_name, handle, token_encrypted, expires_at, status, settings                             |
-| account_connections | Connections of accounts under way, ten minutes (T17a)    | workspace_id, user_id, network, account_id, state_hash, code_verifier_encrypted, redirect_uri, expires_at              |
+| account_connections | Connections of accounts under way, ten minutes           | workspace_id, user_id, network, account_id, state_hash, code_verifier_encrypted, redirect_uri, expires_at              |
 | posts               | A post                                                   | workspace_id, author_id, title, body, status, scheduled_at, repeat_rule                                                |
 | thread_items        | Following messages of a thread                           | post_id, position, body                                                                                                |
 | post_targets        | A post on one account                                    | post_id, social_account_id, status, external_id, published_at, last_error, attempts, first_attempt_at, last_attempt_at |
@@ -134,7 +132,7 @@ Every business table has a workspace_id; repositories always filter on the works
 A queue of jobs in Postgres, emptied by the dispatcher at the time of each job, plus a safety run of Cloud Scheduler (ADR 0009).
 
 1. "Programmer": a transaction that moves the post to scheduled, creates a post_target per account and a publish_target job per target (run_at = scheduled time).
-2. Cloud Scheduler calls POST /internal/dispatch (a Google OIDC token, checked).
+2. Cloud Tasks calls POST /internal/dispatch at the time of the job, and Cloud Scheduler every hour (a Google OIDC token, checked).
 3. The dispatcher takes at most 20 due jobs with `SELECT … FOR UPDATE SKIP LOCKED`.
 4. It calls the connector of the network and records the result on the target.
 5. Failure: a retry after 1, 5 then 15 minutes; after 5 attempts, the target moves to failed and an e-mail goes out.
@@ -144,12 +142,7 @@ Delivery at least once: each target carries an idempotency key, and a published 
 
 A common `Publisher` interface: `publish()`, `refresh_token()`, `fetch_stats()`.
 
-| Connector                   | Status                                                                   | Cost                               |
-| --------------------------- | ------------------------------------------------------------------------ | ---------------------------------- |
-| Simulator                   | Default for every network                                                | Free                               |
-| LinkedIn (personal profile) | Real, optional ("Share on LinkedIn" product, w_member_social permission) | Free                               |
-| X                           | Real, optional                                                           | $0.015 per post, $0.20 with a link |
-| Facebook, YouTube, TikTok   | Simulated                                                                | Free                               |
+Its only connector is the Simulator, which plays every network, for free ([Queue of jobs](queue.md#simulator)).
 
 OAuth 2.0 with PKCE and state; tokens encrypted in the database with a key kept outside the database.
 
@@ -157,7 +150,7 @@ OAuth 2.0 with PKCE and state; tokens encrypted in the database with a key kept 
 
 - Argon2id; rules: 8 characters at least, a digit, an uppercase letter.
 - An access JWT of 15 minutes in memory in the front end; a refresh token in an httpOnly, Secure, SameSite=Lax cookie, rotating, stored hashed.
-- Google (OpenID Connect, without Authlib: ADR 0010) as an option, for an account that exists at the same verified address.
+- Google (OpenID Connect, without Authlib: ADR 0010) as an option: it signs in the account at the same verified address, or creates it.
 - Forgotten password: a single-use link valid for an hour; a change of password closes the other sessions.
 - Roles admin, editor, viewer + "review required"; checked in the use cases.
 - CORS limited to the front end, a limit on attempts on /auth, CSP through Cloudflare Pages.
@@ -170,7 +163,7 @@ OAuth 2.0 with PKCE and state; tokens encrypted in the database with a key kept 
 | ------------------------------ | ---------------------- | ----------------------------------------------------------- |
 | Front end, Storybook, API docs | Cloudflare Pages       | Free static site                                            |
 | API and dispatcher             | Google Cloud Run       | 2 million requests, 180,000 vCPU-s, 360,000 GiB-s per month |
-| Scheduled calls                | Google Cloud Scheduler | 3 jobs per billing account (2 used)                         |
+| Scheduled calls                | Google Cloud Scheduler | 3 jobs per billing account (3 used)                         |
 | Database                       | Neon                   | 1 GB, 100 h of compute per month, 10 branches               |
 | Media                          | Cloudflare R2          | 10 GB, free egress                                          |
 | E-mails                        | Resend                 | 3,000 per month, 100 per day                                |
@@ -207,6 +200,6 @@ CI: on each pull request, quality + tests + Docker image + Neon branch + preview
 ## Default decisions (open to change)
 
 - API in Python (FastAPI).
-- X: simulated connector by default, real connector in an optional ticket.
+- Networks: the Simulator is the only connector, behind the `Publisher` interface.
 - Subdomains: fanal.issoufi.fr, storybook.issoufi.fr, api.fanal.issoufi.fr.
-- Sign-in with Google: done (T25); sign-up with Google waits for issue #135.
+- Sign-in and sign-up with Google: both done ([Authentication](authentication.md#sign-up-with-google)).

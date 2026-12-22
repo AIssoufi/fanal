@@ -58,7 +58,7 @@ On a developer's machine, `pnpm api:seed` does the same, or `curl -X POST -H "Au
 Nothing leaves Fanal from the demo workspace:
 
 - **E-mails**: no e-mail goes to the addresses of the demo (`@maisonlumen.fr`), which the demo owns and nobody reads. In production, the delivery of Resend leaves them out, counts them as sent and logs their address and subject only (`adapters/email/demo_filter.py`, [E-mails](emails.md#sending)). On a developer's machine, without Resend, every e-mail goes to the logs.
-- **Posts**: the Simulator publishes on every network, and the social accounts of the demo have no tokens. A real connector (T18, T24) has to leave the accounts of the demo on the Simulator.
+- **Posts**: the Simulator publishes on every network, and the social accounts of the demo have no tokens.
 
 ## Code
 

@@ -26,6 +26,8 @@ Fanal is a social media post scheduler, built by Adam Issoufi as a technical sho
 
 ## Features
 
+Every network is simulated: nothing is published for real on Facebook, LinkedIn, YouTube, TikTok or X. A connector, the Simulator, imitates their publishing and their statistics.
+
 - Compose a post for several accounts, with a character counter and a preview per network.
 - Threads, media with alternative text, drafts kept between screens.
 - Publish now or schedule, with a daily repeat option and automatic retries.
@@ -34,8 +36,6 @@ Fanal is a social media post scheduler, built by Adam Issoufi as a technical sho
 - Statistics per post and per network.
 - Layouts for desktop, tablet and phone.
 - A demo workspace, Maison Lumen, reset every night.
-
-Every network goes through a simulator connector that imitates publishing and statistics. Real LinkedIn publishing is planned as an option (ticket T18), behind the same interface.
 
 ## Screenshots
 
@@ -63,7 +63,7 @@ flowchart LR
   WEB -- "direct upload, signed URL" --> R2["Cloudflare R2<br/>images and videos"]
   TASKS["Cloud Tasks<br/>at the time of each job"] -- "POST /internal/dispatch" --> API
   SCHED["Cloud Scheduler<br/>each hour"] -- "POST /internal/dispatch" --> API
-  API -- publishes --> NETWORKS["Networks<br/>Simulator, then LinkedIn"]
+  API -- publishes --> NETWORKS["Simulator<br/>stands for every network"]
   API -- e-mails --> MAIL["Resend"]
 ```
 
@@ -132,7 +132,7 @@ Locally, run targeted checks: lint and format of the changed files, the typechec
 | [Architecture decisions](docs/adr/README.md)          | English  |
 | [Online accounts to set up](docs/online-accounts.md)  | English  |
 | [Working with the coding agent](docs/coding-agent.md) | English  |
-| [Tickets](https://github.com/AIssoufi/fanal/issues)   | French   |
+| [Tickets](https://github.com/AIssoufi/fanal/issues)   | Both     |
 | [Design system](docs/design-system/README.md)         | French   |
 | [Mockups](docs/maquettes/README.md)                   | French   |
 | [Design deviations](docs/deviations/README.md)        | French   |
