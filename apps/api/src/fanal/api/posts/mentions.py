@@ -48,9 +48,8 @@ class MentionListResponse(BaseModel):
         "Returns the accounts of the networks that the text of a post may mention, whose name "
         "or handle holds `q`, whatever their case and accents, in the order of the directory: "
         "all of them, up to `limit`, for a blank `q`. The directory is that of the Simulator, "
-        "fictitious accounts of the demo, until the real connectors give theirs. Every member "
-        "searches them, viewers included. Needs the access token of a session in "
-        "`Authorization: Bearer`: without a valid one, 401."
+        "fictitious accounts of the demo. Every member searches them, viewers included. Needs the "
+        "access token of a session in `Authorization: Bearer`: without a valid one, 401."
     ),
     response_description="The accounts, at most `limit`.",
     responses=problem_responses(

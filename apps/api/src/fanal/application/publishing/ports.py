@@ -71,7 +71,7 @@ class PublishError(Exception):
 
 
 class Publisher(Protocol):
-    """Connector of the networks: the Simulator for every network until T17."""
+    """Connector of the networks: the Simulator, which plays every network."""
 
     async def publish(self, request: PublishRequest) -> PublishedPost:
         """Publish a post on one account, and return its id on the network.

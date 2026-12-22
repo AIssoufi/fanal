@@ -168,7 +168,7 @@ async def remove_account(account_id: uuid.UUID, caller: Caller, services: Servic
     description=(
         "Starts connecting a new account of a network to the workspace, with OAuth 2.0 and "
         "PKCE: returns the address of the authorization page of the network, where the admin "
-        "lets Fanal publish. For now the Simulator plays every network and accepts at once. "
+        "lets Fanal publish. The Simulator plays every network and accepts at once. "
         f"{CONNECTION_DESCRIPTION}"
     ),
     response_description="The address of the authorization page of the network.",
