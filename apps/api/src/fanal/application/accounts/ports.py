@@ -159,7 +159,7 @@ class ConnectionRepository(Protocol):
 
 
 class OAuthProvider(Protocol):
-    """Authorization server of the networks: the Simulator for now, a real network later."""
+    """Authorization server of the networks: the Simulator, which plays every network."""
 
     def authorize_url(
         self,

@@ -28,8 +28,8 @@ class StatsError(Exception):
 
 
 class StatsSource(Protocol):
-    """Connector of the networks, which counts the readers of their posts: the Simulator until
-    the real connectors."""
+    """Connector of the networks, which counts the readers of their posts: the Simulator, which
+    plays every network."""
 
     async def fetch_stats(self, request: StatsRequest) -> DailyFigures:
         """Return the figures of a post on one day.

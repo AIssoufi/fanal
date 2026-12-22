@@ -28,8 +28,7 @@ Services = Annotated[PostServices, Depends(get_post_services)]
 
 
 def get_mention_directory() -> MentionDirectory:
-    """Return the directory of the accounts to mention: that of the Simulator, until the real
-    connectors give theirs."""
+    """Return the directory of the accounts to mention: that of the Simulator."""
     return SimulatorMentionDirectory()
 
 
