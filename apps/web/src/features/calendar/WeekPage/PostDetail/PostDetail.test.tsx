@@ -1,3 +1,4 @@
+import { buttonRecipe } from '@fanal/ui';
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -60,6 +61,32 @@ describe('PostDetail', () => {
 
     expect(screen.getByText('Une publication déjà validée.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Déplacer' })).toBeNull();
+  });
+
+  it('has « Annuler la programmation » in place of « Modifier » next to the reason', async () => {
+    const user = userEvent.setup();
+    const onUnschedule = vi.fn();
+    await renderDetail({
+      entry: PORTRAIT,
+      canEdit: true,
+      canDuplicate: true,
+      moveRefusal: 'Une publication déjà validée.',
+      onUnschedule,
+    });
+
+    expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'Annuler la programmation',
+      'Voir l’aperçu',
+      'Dupliquer',
+    ]);
+    for (const button of buttons) {
+      expect(button).toHaveClass(buttonRecipe.classNames.variants.variant.secondary);
+    }
+    await user.click(screen.getByRole('button', { name: 'Annuler la programmation' }));
+
+    expect(onUnschedule).toHaveBeenCalledOnce();
   });
 
   it('details the post of the CalendarWeek mockup', async () => {

@@ -82,9 +82,18 @@ export function describePlannedDate({ post, timeZone, today }: DescribePlannedDa
   if (!planned) {
     return '';
   }
-  const title = post.title?.trim() ?? '';
-  const name = title === '' ? MOVE_TEXTS.untitled : quoteTitle(title);
-  return `${name} ${MOVE_TEXTS.plannedOn} ${formatMoveMoment({ ...planned, today })}.`;
+  return `${namePostInSentence(post.title)} ${MOVE_TEXTS.plannedOn} ${formatMoveMoment({ ...planned, today })}.`;
+}
+
+/**
+ * Names a post at the start of a sentence.
+ *
+ * @param title Title of the post, which may be missing.
+ * @returns « « Portrait de verrier » », or « Cette publication » without a title.
+ */
+export function namePostInSentence(title: string | null | undefined): string {
+  const trimmed = title?.trim() ?? '';
+  return trimmed === '' ? MOVE_TEXTS.untitled : quoteTitle(trimmed);
 }
 
 /**

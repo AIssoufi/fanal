@@ -10,6 +10,7 @@ The spaces inside the quotes, before « : » and inside the dates and times are 
 | Écran | Emplacement | Texte | Remarque |
 | --- | --- | --- | --- |
 | Calendrier, détail | Bouton après « Modifier » | « Déplacer » | |
+| Calendrier, détail | Bouton à la place de « Modifier », quand le motif est affiché | « Annuler la programmation » | Rédacteur soumis à validation, publication validée (#219) |
 | Calendrier, tablette | Bouton de chaque ligne du jour | « Déplacer » | Nom accessible : « Déplacer « Portrait de verrier » » |
 | Calendrier, téléphone | Bouton d’icône de chaque carte | aucun texte visible | Nom accessible : « Déplacer « Portrait de verrier » » |
 
@@ -28,6 +29,10 @@ The spaces inside the quotes, before « : » and inside the dates and times are 
 | Déplacer | Bouton pendant l’envoi | « Déplacement… » | |
 | Déplacer | Échec | « Impossible de déplacer la publication. Vérifiez votre connexion, puis réessayez. » | Le bouton devient « Réessayer » |
 | Déplacer | Croix, nom accessible | « Fermer » | Repris |
+| Annuler la programmation | Titre | « Annuler la programmation ? » | |
+| Annuler la programmation | Description | « « Portrait de verrier » ne partira pas le jeudi 3 décembre à 12 h 00 et reviendra dans les brouillons. Pour la programmer de nouveau, vous devrez la soumettre pour validation. » | Sans titre : « Cette publication ne partira pas le jeudi 3 décembre à 12 h 00 et reviendra dans les brouillons. Pour la programmer de nouveau, vous devrez la soumettre pour validation. » |
+| Annuler la programmation | Suite de la description, publication quotidienne | « Les suivantes ne partiront pas non plus. » | |
+| Annuler la programmation | Boutons | « Garder la programmation », « Annuler la programmation » | |
 
 ## 3. While dragging
 
@@ -66,6 +71,9 @@ The spaces inside the quotes, before « : » and inside the dates and times are 
 | Calendrier | Échec | « Impossible de déplacer la publication. » | Erreur, avec « Réessayer » |
 | Calendrier | Changée par quelqu’un d’autre | « Cette publication a changé entre-temps : votre déplacement n’a pas été enregistré. » | Erreur, avec « Fermer » ; le calendrier se recharge |
 | Calendrier | Partie entre-temps | « Trop tard pour déplacer : la publication est en cours d’envoi ou déjà partie. » | Erreur, avec « Fermer » ; le calendrier se recharge |
+| Calendrier | Programmation annulée | « Programmation annulée. La publication est dans les brouillons, à la même date. » | Sans action |
+| Calendrier | Annulation de la programmation, partie entre-temps | « Trop tard pour annuler : la publication est en cours d’envoi ou déjà partie. » | Repris de l’éditeur ; erreur, avec « Fermer » ; le calendrier se recharge |
+| Calendrier | Annulation de la programmation, autre échec | « Impossible d’annuler la programmation. Réessayez dans un instant. » | Repris de l’éditeur ; dans la fenêtre, qui reste ouverte |
 
 ## 6. Screen readers only
 

@@ -301,6 +301,72 @@ describe('WeekPage', () => {
       within(detail).getByText(/^Une publication déjà validée ne se déplace pas/u),
     ).toBeInTheDocument();
     expect(within(detail).queryByRole('button', { name: 'Déplacer' })).toBeNull();
+    expect(within(detail).queryByRole('link', { name: 'Modifier' })).toBeNull();
+  });
+
+  /**
+   * Opens the week of an editor whose posts need a review, then « Annuler la programmation ? ».
+   *
+   * @returns The user, the button of the detail and the dialog.
+   */
+  async function askToUnschedule() {
+    const user = userEvent.setup();
+    await openReviewedEditorTestSession();
+    await renderApp({ path: '/calendrier?vue=semaine' });
+    const opener = within(await findDetail('Portrait de verrier')).getByRole('button', {
+      name: 'Annuler la programmation',
+    });
+    await user.click(opener);
+    return { user, opener, dialog: screen.getByRole('alertdialog') };
+  }
+
+  it('takes an approved post back to the drafts, the focus on « Déplacer »', async () => {
+    const { user, dialog } = await askToUnschedule();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Annuler la programmation' }));
+
+    expect(await screen.findByText(/^Programmation annulée\./u)).toBeInTheDocument();
+    const detail = await findDetail('Portrait de verrier');
+    await waitFor(() => {
+      expect(within(detail).getByRole('button', { name: 'Déplacer' })).toHaveFocus();
+    });
+    expect(within(detail).getByText('Brouillon')).toBeInTheDocument();
+    expect(within(detail).getByText('Jeudi 3 décembre à 12 h 00')).toBeInTheDocument();
+    expect(within(detail).getByRole('link', { name: 'Modifier' })).toBeInTheDocument();
+    expect(screen.queryByText(/ne se déplace pas/u)).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('keeps an approved post scheduled', async () => {
+    const { user, opener, dialog } = await askToUnschedule();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Garder la programmation' }));
+
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(opener).toBeInTheDocument();
+    expect(within(await findDetail('Portrait de verrier')).getByText('Programmée')).toBeVisible();
+  });
+
+  it('reads the week again when the approved post is already gone', async () => {
+    const { user, dialog } = await askToUnschedule();
+    const onRead = vi.fn();
+    server.use(
+      http.post(apiUrl('/posts/{post_id}/unschedule'), () =>
+        HttpResponse.json({}, { status: 409 }),
+      ),
+      http.get(apiUrl('/calendar'), () => {
+        onRead();
+        return undefined;
+      }),
+    );
+
+    await user.click(within(dialog).getByRole('button', { name: 'Annuler la programmation' }));
+
+    expect(await screen.findByText(/^Trop tard pour annuler/u)).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await waitFor(() => {
+      expect(onRead).toHaveBeenCalled();
+    });
   });
 
   it('lets an editor without review move a post', async () => {
@@ -309,6 +375,8 @@ describe('WeekPage', () => {
 
     const detail = await findDetail('Portrait de verrier');
     expect(within(detail).getByRole('button', { name: 'Déplacer' })).toBeInTheDocument();
+    expect(within(detail).getByRole('link', { name: 'Modifier' })).toBeInTheDocument();
+    expect(within(detail).queryByRole('button', { name: 'Annuler la programmation' })).toBeNull();
   });
 
   it('has neither « Déplacer » nor a reason for a viewer', async () => {

@@ -5,6 +5,7 @@ import { type Ref, useId } from 'react';
 import { NetworkList } from '../../../../components/NetworkList/NetworkList';
 import { MOVE_TEXTS } from '../../constants/moveTexts';
 import { CALENDAR_TEXTS } from '../../constants/texts';
+import { UNSCHEDULE_TEXTS } from '../../constants/unscheduleTexts';
 import type { CalendarEntry } from '../../types';
 import { formatEntryMoment } from '../../utils/entries';
 import { EDIT_CLASS_NAME } from './constants';
@@ -19,7 +20,8 @@ export interface PostDetailProps {
   /** Its text; empty by default. */
   text?: string;
   /**
-   * Whether the user may change it, and gets « Modifier ».
+   * Whether the user may change it, and gets « Modifier », unless `moveRefusal` says why the post
+   * does not move.
    *
    * @default false
    */
@@ -40,8 +42,13 @@ export interface PostDetailProps {
   onMove?: () => void;
   /** Ref of « Déplacer », which takes the focus back after a move. */
   moveRef?: Ref<HTMLButtonElement>;
-  /** Why the user may not move the post, above the buttons; nothing shows without it. */
+  /**
+   * Why the user may not move the post, above the buttons, with « Annuler la programmation » in
+   * place of « Modifier »; neither shows without it.
+   */
   moveRefusal?: string;
+  /** Called by « Annuler la programmation ». */
+  onUnschedule?: () => void;
   /** Called by « Voir l’aperçu ». */
   onPreview?: () => void;
   /** Called by « Dupliquer ». */
@@ -58,8 +65,10 @@ export interface PostDetailProps {
 /**
  * Detail of the post picked in the week, from the CalendarWeek mockup: its state and its author,
  * its title, its moment, its networks and its text, then « Modifier », which opens it in the
- * editor, « Déplacer » or why the post does not move, « Voir l’aperçu » and « Dupliquer ». A week without a post says so, once its posts are
- * read.
+ * editor, « Déplacer », « Voir l’aperçu » and « Dupliquer ». For an approved post that its reader
+ * may not move, the reason comes above the buttons, and « Annuler la programmation » takes the
+ * place of « Modifier », since the editor opens that post read-only. A week without a post says
+ * so, once its posts are read.
  */
 export function PostDetail({
   entry,
@@ -71,6 +80,7 @@ export function PostDetail({
   onMove,
   moveRef,
   moveRefusal = '',
+  onUnschedule,
   onPreview,
   onDuplicate,
   isUpdating = false,
@@ -85,6 +95,7 @@ export function PostDetail({
   }
   const hasAuthor = author !== undefined && author.trim() !== '';
   const hasText = text.trim() !== '';
+  const hasRefusal = moveRefusal !== '';
   return (
     <aside aria-labelledby={titleId} className={styles.detail}>
       <div className={styles.top}>
@@ -97,9 +108,12 @@ export function PostDetail({
       <p className={styles.when}>{formatEntryMoment(entry)}</p>
       <NetworkList networks={entry.networks} />
       {hasText && <p className={styles.text}>{text}</p>}
-      {moveRefusal !== '' && <p className={styles.refusal}>{moveRefusal}</p>}
+      {hasRefusal && <p className={styles.refusal}>{moveRefusal}</p>}
       <div className={styles.actions}>
-        {canEdit && (
+        {hasRefusal && (
+          <Button onClick={() => onUnschedule?.()}>{UNSCHEDULE_TEXTS.unschedule}</Button>
+        )}
+        {canEdit && !hasRefusal && (
           <Link to="/publier/$postId" params={{ postId: entry.id }} className={EDIT_CLASS_NAME}>
             {CALENDAR_TEXTS.edit}
           </Link>

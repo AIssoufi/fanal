@@ -156,7 +156,9 @@ Every value is a token of `docs/design-system/tokens.json`. A state is never tol
 
 **A post that cannot move** is not lifted. When an admin or an editor tries to drag it, a neutral toast gives the
 reason (`texts.md`, section 4). The editor who cannot move an approved post also reads the reason in
-the detail, in place of « Déplacer ».
+the detail, in place of « Déplacer ». « Modifier » goes too, since the editor opens this post
+read-only. « Annuler la programmation » takes its place, with a confirmation: this editor cannot
+schedule the post again without a review.
 
 **A drop on a refused target** puts the post back and gives the reason in a neutral toast.
 
