@@ -5,7 +5,7 @@ import {
   MINUTES_PER_HOUR,
   WEEK_EVENT_OFFSET_PX,
 } from '../constants/calendar';
-import { DRAG_TEXTS, TIME_STEP_MINUTES } from '../constants/drag';
+import { DRAG_TEXTS, ORIGIN_TOLERANCE_MINUTES, TIME_STEP_MINUTES } from '../constants/drag';
 import { CALENDAR_TEXTS } from '../constants/texts';
 import { formatMoveDay, formatMoveHour } from './moveSentences';
 import {
@@ -17,6 +17,12 @@ import {
   toMinutes,
   toTop,
 } from './weekLayout';
+
+/**
+ * Parts of a minute kept in the time at the top of a card. A browser lays cards out at a fraction of
+ * a pixel: without this rounding, a card moved by exactly half a step would fall on either side.
+ */
+const MINUTE_PARTS = 10;
 
 /** Row of a day of the week: its hours, or a row out of them. */
 export type WeekRow = OffHoursRow | 'hours';
@@ -45,17 +51,40 @@ function snapMinutes(minutes: number): string {
   return formatMinutes(Math.min(Math.max(snapped, GRID_START_MINUTES), LAST_START_MINUTES));
 }
 
+/** Parameters of {@link readSlotTime}. */
+export interface ReadSlotTimeParams {
+  /**
+   * Distance from the top of the hours to the top of the card, in pixels; negative for a card higher
+   * than the hours.
+   */
+  cardTop: number;
+  /** Day under the card, `YYYY-MM-DD`. */
+  date: string;
+  /** Day and time of the post held, on the clock of the user. */
+  origin: ZonedDateTime;
+}
+
 /**
- * Reads the time of a card held over the hours of a day.
+ * Reads the time of a card held over the hours of a day. Less than half a step away from the point
+ * where the post was lifted, on its own day, the post is at its place and keeps its own time, as
+ * decided on #235; a post that comes from a row out of the hours has no such place there.
  *
- * @param cardTop Distance from the top of the hours to the top of the card, in pixels; negative
- *   for a card higher than the hours.
- * @returns The nearest time by steps of 15 minutes, from 08:00 to 19:00.
- * @example readSlotTime(380) // '14:45'
+ * @param params The top of the card, the day and the date of the post.
+ * @returns The time of the post at its place, or the nearest time by steps of 15 minutes, from 08:00
+ *   to 19:00.
+ * @example readSlotTime({ cardTop: 380, date: '2026-12-04', origin }) // '14:45'
  */
-export function readSlotTime(cardTop: number): string {
+export function readSlotTime({ cardTop, date, origin }: ReadSlotTimeParams): string {
   const hours = (cardTop - WEEK_EVENT_OFFSET_PX) / HOUR_HEIGHT_PX;
-  return snapMinutes(GRID_START_MINUTES + hours * MINUTES_PER_HOUR);
+  const exactMinutes = GRID_START_MINUTES + hours * MINUTES_PER_HOUR;
+  const minutes = Math.round(exactMinutes * MINUTE_PARTS) / MINUTE_PARTS;
+  const ownMinutes = toMinutes(origin.time);
+  const isFromTheseHours = date === origin.date && getOffHoursRow(origin.time) === undefined;
+  const isAtOrigin =
+    isFromTheseHours &&
+    ownMinutes !== undefined &&
+    Math.abs(minutes - ownMinutes) < ORIGIN_TOLERANCE_MINUTES;
+  return isAtOrigin ? origin.time : snapMinutes(minutes);
 }
 
 /**
@@ -110,7 +139,7 @@ export interface GetDropSlotParams {
 
 /**
  * Tells what a place of the week does with the post held over it. The place it comes from is never
- * refused, even past; that of a post out of the quarters of an hour is the nearest slot.
+ * refused, even past: in the hours, it is the very time of the post (see {@link readSlotTime}).
  *
  * @param params The place, the date of the post and the time it is.
  * @returns Whether the place takes the post, at which time, or `undefined` for hours without a time.
@@ -132,9 +161,8 @@ export function getDropSlot({
   if (time === undefined) {
     return undefined;
   }
-  const isOwn = isOwnRow && time === snapMinutes(toMinutes(origin.time) ?? GRID_START_MINUTES);
-  if (isOwn) {
-    return { kind: 'own', date, row, time: origin.time };
+  if (isOwnRow && time === origin.time) {
+    return { kind: 'own', date, row, time };
   }
   const isPast = now !== undefined && `${date}T${time}` <= `${now.date}T${now.time}`;
   return { kind: isPast ? 'refused' : 'open', date, row, time };

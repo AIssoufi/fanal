@@ -273,6 +273,7 @@ export function usePostDrag<Target extends DropTarget>({
       point,
       layer: layerRef.current,
       cardTop: heldPost.card.top + point.y - heldPost.start.y,
+      origin: heldPost.origin,
     });
 
   /**

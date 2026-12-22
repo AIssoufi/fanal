@@ -30,8 +30,8 @@ export interface UseWeekDragParams extends PostDragParams {
 
 /**
  * Drags a post of the week to another day and another time, from the design package of 22 December
- * 2026. In the hours, the time follows the top of the card by steps of 15 minutes; a slot already
- * taken takes the post too, one that has passed says so. A row out of the hours, when the week shows
+ * 2026. In the hours, the time follows the top of the card by steps of 15 minutes, and the post
+ * keeps its own at its place; a slot already taken takes the post too, one that has passed says so. A row out of the hours, when the week shows
  * it, asks for the time in the dialog. Held over an arrow of the header, the post turns the week;
  * when nothing moves in the end, the first week shows again.
  *

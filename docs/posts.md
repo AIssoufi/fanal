@@ -302,7 +302,9 @@ motion are those of the month: both views share `hooks/usePostDrag/`.
 
 - **Time** (`utils/weekDrag.ts`): the pointer chooses the day, the top edge of the card held chooses
   the time, by steps of 15 minutes from 08:00 to 19:00. The card and a chip in the hours column show
-  it. A dashed outline at the size of a post marks the slot; a taken slot is accepted.
+  it. A dashed outline at the size of a post marks the slot; a taken slot is accepted. Less than 7 px,
+  half a step, away from the point where it was lifted, on its own day, the post is at its place and
+  keeps its time, whatever its minutes.
 - **Past slots** are washed. Aimed at, they turn to the danger tint, and « Heure passée » shows under
   the card, which covers the slot, or above it near the bottom of the window, and stays 8 px away from
   the right edge (`placeRefusal`); a drop there moves nothing and says why in a toast.

@@ -5,6 +5,7 @@ import {
   REFUSAL_GAP_PX,
   REFUSAL_MARGIN_PX,
 } from '../../constants/drag';
+import type { ZonedDateTime } from '../../../../utils/timeZones';
 import type { ArrowDirection } from '../../types';
 import { readSlotTime } from '../../utils/weekDrag';
 import type { WeekRow } from '../../utils/weekDrag';
@@ -30,6 +31,8 @@ export interface ReadAimParams {
   layer: Element | null;
   /** Distance of the card held from the top of the window, in pixels. */
   cardTop: number;
+  /** Day and time of the post held, on the clock of the user. */
+  origin: ZonedDateTime;
 }
 
 /** Rows of a day of the week, as its elements name them. */
@@ -40,10 +43,10 @@ const WEEK_ROWS: readonly WeekRow[] = ['before', 'hours', 'after'];
  * calendar there, such as a toast, is no target. In the hours of the week, the pointer chooses the
  * day, and the top of the card its time.
  *
- * @param params The point, the layer and the top of the card.
+ * @param params The point, the layer, the top of the card and the date of the post.
  * @returns The day and its row, the arrow, or neither.
  */
-export function readAim({ point, layer, cardTop }: ReadAimParams): Aim {
+export function readAim({ point, layer, cardTop, origin }: ReadAimParams): Aim {
   const element = document
     .elementsFromPoint(point.x, point.y)
     .find((candidate) => !layer?.contains(candidate));
@@ -59,7 +62,8 @@ export function readAim({ point, layer, cardTop }: ReadAimParams): Aim {
   if (row !== 'hours') {
     return row === undefined ? { date } : { date, row };
   }
-  return { date, row, time: readSlotTime(cardTop - target.getBoundingClientRect().top) };
+  const cardTopInHours = cardTop - target.getBoundingClientRect().top;
+  return { date, row, time: readSlotTime({ cardTop: cardTopInHours, date, origin }) };
 }
 
 /** Parameters of {@link isSameAim}. */

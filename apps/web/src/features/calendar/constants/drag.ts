@@ -43,6 +43,12 @@ export const SCROLL_STEP_PX = 12;
 /** Step of the time that a post takes in the hours of the week, in minutes. */
 export const TIME_STEP_MINUTES = 15;
 
+/**
+ * Distance from its own time under which a post held is still at its place, in minutes: half a step,
+ * 7 px of the grid, from the decision on #235.
+ */
+export const ORIGIN_TOLERANCE_MINUTES = TIME_STEP_MINUTES / 2;
+
 /** Time over an arrow of the header before the page turns, in milliseconds. */
 export const ARROW_HOLD_MS = 600;
 

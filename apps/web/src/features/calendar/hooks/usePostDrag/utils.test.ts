@@ -18,6 +18,9 @@ function stack(html: string): Element[] {
 /** A point of the window. */
 const point = { x: 10, y: 10 };
 
+/** Date of the post held. */
+const origin = { date: '2026-12-03', time: '14:40' };
+
 describe('readAim', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -28,27 +31,27 @@ describe('readAim', () => {
   it('finds the day under the layer of the post held', () => {
     const [layer = null] = stack('<div></div><div data-drop-day="2026-12-18"></div>');
 
-    expect(readAim({ point, layer, cardTop: 0 })).toEqual({ date: '2026-12-18' });
+    expect(readAim({ point, layer, cardTop: 0, origin })).toEqual({ date: '2026-12-18' });
   });
 
   it.each(['previous', 'next'])('finds the "%s" arrow', (arrow) => {
     stack(`<button data-drop-arrow="${arrow}"></button>`);
 
-    expect(readAim({ point, layer: null, cardTop: 0 })).toEqual({ arrow });
+    expect(readAim({ point, layer: null, cardTop: 0, origin })).toEqual({ arrow });
   });
 
   it('finds no day under what covers the calendar, such as a toast', () => {
     stack('<div role="status"></div><div data-drop-day="2026-12-18"></div>');
 
-    expect(readAim({ point, layer: null, cardTop: 0 })).toEqual({});
+    expect(readAim({ point, layer: null, cardTop: 0, origin })).toEqual({});
   });
 
   it('finds nothing out of the targets, nor with an unknown arrow', () => {
     stack('');
-    expect(readAim({ point, layer: null, cardTop: 0 })).toEqual({});
+    expect(readAim({ point, layer: null, cardTop: 0, origin })).toEqual({});
 
     stack('<button data-drop-arrow="up"></button>');
-    expect(readAim({ point, layer: null, cardTop: 0 })).toEqual({});
+    expect(readAim({ point, layer: null, cardTop: 0, origin })).toEqual({});
   });
 
   it('reads the time of the card in the hours of a day of the week', () => {
@@ -57,17 +60,30 @@ describe('readAim', () => {
       new DOMRect(0, 100, 100, 672),
     );
 
-    expect(readAim({ point, layer: null, cardTop: 480 })).toEqual({
+    expect(readAim({ point, layer: null, cardTop: 480, origin })).toEqual({
       date: '2026-12-04',
       row: 'hours',
       time: '14:45',
     });
   });
 
+  it('reads the own time of the post at its place, a step away from it', () => {
+    stack('<div data-drop-day="2026-12-03" data-drop-row="hours"></div>');
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 100, 100, 672),
+    );
+
+    expect(readAim({ point, layer: null, cardTop: 480, origin })).toMatchObject({ time: '14:40' });
+    expect(readAim({ point, layer: null, cardTop: 483, origin })).toMatchObject({ time: '14:45' });
+  });
+
   it.each(['before', 'after'])('finds the row "%s" of a day, without a time', (row) => {
     stack(`<div data-drop-day="2026-12-04" data-drop-row="${row}"></div>`);
 
-    expect(readAim({ point, layer: null, cardTop: 480 })).toEqual({ date: '2026-12-04', row });
+    expect(readAim({ point, layer: null, cardTop: 480, origin })).toEqual({
+      date: '2026-12-04',
+      row,
+    });
   });
 });
 
