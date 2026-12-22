@@ -276,13 +276,14 @@ a change of time too. « Déplacer » does the same without a mouse.
   months are dimmed, say why when aimed at and in a toast on a drop. A drop on today once the time
   has passed opens « Déplacer la publication » on today, its error shown, the focus on « Heure ».
 - **Other months** (`hooks/useArrowHold/`): holding the post over an arrow of the header turns the
-  month after 600 ms, then every 900 ms.
+  month after 600 ms, then every 900 ms. The months turned stay out of the address and of the history
+  (`hooks/useTurnedMonth/`): when nothing moves, the first month shows again at once.
 - **Saving** (`hooks/usePendingMoves/`): the post shows at its new day at once, with
   « Enregistrement… » after 300 ms. It goes back when the move fails, with « Réessayer ». Its new
   place keeps an outline as long as the toast with « Annuler » shows, and takes the focus
   (`hooks/useSettledPost/`).
 - **Screen readers** (`components/MoveAnnouncer/`): a polite live region says the lift, each day
-  aimed at and the end without a move, once each; the toast alone says the result.
+  aimed at, « place d’origine » included, and the end without a move, once each; the toast alone says the result.
 - **Reduced motion**: with `prefers-reduced-motion`, nothing moves on its own.
 
 ### Editor

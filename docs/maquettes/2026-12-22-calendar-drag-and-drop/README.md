@@ -75,7 +75,9 @@ for a day of another month, and what only screen readers say.
 - The click that follows a drag is swallowed, so a drop never opens the week or the detail.
 - A long press never opens the link menu of the browser and never selects text.
 - Near an edge of the scrolled area (48 px), the page scrolls while a post is held.
-- A drop on the same place does nothing: no request, no toast.
+- The place of origin is never a target. Aimed at, it takes no target state and no refused state, even
+  when its date has passed: it keeps the look of the place left behind. A drop there cancels the
+  move: no request, no toast.
 - While a post is being saved, it cannot be lifted again; the others can.
 
 These numbers are named constants of the feature, not design tokens.
@@ -86,10 +88,16 @@ The day changes, the time stays. The drop saves at once.
 
 - Target: any day of the shown month from today on. Its cell takes the target state and shows the
   time the post keeps.
-- Past days are refused with « Jour passé ». The days of another month are refused too.
+- Past days are refused with « Jour passé », whatever their month; the other days of another month are
+  refused with « Autre mois ». The day of origin is never refused.
 - **Another month**: holding the post over a header arrow for 600 ms turns the page, then again every
   900 ms while it stays there. The outline of the arrow fills during the wait. The « Déplacer »
   dialog does the same without dragging.
+- **The page turned, then nothing was moved** (Escape, a release outside the targets, a drop on a
+  refused target or on the place of origin, a drop that opens the dialog): the calendar shows again,
+  at once, the month it showed when the post was lifted, and the post goes back to its place there.
+  The turned pages leave no entry in the history of the browser. After an accepted drop, the view
+  stays, even when the save fails.
 - **Today, when the time of the post has passed**: the post goes back to its place and the dialog
   opens on today, with the time of the post, the error « Cette heure est passée. Choisissez une date
   et une heure à venir. » and the focus on « Heure » (`move-dialog-past-time`).
@@ -106,7 +114,8 @@ The day and the time change. The drop saves at once.
   grid never shifts during a drag. A drop there opens the dialog on the aimed day with the time of
   the post, since these rows hold no exact position. A post dragged out of them into the grid takes
   the time of the slot.
-- Another week: the header arrows, as in the month.
+- Another week: the header arrows, as in the month, with the same return to the first week, and its open
+  detail, when nothing was moved.
 
 ### Month, tablet (768 to 1199 px): `TabletMonth`, `DayPanel`
 
@@ -135,7 +144,7 @@ Every value is a token of `docs/design-system/tokens.json`. A state is never tol
 | State | Look |
 | --- | --- |
 | Rest | Unchanged |
-| Hover, mouse only | `accent` border, six-dot grip at the top right, cursor `grab` |
+| Hover, mouse only | `accent` border, six-dot grip at the top right, 8 × 14 px, inside the right padding of the card so that it never covers the text, cursor `grab` |
 | Keyboard focus | The focus ring of the kit, and the grip |
 | Lifted | 2 px `accent` outline, `shadow-dialog`, cursor `grabbing` |
 | Place left behind | `surface-sunken` background, dashed `ink-muted` outline, muted title, « 09:30 · Déplacement », no networks |
@@ -225,10 +234,11 @@ button is absent, not disabled, when the reader cannot move the post.
 ## 7. Screen readers
 
 - One polite live region for the move, apart from the toasts, says the texts of `texts.md`, section 6:
-  lifted, target, refused target with its reason, cancelled. The target is said when it changes, not
-  at every movement.
+  lifted, target, refused target with its reason, place of origin when the post comes back over it,
+  cancelled. The target is said when it changes, not at every movement.
 - The result is said by the toast alone, never twice.
 - The dialog is named by its title and described by the current date of the post. Its errors are tied
   to their field.
-- After a drop, the focus is on the moved post at its new place.
+- After a drop, the focus is on the moved post at its new place; after a cancelled or refused move, on
+  the post at its former place.
 - Every target of touch is at least 44 × 44 px.
