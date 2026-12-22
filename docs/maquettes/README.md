@@ -147,3 +147,20 @@ Les écarts remontés pendant le développement jusqu’au 9 décembre 2026 sont
 Avant de livrer ou de modifier une maquette : `python3 docs/maquettes/check_tokens.py`. Il refuse toute couleur, taille de texte, marge ou rayon absent des jetons.
 
 La table « Couleurs en dur et jetons » plus haut garde les anciennes valeurs pour mémoire : les maquettes n’en contiennent plus aucune hors jetons.
+
+## Paquet du 22 décembre 2026 : déplacer une publication
+
+Le dossier [2026-12-22-calendar-drag-and-drop/](2026-12-22-calendar-drag-and-drop/README.md) est le paquet de design livré par l’issue #205, copié sans changement : déplacer une publication du calendrier en la faisant glisser, ou avec l’action « Déplacer ». Il s’ajoute aux maquettes du calendrier et n’en remplace aucune. Son `README.md` décrit le comportement : gestes, cibles, états, mouvement et accessibilité.
+
+Ses planches sont du HTML et du CSS simples, sans trous ni script : elles s’ouvrent telles quelles dans un navigateur. Chacune a sa capture du même nom dans `captures/`.
+
+| Planches (`mockups/`) | Ce qu’elles montrent | Complètent |
+| --- | --- | --- |
+| month-drag.html, month-saved.html | Mois, ordinateur : publication tenue, puis déplacée | Calendar.dc.html |
+| week-drag.html | Semaine : publication tenue au dessus d’un créneau, « Déplacer » dans le détail | CalendarWeek.dc.html |
+| tablet-drag.html | Mois, tablette : appui long, puis dépôt sur un jour | TabletCalendar.dc.html |
+| phone-rest.html, phone-drag.html, phone-move-panel.html | Téléphone : au repos, carte tenue, panneau « Déplacer la publication » | MobileCalendar.dc.html |
+| move-dialog.html, move-dialog-daily.html, move-dialog-past-time.html, move-dialog-failed.html | Fenêtre « Déplacer la publication » : simple, quotidienne, heure passée, échec | toutes les vues |
+| event-states.html, messages.html | Tous les états du déplacement, tous les messages | toutes les vues |
+
+Ses textes sont repris dans [textes.md](textes.md) et ses jetons `motion` dans `../design-system/tokens.json`.
