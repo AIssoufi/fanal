@@ -32,6 +32,8 @@ export interface ThemeValues {
   space: Record<string, string>;
   /** Corner radii, keyed without the `radius-` prefix: `sm`, `2xl`. */
   radius: Record<string, string>;
+  /** Durations and curve of the movements, keyed without the `motion-` prefix: `fast`, `ease`. */
+  motion: Record<string, string>;
   /** Component sizes, keyed by token name: `controlLg`, `sidebarWidth`. */
   size: Record<string, string>;
 }

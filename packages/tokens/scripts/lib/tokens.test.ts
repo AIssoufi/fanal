@@ -43,6 +43,15 @@ describe('buildThemeValues', () => {
     expect(values.dark.shadow.dialog).toBe('0 24px 60px rgba(0,0,0,0.6)');
   });
 
+  it('reads the durations and the curve of the movements, the same in both themes', () => {
+    expect(values.light.motion).toEqual({
+      fast: '120ms',
+      base: '180ms',
+      ease: 'cubic-bezier(0.2, 0, 0, 1)',
+    });
+    expect(values.dark.motion).toEqual(values.light.motion);
+  });
+
   it('gives each typography style its font stack, weight and letter spacing', () => {
     expect(values.light.text.displayXl).toEqual({
       fontFamily: '"Space Grotesk", system-ui, sans-serif',

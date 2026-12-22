@@ -1,6 +1,6 @@
 # @fanal/tokens
 
-The design tokens of [Fanal](https://github.com/AIssoufi/fanal), a social media post scheduler: colors, shadows, fonts, text styles, spacing, radii and sizes, in a light and a dark theme. They are generated from the `tokens.json` file of the design system and compiled with [vanilla-extract](https://vanilla-extract.style): the package holds plain JavaScript and CSS, so an app needs no vanilla-extract compiler to use them.
+The design tokens of [Fanal](https://github.com/AIssoufi/fanal), a social media post scheduler: colors, shadows, fonts, text styles, spacing, radii, motion and sizes, in a light and a dark theme. They are generated from the `tokens.json` file of the design system and compiled with [vanilla-extract](https://vanilla-extract.style): the package holds plain JavaScript and CSS, so an app needs no vanilla-extract compiler to use them.
 
 The components built on them are [`@fanal/ui`](https://www.npmjs.com/package/@fanal/ui). The [Storybook](https://storybook.issoufi.fr) shows every token.
 
