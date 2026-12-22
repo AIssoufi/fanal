@@ -136,7 +136,7 @@ Jamais de Danger sans confirmation, jamais deux boutons de danger côte à côte
 
 - En-tête aligné à gauche, avec une croix de fermeture ; pas de ligne sous l’en-tête.
 - Boutons du pied alignés à droite : l’action principale à droite, l’action secondaire à sa gauche.
-- Sur téléphone, le dialogue s’ouvre en panneau depuis le bas, avec « Fermer » en haut.
+- Sur téléphone, le dialogue s’ouvre en panneau depuis le bas. Il garde la croix à droite du titre, nommée « Fermer » pour les lecteurs d’écran (jamais le mot affiché sur sa propre ligne), et le filet `surface-sunken` au-dessus des boutons.
 - Une confirmation ne s’affiche que pour une action qu’on ne peut pas défaire simplement (supprimer, se retirer ses propres droits, déconnecter un compte).
 
 ### Retours
