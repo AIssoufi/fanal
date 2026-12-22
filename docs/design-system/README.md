@@ -44,7 +44,7 @@ Deux familles hébergées sur Google Fonts : Space Grotesk pour le titrage (`dis
 
 - Grille de 4 px : `space-1` à `space-10`. Cartes : `space-6` à l'horizontale, `space-5` entre cartes. Page : `space-8` en haut, `space-10` sur les côtés.
 - Rayons : `radius-md` pour les contrôles, `radius-lg` pour les puces et l'éditeur, `radius-xl` pour les cartes, `radius-2xl` pour les dialogues, `radius-full` pour les filtres, onglets et compteurs.
-- L'interface est plate : contours `border` plutôt qu'ombres. Deux ombres seulement : `shadow-raised` (segment sélectionné) et `shadow-dialog` (fenêtre au dessus d'un voile).
+- L'interface est plate : contours `border` plutôt qu'ombres. Deux ombres seulement : `shadow-raised` (segment sélectionné) et `shadow-dialog` (fenêtre au dessus d'un voile, publication tenue pendant un déplacement).
 
 ### Mise en page
 
