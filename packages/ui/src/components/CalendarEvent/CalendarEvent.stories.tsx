@@ -24,6 +24,7 @@ const meta = {
       },
       a11y: [
         'Pastilles des réseaux nommées (`role="img"`), faute de place pour leur nom.',
+        'Poignée décorative : masquée aux lecteurs d’écran et sans arrêt au clavier.',
         'Forme compacte : l’état reste lu par les lecteurs d’écran, masqué à l’écran.',
       ],
       tokens: [
@@ -39,6 +40,11 @@ const meta = {
         'on-warning-tint',
         'danger-tint',
         'danger',
+        'accent',
+        'surface-sunken',
+        'shadow-dialog',
+        'motion-fast',
+        'motion-ease',
         'radius-sm',
       ],
     },
@@ -55,6 +61,16 @@ const meta = {
       description: 'Réseaux de la publication ; les inconnus et les doublons sont écartés',
     },
     compact: { description: 'Forme courte de la vue semaine : l’heure et le titre sur une ligne' },
+    movable: {
+      description:
+        'Publication que l’utilisateur peut glisser : poignée au survol de la souris et au focus',
+    },
+    moveState: {
+      control: 'inline-radio',
+      options: ['lifted', 'left', 'saving', 'moved'],
+      description:
+        'Étape du déplacement : tenue, place laissée, en cours d’enregistrement, tout juste déplacée',
+    },
     className: { description: 'Classe ajoutée à l’évènement, pour le placer dans sa case' },
   },
 } satisfies Meta<typeof CalendarEvent>;
@@ -126,4 +142,52 @@ export const Compact: Story = {
       </div>
     ),
   ],
+};
+
+/** Post of the steps of a move, from the `event-states` board of 22 December 2026. */
+const MOVED_POST = {
+  status: 'scheduled',
+  time: '09:30',
+  title: 'Nouvelles suspensions',
+  networks: ['facebook', 'linkedin', 'x'],
+} satisfies Story['args'];
+
+/** A post that the user may drag: point at it, or give the focus to its link, to see its grip. */
+export const Movable: Story = {
+  name: 'Déplaçable',
+  args: { ...MOVED_POST, movable: true },
+  decorators: [
+    (Story) => (
+      <a
+        href="#deplacable"
+        style={{ display: 'inline-flex', color: 'inherit', textDecoration: 'none' }}
+      >
+        <Story />
+      </a>
+    ),
+  ],
+};
+
+/** A post held under the pointer. */
+export const Lifted: Story = {
+  name: 'Tenue',
+  args: { ...MOVED_POST, moveState: 'lifted' },
+};
+
+/** The place that a held post leaves. */
+export const Left: Story = {
+  name: 'Place laissée',
+  args: { ...MOVED_POST, moveState: 'left' },
+};
+
+/** A post at its new place, while its date is being saved. */
+export const Saving: Story = {
+  name: 'En cours d’enregistrement',
+  args: { ...MOVED_POST, moveState: 'saving' },
+};
+
+/** A post just moved, for as long as its toast offers « Annuler ». */
+export const Moved: Story = {
+  name: 'Tout juste déplacée',
+  args: { ...MOVED_POST, movable: true, moveState: 'moved' },
 };

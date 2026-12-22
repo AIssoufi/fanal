@@ -5,7 +5,15 @@ import type { Network } from '../../constants/networks';
 import { EVENT_STATUSES, type EventStatus } from '../../constants/postStatuses';
 import { visuallyHidden } from '../../styles/visuallyHidden.css';
 import { CalendarEvent } from './CalendarEvent';
-import { compactTitle, eventRecipe, metaRecipe } from './CalendarEvent.css';
+import {
+  compactTitle,
+  eventRecipe,
+  grip,
+  metaRecipe,
+  movable,
+  moveStates,
+} from './CalendarEvent.css';
+import type { EventMoveState } from './types';
 
 describe('CalendarEvent', () => {
   it('renders nothing without a status', () => {
@@ -109,5 +117,83 @@ describe('CalendarEvent', () => {
 
     expect(screen.queryByRole('img')).toBeNull();
     expect(container.firstElementChild?.children).toHaveLength(2);
+  });
+
+  it('shows its grip only when the user may move it', () => {
+    const { container, rerender } = render(<CalendarEvent status="scheduled" time="09:30" />);
+    expect(container.querySelector(`.${grip}`)).toBeNull();
+    expect(container.firstElementChild).not.toHaveClass(movable);
+
+    rerender(<CalendarEvent status="scheduled" time="09:30" movable />);
+    expect(container.querySelector(`.${grip}`)).toHaveAttribute('aria-hidden', 'true');
+    expect(container.firstElementChild).toHaveClass(movable);
+  });
+
+  it.each(['lifted', 'left', 'saving'] as const)(
+    'has no grip while its move is at "%s"',
+    (moveState) => {
+      const { container } = render(
+        <CalendarEvent status="scheduled" time="09:30" movable moveState={moveState} />,
+      );
+
+      expect(container.querySelector(`.${grip}`)).toBeNull();
+      expect(container.firstElementChild).toHaveClass(moveStates[moveState]);
+    },
+  );
+
+  it('keeps its grip once moved, since it can move again', () => {
+    const { container } = render(<CalendarEvent status="scheduled" movable moveState="moved" />);
+
+    expect(container.querySelector(`.${grip}`)).not.toBeNull();
+    expect(container.firstElementChild).toHaveClass(moveStates.moved);
+  });
+
+  it('writes « Déplacement » without networks in the place left behind', () => {
+    render(
+      <CalendarEvent
+        status="scheduled"
+        time="09:30"
+        title="Nouvelles suspensions"
+        networks={['x']}
+        moveState="left"
+      />,
+    );
+
+    expect(screen.getByText('09:30 · Déplacement')).toBeInTheDocument();
+    expect(screen.getByText('Nouvelles suspensions')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it.each([false, true])(
+    'writes « Enregistrement… » in place of the time and the state (compact: %s)',
+    (compact) => {
+      const { container } = render(
+        <CalendarEvent
+          status="scheduled"
+          time="09:30"
+          title="Nouvelles suspensions"
+          moveState="saving"
+          compact={compact}
+        />,
+      );
+
+      expect(container.firstElementChild?.textContent).toBe('Enregistrement…Nouvelles suspensions');
+    },
+  );
+
+  it('keeps the former time in the short place left behind', () => {
+    render(<CalendarEvent status="scheduled" time="18:00" moveState="left" compact />);
+
+    expect(screen.getByText('18:00')).toBeInTheDocument();
+    expect(screen.getByText('· Déplacement')).toHaveClass(visuallyHidden);
+  });
+
+  it('ignores an unknown step of a move', () => {
+    const { container } = render(
+      <CalendarEvent status="scheduled" time="09:30" moveState={'gone' as EventMoveState} />,
+    );
+
+    expect(screen.getByText('09:30 · Programmée')).toBeInTheDocument();
+    expect(container.firstElementChild?.className).not.toContain('undefined');
   });
 });
