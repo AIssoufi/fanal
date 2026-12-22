@@ -9,21 +9,25 @@
  *
  * - `--tarballs <folder>` keeps the checked tarballs in that empty folder, for their publication
  *   (`pnpm packages:publish`).
- * - `--registry` checks a publication instead: the app installs from npm the versions that the
- *   `package.json` of the packages give, then npm verifies their signatures and each one must
- *   carry a provenance attestation.
+ * - `--registry` checks a publication instead: once the registry shows the versions that the
+ *   `package.json` of the packages give, the app installs them from npm, then npm verifies their
+ *   signatures and each one must carry a provenance attestation.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { REGISTRY_INSTALL_ATTEMPTS, REGISTRY_RETRY_DELAY_MS } from './constants.ts';
+import { REGISTRY_WAIT_INTERVAL_MS, REGISTRY_WAIT_LIMIT_MS } from './constants.ts';
 import { checkConsumerBuild, writeConsumer } from './consumer.ts';
-import { findVersionsWithoutProvenance, readPackageVersions } from './registry.ts';
+import {
+  fetchVisibleVersions,
+  findVersionsWithoutProvenance,
+  readPackageVersions,
+} from './registry.ts';
 import { reportProblems, run } from './steps.ts';
 import { keepTarballs, packAndCheckTarballs } from './tarballs.ts';
 import { readCheckOptions } from './utils/options.ts';
-import { runWithRetries } from './utils/retry.ts';
+import { waitForVersions } from './utils/registryWait.ts';
 
 const workFolder = mkdtempSync(join(tmpdir(), 'fanal-packages-'));
 const consumerFolder = join(workFolder, 'app');
@@ -40,17 +44,19 @@ try {
       );
 
   writeConsumer({ folder: consumerFolder, dependencies });
-  // A version published a moment ago can take a few seconds to reach every server of npm.
-  await runWithRetries({
-    attempts: isRegistryCheck ? REGISTRY_INSTALL_ATTEMPTS : 1,
-    delayMs: REGISTRY_RETRY_DELAY_MS,
-    action: () => {
-      run({ command: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: consumerFolder });
-    },
-    onRetry: (attempt) => {
-      console.log(`\nInstall ${String(attempt)} failed; trying again shortly.`);
-    },
-  });
+  if (isRegistryCheck) {
+    // npm processes a version for a few minutes after it accepted its publication.
+    await waitForVersions({
+      versions,
+      readVersions: fetchVisibleVersions,
+      limitMs: REGISTRY_WAIT_LIMIT_MS,
+      intervalMs: REGISTRY_WAIT_INTERVAL_MS,
+      onWait: (reason) => {
+        console.log(`Waiting for the npm registry: ${reason}`);
+      },
+    });
+  }
+  run({ command: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: consumerFolder });
   if (isRegistryCheck) {
     run({ command: 'npm', args: ['audit', 'signatures'], cwd: consumerFolder });
     reportProblems({ Provenance: findVersionsWithoutProvenance(versions) });
