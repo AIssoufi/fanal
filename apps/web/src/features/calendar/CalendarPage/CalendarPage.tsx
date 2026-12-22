@@ -22,6 +22,7 @@ import { useMonthDrag } from '../hooks/useMonthDrag/useMonthDrag';
 import { canTakeFocus } from '../hooks/useSettledPost/utils';
 import { useMoveOpening } from '../hooks/useMoveOpening/useMoveOpening';
 import { usePendingMoves } from '../hooks/usePendingMoves/usePendingMoves';
+import { useTurnedMonth } from '../hooks/useTurnedMonth/useTurnedMonth';
 import { applyMoves } from '../utils/drag';
 import {
   countEntries,
@@ -73,7 +74,15 @@ export function CalendarPage() {
   const { hidden, toggle } = useHiddenNetworks();
   const isTablet = useMediaQuery(TABLET_ONLY_MEDIA);
   const today = getToday({ now: new Date(), timeZone });
-  const day = jour ?? today;
+  const {
+    shownDay: day,
+    turnTo,
+    putBack,
+    keep,
+  } = useTurnedMonth({
+    day: jour ?? today,
+    onKeep: (nextDay) => navigate({ to: '/calendrier', search: { jour: nextDay } }),
+  });
   const period = getMonthPeriod({ day, timeZone });
   const { data, isPlaceholderData } = useQuery({
     ...calendarQueryOptions(period ?? NO_PERIOD),
@@ -109,13 +118,13 @@ export function CalendarPage() {
   };
 
   /**
-   * Shows the month before or after.
+   * Gives a day of the month before or after.
    *
    * @param arrow Arrow of the header.
+   * @returns The day, `YYYY-MM-DD`, or `undefined` out of the calendar.
    */
-  const turnMonth = (arrow: ArrowDirection) => {
-    showMonth(shiftMonth({ day, months: arrow === 'next' ? MONTH_STEP : -MONTH_STEP }));
-  };
+  const getDayBeyond = (arrow: ArrowDirection) =>
+    shiftMonth({ day, months: arrow === 'next' ? MONTH_STEP : -MONTH_STEP });
 
   const days = getMonthGrid(day);
   const savingIds = new Set(pendingMoves.map(({ post }) => post.id));
@@ -126,8 +135,17 @@ export function CalendarPage() {
     today,
     timeZone,
     savingIds,
-    onTurn: turnMonth,
-    onDrop: saveMove,
+    onTurn: (turned) => {
+      const nextDay = getDayBeyond(turned);
+      if (nextDay !== undefined) {
+        turnTo(nextDay);
+      }
+    },
+    onPutBack: putBack,
+    onDrop: (move) => {
+      keep();
+      saveMove(move);
+    },
     onTimePast: openMoveOn,
   });
   const moveStates = getMoveStates({ heldId: held?.post.id, movedId, pendingMoves });
@@ -159,13 +177,13 @@ export function CalendarPage() {
         title={formatMonthTitle(day)}
         view="mois"
         onPrevious={() => {
-          turnMonth('previous');
+          showMonth(getDayBeyond('previous'));
         }}
         onToday={() => {
           showMonth(undefined);
         }}
         onNext={() => {
-          turnMonth('next');
+          showMonth(getDayBeyond('next'));
         }}
         onViewChange={(view) => {
           void navigate({ to: '/calendrier', search: { vue: view, jour: day } });
@@ -201,7 +219,7 @@ export function CalendarPage() {
               entriesByDay={groupEntriesByDay(entries)}
               today={today}
               isUpdating={isPlaceholderData}
-              isDragging={held !== undefined}
+              heldDate={held?.origin.date}
               dropDay={dropDay}
               moveStates={moveStates}
               savingIds={savingIds}

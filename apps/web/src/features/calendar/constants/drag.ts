@@ -26,6 +26,8 @@ export const SAVING_NOTICE_DELAY_MS = 300;
 export const DRAG_TEXTS = {
   pastDay: 'Jour passé',
   otherMonth: 'Autre mois',
+  /** « jeudi 3 décembre, place d’origine », read out alone: the day itself shows no target. */
+  own: 'place d’origine',
   /** « « Portrait de verrier » : déplacement commencé, depuis jeudi 3 décembre à 12 h 00. » */
   lifted: `${NO_BREAK_SPACE}: déplacement commencé, depuis`,
   abandoned: 'Déplacement abandonné.',

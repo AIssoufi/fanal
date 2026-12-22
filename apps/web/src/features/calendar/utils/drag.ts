@@ -144,15 +144,19 @@ export interface DescribeDropDayParams {
  * Writes what screen readers say of the day aimed at.
  *
  * @param params The day aimed at and the day it is.
- * @returns « samedi 5 décembre, 12 h 00 », or « mercredi 2 décembre, jour passé ».
+ * @returns « samedi 5 décembre, 12 h 00 », « mercredi 2 décembre, jour passé » or « jeudi 3 décembre,
+ * place d’origine ».
  */
 export function describeDropDay({ dropDay, today }: DescribeDropDayParams): string {
   const day = formatMoveDay({ date: dropDay.date, today });
-  const detail =
-    dropDay.kind === 'refused'
-      ? DRAG_TEXTS[dropDay.reason].toLowerCase()
-      : formatMoveHour(dropDay.time);
-  return `${day}, ${detail}`;
+  switch (dropDay.kind) {
+    case 'own':
+      return `${day}, ${DRAG_TEXTS.own}`;
+    case 'refused':
+      return `${day}, ${DRAG_TEXTS[dropDay.reason].toLowerCase()}`;
+    case 'open':
+      return `${day}, ${formatMoveHour(dropDay.time)}`;
+  }
 }
 
 /** A post on its way to a new date. */

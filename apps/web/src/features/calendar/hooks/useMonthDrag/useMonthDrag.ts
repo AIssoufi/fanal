@@ -1,4 +1,5 @@
 import { type RefObject, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import type { PostResponse } from '../../../../api/types';
 import { useToast } from '../../../../hooks/useToast/useToast';
@@ -37,6 +38,8 @@ export interface UseMonthDragParams {
   savingIds: ReadonlySet<string>;
   /** Shows the month before or after. */
   onTurn: (arrow: ArrowDirection) => void;
+  /** Shows again the month where the post was held, since nothing moved. */
+  onPutBack: () => void;
   /** Saves the new date of a post. */
   onDrop: (move: PostMove) => void;
   /** Asks for another time: that of the post has passed on the day aimed at. */
@@ -84,7 +87,7 @@ const NO_AIM: Aim = {};
  * Drags a post of the month to another day, which keeps its time, from the design package of
  * 22 December 2026. The post drops on any day of the month shown from today on; a day that has
  * passed or that belongs to another month says why it does not take it. Held over an arrow of the
- * header, the post turns the month. A post that may not move is not held, and a toast says why.
+ * header, the post turns the month; when nothing moves in the end, the first month shows again. A post that may not move is not held, and a toast says why.
  *
  * @param params The month, and what to do with a drop.
  * @returns The post held, what it aims at and how to start.
@@ -97,6 +100,7 @@ export function useMonthDrag({
   timeZone,
   savingIds,
   onTurn,
+  onPutBack,
   onDrop,
   onTimePast,
 }: UseMonthDragParams): UseMonthDragResult {
@@ -173,9 +177,15 @@ export function useMonthDrag({
     setAim(NO_AIM);
   };
 
+  /** Puts the post held back at its place, in the month where it was held. */
+  const putBack = () => {
+    onPutBack();
+    letGo();
+  };
+
   /** Gives the drag up. */
   const abandon = () => {
-    letGo();
+    putBack();
     setIsAbandoned(true);
   };
 
@@ -191,8 +201,8 @@ export function useMonthDrag({
       abandon();
       return;
     }
-    letGo();
     if (dropDay.kind === 'refused') {
+      putBack();
       showToast({ group: MOVE_TOAST_GROUP, message: DRAG_TOASTS[dropDay.reason] });
       return;
     }
@@ -204,11 +214,12 @@ export function useMonthDrag({
       now: new Date(),
     });
     if (check.scheduledAt === undefined) {
-      // The dialog gives the focus back to the post once it closes.
-      findPostLink(post.id)?.focus({ preventScroll: true });
+      // The post has the focus before the dialog opens, which gives it back once it closes.
+      flushSync(putBack);
       onTimePast({ post, aimedDate: dropDay.date });
       return;
     }
+    letGo();
     onDrop({ post, scheduledAt: check.scheduledAt });
   };
 

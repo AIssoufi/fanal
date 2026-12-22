@@ -145,6 +145,12 @@ describe('describeDropDay', () => {
     ).toBe('samedi 5\u00a0décembre, 12\u00a0h\u00a000');
   });
 
+  it('names the place of origin, without its time', () => {
+    expect(
+      describeDropDay({ dropDay: { kind: 'own', date: TODAY, time: '12:00' }, today: TODAY }),
+    ).toBe('jeudi 3\u00a0décembre, place d’origine');
+  });
+
   it.each([
     ['pastDay', 'mercredi 2\u00a0décembre, jour passé'],
     ['otherMonth', 'mercredi 2\u00a0décembre, autre mois'],

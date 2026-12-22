@@ -13,6 +13,7 @@ import {
   openTestSession,
   openViewerTestSession,
 } from '../../../test/session';
+import { closedDay } from './MonthGrid/MonthGrid.css';
 
 /** Thursday 3 December 2026, 10:20 in Paris, the time of the boards. */
 const NOW = new Date('2026-12-03T09:20:00Z');
@@ -286,6 +287,88 @@ describe('CalendarPage, dragging a post', () => {
       await screen.findByText(/^Publication déplacée au vendredi 8\sjanvier\s2027 à 16\sh\s00\.$/u),
     ).toBeInTheDocument();
     expect(history.location.search).toContain('2027-01');
+    act(() => {
+      history.back();
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Décembre 2026' });
+  });
+
+  it.each([
+    ['Escape', () => fireEvent.keyDown(window, { key: 'Escape' }), 'Déplacement abandonné.'],
+    [
+      'a release out of the days',
+      () => {
+        aimAt(undefined);
+        release();
+      },
+      'Déplacement abandonné.',
+    ],
+    [
+      'a refused day',
+      () => {
+        aimAt(dayCell('2026-12-28'));
+        release();
+      },
+      '',
+    ],
+  ])(
+    'shows the first month again after %s, without a trace in the history',
+    async (_name, giveUp, said) => {
+      const { history } = await openMonth();
+      const visits = history.length;
+
+      lift('Bonne année 2027');
+      aimAt(screen.getByRole('button', { name: 'Mois suivant' }));
+      await screen.findByRole('heading', { level: 1, name: 'Janvier 2027' });
+      expect(history.location.search).toBe('');
+      giveUp();
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Décembre 2026');
+      expect(getPost('Bonne année 2027', '2026-12-31')).toHaveFocus();
+      expect(announcement()).toBe(said);
+      expect(history.length).toBe(visits);
+      expect(history.location.search).toBe('');
+    },
+  );
+
+  it('opens the dialog over the first month after a drop on today, its time passed', async () => {
+    const { history } = await openMonth();
+    lift('Nouvelles suspensions');
+    aimAt(screen.getByRole('button', { name: 'Mois suivant' }));
+    await screen.findByRole('heading', { level: 1, name: 'Janvier 2027' });
+    aimAt(dayCell('2027-01-08'));
+    release();
+    await screen.findByText(/^Publication déplacée/u);
+    const visits = history.length;
+
+    lift('Nouvelles suspensions');
+    aimAt(screen.getByRole('button', { name: 'Mois précédent' }));
+    await screen.findByRole('heading', { level: 1, name: 'Décembre 2026' });
+    aimAt(dayCell('2026-12-03'));
+    release();
+
+    const dialog = await screen.findByRole('dialog', { name: 'Déplacer la publication' });
+    expect(within(dialog).getByLabelText('Date')).toHaveValue('2026-12-03');
+    expect(findPost('Nouvelles suspensions', '2027-01-08')).toBeDefined();
+    expect(history.length).toBe(visits);
+  });
+
+  it('never refuses the day of origin, even past', async () => {
+    const sent = recordMoves();
+    await openMonth();
+    vi.setSystemTime(new Date('2026-12-13T09:20:00Z'));
+
+    lift('Nouvelles suspensions');
+    aimAt(dayCell('2026-12-18'));
+    aimAt(dayCell('2026-12-10'));
+    expect(within(dayCell('2026-12-10')).queryByText('Jour passé')).toBeNull();
+    expect(dayCell('2026-12-10')).not.toHaveClass(closedDay);
+    expect(dayCell('2026-12-11')).toHaveClass(closedDay);
+    expect(announcement()).toMatch(/^jeudi 10\sdécembre, place d’origine$/u);
+    release();
+
+    expect(announcement()).toBe('Déplacement abandonné.');
+    expect(sent).toEqual([]);
   });
 
   it.each([
@@ -335,7 +418,7 @@ describe('CalendarPage, dragging a post', () => {
     aimAt(undefined);
     expect(announcement()).toBe('');
     aimAt(dayCell('2026-12-03'));
-    expect(announcement()).toMatch(/^jeudi 3\sdécembre, 12\sh\s00$/u);
+    expect(announcement()).toMatch(/^jeudi 3\sdécembre, place d’origine$/u);
   });
 
   it('opens the week with a plain click, the grip out of the tab order', async () => {

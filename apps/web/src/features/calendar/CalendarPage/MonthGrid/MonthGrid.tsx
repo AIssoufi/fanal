@@ -20,12 +20,8 @@ export interface MonthGridProps {
   today?: string;
   /** Whether the posts are those of another month or filter, still loading. */
   isUpdating?: boolean;
-  /**
-   * Whether a post is held over the grid, whose closed days are then dimmed.
-   *
-   * @default false
-   */
-  isDragging?: boolean;
+  /** Day of the post held, `YYYY-MM-DD`: the other days that do not take it are dimmed meanwhile. */
+  heldDate?: string;
   /** Day under the post held, and what it does with it; none by default. */
   dropDay?: DropDay;
   /** Step of the move of each post that has one, by id. */
@@ -62,7 +58,7 @@ export function MonthGrid({
   entriesByDay = NO_ENTRIES,
   today,
   isUpdating = false,
-  isDragging = false,
+  heldDate,
   dropDay,
   moveStates = NO_MOVE_STATES,
   savingIds = NO_SAVING,
@@ -91,7 +87,7 @@ export function MonthGrid({
               day={day}
               entries={day.isInMonth ? entriesByDay.get(day.date) : undefined}
               isToday={day.date === today}
-              isClosed={isDragging && getDayRefusal({ day, today }) !== undefined}
+              isClosed={isClosedTo({ day, today, heldDate })}
               dropDay={dropDay?.date === day.date ? dropDay : undefined}
               moveStates={moveStates}
               savingIds={savingIds}
@@ -102,6 +98,18 @@ export function MonthGrid({
       </div>
     </section>
   );
+}
+
+/** Parameters of {@link isClosedTo}. */
+interface IsClosedToParams extends Pick<MonthGridProps, 'today' | 'heldDate'> {
+  /** The day. */
+  day: CalendarDay;
+}
+
+/** Tells whether a post is held and a day does not take it; its own day is never refused. */
+function isClosedTo({ day, today, heldDate }: IsClosedToParams): boolean {
+  const isAnotherDay = heldDate !== undefined && heldDate !== day.date;
+  return isAnotherDay && getDayRefusal({ day, today }) !== undefined;
 }
 
 /** Props of {@link MonthDay}. */

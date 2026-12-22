@@ -169,6 +169,8 @@ test('drags a post to other days of the month', async ({ page, request }) => {
     await expect(
       page.getByText('Ce jour est passé. Choisissez aujourd’hui ou un jour à venir.'),
     ).toBeVisible();
-    await expect(getPost(pastDay)).toHaveCount(0);
+    // Nothing moved: the month of the post shows again, the focus on the post.
+    await expect(pastDay).toHaveCount(0);
+    await expect(getPost(shown)).toBeFocused();
   });
 });
