@@ -1,6 +1,7 @@
 import { Icon, SegmentedControl } from '@fanal/ui';
 
 import { PlannedDateFields } from '../../../../components/PlannedDateFields/PlannedDateFields';
+import type { PlannedDateLayout } from '../../../../components/PlannedDateFields/types';
 import { REVIEWED_MODE_OPTIONS } from '../../constants/review';
 import { MODE_OPTIONS, SCHEDULE_TEXTS } from '../../constants/texts';
 import type { ComposeMode } from '../../store/types';
@@ -67,6 +68,13 @@ export interface ScheduleFieldsProps {
    * the time, and the time field offers them first. None by default.
    */
   slots?: readonly string[];
+  /**
+   * Layout of the planned date: `inline` in the card of a computer, `stacked` in the panel of a
+   * phone.
+   *
+   * @default 'inline'
+   */
+  layout?: PlannedDateLayout;
 }
 
 /**
@@ -92,6 +100,7 @@ export function ScheduleFields({
   disabled = false,
   requiresReview = false,
   slots,
+  layout = 'inline',
 }: ScheduleFieldsProps) {
   const isScheduled = mode === 'schedule';
 
@@ -116,6 +125,7 @@ export function ScheduleFields({
             dateError={dateError}
             disabled={disabled}
             slots={slots}
+            layout={layout}
           />
           <label className={styles.repeat}>
             <input

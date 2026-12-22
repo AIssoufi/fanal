@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from '../../../../test/axe';
+import { listScheduleTexts } from '../../../../test/schedule';
 import { ScheduleCard } from './ScheduleCard';
 
 describe('ScheduleCard', () => {
@@ -141,6 +142,19 @@ describe('ScheduleCard', () => {
       '18:00',
     ]);
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('keeps the time zone next to the time, before the usual slots', () => {
+    const { container } = render(<ScheduleCard slots={['09:30']} />);
+
+    expect(listScheduleTexts(container)).toEqual([
+      'Date',
+      'Heure',
+      'Fuseau horaire',
+      'Créneaux habituels : 09 h 30',
+      'Répéter cette publication chaque jour',
+      'Sera publiée à une date à choisir sur aucun compte.',
+    ]);
   });
 
   it('tells no usual slot without one, nor out of "Programmer"', () => {

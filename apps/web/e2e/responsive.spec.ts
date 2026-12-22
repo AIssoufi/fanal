@@ -84,6 +84,9 @@ const BUTTON_HEIGHT_PX = 44;
 /** Gap between the buttons of the password form, `space[2]`, in pixels. */
 const PASSWORD_BUTTONS_GAP_PX = 8;
 
+/** Gap between the date and the time of a phone, `space[4]`, in pixels. */
+const SCHEDULE_FIELDS_GAP_PX = 16;
+
 /** Narrowest password form whose buttons stand side by side, in pixels (decision on #182). */
 const BUTTONS_ROW_MIN_WIDTH_PX = 340;
 
@@ -267,6 +270,26 @@ test.describe('Phone, 390 × 844', () => {
     await expectNoHorizontalScroll(page);
     await page.getByRole('link', { name: 'Annuler' }).click();
     await expectPageShown({ page, destination: DASHBOARD });
+  });
+
+  test('puts the date and the time side by side in « Quand publier ? » (#285)', async ({
+    page,
+  }) => {
+    await page.goto(COMPOSE_LINK.path);
+    await page.getByRole('button', { name: /^Programmation/u }).click();
+    const panel = page.getByRole('dialog', { name: 'Quand publier\u00a0?' });
+
+    const date = await getBox(panel.getByLabel('Date', { exact: true }));
+    const time = await getBox(panel.getByLabel('Heure', { exact: true }));
+    const timeZone = await getBox(panel.getByLabel('Fuseau horaire'));
+
+    expect(time.y).toBeCloseTo(date.y, PIXEL_PRECISION);
+    expect(time.width).toBeCloseTo(date.width, PIXEL_PRECISION);
+    expect(time.x).toBeCloseTo(date.x + date.width + SCHEDULE_FIELDS_GAP_PX, PIXEL_PRECISION);
+    expect(timeZone.y).toBeGreaterThan(date.y + date.height);
+    expect(timeZone.x).toBeCloseTo(date.x, PIXEL_PRECISION);
+    expect(timeZone.x + timeZone.width).toBeCloseTo(time.x + time.width, PIXEL_PRECISION);
+    await expectNoHorizontalScroll(page);
   });
 
   test('shows the week in one column', async ({ page }) => {

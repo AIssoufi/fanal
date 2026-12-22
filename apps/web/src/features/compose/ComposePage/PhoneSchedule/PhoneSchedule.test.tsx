@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from '../../../../test/axe';
+import { listScheduleTexts } from '../../../../test/schedule';
 import { PhoneSchedule } from './PhoneSchedule';
 
 describe('PhoneSchedule', () => {
@@ -82,5 +83,55 @@ describe('PhoneSchedule', () => {
     expect(screen.getByRole('button', { name: /^Programmation/u })).not.toHaveAttribute(
       'aria-describedby',
     );
+  });
+
+  it('stacks the fields of « Programmer », as the MobileCompose mockup', async () => {
+    const user = userEvent.setup();
+    render(
+      <PhoneSchedule
+        date="2026-12-10"
+        time="09:30"
+        accountCount={3}
+        slots={['09:30', '12:00', '18:00']}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /^Programmation/u }));
+
+    const panel = screen.getByRole('dialog', { name: 'Quand publier\u00a0?' });
+    expect(listScheduleTexts(panel)).toEqual([
+      'Date',
+      'Heure',
+      'Créneaux habituels : 09 h 30, 12 h 00, 18 h 00',
+      'Fuseau horaire',
+      'Répéter cette publication chaque jour',
+      'Sera publiée le jeudi 10 décembre à 09 h 30 sur 3 comptes.',
+    ]);
+    expect(within(panel).getByLabelText('Fuseau horaire')).toHaveAttribute('readonly');
+    expect(within(panel).getByRole('checkbox')).not.toBeChecked();
+    expect(await findAxeViolations(panel)).toEqual([]);
+  });
+
+  it.each([
+    { mode: 'now', summary: 'Publication immédiate sur 3 comptes.' },
+    {
+      mode: 'draft',
+      summary: 'Enregistrée en brouillon, visible par toute l’équipe dans Brouillons.',
+    },
+  ] as const)('keeps the modes and the sentence, without a date ($mode)', async (props) => {
+    const user = userEvent.setup();
+    render(<PhoneSchedule mode={props.mode} accountCount={3} slots={['09:30']} />);
+
+    await user.click(screen.getByRole('button', { name: /^Programmation/u }));
+
+    const panel = screen.getByRole('dialog', { name: 'Quand publier\u00a0?' });
+    const modes = within(panel).getByRole('group', { name: 'Programmation' });
+    expect(
+      within(modes)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Publier maintenant', 'Programmer', 'Brouillon']);
+    expect(listScheduleTexts(panel)).toEqual([props.summary]);
+    expect(within(panel).getByRole('button', { name: 'Valider l’horaire' })).toBeInTheDocument();
   });
 });
