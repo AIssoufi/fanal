@@ -29,7 +29,8 @@ No check is disabled to make the build pass.
 - Tablet (768 px) and desktop (1200 px) layouts use the media queries of `apps/web/src/styles/media.ts`.
 - On a phone, under 768 px, buttons with a text, fields, select menus and menu rows are `control-xl` high (48 px) and the text typed in a field is `field-touch` (16 px); icon buttons, the action of a toast and text links stay at `control-lg` (44 px). The kit does it for `Button` and `fieldControlClass`; a control of the app drawn as one of them takes `PHONE_MEDIA` from `@fanal/ui/styles` ("Règles de conception" of `docs/design-system/README.md`).
 - A text cut on several lines ends with an ellipsis: spread `lineClamp(lines)` of `@fanal/ui/styles` in its style.
-- A design choice made while coding, absent from the mockups or contrary to them, becomes a deviation when it is made: a GitHub issue labelled `deviation`, a sub-issue of its ticket, that the designer settles on GitHub ([guide](deviations/README.md)). The `design-deviations` skill of the agent (`.claude/skills/design-deviations/SKILL.md`) says what counts and what the issue holds; `docs/maquettes/ecarts.md` is an archive.
+- A design choice made while coding, absent from the mockups or contrary to them, becomes a deviation when it is made: a GitHub issue labelled `deviation`, a sub-issue of its ticket, that the designer settles on GitHub ([guide](deviations/README.md)). The `design-deviations` skill of the agent (`.claude/skills/design-deviations/SKILL.md`) says what counts and what the issue holds.
+- The `TICKETS.md` of a design package is never copied into the repository: each of its tickets becomes an issue directly.
 - The "Règles de conception" of `docs/design-system/README.md` prime over an older mockup.
 - One folder per component, holding the component, its test and its styles.
 - Styles in `.css.ts` files with vanilla-extract, using design tokens only, never raw values ([ADR 0006](adr/0006-vanilla-extract-styles.md)).
