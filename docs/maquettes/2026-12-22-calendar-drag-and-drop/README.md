@@ -53,7 +53,8 @@ for a day of another month, and what only screen readers say.
   the clock stays the same across a change to or from summer time. A time that does not exist that
   day becomes the next valid one; a time that occurs twice takes the first.
 - **Daily post**: moving it moves the rest of the series, since the next one is created from the one
-  that goes out. The dialog says it before, the toast after.
+  that goes out. The dialog says it before, the toast after; for a post still to review, the toast
+  says instead that it still needs a review.
 - **Post on several accounts**: one post, one date. Every account moves with it.
 - **Network filters**: a move works with filters on. A post on several networks moves on all of them,
   and its card already shows them all.
