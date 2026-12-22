@@ -38,8 +38,8 @@ export interface MoveDialogProps {
  * without dragging it. It opens on the date of the post, the focus on « Date », with the fields of
  * « Programmer » and a line that says the date chosen, or that the rest of a daily series follows.
  *
- * After a drop on today when the time of the post has passed, it opens on today with the error of a
- * past date, the focus on « Heure ».
+ * After a drop that needs another time, it opens on the day aimed at, at the time of the post, the
+ * focus on « Heure », with the error of a past date when that time has passed.
  *
  * When the main pointer is a finger, the focus goes to the title instead: on an iPhone, the focus on
  * a date or time field opens the picker of the system at once, which hides the panel. The same holds
@@ -58,6 +58,7 @@ export function MoveDialog({ opening, onClose, onMoved }: MoveDialogProps) {
       key={opening.id}
       post={opening.post}
       aimedDate={opening.aimedDate}
+      isTimeAhead={opening.isTimeAhead}
       isOpen={opening.isOpen}
       onClose={onClose}
       onMoved={onMoved}
@@ -69,8 +70,14 @@ export function MoveDialog({ opening, onClose, onMoved }: MoveDialogProps) {
 interface MoveDialogOpeningProps extends Pick<MoveDialogProps, 'onClose' | 'onMoved'> {
   /** The post to move. */
   post: PostResponse;
-  /** Day aimed at by a drop, where the time of the post has passed; none by default. */
+  /** Day aimed at by a drop that needs another time; none by default. */
   aimedDate?: string;
+  /**
+   * Whether the time of the post is still ahead on the day aimed at.
+   *
+   * @default false
+   */
+  isTimeAhead?: boolean;
   /** Whether the dialog is open. */
   isOpen: boolean;
 }
@@ -82,11 +89,19 @@ const NO_DATE: ZonedDateTime = { date: '', time: '' };
  * One opening of the dialog, which starts from the date of its post. It stays, closed, until the
  * next opening, so that the browser gives the focus back to the button that opened it.
  */
-function MoveDialogOpening({ post, aimedDate, isOpen, onClose, onMoved }: MoveDialogOpeningProps) {
+function MoveDialogOpening({
+  post,
+  aimedDate,
+  isTimeAhead = false,
+  isOpen,
+  onClose,
+  onMoved,
+}: MoveDialogOpeningProps) {
   const formId = useId();
   const timeZone = useUserTimeZone();
   const planned = toZonedDateTime({ value: post.scheduled_at, timeZone }) ?? NO_DATE;
-  const isTimePast = aimedDate !== undefined;
+  const isTimeAsked = aimedDate !== undefined;
+  const isTimePast = isTimeAsked && !isTimeAhead;
   const [chosen, setChosen] = useState({ ...planned, date: aimedDate ?? planned.date });
   const [issue, setIssue] = useState<'missing' | 'past' | undefined>(
     isTimePast ? 'past' : undefined,
@@ -96,8 +111,8 @@ function MoveDialogOpening({ post, aimedDate, isOpen, onClose, onMoved }: MoveDi
   const isTouch = useMediaQuery(TOUCH_MEDIA);
   // Kept for the whole opening: a mouse plugged in meanwhile does not move the focus.
   const [isTitleFocused] = useState(isTouch);
-  const isDateFocused = !isTitleFocused && !isTimePast;
-  const isTimeFocused = !isTitleFocused && isTimePast;
+  const isDateFocused = !isTitleFocused && !isTimeAsked;
+  const isTimeFocused = !isTitleFocused && isTimeAsked;
   const dateRef = useFocusWhen<HTMLInputElement>(isOpen && isDateFocused);
   const { ref: timeRef, requestFocus: focusTime } = useFocusRequest<HTMLInputElement>();
   useEffect(() => {

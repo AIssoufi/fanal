@@ -129,6 +129,26 @@ describe('MoveDialog', () => {
     expect(screen.queryByText(/^Cette heure est passée/u)).toBeNull();
   });
 
+  it('opens on the day of a drop without a time, no error, the focus on « Heure »', async () => {
+    const post = toMockPost({ seed: seedOf('Nouvelles suspensions'), now: NOW.getTime() });
+    await renderWithRouter({
+      ui: (
+        <ToastProvider>
+          <MoveDialog
+            opening={{ id: 1, post, aimedDate: '2026-12-04', isTimeAhead: true, isOpen: true }}
+          />
+        </ToastProvider>
+      ),
+      path: '/calendrier',
+    });
+
+    const time = screen.getByLabelText('Heure');
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-12-04');
+    expect(time).toHaveValue('09:30');
+    expect(time).toHaveFocus();
+    expect(screen.queryByText(/^Cette heure est passée/u)).toBeNull();
+  });
+
   it('opens on the date of the post, named and described, the focus on « Date »', async () => {
     const { container } = await openDialog();
 

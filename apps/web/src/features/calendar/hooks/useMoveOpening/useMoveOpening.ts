@@ -9,13 +9,22 @@ export interface MoveOpening {
   /** The post to move, as the user saw it when they opened the dialog. */
   post: PostResponse;
   /**
-   * Day of today aimed at by a drop, `YYYY-MM-DD`, when the time of the post has passed: the dialog
-   * then opens on that day with its error, the focus on « Heure ».
+   * Day aimed at by a drop that needs another time, `YYYY-MM-DD`: the dialog then opens on that day,
+   * at the time of the post, the focus on « Heure ».
    */
   aimedDate?: string;
+  /**
+   * Whether the time of the post is still ahead on the day aimed at; otherwise the dialog opens with
+   * the error of a past date. Not by default.
+   */
+  isTimeAhead?: boolean;
   /** Whether the dialog is open; the post stays once it closes, until the next opening. */
   isOpen: boolean;
 }
+
+/** A drop that needs another time: the post, the day aimed at and whether its time is ahead. */
+export type DropOpening = Required<Pick<MoveOpening, 'post' | 'aimedDate'>> &
+  Pick<MoveOpening, 'isTimeAhead'>;
 
 /** What {@link useMoveOpening} gives a view of the calendar. */
 export interface UseMoveOpeningResult {
@@ -23,8 +32,8 @@ export interface UseMoveOpeningResult {
   opening: MoveOpening | undefined;
   /** Opens the dialog on the post of this id; an id that is not in the posts opens nothing. */
   openMove: (postId: string) => void;
-  /** Opens the dialog after a drop on a day where the time of the post has passed. */
-  openMoveOn: (drop: Required<Pick<MoveOpening, 'post' | 'aimedDate'>>) => void;
+  /** Opens the dialog after a drop that needs another time. */
+  openMoveOn: (drop: DropOpening) => void;
   /** Closes the dialog. */
   closeMove: () => void;
 }
@@ -47,7 +56,7 @@ export function useMoveOpening(posts: readonly PostResponse[]): UseMoveOpeningRe
    *
    * @param next The post, and the day aimed at, if any.
    */
-  const open = (next: Pick<MoveOpening, 'post' | 'aimedDate'>) => {
+  const open = (next: Pick<MoveOpening, 'post' | 'aimedDate' | 'isTimeAhead'>) => {
     setOpening((last) => ({ id: (last?.id ?? 0) + 1, ...next, isOpen: true }));
   };
 
