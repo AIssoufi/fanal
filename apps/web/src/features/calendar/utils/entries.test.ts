@@ -16,6 +16,9 @@ import {
   toCalendarEntries,
 } from './entries';
 
+/** Time of the requests of the tests, before the posts of the mocks: 3 December 2026. */
+const NOW = Date.UTC(2026, 11, 3, 8);
+
 /**
  * Gives the post « Ouverture du week-end » of the mocks, with other values.
  *
@@ -27,7 +30,7 @@ function post(values: Partial<PostResponse> = {}): PostResponse {
   if (!seed) {
     throw new Error('No scheduled seed.');
   }
-  return { ...toMockPost({ seed, now: Date.now() }), ...values };
+  return { ...toMockPost({ seed, now: NOW }), ...values };
 }
 
 /**
@@ -59,7 +62,17 @@ describe('toCalendarEntries', () => {
       title: 'Ouverture du week-end',
       status: 'scheduled',
       networks: ['facebook', 'x'],
+      canMove: true,
     });
+  });
+
+  it('says that a post does not move when the API refuses it, or says nothing', () => {
+    const refused = post({ move: { allowed: false, reason: 'published' } });
+    const silent = { ...post(), move: undefined } as unknown as PostResponse;
+
+    const entries = toCalendarEntries({ posts: [refused, silent], timeZone: 'Europe/Paris' });
+
+    expect(entries.map(({ canMove }) => canMove)).toEqual([false, false]);
   });
 
   it('draws each network once, in the order of the accounts of the post', () => {

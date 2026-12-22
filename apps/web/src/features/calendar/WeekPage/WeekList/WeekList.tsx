@@ -15,6 +15,8 @@ export interface WeekListProps {
   today?: string;
   /** Whether the posts of another week are on their way, which assistive technologies hear. */
   isUpdating?: boolean;
+  /** Called with the id of a post by its « Déplacer ». */
+  onMove?: (postId: string) => void;
 }
 
 /** Map of a week without posts. */
@@ -31,6 +33,7 @@ export function WeekList({
   entriesByDay = NO_ENTRIES,
   today = '',
   isUpdating = false,
+  onMove,
 }: WeekListProps) {
   const listId = useId();
   const busyDays = days.filter(({ date }) => (entriesByDay.get(date)?.length ?? 0) > 0);
@@ -46,7 +49,7 @@ export function WeekList({
             <h2 id={titleId} className={styles.title}>
               {formatSelectedDayTitle({ day: date, today })}
             </h2>
-            <DayEntries entries={entriesByDay.get(date)} />
+            <DayEntries entries={entriesByDay.get(date)} onMove={onMove} />
           </section>
         );
       })}

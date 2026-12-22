@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { calendarQueryOptions } from '../../../api/calendar';
+import type { PostResponse } from '../../../api/types';
 import { PostPreview } from '../../../components/PostPreview/PostPreview';
 import { useCanWritePosts } from '../../../hooks/useCanWritePosts/useCanWritePosts';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
@@ -13,11 +14,15 @@ import { PAGES } from '../../../router/constants';
 import { PHONE_MEDIA } from '../../../styles/media';
 import { toZonedDateTime } from '../../../utils/timeZones';
 import { CalendarHeader } from '../components/CalendarHeader/CalendarHeader';
+import { MoveDialog } from '../components/MoveDialog/MoveDialog';
 import { WEEK_STEP } from '../constants/calendar';
 import { CALENDAR_TEXTS } from '../constants/texts';
 import { useDuplicatePost } from '../hooks/useDuplicatePost/useDuplicatePost';
+import { useFocusMovedPost } from '../hooks/useFocusMovedPost/useFocusMovedPost';
+import { useMoveOpening } from '../hooks/useMoveOpening/useMoveOpening';
 import { getToday } from '../utils/days';
 import { getSelectedEntry, groupEntriesByDay, toCalendarEntries } from '../utils/entries';
+import { getMoveRefusalText } from '../utils/move';
 import { formatWeekTitle, getWeekDays, getWeekPeriod, shiftWeek } from '../utils/week';
 import { getNowLine } from '../utils/weekLayout';
 import { PostDetail } from './PostDetail/PostDetail';
@@ -33,6 +38,7 @@ const NO_PERIOD = { from: '', to: '' };
  * of the previous and next weeks around « Aujourd’hui », the switch to the month view and
  * « Nouvelle publication » for those who write; then the hours of the week with its posts and, on
  * their right, the detail of the post picked, with « Modifier » for those who may change it,
+ * « Déplacer », which moves it to another date and shows the week of that date,
  * « Voir l’aperçu », which opens its full preview, and « Dupliquer » for those who write. A phone,
  * which has no mockup, shows the detail first, then the days of the week that have posts, one
  * under the other (`WeekList`).
@@ -77,6 +83,28 @@ export function WeekPage() {
   const isPreviewShown = isPreviewOpen && selectedPost !== undefined;
   const entriesByDay = groupEntriesByDay(entries);
 
+  const { opening, openMove, closeMove } = useMoveOpening(posts);
+  const { moveRef, focusOnceShown } = useFocusMovedPost(selected);
+
+  /**
+   * Shows the week of a post once moved, with its detail, and gives the focus back to « Déplacer ».
+   *
+   * @param post The post, at its new date.
+   */
+  const showMovedPost = (post: PostResponse) => {
+    const moved = toZonedDateTime({ value: post.scheduled_at, timeZone });
+    if (!moved) {
+      return;
+    }
+    focusOnceShown({ id: post.id, ...moved });
+    void navigate({
+      to: '/calendrier',
+      search: { vue: 'semaine', jour: moved.date, publication: post.id },
+      // The same week stays the same entry of the history.
+      replace: days.some(({ date }) => date === moved.date),
+    });
+  };
+
   const detail = (
     <PostDetail
       entry={selected}
@@ -85,6 +113,13 @@ export function WeekPage() {
       canEdit={canEdit}
       canDuplicate={canWrite}
       isDuplicating={isDuplicating}
+      onMove={() => {
+        if (selected) {
+          openMove(selected.id);
+        }
+      }}
+      moveRef={moveRef}
+      moveRefusal={getMoveRefusalText(selectedPost)}
       onPreview={() => {
         setIsPreviewOpen(true);
       }}
@@ -138,6 +173,7 @@ export function WeekPage() {
               entriesByDay={entriesByDay}
               today={today}
               isUpdating={isPlaceholderData}
+              onMove={openMove}
             />
           </>
         ) : (
@@ -161,6 +197,7 @@ export function WeekPage() {
           </>
         )}
       </div>
+      <MoveDialog opening={opening} onClose={closeMove} onMoved={showMovedPost} />
       <PostPreview
         open={isPreviewShown}
         onClose={() => {
