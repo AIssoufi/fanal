@@ -55,31 +55,35 @@ describe('PhoneCalendar, dragging a post', () => {
     Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 
-  it('keeps the week on screen, and shows the target and the days not proposed', async () => {
-    await openDay();
-    const header = screen.getByRole('heading', { level: 1 }).closest('header');
-    expect(header).not.toHaveClass(heldHeader);
+  it.each(['finger', 'mouse'] as const)(
+    'keeps the week on screen under a %s, and shows the target and the days not proposed',
+    async (pointer) => {
+      const drag = createTestDrag(pointer);
+      await openDay();
+      const header = screen.getByRole('heading', { level: 1 }).closest('header');
+      expect(header).not.toHaveClass(heldHeader);
 
-    await drag.lift(getPostByTitle(PORTRAIT));
-    expect(header).toHaveClass(heldHeader);
-    drag.aimAt(getDropDayElement('2026-12-05'));
+      await drag.lift(getPostByTitle(PORTRAIT));
+      expect(header).toHaveClass(heldHeader);
+      drag.aimAt(getDropDayElement('2026-12-05'));
 
-    expect(getDropDayElement('2026-12-05')).toHaveClass(targetDay);
-    expect(getDropDayElement('2026-12-02')).toHaveClass(closedDay);
-    expect(getDropDayElement('2026-12-03')).not.toHaveClass(closedDay);
-    expect(screen.getByText(/^Samedi 5\sdécembre à 12\sh\s00$/u)).toBeInTheDocument();
-    expect(readAnnouncement()).toMatch(/^samedi 5\sdécembre, 12\sh\s00$/u);
-    drag.aimAt(getDropDayElement('2026-11-30'));
-    expect(getDropDayElement('2026-11-30')).toHaveClass(refusedDay);
-    expect(screen.getByText(/^Lundi 30\snovembre, jour passé$/u)).toBeInTheDocument();
-    drag.release();
+      expect(getDropDayElement('2026-12-05')).toHaveClass(targetDay);
+      expect(getDropDayElement('2026-12-02')).toHaveClass(closedDay);
+      expect(getDropDayElement('2026-12-03')).not.toHaveClass(closedDay);
+      expect(screen.getByText(/^Samedi 5\sdécembre à 12\sh\s00$/u)).toBeInTheDocument();
+      expect(readAnnouncement()).toMatch(/^samedi 5\sdécembre, 12\sh\s00$/u);
+      drag.aimAt(getDropDayElement('2026-11-30'));
+      expect(getDropDayElement('2026-11-30')).toHaveClass(refusedDay);
+      expect(screen.getByText(/^Lundi 30\snovembre, jour passé$/u)).toBeInTheDocument();
+      drag.release();
 
-    expect(
-      await screen.findByText('Ce jour est passé. Choisissez aujourd’hui ou un jour à venir.'),
-    ).toBeInTheDocument();
-    expect(header).not.toHaveClass(heldHeader);
-    expect(getPostByTitle(PORTRAIT)).toHaveFocus();
-  });
+      expect(
+        await screen.findByText('Ce jour est passé. Choisissez aujourd’hui ou un jour à venir.'),
+      ).toBeInTheDocument();
+      expect(header).not.toHaveClass(heldHeader);
+      expect(getPostByTitle(PORTRAIT)).toHaveFocus();
+    },
+  );
 
   it('moves the post, keeps its time and the day chosen, then offers « Annuler »', async () => {
     const { history } = await openDay();

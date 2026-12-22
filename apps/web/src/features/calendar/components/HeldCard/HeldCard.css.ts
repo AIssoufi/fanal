@@ -2,14 +2,14 @@ import { vars } from '@fanal/tokens';
 import { FONT_WEIGHT, MOVE_OUTLINE_WIDTH } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
 
-import { TOUCH_CARD_WIDTH_PX } from '../../constants/drag';
+import { COMPACT_CARD_WIDTH_PX } from '../../constants/drag';
 
 /** The compact card, from the event-states board: 12 px by 16 px of room. */
 export const card = style({
   display: 'flex',
   flexDirection: 'column',
   boxSizing: 'border-box',
-  width: `${String(TOUCH_CARD_WIDTH_PX)}px`,
+  width: `${String(COMPACT_CARD_WIDTH_PX)}px`,
   padding: `${vars.space[3]} ${vars.space[4]}`,
   border: `${MOVE_OUTLINE_WIDTH} solid ${vars.color.accent}`,
   borderRadius: vars.radius.lg,

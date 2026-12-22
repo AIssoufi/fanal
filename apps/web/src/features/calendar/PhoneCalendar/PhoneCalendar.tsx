@@ -14,7 +14,6 @@ import { PAGES } from '../../../router/constants';
 import { toZonedDateTime } from '../../../utils/timeZones';
 import { DayEntries } from '../components/DayEntries/DayEntries';
 import { HeldCard } from '../components/HeldCard/HeldCard';
-import { HeldRow } from '../components/HeldRow/HeldRow';
 import { MoveAnnouncer } from '../components/MoveAnnouncer/MoveAnnouncer';
 import { MoveDialog } from '../components/MoveDialog/MoveDialog';
 import { WEEK_STEP } from '../constants/calendar';
@@ -111,6 +110,8 @@ export function PhoneCalendar() {
     today,
     timeZone,
     savingIds,
+    // A card of the day would hide the days it drops on.
+    isAlwaysCompact: true,
     onDrop: (move) => {
       saveMove(move);
       // The post left the day shown.
@@ -208,11 +209,7 @@ export function PhoneCalendar() {
           </div>
         )}
       </section>
-      {held?.isTouch === true ? (
-        <HeldCard entry={held.entry} line={heldLine} {...layer} />
-      ) : (
-        <HeldRow entry={held?.entry} place={held?.card} {...layer} />
-      )}
+      <HeldCard entry={held?.entry} line={heldLine} {...layer} />
       <MoveAnnouncer message={announcement} />
       <MoveDialog opening={opening} onClose={closeMove} onMoved={focusDayLeft} />
     </div>

@@ -343,7 +343,7 @@ export function WeekPage() {
           </>
         )}
       </div>
-      {held?.isTouch === true ? (
+      {held?.isCompact === true ? (
         <HeldCard entry={held.entry} line={heldLine} {...layer} />
       ) : (
         <HeldEvent

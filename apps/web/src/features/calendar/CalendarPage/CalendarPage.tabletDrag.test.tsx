@@ -68,31 +68,36 @@ describe('CalendarPage on a tablet, dragging a post of the panel', () => {
     Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 
-  it('shows the card above the finger, the target and the place left, as the tablet-drag board', async () => {
-    const drag = createTestDrag('finger');
-    await openMonth();
+  it.each(['finger', 'mouse'] as const)(
+    'shows the compact card above the %s, the target and the place left, as the tablet-drag board',
+    async (pointer) => {
+      const drag = createTestDrag(pointer);
+      await openMonth();
 
-    await drag.lift(getPostByTitle(SOUFFLAGE));
-    const card = document.querySelector('[aria-hidden="true"][class*="layer"]');
-    expect(card).toHaveTextContent(/^Soufflage en directJeudi 3\sdécembre à 18\sh\s00$/u);
-    drag.aimAt(getDropDayElement('2026-12-08'));
+      await drag.lift(getPostByTitle(SOUFFLAGE));
+      const card = document.querySelector('[aria-hidden="true"][class*="layer"]');
+      expect(card).toHaveTextContent(/^Soufflage en directJeudi 3\sdécembre à 18\sh\s00$/u);
+      drag.aimAt(getDropDayElement('2026-12-08'));
 
-    expect(card).toHaveTextContent(/^Soufflage en directMardi 8\sdécembre à 18\sh\s00$/u);
-    expect(within(getDropDayElement('2026-12-08')).getByText('18:00')).toBeInTheDocument();
-    expect(getDropDayElement('2026-12-02')).toHaveClass(closedCell);
-    expect(getDropDayElement('2026-12-03')).not.toHaveClass(closedCell);
-    expect(screen.getAllByRole('button', { name: /^Déplacer «/u })).toHaveLength(1);
-    expect(readAnnouncement()).toMatch(/^mardi 8\sdécembre, 18\sh\s00$/u);
+      // 64 px above the pointer, and not where the row was taken.
+      expect(card?.firstElementChild).toHaveStyle({ transform: 'translate(8px, 136px)' });
+      expect(card).toHaveTextContent(/^Soufflage en directMardi 8\sdécembre à 18\sh\s00$/u);
+      expect(within(getDropDayElement('2026-12-08')).getByText('18:00')).toBeInTheDocument();
+      expect(getDropDayElement('2026-12-02')).toHaveClass(closedCell);
+      expect(getDropDayElement('2026-12-03')).not.toHaveClass(closedCell);
+      expect(screen.getAllByRole('button', { name: /^Déplacer «/u })).toHaveLength(1);
+      expect(readAnnouncement()).toMatch(/^mardi 8\sdécembre, 18\sh\s00$/u);
 
-    drag.aimAt(getDropDayElement('2026-12-02'));
-    expect(within(getDropDayElement('2026-12-02')).getByText('Jour passé')).toBeInTheDocument();
-    expect(card).toHaveTextContent(/Mercredi 2\sdécembre, jour passé$/u);
-    drag.aimAt();
-    expect(card).toHaveTextContent(/Jeudi 3\sdécembre à 18\sh\s00$/u);
-    drag.release();
-    expect(readAnnouncement()).toBe('Déplacement abandonné.');
-    expect(getPostByTitle(SOUFFLAGE)).toHaveFocus();
-  });
+      drag.aimAt(getDropDayElement('2026-12-02'));
+      expect(within(getDropDayElement('2026-12-02')).getByText('Jour passé')).toBeInTheDocument();
+      expect(card).toHaveTextContent(/Mercredi 2\sdécembre, jour passé$/u);
+      drag.aimAt();
+      expect(card).toHaveTextContent(/Jeudi 3\sdécembre à 18\sh\s00$/u);
+      drag.release();
+      expect(readAnnouncement()).toBe('Déplacement abandonné.');
+      expect(getPostByTitle(SOUFFLAGE)).toHaveFocus();
+    },
+  );
 
   it.each(['finger', 'mouse'] as const)(
     'moves the post with a %s, keeps its time and the day chosen, then offers « Annuler »',

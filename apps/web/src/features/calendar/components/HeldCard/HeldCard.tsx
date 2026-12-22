@@ -13,8 +13,9 @@ export interface HeldCardProps extends Pick<HeldLayerProps, 'isRefused' | 'layer
 }
 
 /**
- * The post held by a finger, in any view: a compact card with its title and the date aimed at,
- * which the drag keeps above the finger, so that neither hides the day aimed at.
+ * The post held by a finger in any view, or by a mouse from the day of a tablet or a phone: a compact
+ * card with its title and the date aimed at, which the drag keeps above the pointer, so that neither
+ * hides the day aimed at.
  */
 export function HeldCard({
   entry,

@@ -1,4 +1,8 @@
-import { TOUCH_CARD_GAP_PX, TOUCH_CARD_MARGIN_PX, TOUCH_CARD_WIDTH_PX } from '../../constants/drag';
+import {
+  COMPACT_CARD_GAP_PX,
+  COMPACT_CARD_MARGIN_PX,
+  COMPACT_CARD_WIDTH_PX,
+} from '../../constants/drag';
 import type { ArrowDirection } from '../../types';
 import { readSlotTime } from '../../utils/weekDrag';
 import type { WeekRow } from '../../utils/weekDrag';
@@ -75,8 +79,8 @@ export function isSameAim({ last, next }: IsSameAimParams): boolean {
   return isSameDay && last.time === next.time && last.arrow === next.arrow;
 }
 
-/** Parameters of {@link placeTouchCard}. */
-export interface PlaceTouchCardParams {
+/** Parameters of {@link placeCompactCard}. */
+export interface PlaceCompactCardParams {
   /** Point under the finger. */
   point: DragPoint;
   /** Height of the card, in pixels. */
@@ -92,17 +96,17 @@ export interface PlaceTouchCardParams {
  * @param params The finger, the card and the window.
  * @returns The top left corner of the card, in the window.
  */
-export function placeTouchCard({
+export function placeCompactCard({
   point,
   cardHeight,
   windowWidth,
-}: PlaceTouchCardParams): DragPoint {
-  const farthestLeft = windowWidth - TOUCH_CARD_WIDTH_PX - TOUCH_CARD_MARGIN_PX;
-  const left = Math.min(point.x - TOUCH_CARD_WIDTH_PX / 2, farthestLeft);
-  const top = Math.max(point.y - TOUCH_CARD_GAP_PX - cardHeight, TOUCH_CARD_MARGIN_PX);
+}: PlaceCompactCardParams): DragPoint {
+  const farthestLeft = windowWidth - COMPACT_CARD_WIDTH_PX - COMPACT_CARD_MARGIN_PX;
+  const left = Math.min(point.x - COMPACT_CARD_WIDTH_PX / 2, farthestLeft);
+  const top = Math.max(point.y - COMPACT_CARD_GAP_PX - cardHeight, COMPACT_CARD_MARGIN_PX);
   const isFingerCovered = point.y < top + cardHeight;
   return {
-    x: Math.max(left, TOUCH_CARD_MARGIN_PX),
-    y: isFingerCovered ? point.y + TOUCH_CARD_GAP_PX : top,
+    x: Math.max(left, COMPACT_CARD_MARGIN_PX),
+    y: isFingerCovered ? point.y + COMPACT_CARD_GAP_PX : top,
   };
 }

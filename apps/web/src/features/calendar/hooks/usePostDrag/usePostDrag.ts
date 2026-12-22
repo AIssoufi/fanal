@@ -18,7 +18,7 @@ import {
 } from '../usePointerDrag/usePointerDrag';
 import { type SettledPost, useSettledPost } from '../useSettledPost/useSettledPost';
 import { findPostCard } from '../useSettledPost/utils';
-import { type Aim, isSameAim, placeTouchCard, readAim } from './utils';
+import { type Aim, isSameAim, placeCompactCard, readAim } from './utils';
 
 /** A post held over the calendar. */
 export interface HeldPost {
@@ -32,8 +32,8 @@ export interface HeldPost {
   card: DOMRect;
   /** Point where it was pressed. */
   start: DragPoint;
-  /** Whether a finger holds it: a compact card then floats above the finger. */
-  isTouch: boolean;
+  /** Whether it is held as a compact card, which floats above the pointer. */
+  isCompact: boolean;
 }
 
 /** What a place of the calendar does with the post held over it, whatever the view. */
@@ -70,6 +70,13 @@ export interface PostDragParams {
   onPutBack?: () => void;
   /** Saves the new date of a post. */
   onDrop: (move: PostMove) => void;
+  /**
+   * Whether a mouse or a pen holds the compact card too, as a finger always does: for the rows of a
+   * day, much wider than the days they drop on.
+   *
+   * @default false
+   */
+  isAlwaysCompact?: boolean;
   /** Grid that scrolls sideways when the post is held near its left or right edge, if any. */
   sideScrollRef?: RefObject<HTMLElement | null>;
 }
@@ -157,6 +164,7 @@ export function usePostDrag<Target extends DropTarget>({
   savingIds,
   onTurn,
   onPutBack,
+  isAlwaysCompact = false,
   sideScrollRef,
   getTarget,
   describeTarget,
@@ -175,18 +183,18 @@ export function usePostDrag<Target extends DropTarget>({
   useArrowHold({ arrow, onTurn: onTurn ?? turnNothing });
 
   /**
-   * Moves the card held under the mouse, or above the finger.
+   * Moves the card held with the pointer: a compact one above it, another where it was taken.
    *
    * @param heldPost The post held.
    * @param point Point under the pointer.
    */
-  const placeCard = ({ start, isTouch }: HeldPost, point: DragPoint) => {
+  const placeCard = ({ start, isCompact }: HeldPost, point: DragPoint) => {
     const card = cardRef.current;
     if (!card) {
       return;
     }
-    const { x, y } = isTouch
-      ? placeTouchCard({
+    const { x, y } = isCompact
+      ? placeCompactCard({
           point,
           cardHeight: card.offsetHeight,
           windowWidth: document.documentElement.clientWidth,
@@ -195,9 +203,9 @@ export function usePostDrag<Target extends DropTarget>({
     card.style.transform = `translate(${String(x)}px, ${String(y)}px)`;
   };
 
-  // The finger may stay still after the lift: its card has its place before the browser paints.
+  // The pointer may stay still after the lift: its card has its place before the browser paints.
   useLayoutEffect(() => {
-    if (held?.isTouch) {
+    if (held?.isCompact) {
       placeCard(held, held.start);
     }
   }, [held]);
@@ -220,7 +228,7 @@ export function usePostDrag<Target extends DropTarget>({
       showToast({ group: MOVE_TOAST_GROUP, message: getDragRefusalText(post) ?? '' });
       return false;
     }
-    setHeld({ post, entry, origin, card, start, isTouch });
+    setHeld({ post, entry, origin, card, start, isCompact: isTouch || isAlwaysCompact });
     setAim(NO_AIM);
     setHasLeftOrigin(false);
     setIsAbandoned(false);

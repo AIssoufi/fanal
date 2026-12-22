@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { isSameAim, placeTouchCard, readAim } from './utils';
+import { isSameAim, placeCompactCard, readAim } from './utils';
 
 /**
  * Puts elements in the page, the first one on top at every point.
@@ -90,7 +90,7 @@ describe('isSameAim', () => {
   });
 });
 
-describe('placeTouchCard', () => {
+describe('placeCompactCard', () => {
   /** A card of the height of the boards, on their phone. */
   const card = { cardHeight: 68, windowWidth: 390 };
 
@@ -103,12 +103,12 @@ describe('placeTouchCard', () => {
     ['down to the finger', { x: 195, y: 76 }, { x: 63, y: 8 }],
     ['below the finger once it would cover it', { x: 195, y: 75 }, { x: 63, y: 139 }],
   ])('places the card %s', (_name, point, place) => {
-    expect(placeTouchCard({ point, ...card })).toEqual(place);
+    expect(placeCompactCard({ point, ...card })).toEqual(place);
   });
 
   it('keeps the left edge of the card on a screen narrower than it', () => {
-    expect(placeTouchCard({ point: { x: 100, y: 400 }, cardHeight: 68, windowWidth: 240 }).x).toBe(
-      8,
-    );
+    expect(
+      placeCompactCard({ point: { x: 100, y: 400 }, cardHeight: 68, windowWidth: 240 }).x,
+    ).toBe(8);
   });
 });

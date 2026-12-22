@@ -20,13 +20,13 @@ export const LIFT_VIBRATION_MS = 20;
 export const TOUCH_CLICK_WAIT_MS = 400;
 
 /** Width of the card held by a finger, in pixels. */
-export const TOUCH_CARD_WIDTH_PX = 264;
+export const COMPACT_CARD_WIDTH_PX = 264;
 
 /** Distance between the card and the finger that holds it, in pixels. */
-export const TOUCH_CARD_GAP_PX = 64;
+export const COMPACT_CARD_GAP_PX = 64;
 
 /** Smallest distance between that card and the edges of the screen, in pixels. */
-export const TOUCH_CARD_MARGIN_PX = 8;
+export const COMPACT_CARD_MARGIN_PX = 8;
 
 /** Distance from the edge of the window, or of a wide grid, under which it scrolls, in pixels. */
 export const SCROLL_EDGE_PX = 48;

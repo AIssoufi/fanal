@@ -15,7 +15,6 @@ import { toZonedDateTime } from '../../../utils/timeZones';
 import { CalendarHeader } from '../components/CalendarHeader/CalendarHeader';
 import { HeldCard } from '../components/HeldCard/HeldCard';
 import { HeldEvent } from '../components/HeldEvent/HeldEvent';
-import { HeldRow } from '../components/HeldRow/HeldRow';
 import { MoveAnnouncer } from '../components/MoveAnnouncer/MoveAnnouncer';
 import { MoveDialog } from '../components/MoveDialog/MoveDialog';
 import { MONTH_STEP } from '../constants/calendar';
@@ -168,6 +167,8 @@ export function CalendarPage() {
     savingIds,
     onTurn: isTablet ? undefined : turnMonth,
     otherMonthToast: isTablet ? DRAG_TOASTS.otherMonthTablet : undefined,
+    // A row of the day panel would hide the days it drops on.
+    isAlwaysCompact: isTablet,
     onPutBack: putBack,
     onDrop: (move) => {
       keep((nextDay) => navigate({ to: '/calendrier', search: { jour: nextDay } }));
@@ -181,7 +182,7 @@ export function CalendarPage() {
   });
   const moveStates = getMoveStates({ heldId: held?.post.id, movedId, pendingMoves });
   const layer = { isRefused: dropDay?.kind === 'refused', layerRef, cardRef };
-  const isHeldByTouch = held?.isTouch === true;
+  const isHeldCompact = held?.isCompact === true;
 
   /**
    * Chooses a day of the month on a tablet, in place of the day before in the history.
@@ -247,7 +248,6 @@ export function CalendarPage() {
             savingIds={savingIds}
             onPressPost={canWrite ? press : undefined}
           />
-          {!isHeldByTouch && <HeldRow entry={held?.entry} place={held?.card} {...layer} />}
           <MoveDialog opening={opening} onClose={closeMove} onMoved={focusDayLeft} />
         </>
       ) : (
@@ -270,7 +270,7 @@ export function CalendarPage() {
               upcoming={getUpcomingEntries({ entries, today })}
             />
           </div>
-          {!isHeldByTouch && <HeldEvent entry={held?.entry} place={held?.card} {...layer} />}
+          {!isHeldCompact && <HeldEvent entry={held?.entry} place={held?.card} {...layer} />}
           <MoveDialog
             opening={opening}
             onClose={closeMove}
@@ -280,7 +280,7 @@ export function CalendarPage() {
           />
         </>
       )}
-      {isHeldByTouch && <HeldCard entry={held.entry} line={heldLine} {...layer} />}
+      {isHeldCompact && <HeldCard entry={held.entry} line={heldLine} {...layer} />}
       <MoveAnnouncer message={announcement} />
     </div>
   );
