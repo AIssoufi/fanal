@@ -28,6 +28,27 @@ describe('toastsReducer', () => {
     expect(toastsReducer([], { type: 'show', toast: SAVED })).toEqual([SAVED]);
   });
 
+  it('puts a toast in place of the one of its group, after the others', () => {
+    const moved: ToastEntry = { ...SAVED, id: 'toast-3', group: 'move' };
+    const movedAgain: ToastEntry = { ...SAVED, id: 'toast-4', group: 'move' };
+
+    expect(toastsReducer([moved, FAILED], { type: 'show', toast: movedAgain })).toEqual([
+      FAILED,
+      movedAgain,
+    ]);
+  });
+
+  it('keeps the toasts without a group and those of another one', () => {
+    const other: ToastEntry = { ...SAVED, id: 'toast-3', group: 'other' };
+    const moved: ToastEntry = { ...SAVED, id: 'toast-4', group: 'move' };
+
+    expect(toastsReducer([SAVED, other], { type: 'show', toast: moved })).toEqual([
+      SAVED,
+      other,
+      moved,
+    ]);
+  });
+
   it('takes away the toast of an id', () => {
     expect(toastsReducer([SAVED, FAILED], { type: 'dismiss', id: 'toast-1' })).toEqual([FAILED]);
   });

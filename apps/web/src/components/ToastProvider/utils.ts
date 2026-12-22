@@ -9,8 +9,11 @@ import type { ToastAction, ToastEntry } from './types';
  */
 export function toastsReducer(toasts: ToastEntry[], action: ToastAction): ToastEntry[] {
   switch (action.type) {
-    case 'show':
-      return [...toasts, action.toast];
+    case 'show': {
+      const { group } = action.toast;
+      const others = group === undefined ? toasts : toasts.filter((toast) => toast.group !== group);
+      return [...others, action.toast];
+    }
     case 'dismiss': {
       const remaining = toasts.filter((toast) => toast.id !== action.id);
       return remaining.length === toasts.length ? toasts : remaining;

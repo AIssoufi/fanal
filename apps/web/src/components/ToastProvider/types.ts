@@ -1,8 +1,18 @@
+/** What every toast may tell, whatever its tone. */
+interface ToastRequestBase {
+  /**
+   * Group of the toast, such as the moves of the calendar: it takes the place of the toast of the
+   * same group on screen, so that only the last one offers its action. None by default, which
+   * stacks the toast with the others.
+   */
+  group?: string;
+}
+
 /**
  * Toast that confirms an action or informs, which goes away by itself after a few seconds:
  * "Brouillon enregistré · Annuler".
  */
-export interface InfoToastRequest {
+export interface InfoToastRequest extends ToastRequestBase {
   /** Tone of the toast. */
   tone?: 'default';
   /** What happened, such as "Brouillon enregistré". */
@@ -19,7 +29,7 @@ export interface InfoToastRequest {
  * Toast that reports a failure. It stays until the user acts, so it needs an action:
  * "Impossible d'enregistrer le brouillon. · Réessayer".
  */
-export interface ErrorToastRequest {
+export interface ErrorToastRequest extends ToastRequestBase {
   /** Tone of the toast. */
   tone: 'error';
   /** What failed, such as "Impossible d’enregistrer le brouillon.". */
@@ -52,7 +62,7 @@ export interface ToastApi {
 /** Change to the list of toasts on screen. */
 export type ToastAction =
   | {
-      /** Adds a toast at the end of the list. */
+      /** Adds a toast at the end of the list, in place of the one of its group. */
       type: 'show';
       /** The toast to add. */
       toast: ToastEntry;
