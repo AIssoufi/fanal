@@ -157,7 +157,7 @@ export async function connectLinkedInPage(page: Page) {
   await dialog.getByRole('button', { name: 'Continuer' }).click();
   await page
     .getByRole('dialog', { name: 'Autoriser Fanal' })
-    .getByRole('button', { name: 'Continuer vers LinkedIn' })
+    .getByRole('button', { name: 'Connecter le compte' })
     .click();
 
   await expect(page.getByRole('dialog', { name: 'C’est fait' })).toBeVisible();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatChooseNetwork, formatStepLabel, formatWindowNotice } from './utils';
+import { formatChooseNetwork, formatConnectionNotice, formatStepLabel } from './utils';
 
 describe('formatStepLabel', () => {
   it('counts the steps before the network', () => {
@@ -34,16 +34,16 @@ describe('formatChooseNetwork', () => {
   });
 });
 
-describe('formatWindowNotice', () => {
+describe('formatConnectionNotice', () => {
   it('names the network', () => {
-    expect(formatWindowNotice('linkedin')).toBe(
-      'Une fenêtre LinkedIn va s’ouvrir. Connectez-vous avec le compte qui gère la page, puis autorisez Fanal.',
+    expect(formatConnectionNotice('linkedin')).toBe(
+      'La connexion à LinkedIn est simulée\u00a0: rien n’est envoyé au réseau et aucun mot de passe n’est demandé. Fanal ajoute un compte simulé au nom de l’espace.',
     );
   });
 
   it.each([undefined, '', 'myspace'])('leaves out an unknown network (%j)', (network) => {
-    expect(formatWindowNotice(network)).toBe(
-      'Une fenêtre va s’ouvrir. Connectez-vous avec le compte qui gère la page, puis autorisez Fanal.',
+    expect(formatConnectionNotice(network)).toBe(
+      'La connexion est simulée\u00a0: rien n’est envoyé au réseau et aucun mot de passe n’est demandé. Fanal ajoute un compte simulé au nom de l’espace.',
     );
   });
 });

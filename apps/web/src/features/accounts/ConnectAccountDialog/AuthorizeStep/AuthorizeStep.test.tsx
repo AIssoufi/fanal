@@ -5,14 +5,25 @@ import { findAxeViolations } from '../../../../test/axe';
 import { AuthorizeStep } from './AuthorizeStep';
 
 describe('AuthorizeStep', () => {
-  it('tells the window of the network, then what Fanal may and may not do', async () => {
-    const { container } = render(<AuthorizeStep network="linkedin" />);
+  it.each([
+    ['facebook', 'Facebook'],
+    ['linkedin', 'LinkedIn'],
+    ['youtube', 'YouTube'],
+    ['tiktok', 'TikTok'],
+    ['x', 'X'],
+  ])('tells that the connection to %s is simulated', (network, name) => {
+    render(<AuthorizeStep network={network} />);
 
     expect(
       screen.getByText(
-        'Une fenêtre LinkedIn va s’ouvrir. Connectez-vous avec le compte qui gère la page, puis autorisez Fanal.',
+        `La connexion à ${name} est simulée : rien n’est envoyé au réseau et aucun mot de passe n’est demandé. Fanal ajoute un compte simulé au nom de l’espace.`,
       ),
     ).toBeInTheDocument();
+  });
+
+  it('tells what Fanal may and may not do', async () => {
+    const { container } = render(<AuthorizeStep network="linkedin" />);
+
     const granted = screen.getByRole('list', { name: 'Fanal pourra' });
     const refused = screen.getByRole('list', { name: 'Fanal ne pourra pas' });
     expect(

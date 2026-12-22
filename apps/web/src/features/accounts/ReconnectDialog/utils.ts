@@ -1,7 +1,7 @@
 import { RECONNECT_TEXTS } from '../constants/texts';
 import type { ConnectionState } from '../types';
 import { formatExpiryDelay } from '../utils/expiry';
-import { networkNameOf } from '../utils/networks';
+import { formatSimulatedNotice, networkNameOf } from '../utils/networks';
 
 /** Parameters of {@link formatReconnectTitle}. */
 export interface FormatReconnectTitleParams {
@@ -46,19 +46,18 @@ export interface FormatRenewalNoticeParams {
 }
 
 /**
- * Explains why the network asks to renew the connection, and when it stops.
+ * Tells that the connection is simulated, and when it stops.
  *
  * @param params The network of the account and how its connection stands.
- * @returns Such as « Par sécurité, TikTok demande de renouveler régulièrement l’autorisation
- *   donnée à Fanal. Sans renouvellement, la connexion s’arrêtera dans 5 jours. »; once expired,
- *   that it stopped; for an account still connected, the first sentence alone.
+ * @returns Such as « La connexion à TikTok est simulée : rien n’est envoyé au réseau et aucun mot
+ *   de passe n’est demandé. Sans renouvellement, la connexion s’arrêtera dans 5 jours. »; once
+ *   expired, that it stopped; for an account still connected, the first sentence alone.
  */
 export function formatRenewalNotice({
   network,
   state = { kind: 'connected' },
 }: FormatRenewalNoticeParams): string {
-  const name = networkNameOf(network) ?? RECONNECT_TEXTS.theNetwork;
-  const reason = `${RECONNECT_TEXTS.securityStart} ${name} ${RECONNECT_TEXTS.securityEnd}`;
+  const reason = formatSimulatedNotice(network);
   if (state.kind === 'expiring') {
     return `${reason} ${RECONNECT_TEXTS.stopsWithout} ${formatExpiryDelay(state.days)}.`;
   }

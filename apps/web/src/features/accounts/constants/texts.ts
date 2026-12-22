@@ -34,6 +34,16 @@ export const ACCOUNTS_TEXTS = {
   retry: 'Réessayer',
 } as const;
 
+/**
+ * Tells that a connection is simulated, in the ConnectAccount and Reconnect dialogs: « La connexion
+ * à LinkedIn est simulée : … ».
+ */
+export const SIMULATED_TEXTS = {
+  start: 'La connexion',
+  to: 'à',
+  end: 'est simulée\u00a0: rien n’est envoyé au réseau et aucun mot de passe n’est demandé.',
+} as const;
+
 /** Texts of the ConnectAccount dialog. */
 export const CONNECT_TEXTS = {
   title: 'Connecter un compte',
@@ -45,13 +55,12 @@ export const CONNECT_TEXTS = {
   choose: 'Choisissez le réseau du compte à ajouter à l’espace',
   /** Name of the workspace when the session does not give one: the sentence still reads. */
   yourWorkspace: 'de travail',
-  windowStart: 'Une fenêtre',
-  windowEnd: 'va s’ouvrir. Connectez-vous avec le compte qui gère la page, puis autorisez Fanal.',
+  simulatedAccount: 'Fanal ajoute un compte simulé au nom de l’espace.',
   can: 'Fanal pourra',
   cannot: 'Fanal ne pourra pas',
   cancel: 'Annuler',
   next: 'Continuer',
-  continueTo: 'Continuer vers',
+  connect: 'Connecter le compte',
   back: 'Retour',
   backToAccounts: 'Retour aux comptes',
   compose: 'Créer une publication',
@@ -122,8 +131,7 @@ export const RECONNECT_TEXTS = {
   /** Absent from the mockup: the title without a known network. */
   titleAlone: 'Reconnecter le compte',
   doneTitle: 'Compte reconnecté',
-  securityStart: 'Par sécurité,',
-  securityEnd: 'demande de renouveler régulièrement l’autorisation donnée à Fanal.',
+  renew: 'Renouveler la connexion',
   /** Absent from the mockup: the network of the sentence when it is not known. */
   theNetwork: 'le réseau',
   /** Start of the end to come: « Sans renouvellement, la connexion s’arrêtera dans 5 jours. ». */

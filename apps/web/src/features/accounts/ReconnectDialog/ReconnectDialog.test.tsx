@@ -61,7 +61,7 @@ describe('ReconnectDialog', () => {
     expect(within(dialog).getByText('Expire dans 5 jours')).toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        'Par sécurité, TikTok demande de renouveler régulièrement l’autorisation donnée à Fanal. Sans renouvellement, la connexion s’arrêtera dans 5 jours.',
+        'La connexion à TikTok est simulée : rien n’est envoyé au réseau et aucun mot de passe n’est demandé. Sans renouvellement, la connexion s’arrêtera dans 5 jours.',
       ),
     ).toBeInTheDocument();
     expect(within(dialog).getByText('Publications concernées')).toBeInTheDocument();
@@ -73,7 +73,7 @@ describe('ReconnectDialog', () => {
     ).toBeInTheDocument();
     expect(await findAxeViolations(dialog)).toEqual([]);
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Continuer vers TikTok' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Renouveler la connexion' }));
 
     expect(onReconnect).toHaveBeenCalledOnce();
   });
@@ -119,7 +119,7 @@ describe('ReconnectDialog', () => {
   it('waits while the reconnection goes to the network', () => {
     renderDialog({ isReconnecting: true });
 
-    expect(screen.getByRole('button', { name: 'Continuer vers TikTok' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Renouveler la connexion' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Plus tard' })).toBeEnabled();
   });
 
@@ -148,8 +148,8 @@ describe('ReconnectDialog', () => {
     });
 
     expect(screen.getByRole('dialog', { name: 'Reconnecter le compte' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continuer' })).toBeInTheDocument();
-    expect(screen.getByText(/^Par sécurité, le réseau demande/u)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Renouveler la connexion' })).toBeInTheDocument();
+    expect(screen.getByText(/^La connexion est simulée/u)).toBeInTheDocument();
   });
 
   it('stays closed, and does not throw without props', () => {
@@ -163,7 +163,7 @@ describe('ReconnectDialog', () => {
     render(<ReconnectDialog open onReconnect={onReconnect} />);
 
     expect(screen.getByRole('dialog', { name: 'Reconnecter le compte' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Renouveler la connexion' }));
     expect(onReconnect).toHaveBeenCalledOnce();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatAccountMeta, formatContinueTo, networkNameOf } from './networks';
+import { formatAccountMeta, formatSimulatedNotice, networkNameOf } from './networks';
 
 describe('networkNameOf', () => {
   it.each([
@@ -18,21 +18,24 @@ describe('networkNameOf', () => {
   });
 });
 
-describe('formatContinueTo', () => {
+describe('formatSimulatedNotice', () => {
   it.each([
-    ['facebook', 'Continuer vers Facebook'],
-    ['x', 'Continuer vers X'],
-    ['tiktok', 'Continuer vers TikTok'],
-  ])('names the network %s', (network, label) => {
-    expect(formatContinueTo(network)).toBe(label);
+    ['facebook', 'Facebook'],
+    ['linkedin', 'LinkedIn'],
+    ['youtube', 'YouTube'],
+    ['tiktok', 'TikTok'],
+    ['x', 'X'],
+  ])('names the network %s', (network, name) => {
+    expect(formatSimulatedNotice(network)).toBe(
+      `La connexion à ${name} est simulée\u00a0: rien n’est envoyé au réseau et aucun mot de passe n’est demandé.`,
+    );
   });
 
-  it.each([undefined, '', 'Facebook'])(
-    'says « Continuer » for an unknown network (%j)',
-    (network) => {
-      expect(formatContinueTo(network)).toBe('Continuer');
-    },
-  );
+  it.each([undefined, '', 'Facebook', 'myspace'])('names no unknown network (%j)', (network) => {
+    expect(formatSimulatedNotice(network)).toBe(
+      'La connexion est simulée\u00a0: rien n’est envoyé au réseau et aucun mot de passe n’est demandé.',
+    );
+  });
 });
 
 describe('formatAccountMeta', () => {

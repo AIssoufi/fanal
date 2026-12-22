@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { formatReconnectTitle, formatRenewalNotice } from './utils';
 
 /** First sentence of the notice, for TikTok. */
-const TIKTOK_REASON =
-  'Par sécurité, TikTok demande de renouveler régulièrement l’autorisation donnée à Fanal.';
+const TIKTOK_SIMULATED =
+  'La connexion à TikTok est simulée\u00a0: rien n’est envoyé au réseau et aucun mot de passe n’est demandé.';
 
 describe('formatReconnectTitle', () => {
   it('names the network of the account', () => {
@@ -30,35 +30,35 @@ describe('formatReconnectTitle', () => {
 describe('formatRenewalNotice', () => {
   it('tells the end to come, as the Reconnect mockup', () => {
     expect(formatRenewalNotice({ network: 'tiktok', state: { kind: 'expiring', days: 5 } })).toBe(
-      `${TIKTOK_REASON} Sans renouvellement, la connexion s’arrêtera dans 5 jours.`,
+      `${TIKTOK_SIMULATED} Sans renouvellement, la connexion s’arrêtera dans 5 jours.`,
     );
   });
 
   it('tells an end tomorrow or today', () => {
     expect(formatRenewalNotice({ network: 'tiktok', state: { kind: 'expiring', days: 1 } })).toBe(
-      `${TIKTOK_REASON} Sans renouvellement, la connexion s’arrêtera demain.`,
+      `${TIKTOK_SIMULATED} Sans renouvellement, la connexion s’arrêtera demain.`,
     );
     expect(formatRenewalNotice({ network: 'tiktok', state: { kind: 'expiring', days: 0 } })).toBe(
-      `${TIKTOK_REASON} Sans renouvellement, la connexion s’arrêtera aujourd’hui.`,
+      `${TIKTOK_SIMULATED} Sans renouvellement, la connexion s’arrêtera aujourd’hui.`,
     );
   });
 
   it('tells a connection that stopped', () => {
     expect(formatRenewalNotice({ network: 'tiktok', state: { kind: 'expired' } })).toBe(
-      `${TIKTOK_REASON} La connexion s’est arrêtée\u00a0: Fanal ne publie plus sur ce compte.`,
+      `${TIKTOK_SIMULATED} La connexion s’est arrêtée\u00a0: Fanal ne publie plus sur ce compte.`,
     );
   });
 
-  it('gives the reason alone for an account still connected, as without a state', () => {
+  it('gives the first sentence alone for an account still connected, as without a state', () => {
     expect(formatRenewalNotice({ network: 'tiktok', state: { kind: 'connected' } })).toBe(
-      TIKTOK_REASON,
+      TIKTOK_SIMULATED,
     );
-    expect(formatRenewalNotice({ network: 'tiktok' })).toBe(TIKTOK_REASON);
+    expect(formatRenewalNotice({ network: 'tiktok' })).toBe(TIKTOK_SIMULATED);
   });
 
-  it('names « le réseau » for an unknown network', () => {
+  it('names no unknown network', () => {
     expect(formatRenewalNotice({})).toBe(
-      'Par sécurité, le réseau demande de renouveler régulièrement l’autorisation donnée à Fanal.',
+      'La connexion est simulée\u00a0: rien n’est envoyé au réseau et aucun mot de passe n’est demandé.',
     );
   });
 });
