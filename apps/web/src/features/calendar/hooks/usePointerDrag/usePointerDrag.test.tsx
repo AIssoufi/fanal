@@ -1,6 +1,8 @@
-import { createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useLayoutEffect, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { touchHold } from '../../styles/touchHold.css';
 import { usePointerDrag, type UsePointerDragParams } from './usePointerDrag';
 
 /** A mouse whose primary button is down. */
@@ -58,6 +60,46 @@ describe('usePointerDrag', () => {
     vi.restoreAllMocks();
   });
 
+  it('calls the functions of the render that shows the item held, for a movement at once', () => {
+    const onMove = vi.fn<(isHeld: boolean) => void>();
+
+    /** An item that the pointer moves as soon as the page shows it held. */
+    function HeldItem() {
+      const [isHeld, setIsHeld] = useState(false);
+      const press = usePointerDrag<string>({
+        onLift: () => {
+          setIsHeld(true);
+          return true;
+        },
+        onMove: () => {
+          onMove(isHeld);
+        },
+        onDrop: vi.fn(),
+        onCancel: vi.fn(),
+      });
+      useLayoutEffect(() => {
+        if (isHeld) {
+          fireEvent.pointerMove(window, { ...PRESSED_MOUSE, clientX: 120, clientY: 100 });
+        }
+      }, [isHeld]);
+      return (
+        <button
+          type="button"
+          onPointerDown={(event) => {
+            press({ event, item: 'post' });
+          }}
+        >
+          Item
+        </button>
+      );
+    }
+    render(<HeldItem />);
+
+    pressAndMove(screen.getByRole('button'), 6);
+
+    expect(onMove).toHaveBeenLastCalledWith(true);
+  });
+
   it('starts after 6 px, and a shorter movement stays a click', () => {
     const { item, onLift, onDrop, onClick } = renderItem();
 
@@ -69,7 +111,11 @@ describe('usePointerDrag', () => {
     expect(onDrop).not.toHaveBeenCalled();
 
     pressAndMove(item, 6);
-    expect(onLift).toHaveBeenCalledExactlyOnceWith('post', { x: 100, y: 100 });
+    expect(onLift).toHaveBeenCalledExactlyOnceWith({
+      item: 'post',
+      start: { x: 100, y: 100 },
+      isTouch: false,
+    });
   });
 
   it('drops where the pointer is released, and swallows the click that follows', () => {
@@ -84,14 +130,12 @@ describe('usePointerDrag', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['a finger', { pointerType: 'touch' }],
-    ['the secondary button', { button: 2, buttons: 2 }],
-  ])('ignores %s', (_name, press) => {
+  it('ignores the secondary button', () => {
     const { item, onLift } = renderItem();
+    const press = { ...PRESSED_MOUSE, button: 2, buttons: 2 };
 
-    fireEvent.pointerDown(item, { ...PRESSED_MOUSE, ...press });
-    fireEvent.pointerMove(window, { ...PRESSED_MOUSE, ...press, clientX: 90 });
+    fireEvent.pointerDown(item, press);
+    fireEvent.pointerMove(window, { ...press, clientX: 90 });
 
     expect(onLift).not.toHaveBeenCalled();
   });
@@ -264,5 +308,198 @@ describe('usePointerDrag', () => {
       expect(area.scrollLeft).toBeGreaterThan(0);
     });
     fireEvent.pointerUp(window, { ...PRESSED_MOUSE, buttons: 0 });
+  });
+});
+
+/** The first finger on the screen. */
+const FINGER = { pointerId: 5, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1 };
+
+/** Presses an item with a finger at 100, 100. */
+function touch(item: HTMLElement) {
+  fireEvent.pointerDown(item, { ...FINGER, clientX: 100, clientY: 100 });
+}
+
+/** Moves the finger to the right, by some pixels from where it was pressed. */
+function slide(distance: number) {
+  fireEvent.pointerMove(window, { ...FINGER, clientX: 100 + distance, clientY: 100 });
+}
+
+describe('usePointerDrag, with a finger', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(navigator, 'vibrate');
+  });
+
+  it('holds the item after 400 ms, with a vibration, then follows and drops', () => {
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+    const { item, onLift, onMove, onDrop, onClick } = renderItem();
+
+    touch(item);
+    vi.advanceTimersByTime(399);
+    expect(onLift).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(onLift).toHaveBeenCalledExactlyOnceWith({
+      item: 'post',
+      start: { x: 100, y: 100 },
+      isTouch: true,
+    });
+    expect(vibrate).toHaveBeenCalledOnce();
+    slide(60);
+    expect(onMove).toHaveBeenLastCalledWith({ x: 160, y: 100 });
+    fireEvent.pointerUp(item, { ...FINGER, buttons: 0, clientX: 160, clientY: 100 });
+    fireEvent.click(item);
+
+    expect(onDrop).toHaveBeenCalledExactlyOnceWith({ x: 160, y: 100 });
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['is dropped', () => fireEvent.pointerUp(window, { ...FINGER, buttons: 0 })],
+    ['is taken by the system', () => fireEvent.pointerCancel(window, FINGER)],
+    ['loses its item', cleanup],
+  ])('selects no text of the page while the item is held, until it %s', (_name, end) => {
+    const { item } = renderItem();
+    const page = document.documentElement;
+
+    touch(item);
+    expect(page).not.toHaveClass(touchHold);
+    vi.advanceTimersByTime(400);
+    expect(page).toHaveClass(touchHold);
+    end();
+
+    expect(page).not.toHaveClass(touchHold);
+  });
+
+  it('allows 8 px of movement during the press', () => {
+    const { item, onLift } = renderItem();
+
+    touch(item);
+    slide(8);
+    vi.advanceTimersByTime(400);
+
+    expect(onLift).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the page to scroll after 9 px, even for a finger that then stays', () => {
+    const { item, onLift } = renderItem();
+
+    touch(item);
+    slide(9);
+    expect(fireEvent(item, createEvent.touchMove(item))).toBe(true);
+    vi.advanceTimersByTime(1000);
+
+    expect(onLift).not.toHaveBeenCalled();
+  });
+
+  it('leaves a short tap alone', () => {
+    const { item, onLift, onClick } = renderItem();
+
+    touch(item);
+    vi.advanceTimersByTime(200);
+    fireEvent.pointerUp(item, { ...FINGER, buttons: 0 });
+    fireEvent.click(item);
+    vi.advanceTimersByTime(1000);
+
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(onLift).not.toHaveBeenCalled();
+  });
+
+  it('keeps the page still once the item is held, not before', () => {
+    const { item } = renderItem();
+    const touchMove = () => fireEvent(item, createEvent.touchMove(item));
+
+    touch(item);
+    expect(touchMove()).toBe(true);
+    vi.advanceTimersByTime(400);
+    expect(touchMove()).toBe(false);
+    fireEvent.pointerUp(item, { ...FINGER, buttons: 0 });
+    expect(touchMove()).toBe(true);
+  });
+
+  it('keeps the menu and the selection of the browser away during the press', () => {
+    const { item } = renderItem();
+    const openMenu = () => fireEvent.contextMenu(item);
+    const select = () => fireEvent(item, new Event('selectstart', { cancelable: true }));
+
+    expect(openMenu()).toBe(true);
+    touch(item);
+    expect(openMenu()).toBe(false);
+    expect(select()).toBe(false);
+    fireEvent.pointerUp(item, { ...FINGER, buttons: 0 });
+    expect(openMenu()).toBe(true);
+  });
+
+  it('says why an item cannot be held once, without a vibration nor a click', () => {
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+    const { item, onLift, onDrop, onClick } = renderItem(false);
+
+    touch(item);
+    vi.advanceTimersByTime(1000);
+    fireEvent.pointerUp(item, { ...FINGER, buttons: 0 });
+    fireEvent.click(item);
+
+    expect(onLift).toHaveBeenCalledOnce();
+    expect(vibrate).not.toHaveBeenCalled();
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'a second finger comes',
+      () => fireEvent.pointerDown(window, { ...FINGER, pointerId: 6, isPrimary: false }),
+    ],
+    ['the system takes the touch', () => fireEvent.pointerCancel(window, FINGER)],
+    ['the window loses the focus', () => fireEvent.blur(window)],
+    [
+      'the page is hidden, as by a call',
+      () => {
+        vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+        fireEvent(document, new Event('visibilitychange'));
+      },
+    ],
+  ])('gives up when %s', (_name, interrupt) => {
+    const { item, onLift, onCancel, onDrop } = renderItem();
+
+    touch(item);
+    vi.advanceTimersByTime(400);
+    interrupt();
+    fireEvent.pointerUp(item, { ...FINGER, buttons: 0 });
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(onDrop).not.toHaveBeenCalled();
+
+    vi.restoreAllMocks();
+    onLift.mockClear();
+    touch(item);
+    interrupt();
+    vi.advanceTimersByTime(1000);
+    expect(onLift).not.toHaveBeenCalled();
+  });
+
+  it('goes on when the page shows again', () => {
+    const { item, onCancel } = renderItem();
+
+    touch(item);
+    vi.advanceTimersByTime(400);
+    fireEvent(document, new Event('visibilitychange'));
+
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('holds nothing once the component is gone', () => {
+    const { item, onLift, unmount } = renderItem();
+
+    touch(item);
+    unmount();
+    vi.advanceTimersByTime(1000);
+
+    expect(onLift).not.toHaveBeenCalled();
   });
 });

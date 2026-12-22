@@ -48,7 +48,7 @@ function dayEntries(title: string): string[] {
 }
 
 /**
- * Lists the days of the week that show a dot.
+ * Lists the days of the week that show a dot, as screen readers name them.
  *
  * @returns Their names.
  */
@@ -56,7 +56,7 @@ function daysWithDots(): (string | null)[] {
   return within(screen.getByRole('group', { name: 'Jours de la semaine' }))
     .getAllByRole('button')
     .filter((day) => day.querySelector(`.${dotWithPosts}`) !== null)
-    .map((day) => day.getAttribute('aria-label'));
+    .map((day) => day.lastElementChild?.textContent ?? null);
 }
 
 describe('PhoneCalendar', () => {
@@ -79,7 +79,7 @@ describe('PhoneCalendar', () => {
 
     expect(document.title).toBe('Fanal, calendrier');
     expect(screen.getByRole('heading', { level: 1, name: 'Décembre 2026' })).toBeInTheDocument();
-    const today = screen.getByRole('button', { name: 'jeudi 3 décembre' });
+    const today = screen.getByRole('button', { name: /^jeudi 3 décembre/u });
     expect(today).toHaveAttribute('aria-pressed', 'true');
     expect(today).toHaveAttribute('aria-current', 'date');
     await waitFor(() => {
@@ -88,7 +88,11 @@ describe('PhoneCalendar', () => {
         '18:00Soufflage en directProgrammée · TikTok',
       ]);
     });
-    expect(daysWithDots()).toEqual(['mardi 1er décembre', 'jeudi 3 décembre', 'samedi 5 décembre']);
+    expect(daysWithDots()).toEqual([
+      'mardi 1er décembre, 1 publication',
+      'jeudi 3 décembre, 2 publications',
+      'samedi 5 décembre, 2 publications',
+    ]);
     expect(await findAxeViolations(screen.getByRole('main'))).toEqual([]);
   });
 
@@ -99,7 +103,7 @@ describe('PhoneCalendar', () => {
       expect(dayEntries('Aujourd’hui, jeudi 3 décembre')).toHaveLength(2);
     });
 
-    await user.click(screen.getByRole('button', { name: 'samedi 5 décembre' }));
+    await user.click(screen.getByRole('button', { name: /^samedi 5 décembre/u }));
 
     expect(history.location.href).toBe('/calendrier?jour=2026-12-05');
     expect(history.length).toBe(1);
@@ -108,13 +112,13 @@ describe('PhoneCalendar', () => {
       '10:00Ouverture du week-endÉchec · Facebook, X',
     ]);
 
-    await user.click(screen.getByRole('button', { name: 'mardi 1er décembre' }));
+    await user.click(screen.getByRole('button', { name: /^mardi 1er décembre/u }));
 
     expect(dayEntries('Mardi 1er décembre')).toEqual([
       '09:30Coulisses de l’atelierPubliée · Facebook, LinkedIn',
     ]);
 
-    await user.click(screen.getByRole('button', { name: 'vendredi 4 décembre' }));
+    await user.click(screen.getByRole('button', { name: /^vendredi 4 décembre/u }));
 
     const empty = daySection('Vendredi 4 décembre');
     expect(within(empty).getByText('Rien de prévu ce jour-là')).toBeInTheDocument();
@@ -143,7 +147,12 @@ describe('PhoneCalendar', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Aujourd’hui, jeudi 3 décembre' }),
     ).toHaveFocus();
-    expect(daysWithDots()).toContain('vendredi 4 décembre');
+    expect(daysWithDots()).toEqual(
+      expect.arrayContaining([
+        'jeudi 3 décembre, 1 publication',
+        'vendredi 4 décembre, 1 publication',
+      ]),
+    );
   });
 
   it('has no « Déplacer » for a viewer', async () => {
@@ -163,15 +172,15 @@ describe('PhoneCalendar', () => {
     await user.click(screen.getByRole('button', { name: 'Semaine suivante' }));
 
     expect(history.location.href).toBe('/calendrier?jour=2026-12-07');
-    expect(screen.getByRole('button', { name: 'lundi 7 décembre' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /^lundi 7 décembre/u })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     await waitFor(() => {
       expect(daysWithDots()).toEqual([
-        'mardi 8 décembre',
-        'jeudi 10 décembre',
-        'samedi 12 décembre',
+        'mardi 8 décembre, 1 publication',
+        'jeudi 10 décembre, 1 publication',
+        'samedi 12 décembre, 1 publication',
       ]);
     });
 
@@ -217,7 +226,7 @@ describe('PhoneCalendar', () => {
     const user = userEvent.setup();
     await renderApp({ path: '/calendrier' });
 
-    await user.click(screen.getByRole('button', { name: 'vendredi 4 décembre' }));
+    await user.click(screen.getByRole('button', { name: /^vendredi 4 décembre/u }));
 
     expect(screen.getByText('Rien de prévu ce jour-là')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Programmer une publication' })).toBeNull();

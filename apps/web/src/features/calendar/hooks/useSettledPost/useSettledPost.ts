@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 
-import { findPostLink, playLanding } from './utils';
+import { findPostCard, findPostLine, findPostLink, playLanding } from './utils';
 
 /** A post that was let go, or put back. */
 export interface SettledPost {
@@ -24,10 +24,10 @@ export function useSettledPost(): (settled: SettledPost) => void {
     if (!settled) {
       return;
     }
-    const link = findPostLink(settled.postId);
-    link?.focus({ preventScroll: true });
-    if (link && settled.from) {
-      playLanding({ element: link, from: settled.from });
+    findPostLink(settled.postId)?.focus({ preventScroll: true });
+    const card = findPostCard(settled.postId) ?? findPostLine(settled.postId);
+    if (card && settled.from) {
+      playLanding({ element: card, from: settled.from });
     }
   }, [settled]);
 

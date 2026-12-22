@@ -1,9 +1,10 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from '../../../../test/axe';
 import { renderWithRouter } from '../../../../test/router';
+import { touchHold } from '../../styles/touchHold.css';
 import type { CalendarEntry } from '../../types';
 import { DayEntries } from './DayEntries';
 
@@ -68,6 +69,39 @@ describe('DayEntries', () => {
     await renderWithRouter({ ui: <DayEntries entries={entries} /> });
 
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('gives the post pressed, and marks its row and its link for the drag', async () => {
+    const onPressPost = vi.fn();
+    await renderWithRouter({ ui: <DayEntries entries={ENTRIES} onPressPost={onPressPost} /> });
+    const link = screen.getByRole('link', { name: /Coulisses/u });
+
+    fireEvent.pointerDown(link);
+
+    expect(onPressPost).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ item: 'coulisses' }),
+    );
+    expect(link).toHaveClass(touchHold);
+    expect(link.closest('[data-post-card]')).toBe(link.parentElement);
+  });
+
+  it('leaves the links to the browser when no post can be dragged', async () => {
+    await renderWithRouter({ ui: <DayEntries entries={ENTRIES} /> });
+    const [link] = screen.getAllByRole('link');
+
+    expect(link).not.toHaveClass(touchHold);
+  });
+
+  it.each([
+    ['the place left', { moveStates: new Map([['coulisses', 'left' as const]]) }],
+    ['a post being saved', { savingIds: new Set(['coulisses']) }],
+  ])('has no « Déplacer » on %s, the others keep theirs', async (_name, props) => {
+    const entries = ENTRIES.map((entry) => ({ ...entry, canMove: true }));
+    await renderWithRouter({ ui: <DayEntries entries={entries} onMove={vi.fn()} {...props} /> });
+
+    expect(screen.getAllByRole('button')).toEqual([
+      screen.getByRole('button', { name: /^Déplacer «\sÉchec\s»$/u }),
+    ]);
   });
 
   it.each([[undefined], [[]]])('renders nothing for the posts %j', async (entries) => {

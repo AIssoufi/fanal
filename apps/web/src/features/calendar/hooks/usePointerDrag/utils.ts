@@ -1,22 +1,39 @@
-import { SCROLL_EDGE_PX, SCROLL_STEP_PX } from '../../constants/drag';
+import { LIFT_VIBRATION_MS, SCROLL_EDGE_PX, SCROLL_STEP_PX } from '../../constants/drag';
 import type { DragPoint } from './usePointerDrag';
 
-/** Main button of a mouse, or the tip of a pen. */
+/** Main button of a mouse, the tip of a pen, or a finger. */
 const PRIMARY_BUTTON = 0;
 
 /** What a press tells of its pointer. */
-type Press = Pick<PointerEvent, 'pointerType' | 'button' | 'ctrlKey'>;
+type Press = Pick<PointerEvent, 'pointerType' | 'button' | 'ctrlKey' | 'isPrimary'>;
 
 /**
- * Tells whether a press may start a drag: the primary button of a mouse, or a pen. With Control, a
- * Mac opens the menu of the link instead.
+ * Tells whether a pointer is a finger, which holds an item with a long press.
+ *
+ * @param pointer The pointer.
+ * @returns `false` for a mouse or a pen.
+ */
+export function isFinger({ pointerType }: Pick<PointerEvent, 'pointerType'>): boolean {
+  return pointerType === 'touch';
+}
+
+/**
+ * Tells whether a press may start a drag: the primary button of a mouse, a pen, or the first finger
+ * on the screen. With Control, a Mac opens the menu of the link instead.
  *
  * @param press The press.
- * @returns `false` for a finger or another button.
+ * @returns `false` for another button, or for one more finger.
  */
-export function isDragStart({ pointerType, button, ctrlKey }: Press): boolean {
-  const isFinger = pointerType === 'touch';
-  return !isFinger && button === PRIMARY_BUTTON && !ctrlKey;
+export function isDragStart({ pointerType, button, ctrlKey, isPrimary }: Press): boolean {
+  const isExtraFinger = isFinger({ pointerType }) && !isPrimary;
+  return !isExtraFinger && button === PRIMARY_BUTTON && !ctrlKey;
+}
+
+/** Vibrates for a short time, on a device that can: an iPhone cannot. */
+export function vibrateOnLift(): void {
+  if ('vibrate' in navigator) {
+    navigator.vibrate(LIFT_VIBRATION_MS);
+  }
 }
 
 /** Parameters of {@link getEdgeScroll}. */
@@ -65,12 +82,31 @@ export function getSideScroll({ point, area, windowWidth }: GetSideScrollParams)
   return isInArea ? getEdgeScroll({ position: point.x - left, length: right - left }) : 0;
 }
 
+/** Parameters of {@link swallowNextClick}. */
+export interface SwallowNextClickParams {
+  /**
+   * Time that the click may take to come, in milliseconds.
+   *
+   * @default 0
+   */
+  waitMs?: number;
+}
+
 /**
  * Drops the click that the browser sends right after the release of a drag, before the page sees
- * it. A release that sends none leaves the next click alone.
+ * it. A release that sends none leaves the next click alone: it stops waiting at the next press.
+ *
+ * @param params How long to wait for the click.
  */
-export function swallowNextClick(): void {
+export function swallowNextClick({ waitMs = 0 }: SwallowNextClickParams = {}): void {
   const swallowing = new AbortController();
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      swallowing.abort();
+    },
+    { capture: true, signal: swallowing.signal },
+  );
   window.addEventListener(
     'click',
     (click) => {
@@ -81,5 +117,5 @@ export function swallowNextClick(): void {
   );
   setTimeout(() => {
     swallowing.abort();
-  });
+  }, waitMs);
 }

@@ -10,6 +10,7 @@ import {
   getDayRefusal,
   getDragRefusalText,
   getDropDay,
+  isDayClosed,
 } from './drag';
 
 /** Thursday 3 December 2026, the day of the boards. */
@@ -201,5 +202,22 @@ describe('applyMoves', () => {
     const moves = [{ post: first, scheduledAt: '2026-12-18T09:00:00Z' }];
 
     expect(applyMoves({ posts: [first], moves })).toEqual([]);
+  });
+});
+
+describe('isDayClosed', () => {
+  it.each([
+    ['no post is held', '2026-12-02', undefined, false],
+    ['a past day', '2026-12-02', '2026-12-10', true],
+    ['the day of the post, even past', '2026-12-02', '2026-12-02', false],
+    ['today', '2026-12-03', '2026-12-10', false],
+  ])('reads %s', (_name, date, heldDate, isClosed) => {
+    expect(isDayClosed({ day: gridDay(date), today: TODAY, heldDate })).toBe(isClosed);
+  });
+
+  it('closes a day of another month', () => {
+    const day = gridDay('2027-01-02', false);
+
+    expect(isDayClosed({ day, today: TODAY, heldDate: '2026-12-10' })).toBe(true);
   });
 });

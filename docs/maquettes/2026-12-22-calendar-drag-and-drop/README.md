@@ -87,6 +87,10 @@ These numbers are named constants of the feature, not design tokens.
 
 The day changes, the time stays. The drop saves at once.
 
+A large touch screen gets this month too, such as a 13 inch tablet in landscape (1366 px): a long
+press lifts the post there, which becomes the compact card, and everything else works as with a
+mouse, header arrows included.
+
 - Target: any day of the shown month from today on. Its cell takes the target state and shows the
   time the post keeps.
 - Past days are refused with « Jour passé », whatever their month; the other days of another month are
@@ -109,6 +113,9 @@ The day and the time change. The drop saves at once.
 
 - The time comes from the top edge of the held card, by steps of **15 minutes**, from 08:00 to 19:00,
   the slots the grid shows (56 px per hour, so 14 px per step).
+- Held by a finger, the post follows the same rule, as if its card had stayed under the finger at the
+  point where it was taken: a finger that stays still keeps the time, one that goes down 56 px adds an
+  hour. The compact card only writes the time, its own top edge aims at nothing.
 - While the post is held, its card shows the exact time, and so does a chip in the hour column.
 - Slots before now are washed and refused with « Heure passée ».
 - **« Avant 8 h » and « Après 19 h »** are targets only when the week already shows them, so that the
@@ -135,8 +142,21 @@ the busy days, there is nothing to drop on: « Déplacer » only.
 A finger would hide a card kept in its place. So a touch-held card becomes a compact card, 264 px
 wide, with the title and the aimed date and time. It floats above the finger: its bottom edge is
 64 px above the contact point, it is centered on the finger and stays 8 px inside the screen. The
-target is the day **under the finger**, never the one under the card. With a mouse, the card keeps
-its size and the point where it was taken.
+target is the day **under the finger**, never the one under the card.
+
+Near the top of the screen, the card stops 8 px from the edge while the finger comes closer. As soon
+as it would cover the contact point, it goes below, its top edge 64 px under that point, without
+animation.
+
+Over a refused target, the card takes the colors of the refusal, and its date line becomes the icon
+and the reason, in the words given to screen readers: « Mercredi 2 décembre, jour passé ». Away from
+any target, it shows the date and the time of origin, since a drop there changes nothing. The line
+wraps, it is never cut.
+
+With a mouse or a pen, a post of the desktop month or of the week, about as wide as a day, keeps its
+size and the point where it was taken. A row of the day panel (tablet) or a card of the day (phone) is
+much wider than the day aimed at: it becomes this compact card too, at the same place above the
+pointer.
 
 ## 3. The states
 
@@ -149,10 +169,10 @@ Every value is a token of `docs/design-system/tokens.json`. A state is never tol
 | Keyboard focus | The focus ring of the kit, and the grip |
 | Lifted | 2 px `accent` outline, `shadow-dialog`, cursor `grabbing` |
 | Place left behind | `surface-sunken` background, dashed `ink-muted` outline, muted title, « 09:30 · Déplacement », no networks |
-| Target day (month, tablet, phone) | `accent-tint` background, 2 px `accent` outline, dashed label with a clock and the time |
+| Target day (month, tablet, phone) | `accent-tint` background, 2 px `accent` outline. Desktop month: dashed label with a clock and the time. Tablet: the same label without the clock. Week strip of the phone: no label, the held card gives the date and the time |
 | Target slot (week) | Dashed 2 px `accent` outline at the size of the post |
 | Day or slot not proposed, during a drag | `surface-sunken` wash |
-| Refused target, when aimed at | `danger-tint` background, `danger-strong` outline, icon and written reason, cursor `not-allowed` |
+| Refused target, when aimed at | `danger-tint` background, `danger-strong` outline, icon and written reason, cursor `not-allowed`. The compact card writes the reason itself, so it has no label, and a day of the week strip shows only the background and the outline |
 | Header arrow, held over | `accent-tint` background, `accent` outline that fills in 600 ms |
 | Saving | The post is already at its new place, with the loading mark and « Enregistrement… » in place of the time and status, after 300 ms of waiting; it cannot be lifted. It keeps its height. In a narrow post, an ellipsis cuts the word; with less than 40 px (`space-10`) for it, the mark stays alone. Screen readers always get the whole word |
 | Saved | 2 px `accent` outline for as long as the toast with « Annuler » |

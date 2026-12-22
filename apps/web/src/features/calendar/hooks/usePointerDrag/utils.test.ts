@@ -1,16 +1,60 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getEdgeScroll, getSideScroll, isDragStart, swallowNextClick } from './utils';
+import {
+  getEdgeScroll,
+  getSideScroll,
+  isDragStart,
+  isFinger,
+  swallowNextClick,
+  vibrateOnLift,
+} from './utils';
 
 describe('isDragStart', () => {
   it.each([
     ['a mouse', { pointerType: 'mouse', button: 0, ctrlKey: false }, true],
     ['a pen', { pointerType: 'pen', button: 0, ctrlKey: false }, true],
-    ['a finger', { pointerType: 'touch', button: 0, ctrlKey: false }, false],
+    ['a finger', { pointerType: 'touch', button: 0, ctrlKey: false }, true],
+    [
+      'a second finger',
+      { pointerType: 'touch', button: 0, ctrlKey: false, isPrimary: false },
+      false,
+    ],
     ['the secondary button', { pointerType: 'mouse', button: 2, ctrlKey: false }, false],
     ['a click with Control', { pointerType: 'mouse', button: 0, ctrlKey: true }, false],
   ])('reads %s', (_name, press, isStart) => {
-    expect(isDragStart(press)).toBe(isStart);
+    expect(isDragStart({ isPrimary: true, ...press })).toBe(isStart);
+  });
+});
+
+describe('isFinger', () => {
+  it.each([
+    ['touch', true],
+    ['mouse', false],
+    ['pen', false],
+    ['', false],
+  ])('reads %j', (pointerType, isTouch) => {
+    expect(isFinger({ pointerType })).toBe(isTouch);
+  });
+});
+
+describe('vibrateOnLift', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'vibrate');
+  });
+
+  it('vibrates for a short time', () => {
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+
+    vibrateOnLift();
+
+    expect(vibrate).toHaveBeenCalledExactlyOnceWith(20);
+  });
+
+  it('does nothing on a device that cannot', () => {
+    expect(() => {
+      vibrateOnLift();
+    }).not.toThrow();
   });
 });
 

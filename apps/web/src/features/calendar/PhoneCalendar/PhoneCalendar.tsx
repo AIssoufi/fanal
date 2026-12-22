@@ -13,13 +13,20 @@ import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone'
 import { PAGES } from '../../../router/constants';
 import { toZonedDateTime } from '../../../utils/timeZones';
 import { DayEntries } from '../components/DayEntries/DayEntries';
+import { HeldCard } from '../components/HeldCard/HeldCard';
+import { MoveAnnouncer } from '../components/MoveAnnouncer/MoveAnnouncer';
 import { MoveDialog } from '../components/MoveDialog/MoveDialog';
 import { WEEK_STEP } from '../constants/calendar';
 import { CALENDAR_TEXTS } from '../constants/texts';
+import { useMonthDrag } from '../hooks/useMonthDrag/useMonthDrag';
 import { useMoveOpening } from '../hooks/useMoveOpening/useMoveOpening';
+import { usePendingMoves } from '../hooks/usePendingMoves/usePendingMoves';
+import { canTakeFocus } from '../hooks/useSettledPost/utils';
 import { getToday } from '../utils/days';
+import { applyMoves } from '../utils/drag';
 import { groupEntriesByDay, toCalendarEntries } from '../utils/entries';
 import { formatMonthTitle } from '../utils/month';
+import { getMoveStates } from '../utils/moveStates';
 import { formatSelectedDayTitle } from '../utils/selectedDay';
 import { getWeekDays, getWeekPeriod, shiftWeek } from '../utils/week';
 import { SCHEDULE_LINK_CLASS_NAME } from './constants';
@@ -39,6 +46,9 @@ const NO_PERIOD = { from: '', to: '' };
  * an arrow goes to the Monday of the week before or after. The page reads the posts of the week
  * with `GET /calendar`, keeps the week on screen while the next one loads, and shows every post,
  * without filter.
+ *
+ * Admins and editors hold a post with a long press and drop it on a day of the week, from the design
+ * package of 22 December 2026; the header stays on screen meanwhile.
  */
 export function PhoneCalendar() {
   useDocumentTitle(PAGES.calendar.documentTitle);
@@ -57,13 +67,59 @@ export function PhoneCalendar() {
     enabled: hasSession && period !== undefined,
     placeholderData: keepPreviousData,
   });
-  const entriesByDay = groupEntriesByDay(toCalendarEntries({ posts: data?.items ?? [], timeZone }));
+  const { ref: dayTitleRef, requestFocus } = useFocusRequest<HTMLHeadingElement>();
+  const { opening, openMove, openMoveOn, closeMove } = useMoveOpening(data?.items ?? []);
+  const { pendingMoves, movedId, saveMove } = usePendingMoves({
+    onSettled: (move, outcome) => {
+      if (outcome.kind === 'past') {
+        const aimed = toZonedDateTime({ value: move.scheduledAt, timeZone });
+        openMoveOn({ post: move.post, aimedDate: aimed?.date ?? today });
+      }
+      // The post goes back to its day, and the focus follows it, from the title of the day too.
+      const isOnDayTitle = document.activeElement === dayTitleRef.current;
+      const canFocusPost = isOnDayTitle || canTakeFocus(move.post.id);
+      if (outcome.kind !== 'moved' && canFocusPost) {
+        settle({ postId: move.post.id });
+      }
+    },
+  });
+  const posts = applyMoves({ posts: data?.items ?? [], moves: pendingMoves, period });
+  const entries = toCalendarEntries({ posts, timeZone });
+  const entriesByDay = groupEntriesByDay(entries);
   // The strip draws the days of its week only: the days of a week still on screen while the next
   // one loads get no dot.
-  const daysWithPosts = new Set(entriesByDay.keys());
+  const postCounts = new Map(
+    [...entriesByDay].map(([date, { length }]) => [date, length] as const),
+  );
   const dayEntries = entriesByDay.get(day) ?? [];
-  const { opening, openMove, closeMove } = useMoveOpening(data?.items ?? []);
-  const { ref: dayTitleRef, requestFocus } = useFocusRequest<HTMLHeadingElement>();
+  const savingIds = new Set(pendingMoves.map(({ post }) => post.id));
+  const {
+    held,
+    layerRef,
+    cardRef,
+    target: dropDay,
+    heldLine,
+    announcement,
+    press,
+    settle,
+  } = useMonthDrag({
+    posts,
+    entries,
+    // Every day of the week takes the post, whatever its month.
+    days: days.map((weekDay) => ({ ...weekDay, isInMonth: true })),
+    today,
+    timeZone,
+    savingIds,
+    // A card of the day would hide the days it drops on.
+    isAlwaysCompact: true,
+    onDrop: (move) => {
+      saveMove(move);
+      // The post left the day shown.
+      requestFocus();
+    },
+    onTimePast: openMoveOn,
+  });
+  const layer = { isRefused: dropDay?.kind === 'refused', layerRef, cardRef };
 
   /**
    * Shows a week some weeks away, from its Monday.
@@ -98,7 +154,7 @@ export function PhoneCalendar() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
+      <header className={held ? `${styles.header} ${styles.heldHeader}` : styles.header}>
         <div className={styles.titleRow}>
           <h1 tabIndex={-1} className={styles.title}>
             {formatMonthTitle(day)}
@@ -124,8 +180,10 @@ export function PhoneCalendar() {
           days={days}
           today={today}
           selected={day}
-          daysWithPosts={daysWithPosts}
+          postCounts={postCounts}
           onSelect={selectDay}
+          heldDate={held?.origin.date}
+          dropDay={dropDay}
         />
       </header>
       <section aria-labelledby={titleId} aria-busy={isPlaceholderData} className={styles.day}>
@@ -133,7 +191,13 @@ export function PhoneCalendar() {
           {formatSelectedDayTitle({ day, today })}
         </h2>
         {dayEntries.length > 0 ? (
-          <DayEntries entries={dayEntries} onMove={openMove} />
+          <DayEntries
+            entries={dayEntries}
+            onMove={openMove}
+            moveStates={getMoveStates({ heldId: held?.post.id, movedId, pendingMoves })}
+            savingIds={savingIds}
+            onPressPost={canWrite ? press : undefined}
+          />
         ) : (
           <div className={styles.empty}>
             <p className={styles.emptyTitle}>{CALENDAR_TEXTS.nothingPlanned}</p>
@@ -145,6 +209,8 @@ export function PhoneCalendar() {
           </div>
         )}
       </section>
+      <HeldCard entry={held?.entry} line={heldLine} {...layer} />
+      <MoveAnnouncer message={announcement} />
       <MoveDialog opening={opening} onClose={closeMove} onMoved={focusDayLeft} />
     </div>
   );

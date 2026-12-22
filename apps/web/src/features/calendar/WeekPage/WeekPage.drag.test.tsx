@@ -284,6 +284,27 @@ describe('WeekPage, dragging a post', () => {
     expect(sent).toEqual([]);
   });
 
+  it('holds a post with a long press, the date and the time aimed at on its card', async () => {
+    const finger = { ...PRESSED_MOUSE, pointerId: 5, pointerType: 'touch', isPrimary: true };
+    const sent = recordMoves();
+    await openWeek();
+    document.elementsFromPoint = () => [rowOf({ date: '2026-12-04' })];
+
+    fireEvent.pointerDown(getPost(SOUFFLAGE), { ...finger, clientX: 100, clientY: PRESS_Y });
+    await waitFor(() => {
+      expect(announcement()).toContain('déplacement commencé');
+    });
+    const y = HOURS_TOP + getSlotTop('14:45') + CARD_OFFSET;
+    fireEvent.pointerMove(window, { ...finger, clientX: 200, clientY: y });
+    expect(screen.getByText(/^Vendredi 4\sdécembre à 14\sh\s45$/u)).toBeInTheDocument();
+    fireEvent.pointerUp(window, { ...finger, buttons: 0, clientX: 200, clientY: y });
+
+    expect(
+      await screen.findByText(/^Publication déplacée au vendredi 4\sdécembre à 14\sh\s45\.$/u),
+    ).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
+  });
+
   it('has no row out of the hours to drop on when the week shows none', async () => {
     await openWeek();
 

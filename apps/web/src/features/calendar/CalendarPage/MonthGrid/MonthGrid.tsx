@@ -6,7 +6,8 @@ import { CALENDAR_TEXTS, WEEKDAY_HEADS } from '../../constants/texts';
 import type { PressParams } from '../../hooks/usePointerDrag/usePointerDrag';
 import type { CalendarDay, CalendarEntry } from '../../types';
 import { formatDayLabel } from '../../utils/days';
-import { type DropDay, getDayRefusal } from '../../utils/drag';
+import { touchHold } from '../../styles/touchHold.css';
+import { type DropDay, isDayClosed } from '../../utils/drag';
 import * as numberStyles from '../dayNumber.css';
 import * as styles from './MonthGrid.css';
 
@@ -87,7 +88,7 @@ export function MonthGrid({
               day={day}
               entries={day.isInMonth ? entriesByDay.get(day.date) : undefined}
               isToday={day.date === today}
-              isClosed={isClosedTo({ day, today, heldDate })}
+              isClosed={isDayClosed({ day, today, heldDate })}
               dropDay={dropDay?.date === day.date ? dropDay : undefined}
               moveStates={moveStates}
               savingIds={savingIds}
@@ -98,18 +99,6 @@ export function MonthGrid({
       </div>
     </section>
   );
-}
-
-/** Parameters of {@link isClosedTo}. */
-interface IsClosedToParams extends Pick<MonthGridProps, 'today' | 'heldDate'> {
-  /** The day. */
-  day: CalendarDay;
-}
-
-/** Tells whether a post is held and a day does not take it; its own day is never refused. */
-function isClosedTo({ day, today, heldDate }: IsClosedToParams): boolean {
-  const isAnotherDay = heldDate !== undefined && heldDate !== day.date;
-  return isAnotherDay && getDayRefusal({ day, today }) !== undefined;
 }
 
 /** Props of {@link MonthDay}. */
@@ -187,7 +176,7 @@ function MonthDay({
               <Link
                 to="/calendrier"
                 search={{ vue: 'semaine', jour: entry.date, publication: entry.id }}
-                className={styles.eventLink}
+                className={onPressPost ? `${styles.eventLink} ${touchHold}` : styles.eventLink}
                 data-post-id={entry.id}
                 onPointerDown={(event) => {
                   onPressPost?.({ event, item: entry.id });

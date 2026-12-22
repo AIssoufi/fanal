@@ -1,11 +1,13 @@
-import { Button, IconButton } from '@fanal/ui';
+import { Button, type EventMoveState, IconButton } from '@fanal/ui';
 import { Link } from '@tanstack/react-router';
 
 import { MOVE_TEXTS } from '../../constants/moveTexts';
+import type { PressParams } from '../../hooks/usePointerDrag/usePointerDrag';
+import { touchHold } from '../../styles/touchHold.css';
 import type { CalendarEntry } from '../../types';
 import { getMoveLabel } from '../../utils/moveSentences';
-import { formatSelectedDayMeta } from '../../utils/selectedDay';
 import * as styles from './DayEntries.css';
+import { DayEntryContent } from './DayEntryContent/DayEntryContent';
 
 /** Props of {@link DayEntries}. */
 export interface DayEntriesProps {
@@ -22,46 +24,78 @@ export interface DayEntriesProps {
    * @default 'icon'
    */
   moveButton?: 'text' | 'icon';
+  /** Step of the move of each post that has one, by id. */
+  moveStates?: ReadonlyMap<string, EventMoveState>;
+  /** Ids of the posts being saved, which can be neither held nor moved again. */
+  savingIds?: ReadonlySet<string>;
+  /** Called when a post, by its id, is pressed; without it, no post can be dragged. */
+  onPressPost?: (press: PressParams<string>) => void;
 }
+
+/** Steps of posts without any move. */
+const NO_MOVE_STATES: ReadonlyMap<string, EventMoveState> = new Map();
+
+/** Posts of a day where none is being saved. */
+const NO_SAVING: ReadonlySet<string> = new Set();
 
 /**
  * The posts of a day chosen on a tablet or a phone, from the TabletCalendar and MobileCalendar
  * mockups: each one a link to its week, where it shows in detail, with its time, its title, its
  * state and its networks, « Programmée · LinkedIn », in the colors of its state. « Déplacer » sits
- * beside the link of a post that the user may move, and names it.
+ * beside the link of a post that the user may move, and names it. A post may be dragged to another
+ * day too: the place it leaves, meanwhile, has no « Déplacer ».
  */
-export function DayEntries({ entries = [], onMove, moveButton = 'icon' }: DayEntriesProps) {
+export function DayEntries({
+  entries = [],
+  onMove,
+  moveButton = 'icon',
+  moveStates = NO_MOVE_STATES,
+  savingIds = NO_SAVING,
+  onPressPost,
+}: DayEntriesProps) {
   if (entries.length === 0) {
     return null;
   }
   return (
     <ul className={styles.list}>
-      {entries.map((entry) => (
-        <li key={entry.id} className={styles.entryRecipe({ status: entry.status })}>
-          <Link
-            to="/calendrier"
-            search={{ vue: 'semaine', jour: entry.date, publication: entry.id }}
-            className={styles.link}
+      {entries.map((entry) => {
+        const moveState = moveStates.get(entry.id);
+        const isFree = moveState !== 'left' && !savingIds.has(entry.id);
+        const canMove = entry.canMove === true && isFree;
+        const linkClassNames = [
+          styles.link,
+          onPressPost ? touchHold : undefined,
+          onPressPost && canMove ? styles.movableLink : undefined,
+        ];
+        return (
+          <li
+            key={entry.id}
+            data-post-card
+            className={styles.entryRecipe({ status: entry.status, moveState })}
           >
-            <span className={styles.timeRecipe({ status: entry.status })}>{entry.time}</span>
-            <span className={styles.texts}>
-              <span className={styles.title}>{entry.title}</span>
-              <span className={styles.metaRecipe({ status: entry.status })}>
-                {formatSelectedDayMeta(entry)}
-              </span>
-            </span>
-          </Link>
-          {onMove && entry.canMove === true && (
-            <MoveButton
-              title={entry.title}
-              look={moveButton}
-              onClick={() => {
-                onMove(entry.id);
+            <Link
+              to="/calendrier"
+              search={{ vue: 'semaine', jour: entry.date, publication: entry.id }}
+              className={linkClassNames.filter(Boolean).join(' ')}
+              data-post-id={entry.id}
+              onPointerDown={(event) => {
+                onPressPost?.({ event, item: entry.id });
               }}
-            />
-          )}
-        </li>
-      ))}
+            >
+              <DayEntryContent entry={entry} moveState={moveState} />
+            </Link>
+            {onMove && canMove && (
+              <MoveButton
+                title={entry.title}
+                look={moveButton}
+                onClick={() => {
+                  onMove(entry.id);
+                }}
+              />
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

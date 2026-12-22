@@ -43,7 +43,8 @@ The spaces inside the quotes, before « : » and inside the dates and times are 
 | Mois | Jour d’un autre mois, visé | « Autre mois » | |
 | Semaine | Créneau passé, visé | « Heure passée » | |
 | Mois, semaine | Publication en cours d’enregistrement | « Enregistrement… » | Après 300 ms |
-| Tablette, téléphone | Carte tenue au doigt | « Samedi 5 décembre à 12 h 00 » | Sous le titre |
+| Tous les écrans | Carte compacte tenue | « Samedi 5 décembre à 12 h 00 » | Sous le titre ; la date d’origine hors de toute cible |
+| Tous les écrans | Carte compacte tenue, cible refusée | « Mercredi 2 décembre, jour passé » | Sous le titre, après l’icône ; de même « autre mois » et « heure passée » |
 
 ## 4. Toasts: nothing was moved
 

@@ -87,6 +87,7 @@ Les autres composants (liste déroulante, case à cocher, notification, encadré
 - Focus clavier visible : anneau de 2 px en `accent` décalé de 2 px. Sur un fond `nav`, l’anneau prend l’`accent` du thème sombre (#4FBFAE), seul à dépasser 3:1 sur ce fond ; quand un bord arrondi ou un cadre le couperait, il se trace à l’intérieur du contrôle.
 - Texte sélectionné sur un fond `nav` : fond `accent` et texte `on-accent` du thème clair (#0F6B60 et #FFFFFF, 6,4:1), dans les deux thèmes. Le couple du thème sombre n'y sert pas : Safari assombrit toute sélection opaque et ramène son contraste à 3,5:1.
 - Sélections : `aria-pressed` sur les boutons bascule, `aria-current="page"` dans la navigation.
+- Nom d’un contrôle : il contient les mots que le contrôle affiche (WCAG 2.5.3). Quand l’écran abrège un mot ou le remplace par un signe (« lun. 18 », le point d’un jour), le nom le dit en entier : « lundi 18 janvier, 1 publication ».
 
 ## Règles de conception
 

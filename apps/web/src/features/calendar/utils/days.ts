@@ -2,6 +2,7 @@ import { FIRST_DAY_OF_MONTH, FIRST_DAY_ORDINAL, MS_PER_DAY } from '../../../cons
 import { APP_LOCALE } from '../../../constants/locale';
 import { fromZonedDateTime, parseDateField, toZonedDateTime } from '../../../utils/timeZones';
 import { DATE_FIELD_LENGTH, MIDNIGHT } from '../constants/calendar';
+import { CALENDAR_TEXTS } from '../constants/texts';
 import type { CalendarPeriod } from '../types';
 
 /** Day in full, « jeudi 3 décembre », on the UTC clock of a date field. */
@@ -135,6 +136,30 @@ export function formatWithOrdinal({ format, date }: FormatWithOrdinalParams): st
 export function formatDayLabel(date: string): string {
   const parsed = parseDateField(date);
   return parsed ? formatWithOrdinal({ format: LONG_DAY_FORMAT, date: parsed }) : '';
+}
+
+/** Parameters of {@link formatDayWithPosts}. */
+export interface FormatDayWithPostsParams {
+  /** The day, `YYYY-MM-DD`. */
+  date: string;
+  /** Number of its posts; none by default. */
+  postCount?: number;
+}
+
+/**
+ * Writes a day in full with the number of its posts, « jeudi 3 décembre, 2 publications », or the
+ * day alone without a post.
+ *
+ * @returns The day and its posts, or an empty text for a malformed day.
+ */
+export function formatDayWithPosts({ date, postCount = 0 }: FormatDayWithPostsParams): string {
+  const dayLabel = formatDayLabel(date);
+  const hasPosts = postCount > 0;
+  if (!dayLabel || !hasPosts) {
+    return dayLabel;
+  }
+  const noun = postCount === 1 ? CALENDAR_TEXTS.onePost : CALENDAR_TEXTS.severalPosts;
+  return `${dayLabel}${CALENDAR_TEXTS.listSeparator}${String(postCount)} ${noun}`;
 }
 
 /**

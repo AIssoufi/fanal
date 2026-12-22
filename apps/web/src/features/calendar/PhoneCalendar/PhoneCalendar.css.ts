@@ -21,6 +21,16 @@ export const header = style({
   background: vars.color.surface,
 });
 
+/**
+ * The header while a post is held: it stays on screen, above the posts, so that the days of the week
+ * can be aimed at from the end of a long day.
+ */
+export const heldHeader = style({
+  position: 'sticky',
+  top: 0,
+  zIndex: 1,
+});
+
 /** The month and the arrows of the weeks. */
 export const titleRow = style({
   display: 'flex',

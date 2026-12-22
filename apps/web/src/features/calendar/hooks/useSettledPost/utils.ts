@@ -13,6 +13,29 @@ export function findPostLink(postId: string): HTMLElement | undefined {
 }
 
 /**
+ * Finds the card of a post: the row of a day, whose link leaves room to « Déplacer », or the link
+ * itself.
+ *
+ * @param postId Id of the post.
+ * @returns The card, or `undefined` when the calendar does not show the post.
+ */
+export function findPostCard(postId: string): HTMLElement | undefined {
+  const link = findPostLink(postId);
+  return link?.closest<HTMLElement>('[data-post-card]') ?? link;
+}
+
+/**
+ * Finds the line of a post in its day of the month of a tablet, which is no link.
+ *
+ * @param postId Id of the post.
+ * @returns The line, or `undefined` when the calendar has none.
+ */
+export function findPostLine(postId: string): HTMLElement | undefined {
+  const lines = document.querySelectorAll<HTMLElement>('[data-post-line]');
+  return [...lines].find((line) => line.dataset.postLine === postId);
+}
+
+/**
  * Tells whether a post put back may take the focus: its own link has it still, or nothing has. A
  * user who went on elsewhere keeps their place.
  *
