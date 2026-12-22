@@ -89,6 +89,8 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
           SENTRY_DSN: ${{ vars.SENTRY_DSN_API }}
+          # Heartbeat of Better Stack that watches the nightly reset of the demo.
+          DEMO_RESET_HEARTBEAT_URL: ${{ secrets.DEMO_RESET_HEARTBEAT_URL }}
           # Account of the bucket of the media on R2, and the id of its key, whose secret is in
           # Secret Manager.
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
