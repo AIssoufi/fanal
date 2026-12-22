@@ -118,16 +118,13 @@ export const movable = style({
 });
 
 /**
- * Grip of an event, in its corner, shown under a mouse or with the keyboard focus around it. Its
- * background, that of the event, keeps it readable over a time and a state as wide as the event.
+ * Grip of a movable event, shown on hover and focus. It stands in the right padding of the event,
+ * always empty beside the time, so that it never covers the text.
  */
 export const grip = style({
   position: 'absolute',
   top: vars.space[2],
-  right: vars.space[2],
-  boxSizing: 'content-box',
-  paddingLeft: vars.space[1],
-  background: 'inherit',
+  right: 0,
   color: vars.color.inkMuted,
   opacity: 0,
   transition: `opacity ${vars.motion.fast} ${vars.motion.ease}`,

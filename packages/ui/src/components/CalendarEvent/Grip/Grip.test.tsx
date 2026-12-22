@@ -12,5 +12,7 @@ describe('Grip', () => {
     expect(grip).toHaveAttribute('aria-hidden', 'true');
     expect(grip).toHaveAttribute('focusable', 'false');
     expect(grip).toHaveClass('place');
+    expect(grip).toHaveAttribute('width', '8');
+    expect(grip).toHaveAttribute('viewBox', '0 0 10 14');
   });
 });

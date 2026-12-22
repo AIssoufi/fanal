@@ -1,4 +1,4 @@
-import { GRIP_DOT_RADIUS, GRIP_DOTS, GRIP_SIZE } from './constants';
+import { GRIP_DOT_RADIUS, GRIP_DOTS, GRIP_SIZE, GRIP_VIEW_BOX } from './constants';
 
 /** Props of {@link Grip}. */
 export interface GripProps {
@@ -18,7 +18,7 @@ export function Grip({ className }: GripProps) {
       className={className}
       width={GRIP_SIZE.width}
       height={GRIP_SIZE.height}
-      viewBox={`0 0 ${String(GRIP_SIZE.width)} ${String(GRIP_SIZE.height)}`}
+      viewBox={GRIP_VIEW_BOX}
       fill="currentColor"
     >
       {GRIP_DOTS.map(({ x, y }) => (
