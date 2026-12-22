@@ -22,7 +22,7 @@ import { useMonthDrag } from '../hooks/useMonthDrag/useMonthDrag';
 import { canTakeFocus } from '../hooks/useSettledPost/utils';
 import { useMoveOpening } from '../hooks/useMoveOpening/useMoveOpening';
 import { usePendingMoves } from '../hooks/usePendingMoves/usePendingMoves';
-import { useTurnedMonth } from '../hooks/useTurnedMonth/useTurnedMonth';
+import { useTurnedPage } from '../hooks/useTurnedPage/useTurnedPage';
 import { applyMoves } from '../utils/drag';
 import {
   countEntries,
@@ -34,7 +34,13 @@ import {
 import type { ArrowDirection } from '../types';
 import { getToday } from '../utils/days';
 import { getMoveStates } from '../utils/moveStates';
-import { formatMonthTitle, getMonthGrid, getMonthPeriod, shiftMonth } from '../utils/month';
+import {
+  formatMonthTitle,
+  getMonthGrid,
+  getMonthPeriod,
+  getMonthStart,
+  shiftMonth,
+} from '../utils/month';
 import { formatSelectedDayTitle } from '../utils/selectedDay';
 import * as styles from './CalendarPage.css';
 import { DayPanel } from './DayPanel/DayPanel';
@@ -79,10 +85,7 @@ export function CalendarPage() {
     turnTo,
     putBack,
     keep,
-  } = useTurnedMonth({
-    day: jour ?? today,
-    onKeep: (nextDay) => navigate({ to: '/calendrier', search: { jour: nextDay } }),
-  });
+  } = useTurnedPage({ day: jour ?? today, getPageKey: getMonthStart });
   const period = getMonthPeriod({ day, timeZone });
   const { data, isPlaceholderData } = useQuery({
     ...calendarQueryOptions(period ?? NO_PERIOD),
@@ -128,7 +131,16 @@ export function CalendarPage() {
 
   const days = getMonthGrid(day);
   const savingIds = new Set(pendingMoves.map(({ post }) => post.id));
-  const { held, layerRef, cardRef, dropDay, arrow, announcement, press, settle } = useMonthDrag({
+  const {
+    held,
+    layerRef,
+    cardRef,
+    target: dropDay,
+    arrow,
+    announcement,
+    press,
+    settle,
+  } = useMonthDrag({
     posts,
     entries,
     days,
@@ -143,7 +155,7 @@ export function CalendarPage() {
     },
     onPutBack: putBack,
     onDrop: (move) => {
-      keep();
+      keep((nextDay) => navigate({ to: '/calendrier', search: { jour: nextDay } }));
       saveMove(move);
     },
     onTimePast: openMoveOn,

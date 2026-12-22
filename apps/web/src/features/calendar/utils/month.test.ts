@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatMonthTitle, getMonthGrid, getMonthPeriod, shiftMonth } from './month';
+import { formatMonthTitle, getMonthGrid, getMonthPeriod, shiftMonth, getMonthStart } from './month';
 
 describe('shiftMonth', () => {
   it.each([
@@ -85,5 +85,13 @@ describe('formatMonthTitle', () => {
     ['2026-02-30', ''],
   ])('writes %j as %j', (day, expected) => {
     expect(formatMonthTitle(day)).toBe(expected);
+  });
+});
+
+describe('getMonthStart', () => {
+  it('gives the first day of the month, or nothing for a malformed day', () => {
+    expect(getMonthStart('2026-12-31')).toBe('2026-12-01');
+    expect(getMonthStart('2026-13-01')).toBeUndefined();
+    expect(getMonthStart('')).toBeUndefined();
   });
 });

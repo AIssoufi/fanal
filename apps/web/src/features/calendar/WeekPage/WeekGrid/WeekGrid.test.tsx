@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { findAxeViolations } from '../../../../test/axe';
 import type { CalendarEntry } from '../../types';
 import { getWeekDays } from '../../utils/week';
+import { pastWash } from './pastWash.css';
 import { WeekGrid } from './WeekGrid';
+import { hiddenHour } from './WeekGrid.css';
 
 /** Days of the week of the CalendarWeek mockup. */
 const WEEK = getWeekDays('2026-12-03');
@@ -157,5 +159,28 @@ describe('WeekGrid', () => {
     render(<WeekGrid days={WEEK} isUpdating />);
 
     expect(screen.getByRole('region', { name: 'Semaine' })).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('washes what has passed while a post is held, and shows the time aimed at', () => {
+    const now = { date: '2026-12-03', time: '10:30' };
+    const { container, rerender } = render(<WeekGrid days={WEEK} now={now} />);
+    expect(container.querySelector(`.${pastWash}`)).toBeNull();
+
+    rerender(
+      <WeekGrid
+        days={WEEK}
+        now={now}
+        isHeld
+        dropSlot={{ kind: 'open', date: '2026-12-04', row: 'hours', time: '14:45' }}
+      />,
+    );
+
+    const heights = [...container.querySelectorAll<HTMLElement>(`.${pastWash}`)].map(
+      ({ style }) => style.height,
+    );
+    expect(heights).toEqual(['672px', '672px', '672px', '140px']);
+    expect(screen.getByText('14:45')).toHaveStyle({ top: '378px' });
+    expect(screen.getByText('15:00')).toHaveClass(hiddenHour);
+    expect(screen.getByText('14:00')).not.toHaveClass(hiddenHour);
   });
 });

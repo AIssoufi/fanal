@@ -13,13 +13,13 @@ import {
 import type { CalendarEntry, WeekDay } from '../types';
 
 /** Minute of the day that starts the week grid, 08:00. */
-const GRID_START_MINUTES = FIRST_HOUR * MINUTES_PER_HOUR;
+export const GRID_START_MINUTES = FIRST_HOUR * MINUTES_PER_HOUR;
 
 /** Minute of the day that ends the week grid, 20:00. */
-const GRID_END_MINUTES = LAST_HOUR * MINUTES_PER_HOUR;
+export const GRID_END_MINUTES = LAST_HOUR * MINUTES_PER_HOUR;
 
 /** Latest start in the hours, 19:00, so that a post stays inside the grid. */
-const LAST_START_MINUTES = GRID_END_MINUTES - WEEK_EVENT_MINUTES;
+export const LAST_START_MINUTES = GRID_END_MINUTES - WEEK_EVENT_MINUTES;
 
 /** Rows of the week out of its hours: « Avant 8 h » above them, « Après 19 h » under them. */
 export type OffHoursRow = 'before' | 'after';
@@ -30,7 +30,7 @@ export type OffHoursRow = 'before' | 'after';
  * @param time The time, `HH:MM`.
  * @returns The minutes, or `undefined` for a malformed time.
  */
-function toMinutes(time: string): number | undefined {
+export function toMinutes(time: string): number | undefined {
   const clock = parseTimeField(time);
   return clock ? clock.hours * MINUTES_PER_HOUR + clock.minutes : undefined;
 }
@@ -41,7 +41,7 @@ function toMinutes(time: string): number | undefined {
  * @param minutes The moment, in minutes since midnight.
  * @returns The distance, in pixels.
  */
-function toTop(minutes: number): number {
+export function toTop(minutes: number): number {
   return ((minutes - GRID_START_MINUTES) / MINUTES_PER_HOUR) * HOUR_HEIGHT_PX;
 }
 

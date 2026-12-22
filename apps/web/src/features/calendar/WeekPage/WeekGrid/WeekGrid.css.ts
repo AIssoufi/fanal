@@ -88,7 +88,7 @@ export const body = style({
   display: 'flex',
 });
 
-/** Column of the hours. */
+/** Column of the hours, and of the names of the rows out of them. */
 export const hours = style({
   flex: 'none',
   display: 'flex',
@@ -136,12 +136,68 @@ export const day = style({
   borderLeft: `${BORDER_WIDTH} solid ${vars.color.surfaceSunken}`,
 });
 
+/**
+ * Rules the hours of a day.
+ *
+ * @param color Color of the lines.
+ * @returns The background, a line at the end of each hour.
+ */
+function ruleHours(color: string): string {
+  const start = `${String(HOUR_HEIGHT_PX - 1)}px`;
+  return `repeating-linear-gradient(to bottom, transparent 0 ${start}, ${color} ${start} ${String(HOUR_HEIGHT_PX)}px)`;
+}
+
 /** Hours of a day, ruled by hour, which its posts sit on. */
 export const dayHours = style({
   position: 'relative',
   flex: 'none',
   height: DAY_HEIGHT,
-  background: `repeating-linear-gradient(to bottom, transparent 0 ${String(HOUR_HEIGHT_PX - 1)}px, ${vars.color.surfaceSunken} ${String(HOUR_HEIGHT_PX - 1)}px ${String(HOUR_HEIGHT_PX)}px)`,
+  background: ruleHours(vars.color.surfaceSunken),
+});
+
+/** Head of the day aimed at. */
+export const targetHead = style({
+  background: vars.color.accentTint,
+});
+
+/** Short weekday of the day aimed at. */
+export const targetWeekday = style({
+  color: vars.color.onAccentTint,
+});
+
+/** The day aimed at, which takes the post held. */
+export const targetDay = style({
+  background: vars.color.accentTint,
+});
+
+/** Hours of the day aimed at, whose lines stay visible on the tint. */
+export const targetHours = style({
+  background: ruleHours(vars.color.borderStrong),
+});
+
+/** An hour that makes room for the time aimed at. */
+export const hiddenHour = style({
+  visibility: 'hidden',
+});
+
+/** Time aimed at, in the column of the hours, its middle at the top of the slot. */
+export const mark = style({
+  ...vars.text.micro,
+  fontWeight: FONT_WEIGHT.semibold,
+  position: 'absolute',
+  right: vars.space[1],
+  padding: `${vars.space[1]} ${vars.space[2]}`,
+  borderRadius: vars.radius.sm,
+  background: vars.color.accent,
+  color: vars.color.onAccent,
+  transform: 'translateY(-50%)',
+});
+
+/** The hours of the column, which the time aimed at is placed in. */
+export const hourList = style({
+  position: 'relative',
+  display: 'flex',
+  flexDirection: 'column',
 });
 
 /** Line of the time it is, across the day of today. */
