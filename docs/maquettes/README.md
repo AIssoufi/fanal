@@ -150,7 +150,7 @@ La table « Couleurs en dur et jetons » plus haut garde les anciennes valeurs p
 
 ## Paquet du 22 décembre 2026 : déplacer une publication
 
-Le dossier [2026-12-22-calendar-drag-and-drop/](2026-12-22-calendar-drag-and-drop/README.md) est le paquet de design livré par l’issue #205, copié sans changement : déplacer une publication du calendrier en la faisant glisser, ou avec l’action « Déplacer ». Il s’ajoute aux maquettes du calendrier et n’en remplace aucune. Son `README.md` décrit le comportement : gestes, cibles, états, mouvement et accessibilité.
+Le dossier [2026-12-22-calendar-drag-and-drop/](2026-12-22-calendar-drag-and-drop/README.md) est le paquet de design livré par l’issue #205, copié sans ses tickets, qui sont les issues #208 à #212 : déplacer une publication du calendrier en la faisant glisser, ou avec l’action « Déplacer ». Il s’ajoute aux maquettes du calendrier et n’en remplace aucune. Son `README.md` décrit le comportement : gestes, cibles, états, mouvement et accessibilité.
 
 Ses planches sont du HTML et du CSS simples, sans trous ni script : elles s’ouvrent telles quelles dans un navigateur. Chacune a sa capture du même nom dans `captures/`.
 

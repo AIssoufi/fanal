@@ -53,7 +53,7 @@ Question : garder `danger-strong` et corriger la maquette, ou revenir à `danger
 EOF
 ```
 
-Never write a row in `docs/maquettes/ecarts.md` or a part of `docs/maquettes/decisions-6-decembre.md`: they are an archive of the écarts and decisions before December 9, 2026.
+Never write a part of `docs/maquettes/decisions-6-decembre.md`: it is an archive of the écarts and decisions before December 9, 2026. Never copy the `TICKETS.md` of a design package into the repository either: each of its tickets becomes an issue directly.
 
 ## Pull request and summary
 

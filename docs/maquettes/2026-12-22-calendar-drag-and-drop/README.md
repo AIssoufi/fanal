@@ -9,9 +9,10 @@ components and the texts of the calendar stay as they are, and no existing mocku
 | `README.md` | The behavior: gestures, targets, rules, states, motion, accessibility |
 | `texts.md` | Every French text the move adds, final |
 | `tokens.json` | The three motion tokens to add to `docs/design-system/tokens.json` |
-| `TICKETS.md` | The tickets to open, in order |
 | `mockups/*.html`, `mockups/calendar-move.css` | The 13 boards, plain HTML and CSS |
 | `captures/*.png` | One capture per board, same name |
+
+The tickets of the package are the issues #208 to #212, in order.
 
 | Board | Size | What it shows |
 | --- | --- | --- |
