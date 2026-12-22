@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from 'react';
+import { createElement, type ReactNode, type Ref } from 'react';
 
 import { joinClassNames } from '../../utils/classNames';
 import { isEmptyNode } from '../../utils/nodes';
@@ -25,6 +25,11 @@ export interface CardProps {
    * @default 'default'
    */
   tone?: CardTone;
+  /**
+   * Ref of the title, for a page that moves the focus to it once the control that held it is
+   * gone. The title then takes the focus from a script, never from the Tab key.
+   */
+  titleRef?: Ref<HTMLHeadingElement>;
   /** Class added to the card, to place it in its page. */
   className?: string;
   /** Content of the section. */
@@ -40,6 +45,7 @@ export function Card({
   meta,
   headingLevel = 2,
   tone = 'default',
+  titleRef,
   className,
   children,
 }: CardProps) {
@@ -52,7 +58,16 @@ export function Card({
     <section className={joinClassNames([styles.cardRecipe({ tone }), className])}>
       {hasHead && (
         <div className={styles.head}>
-          {hasTitle && createElement(headingTag, { className: styles.title }, title)}
+          {hasTitle &&
+            createElement(
+              headingTag,
+              {
+                ref: titleRef,
+                tabIndex: titleRef === undefined ? undefined : -1,
+                className: styles.title,
+              },
+              title,
+            )}
           {hasMeta && <span className={styles.meta}>{meta}</span>}
         </div>
       )}

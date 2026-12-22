@@ -53,6 +53,10 @@ const meta = {
       options: CARD_TONES,
       description: 'Ton : `nav` pour les encarts sombres « Conseil »',
     },
+    titleRef: {
+      description:
+        'Référence du titre, pour y placer le focus quand le bouton qui l’avait disparaît',
+    },
     className: { description: 'Classe ajoutée à la carte, pour la placer dans sa page' },
     children: { description: 'Contenu de la section' },
   },

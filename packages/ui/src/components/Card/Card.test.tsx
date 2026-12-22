@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Card } from './Card';
@@ -42,6 +43,23 @@ describe('Card', () => {
 
     expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.getByText('Europe/Paris')).toBeInTheDocument();
+  });
+
+  it('lets a page focus its title through the ref, out of the Tab order', () => {
+    const titleRef = createRef<HTMLHeadingElement>();
+    render(<Card title="Jeudi 3 décembre" titleRef={titleRef} />);
+
+    titleRef.current?.focus();
+
+    const title = screen.getByRole('heading', { name: 'Jeudi 3 décembre' });
+    expect(title).toHaveFocus();
+    expect(title).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('keeps its title out of the focus without a ref', () => {
+    render(<Card title="Jeudi 3 décembre" />);
+
+    expect(screen.getByRole('heading')).not.toHaveAttribute('tabindex');
   });
 
   it.each(CARD_TONES)('applies the "%s" tone', (tone) => {
