@@ -1,4 +1,4 @@
-import type { Network, PostListResponse, ProblemIssue } from '../../api/types';
+import type { Network, PostListResponse, ProblemIssue, SessionResponse } from '../../api/types';
 import { MS_PER_DAY } from '../../constants/dates';
 import type { MockPostSeed, MockPostsState } from './types';
 import { getMockChangedAt, listWorkspaceMockPosts, toMockPost } from './utils';
@@ -131,6 +131,8 @@ export interface ListMockCalendarParams {
   networks: readonly string[];
   /** Time of the request, in milliseconds since 1970. */
   now: number;
+  /** Workspace of the caller, whose role decides which posts they may move; an admin by default. */
+  caller?: SessionResponse['workspace'];
 }
 
 /**
@@ -146,6 +148,7 @@ export function listMockCalendar({
   period,
   networks,
   now,
+  caller,
 }: ListMockCalendarParams): PostListResponse {
   const kept = listWorkspaceMockPosts({ state, workspaceId })
     .filter((post) => keepsMockCalendarPost({ post, period, networks }))
@@ -155,5 +158,5 @@ export function listMockCalendar({
         ? getMockChangedAt({ seed: second, now }) - getMockChangedAt({ seed: first, now })
         : byDate;
     });
-  return { items: kept.map((seed) => toMockPost({ seed, now })) };
+  return { items: kept.map((seed) => toMockPost({ seed, now, caller })) };
 }

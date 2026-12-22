@@ -12,6 +12,7 @@ import type {
   Network,
   PostCreateRequest,
   PostListResponse,
+  PostMoveRequest,
   PostResponse,
   PostSort,
   PostStatus,
@@ -186,6 +187,43 @@ export async function updatePost({ postId, changes }: UpdatePostParams): Promise
       params: { path: { post_id: postId } },
       body: changes,
     }),
+  );
+}
+
+/** Parameters of {@link movePost}. */
+export interface MovePostParams {
+  /** Id of the post. */
+  postId: string;
+  /** Its new planned date, ahead of now, in ISO 8601 with its offset. */
+  scheduledAt: string;
+  /**
+   * Planned date that the user saw, as the API gave it; `null` for a draft without one. The API
+   * refuses the move when the post has another date by now.
+   */
+  seenScheduledAt: string | null;
+}
+
+/**
+ * Moves a post to another date (`POST /posts/{post_id}/move`), and changes nothing else: it keeps
+ * its status and its repetition, and what waits to publish it follows.
+ *
+ * @param params The post, its new date and the one that the user saw.
+ * @returns The post, at its new date.
+ * @throws {ApiError} 403 `role-not-allowed`, `post-move-admin-only` or
+ *   `post-move-review-required` for a user who may not move it, 404 `post-not-found`, 409
+ *   `post-changed` for a post that has another date by now, 409 `post-already-sent`, 409
+ *   `post-move-failed-post`, 422 `invalid-request` with `past_date` for a date that is not ahead,
+ *   or a 5xx.
+ * @throws {TypeError} When the request cannot reach the API.
+ */
+export async function movePost({
+  postId,
+  scheduledAt,
+  seenScheduledAt,
+}: MovePostParams): Promise<PostResponse> {
+  const body: PostMoveRequest = { scheduled_at: scheduledAt, seen_scheduled_at: seenScheduledAt };
+  return readApiData<PostResponse>(
+    await apiClient.POST('/posts/{post_id}/move', { params: { path: { post_id: postId } }, body }),
   );
 }
 
