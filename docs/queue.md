@@ -4,10 +4,10 @@ The work that waits for its time, publishing a scheduled post on each of its acc
 
 ## Jobs
 
-| Kind             | Added by                                                                                                                                                                                                                                                        | Runs                                                     |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `publish_target` | `POST /posts/{id}/schedule`, `/publish-now` and `/approve`, one per account, due at the post's date; `/retry`, one per failed account, due at once                                                                                                              | Publishes the post on one account, through its connector |
-| `send_email`     | A password reset request ([Authentication](authentication.md#password-reset)), an invitation, an access request or a changed role ([Team](team.md)), a post that fails ([Failed posts](#failed-posts)), or the decision of a review ([Posts](posts.md#reviews)) | Sends the e-mail                                         |
+| Kind             | Added by                                                                                                                                                                                                                                                       | Runs                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `publish_target` | `POST /posts/{id}/schedule`, `/publish-now` and `/approve`, one per account, due at the post's date; `/retry`, one per failed account, due at once                                                                                                             | Publishes the post on one account, through its connector |
+| `send_email`     | A password reset request ([Authentication](authentication.md#password-reset)), an invitation, an access request or a changed role ([Team](team.md)), a post that fails ([Failed posts](#failed-posts)), or the decision of a review ([Posts](post-reviews.md)) | Sends the e-mail                                         |
 
 A `publish_target` job names its post and its account (`{"post_id": …, "account_id": …}`) and belongs to the workspace of the post, so that it leaves with the workspace. The demo seed queues the targets of its scheduled posts the same way ([Database](database.md#demo-data)).
 
@@ -22,7 +22,7 @@ A job that fails is tried again after 1, 5, then 15 minutes, and fails for good 
 The dispatcher locks the post, then the target, so that the jobs of the targets of one post run one after the other.
 
 - **Idempotency**: only a pending target of a post still scheduled is sent. A published target is never sent again, and a post deleted or sent back to the drafts is skipped. The id of the target is the idempotency key that the connector receives: a network that already took it answers the same post.
-- **Text**: the connector receives the text of the post signed by the account of the target, with its settings at that time ([Posts](posts.md#rules)), and the next messages of its thread unsigned.
+- **Text**: the connector receives the text of the post signed by the account of the target, with its settings at that time ([Posts](post-rules.md)), and the next messages of its thread unsigned.
 - **Success**: the target becomes `published`, with its id on the network (`external_id`) and `published_at`.
 - **Failure**: the target stays `pending` with the answer of the network in `last_error`, until the job fails for good; it then becomes `failed`. An error of Fanal itself keeps no answer.
 - **Tries**: the target counts each try in `attempts`, with the start of the first and of the last (`first_attempt_at`, `last_attempt_at`), which the failure screen shows: « 5 tentatives entre 10 h 00 et 10 h 36 ». A try starts when the dispatcher takes its job, before the call to the network.
@@ -30,7 +30,7 @@ The dispatcher locks the post, then the target, so that the jobs of the targets 
 
 ## Moving a post
 
-`POST /posts/{id}/move` changes the date of a post ([Posts](posts.md#rules)). For a scheduled post, the same transaction gives the new date to the queued `publish_target` jobs of all its accounts (`SqlJobs.reschedule_queued`): the jobs keep their rows, so none stays at the former date and the post goes out once. The dispatcher gets a wake-up at the new date; the one of the former date finds nothing to run.
+`POST /posts/{id}/move` changes the date of a post ([Posts](post-rules.md)). For a scheduled post, the same transaction gives the new date to the queued `publish_target` jobs of all its accounts (`SqlJobs.reschedule_queued`): the jobs keep their rows, so none stays at the former date and the post goes out once. The dispatcher gets a wake-up at the new date; the one of the former date finds nothing to run.
 
 A move and a dispatcher never both win:
 
@@ -43,7 +43,7 @@ A post counts as being sent from its planned date on, or once a try started on o
 ## Failed posts
 
 - **E-mail**: the transaction that fails a post queues a `send_email` job for its author, due at once, so the author gets one e-mail per failure (`application/publishing/failure_notice.py`). It names the post by its title, or else by the first 50 characters of its text, cut between two words, and the networks that refused it, then links to the page of the post, `<WEB_APP_URL>/publier/<id>`, where the failure screen shows the answer of each network (T13f). An author who deleted their account gets none. The text is in `application/emails/messages.py` ([E-mails](emails.md)); Resend delivers it in production, and the logs hold it on a developer's machine.
-- **Sending again**: `POST /posts/{id}/retry` makes the failed targets pending again, keeping the answer of their network until they are published, and queues one job per target, due at once, for 5 new tries, which the targets count from 0. The published targets are never sent again ([Posts](posts.md#rules)).
+- **Sending again**: `POST /posts/{id}/retry` makes the failed targets pending again, keeping the answer of their network until they are published, and queues one job per target, due at once, for 5 new tries, which the targets count from 0. The published targets are never sent again ([Posts](post-rules.md)).
 - **Back to the drafts**: `POST /posts/{id}/unschedule`, on a scheduled or a failed post, removes its queued `publish_target` jobs, and the targets not yet published count their tries from 0 again. A job that a dispatcher holds is skipped rather than waited for (`SKIP LOCKED`): the dispatcher locks the job before the post, and the route holds the post, so waiting could lock both. That job then finds a draft and skips it.
 
 ## Daily posts

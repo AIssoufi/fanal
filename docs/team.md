@@ -142,7 +142,7 @@ Besides those of [Authentication](authentication.md#errors):
   `features/compose/ComposeRoute/` with `hooks/useCanWritePosts/`): a lock, « Vous avez un accès en
   lecture », what the role allows in the workspace, then « Demander l’accès rédacteur » and
   « Voir le calendrier ». A saved post, `/publier/$postId`, keeps the editor, which a viewer reads
-  without changing (`docs/posts.md`). The button sends `POST /access-requests`, and is disabled on
+  without changing (`docs/post-editor-sending.md`). The button sends `POST /access-requests`, and is disabled on
   the way; once the API took the request, « Demande envoyée à Camille Roux, administrateur. Vous
   recevrez un e-mail dès sa réponse. » replaces the buttons and takes the focus. A failure shows
   under the buttons: a role that needs no access any more, a workspace without an admin, a
