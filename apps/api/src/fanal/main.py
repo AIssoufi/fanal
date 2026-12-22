@@ -40,6 +40,7 @@ from fanal.api.stats.router import router as stats_router
 from fanal.api.team.errors import install_team_error_handler
 from fanal.api.team.router import access_requests_router, invitations_router, members_router
 from fanal.composition import (
+    demo_heartbeat_of,
     dispatch_alarm_of,
     email_sender_of,
     google_accounts_of,
@@ -133,6 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         oauth_secret=secret,
         attempt_limits=attempt_limits(signups_per_hour=settings.signups_per_hour),
         dispatch_alarm=dispatch_alarm_of(settings=settings, clock=clock),
+        demo_heartbeat=demo_heartbeat_of(settings),
         media_storage=media_storage_of(settings),
         google_accounts=google_accounts_of(settings),
     )

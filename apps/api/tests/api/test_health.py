@@ -5,6 +5,13 @@ from http import HTTPStatus
 import pytest
 from fastapi.testclient import TestClient
 
+from fanal.main import create_app
+from fanal.settings import Settings
+
+UNREACHABLE_DATABASE_URL = "postgresql+psycopg://nobody@127.0.0.1:1/nothing"
+"""Database where nothing listens: any query fails. The uptime checks call `/health` every three
+minutes, and one query each time would keep the database of production awake all month."""
+
 
 def test_health_returns_ok(client: TestClient) -> None:
     response = client.get("/health")
@@ -26,6 +33,15 @@ def test_health_ignores_query_parameters(client: TestClient) -> None:
 
     assert response.status_code == HTTPStatus.OK
     assert response.json() == {"status": "ok"}
+
+
+def test_health_and_the_start_of_the_api_leave_the_database_asleep(settings: Settings) -> None:
+    settings.database_url = UNREACHABLE_DATABASE_URL
+
+    with TestClient(create_app(settings)) as client:
+        response = client.get("/health")
+
+    assert response.status_code == HTTPStatus.OK
 
 
 def test_unknown_route_returns_not_found(client: TestClient) -> None:

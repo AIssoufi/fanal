@@ -299,6 +299,57 @@ def test_reads_a_blank_key_of_resend_as_none(monkeypatch: pytest.MonkeyPatch, va
     assert Settings(_env_file=None).resend_api_key is None
 
 
+HEARTBEAT_URL = "https://uptime.example.com/api/v1/heartbeat/not-a-real-one"
+"""Address of a heartbeat, which leads nowhere."""
+
+
+@pytest.mark.parametrize("value", [HEARTBEAT_URL, f"  {HEARTBEAT_URL}\n"])
+def test_reads_the_address_of_the_heartbeat_without_showing_it(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("DEMO_RESET_HEARTBEAT_URL", value)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.demo_reset_heartbeat_url is not None
+    assert settings.demo_reset_heartbeat_url.get_secret_value() == HEARTBEAT_URL
+    assert "not-a-real-one" not in repr(settings)
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_reads_a_blank_address_of_the_heartbeat_as_none(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("DEMO_RESET_HEARTBEAT_URL", value)
+
+    assert Settings(_env_file=None).demo_reset_heartbeat_url is None
+
+
+@pytest.mark.parametrize(
+    "value",
+    [HEARTBEAT_URL.replace("https", "http"), HEARTBEAT_URL.removeprefix("https://"), "ftp://x"],
+)
+def test_refuses_an_address_of_the_heartbeat_that_is_not_https(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("DEMO_RESET_HEARTBEAT_URL", value)
+
+    with pytest.raises(ValidationError, match="demo_reset_heartbeat_url") as caught:
+        Settings(_env_file=None)
+
+    assert value not in str(caught.value)
+
+
+def test_hides_the_secrets_when_another_setting_is_wrong(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("R2_ENDPOINT", "https://r2.example.com")
+    monkeypatch.setenv("DEMO_RESET_HEARTBEAT_URL", HEARTBEAT_URL)
+
+    with pytest.raises(ValidationError, match="together") as caught:
+        Settings(_env_file=None)
+
+    assert "not-a-real-one" not in str(caught.value)
+
+
 @pytest.mark.parametrize("value", ["short", TOKEN_KEY[:-2], TOKEN_KEY + "AAAA", "é" * 44])
 def test_refuses_a_key_of_the_tokens_that_fernet_cannot_use(
     monkeypatch: pytest.MonkeyPatch, value: str
