@@ -32,6 +32,24 @@ describe('useMoveOpening', () => {
     expect(result.current.opening).toEqual({ id: 2, post: POSTS[1], isOpen: true });
   });
 
+  it('opens on the day of a drop, then forgets that day at the next opening', () => {
+    const { result } = renderHook(() => useMoveOpening(POSTS));
+    const [post] = POSTS;
+    if (!post) {
+      throw new Error('No post.');
+    }
+
+    act(() => {
+      result.current.openMoveOn({ post, aimedDate: '2026-12-03' });
+    });
+    expect(result.current.opening).toEqual({ id: 1, post, aimedDate: '2026-12-03', isOpen: true });
+
+    act(() => {
+      result.current.openMove(post.id);
+    });
+    expect(result.current.opening).toEqual({ id: 2, post, isOpen: true });
+  });
+
   it('keeps the post as the user saw it when the list is read again', () => {
     const { result, rerender } = renderHook(
       ({ posts }: { posts: PostResponse[] }) => useMoveOpening(posts),

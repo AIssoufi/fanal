@@ -283,7 +283,8 @@ describe('WeekPage', () => {
 
     await moveDetailedPostTo('2026-12-04');
 
-    expect(await screen.findByText('Vendredi 4 décembre à 12 h 00')).toBeInTheDocument();
+    const detail = await findDetail('Portrait de verrier');
+    expect(await within(detail).findByText('Vendredi 4 décembre à 12 h 00')).toBeInTheDocument();
     expect(postsOf('vendredi 4 décembre')).toHaveLength(1);
     expect(postsOf('jeudi 3 décembre')).toHaveLength(1);
     expect(history.length).toBe(1);

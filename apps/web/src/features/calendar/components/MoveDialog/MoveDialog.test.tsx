@@ -102,6 +102,31 @@ describe('MoveDialog', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('opens on the day of a drop whose time has passed, the error and the focus on « Heure »', async () => {
+    const sent = recordMoves();
+    const post = toMockPost({ seed: seedOf('Nouvelles suspensions'), now: NOW.getTime() });
+    vi.setSystemTime(new Date('2026-12-03T09:20:00Z'));
+    await renderWithRouter({
+      ui: (
+        <ToastProvider>
+          <MoveDialog opening={{ id: 1, post, aimedDate: '2026-12-03', isOpen: true }} />
+        </ToastProvider>
+      ),
+      path: '/calendrier',
+    });
+
+    const time = screen.getByLabelText('Heure');
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-12-03');
+    expect(time).toHaveValue('09:30');
+    expect(time).toHaveFocus();
+    expect(time).toHaveAccessibleDescription(/Cette heure est passée\./u);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Déplacer' }));
+    expect(sent).toEqual([]);
+
+    await fill({ label: 'Heure', value: '11:00' });
+    expect(screen.queryByText(/^Cette heure est passée/u)).toBeNull();
+  });
+
   it('opens on the date of the post, named and described, the focus on « Date »', async () => {
     const { container } = await openDialog();
 

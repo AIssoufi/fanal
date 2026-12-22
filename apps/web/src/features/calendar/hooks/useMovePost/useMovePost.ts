@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 
+import { placeInCalendars } from '../../../../api/calendar';
 import { POSTS_QUERY_KEY } from '../../../../api/constants';
 import { movePost } from '../../../../api/posts';
 import type { PostResponse } from '../../../../api/types';
@@ -19,6 +20,14 @@ export interface MoveParams {
   scheduledAt: string;
 }
 
+/** End of a move that did not go through. */
+interface FailedMove {
+  /** Why the post did not move. */
+  kind: MoveFailure;
+  /** None: nothing moved. */
+  post?: undefined;
+}
+
 /** End of a move. */
 export type MoveOutcome =
   | {
@@ -26,13 +35,13 @@ export type MoveOutcome =
       kind: 'moved';
       /** The post, at its new date. */
       post: PostResponse;
+      /** Id of the toast that tells it, with « Annuler ». */
+      toastId: string;
     }
-  | {
-      /** Why the post did not move. */
-      kind: MoveFailure;
-      /** None: nothing moved. */
-      post?: undefined;
-    };
+  | FailedMove;
+
+/** End of the request of a move, before any toast. */
+type SentMove = Omit<Extract<MoveOutcome, { kind: 'moved' }>, 'toastId'> | FailedMove;
 
 /** What {@link useMovePost} gives the calendar. */
 export interface UseMovePostResult {
@@ -49,8 +58,9 @@ export interface UseMovePostResult {
 /**
  * Moves a post of the calendar to another date (`POST /posts/{post_id}/move`), with the toasts of
  * the design package of 22 December 2026: the new date with « Annuler », which puts the former one
- * back, or why nothing moved. One such toast shows at a time. Every list of posts is read again
- * after a move, and after a refusal that tells that the post changed.
+ * back, or why nothing moved. One such toast shows at a time. The calendars already read show the
+ * post at its new date at once, then every list of posts is read again, as after a refusal that
+ * tells that the post changed.
  *
  * A move fails at once while offline, rather than leaving later: its date may have passed by then.
  *
@@ -69,13 +79,14 @@ export function useMovePost(): UseMovePostResult {
    * @param params The post and its new date.
    * @returns How it ended.
    */
-  async function send({ post, scheduledAt }: MoveParams): Promise<MoveOutcome> {
+  async function send({ post, scheduledAt }: MoveParams): Promise<SentMove> {
     try {
       const moved = await mutateAsync({
         postId: post.id,
         scheduledAt,
         seenScheduledAt: post.scheduled_at,
       });
+      placeInCalendars({ queryClient, post: moved });
       void queryClient.invalidateQueries({ queryKey: [POSTS_QUERY_KEY] });
       return { kind: 'moved', post: moved };
     } catch (error) {
@@ -196,8 +207,8 @@ export function useMovePost(): UseMovePostResult {
               void undo({ post: moved, scheduledAt: formerDate });
             },
           };
-    showToast({ group: MOVE_TOAST_GROUP, message, ...undoAction });
-    return outcome;
+    const toastId = showToast({ group: MOVE_TOAST_GROUP, message, ...undoAction });
+    return { ...outcome, toastId };
   }
 
   return { move, isMoving: isPending };

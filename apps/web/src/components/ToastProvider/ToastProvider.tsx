@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo, useReducer, useRef } from 'react';
 
 import { TOAST_ID_PREFIX } from './constants';
-import { ToastContext } from './context';
+import { ShownToastsContext, ToastContext } from './context';
 import { ToastRegion } from './ToastRegion/ToastRegion';
 import type { ToastApi } from './types';
 import { toastsReducer } from './utils';
@@ -41,7 +41,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
 
   return (
     <ToastContext value={api}>
-      {children}
+      <ShownToastsContext value={toasts}>{children}</ShownToastsContext>
       <ToastRegion toasts={toasts} onDismiss={api.dismissToast} />
     </ToastContext>
   );

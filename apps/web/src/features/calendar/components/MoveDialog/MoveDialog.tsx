@@ -1,6 +1,6 @@
 import { Button, Callout, Dialog, Icon } from '@fanal/ui';
 import { useQuery } from '@tanstack/react-query';
-import { type SubmitEvent, useId, useState } from 'react';
+import { type SubmitEvent, useEffect, useId, useState } from 'react';
 
 import { accountsQueryOptions } from '../../../../api/accounts';
 import type { PostResponse } from '../../../../api/types';
@@ -36,6 +36,9 @@ export interface MoveDialogProps {
  * without dragging it. It opens on the date of the post, the focus on « Date », with the fields of
  * « Programmer » and a line that says the date chosen, or that the rest of a daily series follows.
  *
+ * After a drop on today when the time of the post has passed, it opens on today with the error of a
+ * past date, the focus on « Heure ».
+ *
  * A date that is missing or past shows its error, and no request leaves. A request that fails keeps
  * the dialog open with what was typed, its notice and « Réessayer ». The same date as before closes
  * the dialog, without request. On a phone, it is a panel at the bottom of the screen.
@@ -48,6 +51,7 @@ export function MoveDialog({ opening, onClose, onMoved }: MoveDialogProps) {
     <MoveDialogOpening
       key={opening.id}
       post={opening.post}
+      aimedDate={opening.aimedDate}
       isOpen={opening.isOpen}
       onClose={onClose}
       onMoved={onMoved}
@@ -59,6 +63,8 @@ export function MoveDialog({ opening, onClose, onMoved }: MoveDialogProps) {
 interface MoveDialogOpeningProps extends Pick<MoveDialogProps, 'onClose' | 'onMoved'> {
   /** The post to move. */
   post: PostResponse;
+  /** Day aimed at by a drop, where the time of the post has passed; none by default. */
+  aimedDate?: string;
   /** Whether the dialog is open. */
   isOpen: boolean;
 }
@@ -70,16 +76,24 @@ const NO_DATE: ZonedDateTime = { date: '', time: '' };
  * One opening of the dialog, which starts from the date of its post. It stays, closed, until the
  * next opening, so that the browser gives the focus back to the button that opened it.
  */
-function MoveDialogOpening({ post, isOpen, onClose, onMoved }: MoveDialogOpeningProps) {
+function MoveDialogOpening({ post, aimedDate, isOpen, onClose, onMoved }: MoveDialogOpeningProps) {
   const formId = useId();
   const timeZone = useUserTimeZone();
   const planned = toZonedDateTime({ value: post.scheduled_at, timeZone }) ?? NO_DATE;
-  const [chosen, setChosen] = useState(planned);
-  const [issue, setIssue] = useState<'missing' | 'past'>();
+  const isTimePast = aimedDate !== undefined;
+  const [chosen, setChosen] = useState({ ...planned, date: aimedDate ?? planned.date });
+  const [issue, setIssue] = useState<'missing' | 'past' | undefined>(
+    isTimePast ? 'past' : undefined,
+  );
   const [hasFailed, setHasFailed] = useState(false);
   const { move, isMoving } = useMovePost();
-  const dateRef = useFocusWhen<HTMLInputElement>(isOpen);
+  const dateRef = useFocusWhen<HTMLInputElement>(isOpen && !isTimePast);
   const { ref: timeRef, requestFocus: focusTime } = useFocusRequest<HTMLInputElement>();
+  useEffect(() => {
+    if (isOpen && isTimePast) {
+      focusTime();
+    }
+  }, [isOpen, isTimePast, focusTime]);
   // The usual slots only help: without the accounts, the dialog works as well.
   const { data: accounts } = useQuery({
     ...accountsQueryOptions(),
