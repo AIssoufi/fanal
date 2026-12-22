@@ -11,7 +11,13 @@ import { PHONE_MEDIA } from '../../../styles/media';
 import { findAxeViolations } from '../../../test/axe';
 import { mockMatchMedia } from '../../../test/media';
 import { renderApp } from '../../../test/router';
-import { buildSessionResponse, openTestSession } from '../../../test/session';
+import {
+  buildSessionResponse,
+  openEditorTestSession,
+  openReviewedEditorTestSession,
+  openTestSession,
+  openViewerTestSession,
+} from '../../../test/session';
 
 /** Thursday 3 December 2026, 9 h in Paris, the day of the CalendarWeek mockup. */
 const NOW = new Date('2026-12-03T08:00:00Z');
@@ -225,6 +231,95 @@ describe('WeekPage', () => {
     );
   });
 
+  /**
+   * Moves the post detailed to another day, by its dialog.
+   *
+   * @param date The new day, `YYYY-MM-DD`.
+   */
+  async function moveDetailedPostTo(date: string): Promise<void> {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Déplacer' }));
+    const dialog = screen.getByRole('dialog', { name: 'Déplacer la publication' });
+    const field = within(dialog).getByLabelText('Date');
+    await user.clear(field);
+    await user.type(field, date);
+    await user.click(within(dialog).getByRole('button', { name: 'Déplacer' }));
+  }
+
+  it('moves a post to another week, which it shows with the detail, then undoes it', async () => {
+    const user = userEvent.setup();
+    const { history } = await renderApp({ path: '/calendrier?vue=semaine' });
+    await findDetail('Portrait de verrier');
+
+    await moveDetailedPostTo('2026-12-09');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Semaine du 7 décembre' }),
+    ).toBeInTheDocument();
+    const detail = await findDetail('Portrait de verrier');
+    expect(within(detail).getByText('Mercredi 9 décembre à 12 h 00')).toBeInTheDocument();
+    expect(history.location.href).toBe(
+      `/calendrier?vue=semaine&jour=2026-12-09&publication=${IDS.portrait}`,
+    );
+    expect(postsOf('mercredi 9 décembre')).toHaveLength(1);
+    await waitFor(() => {
+      expect(within(detail).getByRole('button', { name: 'Déplacer' })).toHaveFocus();
+    });
+
+    await user.click(
+      within(await screen.findByRole('status')).getByRole('button', { name: 'Annuler' }),
+    );
+
+    expect(await screen.findByText('Jeudi 3 décembre à 12 h 00')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Semaine du 30 novembre' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/^Déplacement annulé/u)).toBeInTheDocument();
+  });
+
+  it('moves a post within the week, the same entry of the history', async () => {
+    const { history } = await renderApp({ path: '/calendrier?vue=semaine' });
+    await findDetail('Portrait de verrier');
+
+    await moveDetailedPostTo('2026-12-04');
+
+    expect(await screen.findByText('Vendredi 4 décembre à 12 h 00')).toBeInTheDocument();
+    expect(postsOf('vendredi 4 décembre')).toHaveLength(1);
+    expect(postsOf('jeudi 3 décembre')).toHaveLength(1);
+    expect(history.length).toBe(1);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Déplacer' })).toHaveFocus();
+    });
+  });
+
+  it('tells an editor whose posts need a review why an approved post stays', async () => {
+    await openReviewedEditorTestSession();
+    await renderApp({ path: '/calendrier?vue=semaine' });
+
+    const detail = await findDetail('Portrait de verrier');
+    expect(
+      within(detail).getByText(/^Une publication déjà validée ne se déplace pas/u),
+    ).toBeInTheDocument();
+    expect(within(detail).queryByRole('button', { name: 'Déplacer' })).toBeNull();
+  });
+
+  it('lets an editor without review move a post', async () => {
+    await openEditorTestSession();
+    await renderApp({ path: '/calendrier?vue=semaine' });
+
+    const detail = await findDetail('Portrait de verrier');
+    expect(within(detail).getByRole('button', { name: 'Déplacer' })).toBeInTheDocument();
+  });
+
+  it('has neither « Déplacer » nor a reason for a viewer', async () => {
+    await openViewerTestSession();
+    await renderApp({ path: '/calendrier?vue=semaine' });
+
+    const detail = await findDetail('Portrait de verrier');
+    expect(within(detail).queryByRole('button', { name: 'Déplacer' })).toBeNull();
+    expect(screen.queryByText(/ne se déplace pas/u)).toBeNull();
+  });
+
   it('goes from week to week, then back to today', async () => {
     const user = userEvent.setup();
     const { history } = await renderApp({ path: '/calendrier?vue=semaine' });
@@ -367,6 +462,17 @@ describe('WeekPage on a phone', () => {
     ]);
     expect(within(detail).getByText('Mardi 1er décembre à 09 h 30')).toBeInTheDocument();
     expect(await findAxeViolations(screen.getByRole('main'))).toEqual([]);
+  });
+
+  it('moves a post of the list', async () => {
+    const user = userEvent.setup();
+    await renderApp({ path: '/calendrier?vue=semaine' });
+    await findDetail('Portrait de verrier');
+
+    await user.click(screen.getByRole('button', { name: /^Déplacer «\sSoufflage en direct/u }));
+
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/^«\sSoufflage en direct/u);
+    expect(screen.queryByRole('button', { name: /^Déplacer «\sCoulisses/u })).toBeNull();
   });
 
   it('details the post picked in the list', async () => {

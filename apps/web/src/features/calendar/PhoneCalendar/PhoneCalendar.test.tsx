@@ -11,7 +11,11 @@ import { PHONE_MEDIA } from '../../../styles/media';
 import { findAxeViolations } from '../../../test/axe';
 import { type MatchMediaMock, mockMatchMedia } from '../../../test/media';
 import { renderApp } from '../../../test/router';
-import { buildSessionResponse, openTestSession } from '../../../test/session';
+import {
+  buildSessionResponse,
+  openTestSession,
+  openViewerTestSession,
+} from '../../../test/session';
 import { dotWithPosts } from './WeekStrip/WeekStrip.css';
 
 /** Thursday 3 December 2026, 9 h in Paris, the day of the MobileCalendar mockup. */
@@ -118,6 +122,38 @@ describe('PhoneCalendar', () => {
       'href',
       '/publier',
     );
+  });
+
+  it('moves a post of the day to another, the focus on the title of the day left', async () => {
+    const user = userEvent.setup();
+    await renderApp({ path: '/calendrier' });
+    await user.click(
+      await screen.findByRole('button', { name: /^Déplacer «\sPortrait de verrier/u }),
+    );
+    const date = screen.getByLabelText('Date');
+    await user.clear(date);
+    await user.type(date, '2026-12-04');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Déplacer' }));
+
+    await waitFor(() => {
+      expect(dayEntries('Aujourd’hui, jeudi 3 décembre')).toEqual([
+        '18:00Soufflage en directProgrammée · TikTok',
+      ]);
+    });
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Aujourd’hui, jeudi 3 décembre' }),
+    ).toHaveFocus();
+    expect(daysWithDots()).toContain('vendredi 4 décembre');
+  });
+
+  it('has no « Déplacer » for a viewer', async () => {
+    await openViewerTestSession();
+    await renderApp({ path: '/calendrier' });
+    await waitFor(() => {
+      expect(dayEntries('Aujourd’hui, jeudi 3 décembre')).toHaveLength(2);
+    });
+
+    expect(screen.queryByRole('button', { name: /^Déplacer/u })).toBeNull();
   });
 
   it('goes to the Monday of the next week, and of the week before', async () => {

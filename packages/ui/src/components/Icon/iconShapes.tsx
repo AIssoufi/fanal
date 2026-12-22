@@ -10,8 +10,9 @@ import type { ReactElement } from 'react';
  * the mark of the AccessDenied mockup, `alert`, from the account to reconnect of the
  * Dashboard mockup, `settings`, from « Réglages et notifications » of the MobileMenu mockup,
  * `refresh`, from the mark of « La démo a été remise à zéro » of the DemoAccess mockup,
- * `chevronDown`, from the role menus of the TeamRoles mockup, and `undo`, from « Annuler ma
- * décision » of the ReviewUndo mockup. The Icon component wraps them in an SVG with the stroke
+ * `chevronDown`, from the role menus of the TeamRoles mockup, `undo`, from « Annuler ma décision »
+ * of the ReviewUndo mockup, and `move`, from « Déplacer » of the calendar on a phone (design
+ * package of 22 December 2026). The Icon component wraps them in an SVG with the stroke
  * settings shared by every icon.
  */
 export const ICON_SHAPES = {
@@ -91,6 +92,13 @@ export const ICON_SHAPES = {
     </>
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  move: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+      <path d="M8.5 15h7M13 12.5l2.5 2.5-2.5 2.5" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   refresh: (
     <>

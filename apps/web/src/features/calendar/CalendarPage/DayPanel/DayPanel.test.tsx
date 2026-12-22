@@ -1,5 +1,7 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { userEvent } from '@testing-library/user-event';
+import { createRef } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from '../../../../test/axe';
 import { renderWithRouter } from '../../../../test/router';
@@ -49,6 +51,26 @@ describe('DayPanel', () => {
     );
     expect(within(section).queryByText('Rien de prévu ce jour-là.')).toBeNull();
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('writes « Déplacer » on the posts that the user may move, and focuses its title', async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    const titleRef = createRef<HTMLHeadingElement>();
+    const entries = ENTRIES.map((entry) => ({ ...entry, canMove: entry.id === 'portrait' }));
+    await renderWithRouter({
+      ui: (
+        <DayPanel title="Jeudi 3 décembre" entries={entries} onMove={onMove} titleRef={titleRef} />
+      ),
+    });
+
+    const button = screen.getByRole('button');
+    expect(button).toHaveTextContent('Déplacer');
+    await user.click(button);
+    expect(onMove).toHaveBeenCalledExactlyOnceWith('portrait');
+
+    titleRef.current?.focus();
+    expect(screen.getByRole('heading', { name: 'Jeudi 3 décembre' })).toHaveFocus();
   });
 
   it('says that nothing is planned on a day without posts', async () => {

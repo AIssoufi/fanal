@@ -15,6 +15,8 @@ export const iconButtonRecipe = recipe({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
+    // Beside a long title, the target keeps its 44 px.
+    flexShrink: 0,
     width: vars.size.controlLg,
     height: vars.size.controlLg,
     padding: 0,

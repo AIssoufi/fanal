@@ -4,14 +4,19 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useId } from 'react';
 
 import { calendarQueryOptions } from '../../../api/calendar';
+import type { PostResponse } from '../../../api/types';
 import { useCanWritePosts } from '../../../hooks/useCanWritePosts/useCanWritePosts';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
+import { useFocusRequest } from '../../../hooks/useFocusRequest/useFocusRequest';
 import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
+import { toZonedDateTime } from '../../../utils/timeZones';
 import { DayEntries } from '../components/DayEntries/DayEntries';
+import { MoveDialog } from '../components/MoveDialog/MoveDialog';
 import { WEEK_STEP } from '../constants/calendar';
 import { CALENDAR_TEXTS } from '../constants/texts';
+import { useMoveOpening } from '../hooks/useMoveOpening/useMoveOpening';
 import { getToday } from '../utils/days';
 import { groupEntriesByDay, toCalendarEntries } from '../utils/entries';
 import { formatMonthTitle } from '../utils/month';
@@ -27,7 +32,7 @@ const NO_PERIOD = { from: '', to: '' };
 /**
  * Calendar of a phone, from the MobileCalendar mockup: the month of the day chosen with the arrows
  * of the weeks, the seven days of its week to choose one, then the posts of the day chosen, each
- * a link to its week, or « Rien de prévu ce jour-là » with « Programmer une publication » for
+ * a link to its week with « Déplacer » when the user may move it, or « Rien de prévu ce jour-là » with « Programmer une publication » for
  * those who write.
  *
  * The day chosen is that of `?jour=`, or today; choosing a day replaces it in the history, while
@@ -57,6 +62,8 @@ export function PhoneCalendar() {
   // one loads get no dot.
   const daysWithPosts = new Set(entriesByDay.keys());
   const dayEntries = entriesByDay.get(day) ?? [];
+  const { opening, openMove, closeMove } = useMoveOpening(data?.items ?? []);
+  const { ref: dayTitleRef, requestFocus } = useFocusRequest<HTMLHeadingElement>();
 
   /**
    * Shows a week some weeks away, from its Monday.
@@ -75,6 +82,18 @@ export function PhoneCalendar() {
    */
   const selectDay = (nextDay: string) => {
     void navigate({ to: '/calendrier', search: { jour: nextDay }, replace: true });
+  };
+
+  /**
+   * Gives the focus to the title of the day once a post left it, since its « Déplacer » goes away.
+   *
+   * @param post The post, at its new date.
+   */
+  const focusDayLeft = (post: PostResponse) => {
+    const moved = toZonedDateTime({ value: post.scheduled_at, timeZone });
+    if (moved?.date !== day) {
+      requestFocus();
+    }
   };
 
   return (
@@ -110,11 +129,11 @@ export function PhoneCalendar() {
         />
       </header>
       <section aria-labelledby={titleId} aria-busy={isPlaceholderData} className={styles.day}>
-        <h2 id={titleId} className={styles.dayTitle}>
+        <h2 ref={dayTitleRef} id={titleId} tabIndex={-1} className={styles.dayTitle}>
           {formatSelectedDayTitle({ day, today })}
         </h2>
         {dayEntries.length > 0 ? (
-          <DayEntries entries={dayEntries} />
+          <DayEntries entries={dayEntries} onMove={openMove} />
         ) : (
           <div className={styles.empty}>
             <p className={styles.emptyTitle}>{CALENDAR_TEXTS.nothingPlanned}</p>
@@ -126,6 +145,7 @@ export function PhoneCalendar() {
           </div>
         )}
       </section>
+      <MoveDialog opening={opening} onClose={closeMove} onMoved={focusDayLeft} />
     </div>
   );
 }

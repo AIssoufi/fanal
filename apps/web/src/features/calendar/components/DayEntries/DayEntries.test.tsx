@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { userEvent } from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import { findAxeViolations } from '../../../../test/axe';
 import { renderWithRouter } from '../../../../test/router';
@@ -40,6 +41,33 @@ describe('DayEntries', () => {
       '/calendrier?vue=semaine&jour=2026-12-01&publication=echec',
     );
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it.each(['text', 'icon'] as const)(
+    'moves a post that the user may move, by a button named after it (%s)',
+    async (moveButton) => {
+      const user = userEvent.setup();
+      const onMove = vi.fn();
+      const entries = ENTRIES.map((entry) => ({ ...entry, canMove: entry.id === 'coulisses' }));
+      const { container } = await renderWithRouter({
+        ui: <DayEntries entries={entries} onMove={onMove} moveButton={moveButton} />,
+      });
+
+      const buttons = screen.getAllByRole('button');
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0]).toHaveAccessibleName(/^Déplacer «\sCoulisses de l’atelier\s»$/u);
+      await user.click(screen.getByRole('button'));
+
+      expect(onMove).toHaveBeenCalledExactlyOnceWith('coulisses');
+      expect(await findAxeViolations(container)).toEqual([]);
+    },
+  );
+
+  it('has no « Déplacer » without a function to call', async () => {
+    const entries = ENTRIES.map((entry) => ({ ...entry, canMove: true }));
+    await renderWithRouter({ ui: <DayEntries entries={entries} /> });
+
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it.each([[undefined], [[]]])('renders nothing for the posts %j', async (entries) => {

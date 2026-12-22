@@ -1,13 +1,10 @@
-import { Icon, SegmentedControl, TextField } from '@fanal/ui';
-import { useId } from 'react';
+import { Icon, SegmentedControl } from '@fanal/ui';
 
-import { DEFAULT_TIME_ZONE } from '../../../../constants/locale';
-import { formatTimeZoneLabel, fromZonedDateTime } from '../../../../utils/timeZones';
+import { PlannedDateFields } from '../../../../components/PlannedDateFields/PlannedDateFields';
 import { REVIEWED_MODE_OPTIONS } from '../../constants/review';
 import { MODE_OPTIONS, SCHEDULE_TEXTS } from '../../constants/texts';
 import type { ComposeMode } from '../../store/types';
 import { getScheduleSummary } from '../../utils/schedule';
-import { formatUsualSlots } from '../../utils/slots';
 import * as styles from './ScheduleFields.css';
 
 /** Props of {@link ScheduleFields}. */
@@ -72,9 +69,6 @@ export interface ScheduleFieldsProps {
   slots?: readonly string[];
 }
 
-/** Usual slots of a post without accounts that have some. */
-const NO_SLOTS: readonly string[] = [];
-
 /**
  * Fields of "Programmation", from the Main mockup: the three modes, which set the primary button,
  * without "Publier maintenant" for an editor whose posts go through a review; in "Programmer", the
@@ -91,19 +85,15 @@ export function ScheduleFields({
   onTimeChange,
   repeat = false,
   onRepeatChange,
-  timeZone = DEFAULT_TIME_ZONE,
+  timeZone,
   accountCount = 0,
   dateId,
   dateError,
   disabled = false,
   requiresReview = false,
-  slots = NO_SLOTS,
+  slots,
 }: ScheduleFieldsProps) {
-  const slotsId = useId();
   const isScheduled = mode === 'schedule';
-  const hasSlots = slots.length > 0;
-  // The offset follows the planned date, summer time included; today's without one.
-  const offsetDate = fromZonedDateTime({ date, time, timeZone }) ?? new Date();
 
   return (
     <div className={styles.body}>
@@ -116,40 +106,17 @@ export function ScheduleFields({
       />
       {isScheduled && (
         <div className={styles.schedule}>
-          <div className={styles.fields}>
-            <TextField
-              id={dateId}
-              type="date"
-              label={SCHEDULE_TEXTS.date}
-              value={date}
-              error={dateError}
-              disabled={disabled}
-              onChange={(event) => onDateChange?.(event.target.value)}
-            />
-            <TextField
-              type="time"
-              label={SCHEDULE_TEXTS.time}
-              value={time}
-              disabled={disabled}
-              list={hasSlots ? slotsId : undefined}
-              onChange={(event) => onTimeChange?.(event.target.value)}
-            />
-            <TextField
-              label={SCHEDULE_TEXTS.timeZone}
-              value={formatTimeZoneLabel({ timeZone, date: offsetDate })}
-              readOnly
-            />
-          </div>
-          {hasSlots && (
-            <>
-              <p className={styles.slots}>{formatUsualSlots(slots)}</p>
-              <datalist id={slotsId}>
-                {slots.map((slot) => (
-                  <option key={slot} value={slot} />
-                ))}
-              </datalist>
-            </>
-          )}
+          <PlannedDateFields
+            date={date}
+            onDateChange={onDateChange}
+            time={time}
+            onTimeChange={onTimeChange}
+            timeZone={timeZone}
+            dateId={dateId}
+            dateError={dateError}
+            disabled={disabled}
+            slots={slots}
+          />
           <label className={styles.repeat}>
             <input
               type="checkbox"

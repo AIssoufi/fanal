@@ -51,6 +51,7 @@ export function toCalendarEntries({ posts, timeZone }: ToCalendarEntriesParams):
         title: namePost(post),
         status: CALENDAR_STATUSES[post.status],
         networks: getUniqueNetworks(post.targets.map(({ network }) => network)),
+        canMove: canMovePost(post),
       },
     ];
   });
@@ -211,4 +212,14 @@ export function formatUpcomingMeta(entry: Pick<CalendarEntry, 'time' | 'networks
     return time;
   }
   return `${time}${CALENDAR_TEXTS.metaSeparator}${names.join(CALENDAR_TEXTS.listSeparator)}`;
+}
+
+/**
+ * Tells whether the signed-in user may move a post, as the API decides it.
+ *
+ * @param post The post, whose `move` a bad answer may lack.
+ * @returns `true` only when the API says so.
+ */
+export function canMovePost(post: Partial<Pick<PostResponse, 'move'>> | undefined): boolean {
+  return post?.move?.allowed === true;
 }

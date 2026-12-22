@@ -2,16 +2,21 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { calendarQueryOptions } from '../../../api/calendar';
+import type { PostResponse } from '../../../api/types';
 import { useCanWritePosts } from '../../../hooks/useCanWritePosts/useCanWritePosts';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle/useDocumentTitle';
+import { useFocusRequest } from '../../../hooks/useFocusRequest/useFocusRequest';
 import { useHasSession } from '../../../hooks/useHasSession/useHasSession';
 import { useMediaQuery } from '../../../hooks/useMediaQuery/useMediaQuery';
 import { useUserTimeZone } from '../../../hooks/useUserTimeZone/useUserTimeZone';
 import { PAGES } from '../../../router/constants';
 import { TABLET_ONLY_MEDIA } from '../../../styles/media';
+import { toZonedDateTime } from '../../../utils/timeZones';
 import { CalendarHeader } from '../components/CalendarHeader/CalendarHeader';
+import { MoveDialog } from '../components/MoveDialog/MoveDialog';
 import { MONTH_STEP } from '../constants/calendar';
 import { useHiddenNetworks } from '../hooks/useHiddenNetworks/useHiddenNetworks';
+import { useMoveOpening } from '../hooks/useMoveOpening/useMoveOpening';
 import {
   countEntries,
   getUpcomingEntries,
@@ -45,7 +50,7 @@ const NO_PERIOD = { from: '', to: '' };
  *
  * On a tablet, the page follows the TabletCalendar mockup: a shorter header, then the month, whose
  * days are buttons that choose one, and under it the posts of the day chosen, that of `?jour=`
- * or today. It has no network filter, so it shows every post, and no counters.
+ * or today, each with « Déplacer » when the user may move it. It has no network filter, so it shows every post, and no counters.
  */
 export function CalendarPage() {
   useDocumentTitle(PAGES.calendar.documentTitle);
@@ -67,6 +72,8 @@ export function CalendarPage() {
   const allEntries = toCalendarEntries({ posts: data?.items ?? [], timeZone });
   const entries = keepVisibleNetworks({ entries: allEntries, hidden });
   const allEntriesByDay = groupEntriesByDay(allEntries);
+  const { opening, openMove, closeMove } = useMoveOpening(data?.items ?? []);
+  const { ref: dayTitleRef, requestFocus } = useFocusRequest<HTMLHeadingElement>();
 
   /**
    * Shows the month of a day, or the current month without one.
@@ -84,6 +91,18 @@ export function CalendarPage() {
    */
   const selectDay = (nextDay: string) => {
     void navigate({ to: '/calendrier', search: { jour: nextDay }, replace: true });
+  };
+
+  /**
+   * Gives the focus to the title of the day once a post left it, since its « Déplacer » goes away.
+   *
+   * @param post The post, at its new date.
+   */
+  const focusDayLeft = (post: PostResponse) => {
+    const moved = toZonedDateTime({ value: post.scheduled_at, timeZone });
+    if (moved?.date !== day) {
+      requestFocus();
+    }
   };
 
   return (
@@ -119,7 +138,10 @@ export function CalendarPage() {
           <DayPanel
             title={formatSelectedDayTitle({ day, today })}
             entries={allEntriesByDay.get(day)}
+            onMove={openMove}
+            titleRef={dayTitleRef}
           />
+          <MoveDialog opening={opening} onClose={closeMove} onMoved={focusDayLeft} />
         </>
       ) : (
         <>

@@ -56,6 +56,10 @@ export const dayTitle = style({
   fontWeight: FONT_WEIGHT.semibold,
   margin: 0,
   color: vars.color.inkSoft,
+  selectors: {
+    // Focused by a script once a post left the day: it is not a control.
+    '&:focus': { outline: 'none' },
+  },
 });
 
 /**

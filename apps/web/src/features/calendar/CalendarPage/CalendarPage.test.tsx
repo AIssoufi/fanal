@@ -3,6 +3,8 @@ import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { POSTS_QUERY_KEY } from '../../../api/constants';
+import { movePost } from '../../../api/posts';
 import { sessionStore } from '../../../api/session/store';
 import { DEMO_ACCOUNT } from '../../../mocks/auth/constants';
 import { server } from '../../../mocks/server';
@@ -11,7 +13,11 @@ import { TABLET_ONLY_MEDIA } from '../../../styles/media';
 import { findAxeViolations } from '../../../test/axe';
 import { type MatchMediaMock, mockMatchMedia } from '../../../test/media';
 import { renderApp } from '../../../test/router';
-import { buildSessionResponse, openTestSession } from '../../../test/session';
+import {
+  buildSessionResponse,
+  openTestSession,
+  openViewerTestSession,
+} from '../../../test/session';
 
 /** Thursday 3 December 2026, 9 h in Paris, the day of the Calendar mockup. */
 const NOW = new Date('2026-12-03T08:00:00Z');
@@ -191,6 +197,28 @@ describe('CalendarPage', () => {
     expect(upcomingItems()).toEqual(UPCOMING);
   });
 
+  it('shows a move without a reload, the hidden networks still hidden', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = await renderApp({ path: '/calendrier' });
+    await waitForPosts();
+    await user.click(screen.getByRole('button', { name: 'X' }));
+    const programmed = counter('Programmées');
+
+    await movePost({
+      postId: '3f0a1b2c-0008-4d5e-9f60-718293a4b5c6',
+      scheduledAt: '2027-01-14T11:00:00Z',
+      seenScheduledAt: '2026-12-03T11:00:00Z',
+    });
+    await act(() => queryClient.invalidateQueries({ queryKey: [POSTS_QUERY_KEY] }));
+
+    await waitFor(() => {
+      expect(eventsOf('jeudi 3 décembre')).toEqual(['18:00 · ProgramméeSoufflage en direct']);
+    });
+    expect(counter('Programmées')).toBe(String(Number(programmed) - 1));
+    expect(upcomingItems()[0]).toBe('jeu.3Soufflage en direct18 h 00 · TikTok');
+    expect(eventsOf('mardi 8 décembre')).toEqual([]);
+  });
+
   it('goes from month to month, then back to today', async () => {
     const user = userEvent.setup();
     const { history } = await renderApp({ path: '/calendrier' });
@@ -347,6 +375,41 @@ describe('CalendarPage', () => {
         ]);
       });
       expect(await findAxeViolations(main)).toEqual([]);
+    });
+
+    it('moves a post of the day to another, the focus on the title of the day left', async () => {
+      const user = userEvent.setup();
+      await renderApp({ path: '/calendrier' });
+      await user.click(
+        await screen.findByRole('button', { name: /^Déplacer «\sPortrait de verrier/u }),
+      );
+      const date = screen.getByLabelText('Date');
+      await user.clear(date);
+      await user.type(date, '2026-12-07');
+      await user.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'Déplacer' }),
+      );
+
+      await waitFor(() => {
+        expect(panelEntries('Aujourd’hui, jeudi 3 décembre')).toEqual([
+          '18:00Soufflage en directProgrammée · TikTok',
+        ]);
+      });
+      expect(
+        screen.getByRole('heading', { level: 2, name: 'Aujourd’hui, jeudi 3 décembre' }),
+      ).toHaveFocus();
+      await user.click(screen.getByRole('button', { name: 'lundi 7 décembre' }));
+      expect(panelEntries('Lundi 7 décembre')).toHaveLength(1);
+    });
+
+    it('has no « Déplacer » for a viewer', async () => {
+      await openViewerTestSession();
+      await renderApp({ path: '/calendrier' });
+      await waitFor(() => {
+        expect(panelEntries('Aujourd’hui, jeudi 3 décembre')).toHaveLength(2);
+      });
+
+      expect(screen.queryByRole('button', { name: /^Déplacer/u })).toBeNull();
     });
 
     it('chooses a day, whose posts it lists, in place of the day before in the history', async () => {

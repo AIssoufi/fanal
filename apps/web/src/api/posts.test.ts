@@ -22,6 +22,7 @@ import {
   getPost,
   isMissingPostError,
   listPosts,
+  movePost,
   postQueryOptions,
   postsQueryOptions,
   publishPostNow,
@@ -629,5 +630,49 @@ describe('retryPost', () => {
     await expect(retryPost('inconnu')).rejects.toMatchObject({ status: 404 });
     becomeViewer();
     await expect(retryPost(FAILED_ID)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('movePost', () => {
+  /** Date of « Portrait de verrier » in the mocks, then the one of the move. */
+  const SEEN = MOCK_POST_SEEDS.find(({ id }) => id === SCHEDULED_ID)?.scheduledAt ?? null;
+  const NEW_DATE = '2026-12-06T11:00:00.000Z';
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('sends the new date and the date seen, and gives the post at its new date', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-03T08:00:00Z') });
+    openTestSession();
+    const sent: unknown[] = [];
+    server.use(
+      http.post(apiUrl('/posts/{post_id}/move'), async ({ request }) => {
+        sent.push(await request.clone().json());
+        return undefined;
+      }),
+    );
+
+    const moved = await movePost({
+      postId: SCHEDULED_ID,
+      scheduledAt: NEW_DATE,
+      seenScheduledAt: SEEN,
+    });
+
+    expect(sent).toEqual([{ scheduled_at: NEW_DATE, seen_scheduled_at: SEEN }]);
+    expect(moved).toMatchObject({ id: SCHEDULED_ID, scheduled_at: NEW_DATE, status: 'scheduled' });
+  });
+
+  it('refuses a post that has another date than the one seen', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-03T08:00:00Z') });
+    openTestSession();
+
+    const error: unknown = await movePost({
+      postId: SCHEDULED_ID,
+      scheduledAt: NEW_DATE,
+      seenScheduledAt: '2026-12-04T11:00:00Z',
+    }).catch((reason: unknown) => reason);
+
+    expect(error instanceof ApiError && getProblemCode(error)).toBe('post-changed');
   });
 });

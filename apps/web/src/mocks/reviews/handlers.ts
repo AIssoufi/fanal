@@ -121,7 +121,7 @@ export const reviewHandlers = [
         comment: null,
       },
     });
-    return HttpResponse.json(toMockPost({ seed: submitted, now }));
+    return HttpResponse.json(toMockPost({ seed: submitted, now, caller: account.workspace }));
   }),
 
   http.post(apiUrl('/posts/{post_id}/approve'), async ({ request, params }) => {
@@ -160,7 +160,7 @@ export const reviewHandlers = [
         comment,
       },
     });
-    return HttpResponse.json(toMockPost({ seed: approved, now }));
+    return HttpResponse.json(toMockPost({ seed: approved, now, caller: account.workspace }));
   }),
 
   http.post(apiUrl('/posts/{post_id}/request-changes'), async ({ request, params }) => {
@@ -193,7 +193,7 @@ export const reviewHandlers = [
         comment,
       },
     });
-    return HttpResponse.json(toMockPost({ seed: sentBack, now }));
+    return HttpResponse.json(toMockPost({ seed: sentBack, now, caller: account.workspace }));
   }),
 
   http.post(apiUrl('/posts/{post_id}/cancel-decision'), ({ request, params }) => {
@@ -220,7 +220,7 @@ export const reviewHandlers = [
     }
     const pending = cancelMockDecision(decided);
     mockPostsState.savedPosts.set(pending.id, pending);
-    return HttpResponse.json(toMockPost({ seed: pending, now }));
+    return HttpResponse.json(toMockPost({ seed: pending, now, caller: account.workspace }));
   }),
 
   http.get(apiUrl('/posts/{post_id}/history'), ({ request, params }) => {

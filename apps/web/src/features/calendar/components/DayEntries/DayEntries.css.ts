@@ -16,22 +16,15 @@ export const list = style({
   listStyle: 'none',
 });
 
-/**
- * A post, a link to its week, in the colors of its state as the events of the calendar; its 12 px
- * by 14 px of room take `space[3]` and `space[4]`, the 14 px between its time and its texts
- * `space[4]`.
- */
+/** A post, in the colors of its state as the events of the calendar: its link, then « Déplacer ». */
 export const entryRecipe = recipe({
   base: {
     display: 'flex',
     alignItems: 'center',
-    gap: vars.space[4],
-    padding: `${vars.space[3]} ${vars.space[4]}`,
     border: `${BORDER_WIDTH} solid ${vars.color.border}`,
     borderRadius: vars.radius.lg,
     background: vars.color.ground,
     color: vars.color.ink,
-    textDecoration: 'none',
   },
   variants: {
     status: {
@@ -46,6 +39,28 @@ export const entryRecipe = recipe({
       pending_review: { borderColor: vars.color.warningTint, background: vars.color.warningTint },
     } satisfies Record<EventStatus, object>,
   },
+});
+
+/**
+ * Link of a post to its week, over the whole room that « Déplacer » leaves; its 12 px by 14 px of
+ * room take `space[3]` and `space[4]`, the 14 px between its time and its texts `space[4]`.
+ */
+export const link = style({
+  display: 'flex',
+  flex: 1,
+  alignItems: 'center',
+  gap: vars.space[4],
+  minWidth: 0,
+  padding: `${vars.space[3]} ${vars.space[4]}`,
+  borderRadius: vars.radius.lg,
+  color: 'inherit',
+  textDecoration: 'none',
+});
+
+/** « Déplacer » of a post, 8 px from the edge of its card. */
+export const move = style({
+  flex: 'none',
+  marginInlineEnd: vars.space[2],
 });
 
 /** Color of the time and of the line of a post, by state. */

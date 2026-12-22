@@ -58,6 +58,17 @@ export const text = style({
   overflowWrap: 'anywhere',
 });
 
+/** Why an approved post does not move, in place of « Déplacer ». */
+export const refusal = style({
+  ...vars.text.label,
+  fontWeight: FONT_WEIGHT.regular,
+  margin: 0,
+  padding: vars.space[3],
+  borderRadius: vars.radius.md,
+  background: vars.color.surfaceSunken,
+  color: vars.color.inkSoft,
+});
+
 /** « Modifier », under a rule. */
 export const actions = style({
   display: 'flex',

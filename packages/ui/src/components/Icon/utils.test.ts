@@ -24,6 +24,7 @@ describe('ICON_NAMES', () => {
       'logOut',
       'mail',
       'menu',
+      'move',
       'plus',
       'refresh',
       'settings',

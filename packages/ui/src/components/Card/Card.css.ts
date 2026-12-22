@@ -44,10 +44,16 @@ export const head = style({
   gap: vars.space[3],
 });
 
-/** Title of a card, in the `title` style. */
+/**
+ * Title of a card, in the `title` style. Focused by a script, with `titleRef`, it shows no ring:
+ * it is not a control.
+ */
 export const title = style({
   ...vars.text.title,
   margin: 0,
+  selectors: {
+    '&:focus': { outline: 'none' },
+  },
 });
 
 /** Secondary text of a card, whose color follows the tone of the card. */

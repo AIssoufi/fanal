@@ -12,6 +12,7 @@ import { mockPostNeedsReview } from '../reviews/utils';
 import { apiUrl } from '../utils';
 import { listMockCalendar, readMockCalendarQuery } from './calendar';
 import { MOCK_POST_PROBLEMS } from './constants';
+import { findMockMoveRefusal, moveMockPost, readMockMove } from './moving';
 import { applyMockPostValues, newMockPost, readMockPostValues } from './saving';
 import { findMockSendingIssues, retryMockPost, sendMockPost, unscheduleMockPost } from './sending';
 import { mockPostsState } from './state';
@@ -80,7 +81,7 @@ function sendingHandler({ route, atPlannedDate }: SendingHandlerParams) {
     const scheduledAt = atPlannedDate ? (post.scheduledAt ?? '') : new Date(now).toISOString();
     const sent = sendMockPost({ post, scheduledAt, now });
     mockPostsState.savedPosts.set(sent.id, sent);
-    return HttpResponse.json(toMockPost({ seed: sent, now }));
+    return HttpResponse.json(toMockPost({ seed: sent, now, caller: workspace }));
   });
 }
 
@@ -102,6 +103,7 @@ export const postHandlers = [
         workspaceId: caller.account.workspace.id,
         filters: readMockPostFilters(new URL(request.url)),
         now: Date.now(),
+        caller: caller.account.workspace,
       }),
     );
   }),
@@ -122,6 +124,7 @@ export const postHandlers = [
         period,
         networks,
         now: Date.now(),
+        caller: caller.account.workspace,
       }),
     );
   }),
@@ -139,7 +142,9 @@ export const postHandlers = [
     if (!post) {
       return problemResponse({ problem: MOCK_POST_PROBLEMS.postNotFound });
     }
-    return HttpResponse.json(toMockPost({ seed: post, now: Date.now() }));
+    return HttpResponse.json(
+      toMockPost({ seed: post, now: Date.now(), caller: caller.account.workspace }),
+    );
   }),
 
   http.post(apiUrl('/posts'), async ({ request }) => {
@@ -167,7 +172,9 @@ export const postHandlers = [
       now,
     });
     mockPostsState.savedPosts.set(post.id, post);
-    return HttpResponse.json(toMockPost({ seed: post, now }), { status: CREATED_STATUS });
+    return HttpResponse.json(toMockPost({ seed: post, now, caller: account.workspace }), {
+      status: CREATED_STATUS,
+    });
   }),
 
   http.patch(apiUrl('/posts/{post_id}'), async ({ request, params }) => {
@@ -200,7 +207,7 @@ export const postHandlers = [
     const now = Date.now();
     const changed = applyMockPostValues({ post, values, now });
     mockPostsState.savedPosts.set(changed.id, changed);
-    return HttpResponse.json(toMockPost({ seed: changed, now }));
+    return HttpResponse.json(toMockPost({ seed: changed, now, caller: workspace }));
   }),
 
   http.delete(apiUrl('/posts/{post_id}'), ({ request, params }) => {
@@ -225,6 +232,34 @@ export const postHandlers = [
     }
     mockPostsState.deletedIds.add(post.id);
     return new HttpResponse(null, { status: NO_CONTENT_STATUS });
+  }),
+
+  http.post(apiUrl('/posts/{post_id}/move'), async ({ request, params }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    const { workspace } = caller.account;
+    const { move, issues } = readMockMove(await readJson(request));
+    if (issues) {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.invalidRequest, errors: issues });
+    }
+    const post = findMockPost({
+      state: mockPostsState,
+      workspaceId: workspace.id,
+      postId: params.post_id,
+    });
+    if (!post) {
+      return problemResponse({ problem: MOCK_POST_PROBLEMS.postNotFound });
+    }
+    const now = Date.now();
+    const refusal = findMockMoveRefusal({ post, move, now, caller: workspace });
+    if (refusal) {
+      return problemResponse(refusal);
+    }
+    const moved = moveMockPost({ post, scheduledAt: move.scheduledAt, now });
+    mockPostsState.savedPosts.set(moved.id, moved);
+    return HttpResponse.json(toMockPost({ seed: moved, now, caller: workspace }));
   }),
 
   sendingHandler({ route: '/posts/{post_id}/schedule', atPlannedDate: true }),
@@ -253,7 +288,7 @@ export const postHandlers = [
     const now = Date.now();
     const draft = unscheduleMockPost({ post, now });
     mockPostsState.savedPosts.set(draft.id, draft);
-    return HttpResponse.json(toMockPost({ seed: draft, now }));
+    return HttpResponse.json(toMockPost({ seed: draft, now, caller: workspace }));
   }),
 
   http.post(apiUrl('/posts/{post_id}/retry'), ({ request, params }) => {
@@ -279,6 +314,6 @@ export const postHandlers = [
     const now = Date.now();
     const sent = retryMockPost({ post, now });
     mockPostsState.savedPosts.set(sent.id, sent);
-    return HttpResponse.json(toMockPost({ seed: sent, now }));
+    return HttpResponse.json(toMockPost({ seed: sent, now, caller: workspace }));
   }),
 ];

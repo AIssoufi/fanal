@@ -244,6 +244,19 @@ export const MOCK_POST_PROBLEMS = {
     code: 'post-not-schedulable',
     title: 'Post not schedulable',
   },
+  postMoveAdminOnly: { status: 403, code: 'post-move-admin-only', title: 'Post cannot be moved' },
+  postMoveReviewRequired: {
+    status: 403,
+    code: 'post-move-review-required',
+    title: 'Post cannot be moved',
+  },
+  postAlreadySent: { status: 409, code: 'post-already-sent', title: 'Post cannot be moved' },
+  postMoveFailedPost: {
+    status: 409,
+    code: 'post-move-failed-post',
+    title: 'Post cannot be moved',
+  },
+  postChanged: { status: 409, code: 'post-changed', title: 'Post changed meanwhile' },
   postNotRetryable: { status: 409, code: 'post-not-retryable', title: 'Post cannot be retried' },
   postNotUnschedulable: {
     status: 409,

@@ -161,6 +161,22 @@ describe('fromZonedDateTime', () => {
     ).toEqual(new Date('2027-03-28T01:30:00Z'));
   });
 
+  it.each([
+    ['Europe/Paris', '2026-10-25', '02:30', '2026-10-25T00:30:00Z'],
+    ['America/Montreal', '2026-11-01', '01:30', '2026-11-01T05:30:00Z'],
+  ])('takes the first of a time shown twice in %s', (timeZone, date, time, expected) => {
+    expect(fromZonedDateTime({ date, time, timeZone })).toEqual(new Date(expected));
+  });
+
+  it.each([
+    ['2026-10-25', '01:30', '2026-10-24T23:30:00Z'],
+    ['2026-10-25', '03:00', '2026-10-25T02:00:00Z'],
+    ['2027-03-28', '01:59', '2027-03-28T00:59:00Z'],
+    ['2027-03-28', '03:00', '2027-03-28T01:00:00Z'],
+  ])('keeps the times around a change of time, %s %s', (date, time, expected) => {
+    expect(fromZonedDateTime({ date, time, timeZone: 'Europe/Paris' })).toEqual(new Date(expected));
+  });
+
   it('round-trips with toZonedDateTime', () => {
     const moment = fromZonedDateTime({
       date: '2026-10-25',

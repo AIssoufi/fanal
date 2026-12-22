@@ -36,6 +36,8 @@ export interface CalendarEntry {
   status: EventStatus;
   /** Networks of its accounts, once each, in the order of the accounts. */
   networks: Network[];
+  /** Whether the signed-in user may move it to another date; not by default. */
+  canMove?: boolean;
 }
 
 /** Number of posts of a month by state, for the counters of the Calendar mockup. */

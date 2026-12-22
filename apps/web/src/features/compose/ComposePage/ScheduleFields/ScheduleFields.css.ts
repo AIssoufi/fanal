@@ -1,8 +1,5 @@
 import { vars } from '@fanal/tokens';
-import { FONT_WEIGHT } from '@fanal/ui/styles';
 import { style } from '@vanilla-extract/css';
-
-import { FIELD_MIN_WIDTH } from './constants';
 
 /** Modes, the fields of "Programmer" and the sentence, spaced by 16 px. */
 export const body = style({
@@ -17,13 +14,6 @@ export const schedule = style({
   alignSelf: 'stretch',
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.space[3],
-});
-
-/** Date, time and time zone, side by side while the room allows. */
-export const fields = style({
-  display: 'grid',
-  gridTemplateColumns: `repeat(auto-fit, minmax(${FIELD_MIN_WIDTH}, 1fr))`,
   gap: vars.space[3],
 });
 
@@ -65,12 +55,4 @@ export const summaryIcon = style({
   flex: 'none',
   width: vars.size.badgeXs,
   height: vars.size.badgeXs,
-});
-
-/** « Créneaux habituels : … » under the date and the time (MobileCompose mockup). */
-export const slots = style({
-  ...vars.text.label,
-  fontWeight: FONT_WEIGHT.regular,
-  margin: 0,
-  color: vars.color.inkMuted,
 });

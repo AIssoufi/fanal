@@ -1,8 +1,9 @@
 import { Button, StatusPill } from '@fanal/ui';
 import { Link } from '@tanstack/react-router';
-import { useId } from 'react';
+import { type Ref, useId } from 'react';
 
 import { NetworkList } from '../../../../components/NetworkList/NetworkList';
+import { MOVE_TEXTS } from '../../constants/moveTexts';
 import { CALENDAR_TEXTS } from '../../constants/texts';
 import type { CalendarEntry } from '../../types';
 import { formatEntryMoment } from '../../utils/entries';
@@ -35,6 +36,12 @@ export interface PostDetailProps {
    * @default false
    */
   isDuplicating?: boolean;
+  /** Called by « Déplacer », which a post that the user may move has. */
+  onMove?: () => void;
+  /** Ref of « Déplacer », which takes the focus back after a move. */
+  moveRef?: Ref<HTMLButtonElement>;
+  /** Why the user may not move the post, above the buttons; nothing shows without it. */
+  moveRefusal?: string;
   /** Called by « Voir l’aperçu ». */
   onPreview?: () => void;
   /** Called by « Dupliquer ». */
@@ -51,7 +58,7 @@ export interface PostDetailProps {
 /**
  * Detail of the post picked in the week, from the CalendarWeek mockup: its state and its author,
  * its title, its moment, its networks and its text, then « Modifier », which opens it in the
- * editor, « Voir l’aperçu » and « Dupliquer ». A week without a post says so, once its posts are
+ * editor, « Déplacer » or why the post does not move, « Voir l’aperçu » and « Dupliquer ». A week without a post says so, once its posts are
  * read.
  */
 export function PostDetail({
@@ -61,6 +68,9 @@ export function PostDetail({
   canEdit = false,
   canDuplicate = false,
   isDuplicating = false,
+  onMove,
+  moveRef,
+  moveRefusal = '',
   onPreview,
   onDuplicate,
   isUpdating = false,
@@ -87,11 +97,17 @@ export function PostDetail({
       <p className={styles.when}>{formatEntryMoment(entry)}</p>
       <NetworkList networks={entry.networks} />
       {hasText && <p className={styles.text}>{text}</p>}
+      {moveRefusal !== '' && <p className={styles.refusal}>{moveRefusal}</p>}
       <div className={styles.actions}>
         {canEdit && (
           <Link to="/publier/$postId" params={{ postId: entry.id }} className={EDIT_CLASS_NAME}>
             {CALENDAR_TEXTS.edit}
           </Link>
+        )}
+        {entry.canMove === true && (
+          <Button ref={moveRef} onClick={() => onMove?.()}>
+            {MOVE_TEXTS.move}
+          </Button>
         )}
         <Button onClick={() => onPreview?.()}>{CALENDAR_TEXTS.preview}</Button>
         {canDuplicate && (

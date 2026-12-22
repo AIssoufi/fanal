@@ -42,6 +42,26 @@ describe('PostDetail', () => {
     expect(container.querySelector('aside')).toHaveAttribute('aria-busy', 'true');
   });
 
+  it('has « Déplacer » after « Modifier » for a post that the user may move', async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    await renderDetail({ entry: { ...PORTRAIT, canMove: true }, canEdit: true, onMove });
+
+    const edit = screen.getByRole('link', { name: 'Modifier' });
+    const move = screen.getByRole('button', { name: 'Déplacer' });
+    expect(edit.nextElementSibling).toBe(move);
+    await user.click(move);
+
+    expect(onMove).toHaveBeenCalledOnce();
+  });
+
+  it('says why a post does not move, in place of « Déplacer »', async () => {
+    await renderDetail({ entry: PORTRAIT, moveRefusal: 'Une publication déjà validée.' });
+
+    expect(screen.getByText('Une publication déjà validée.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Déplacer' })).toBeNull();
+  });
+
   it('details the post of the CalendarWeek mockup', async () => {
     const { container } = await renderDetail({
       entry: PORTRAIT,
