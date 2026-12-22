@@ -247,8 +247,11 @@ detail at the top of the page, as a post of the phone calendar does.
   says that it is too late; any other failure keeps the dialog open with its notice.
 - **Fields**: the date, the time, the time zone and the usual slots of « Programmer »
   (`components/PlannedDateFields/`, shared with the editor), on the date of the post, the focus on
-  « Date ». A line says the date chosen, or that the rest of a daily series follows. A missing or
-  past date shows under its field before any request; the same date closes the dialog.
+  « Date ». When the main pointer is a finger (`TOUCH_MEDIA`), the focus goes to the title instead,
+  also after a drop that needs a time: on an iPhone, the focus on a date or time field opens the
+  picker of the system, which hides the panel. A line says the date chosen, or that the rest of a
+  daily series follows. A missing or past date shows under its field before any request; the same
+  date closes the dialog.
 - **Saving** (`hooks/useMovePost/`): one `POST /posts/{post_id}/move` with the date the user saw.
   It fails at once while offline instead of waiting for the network. A failure keeps the dialog
   open with what was typed and « Réessayer ». Once saved, every list of posts is read again.

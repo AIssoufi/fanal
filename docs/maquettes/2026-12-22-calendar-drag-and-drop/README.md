@@ -202,7 +202,9 @@ button is absent, not disabled, when the reader cannot move the post.
   (`ScheduleFields`): date, time, time zone, usual slots. No repeat checkbox: a move does not change
   the repetition.
 - It opens on the current date and time of the post, with the focus on « Date ». After a drop that
-  needs a time, it opens on the aimed day with the focus on « Heure ».
+  needs a time, it opens on the aimed day with the focus on « Heure ». When the main pointer is a
+  finger (`(pointer: coarse)`), the focus goes to the title in both cases: on an iPhone, the focus on
+  a date or time field opens the picker of the system at once, which hides the panel.
 - A line above the footer says the chosen date in words. For a daily post, it says that the rest of
   the series follows.
 - « Annuler » and « Déplacer », the only `accent` button. While saving, « Déplacement… », and the
