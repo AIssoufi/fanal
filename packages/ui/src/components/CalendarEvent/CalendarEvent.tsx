@@ -84,6 +84,16 @@ export function CalendarEvent({
   const hasTime = typeof time === 'string' && time.trim() !== '';
   const metaClassName = joinClassNames([styles.metaRecipe({ status }), styles.leftText]);
   const stateLabel = getEventStateLabel({ status, moveState });
+  const meta = compact ? (
+    <span className={metaClassName}>
+      {hasTime && time.trim()}
+      <span className={visuallyHidden}>
+        {hasTime ? `${META_SEPARATOR}${stateLabel}` : stateLabel}
+      </span>
+    </span>
+  ) : (
+    <span className={metaClassName}>{formatEventMeta({ time, status, moveState })}</span>
+  );
 
   return (
     <div
@@ -95,22 +105,18 @@ export function CalendarEvent({
       ])}
     >
       {hasGrip && <Grip className={styles.grip} />}
-      {isSaving && (
-        <span className={joinClassNames([metaClassName, styles.savingMeta])}>
-          <Spinner className={styles.savingMark} />
-          <span className={styles.savingText}>{EVENT_SAVING_LABEL}</span>
-        </span>
-      )}
-      {!isSaving && compact && (
-        <span className={metaClassName}>
-          {hasTime && time.trim()}
-          <span className={visuallyHidden}>
-            {hasTime ? `${META_SEPARATOR}${stateLabel}` : stateLabel}
+      {isSaving ? (
+        <span className={styles.savingFrame}>
+          <span aria-hidden="true" className={styles.savedMeta}>
+            {meta}
+          </span>
+          <span className={joinClassNames([metaClassName, styles.savingMeta])}>
+            <Spinner className={styles.savingMark} />
+            <span className={styles.savingText}>{EVENT_SAVING_LABEL}</span>
           </span>
         </span>
-      )}
-      {!isSaving && !compact && (
-        <span className={metaClassName}>{formatEventMeta({ time, status, moveState })}</span>
+      ) : (
+        meta
       )}
       {hasTitle && (
         <span

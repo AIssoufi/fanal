@@ -12,6 +12,7 @@ import {
   metaRecipe,
   movable,
   moveStates,
+  savedMeta,
 } from './CalendarEvent.css';
 import type { EventMoveState } from './types';
 
@@ -177,7 +178,11 @@ describe('CalendarEvent', () => {
         />,
       );
 
-      expect(container.firstElementChild?.textContent).toBe('Enregistrement…Nouvelles suspensions');
+      expect(screen.getByText('Enregistrement…')).toBeVisible();
+      // The time and the state stay unseen and unread, so that the event keeps its height.
+      const unseen = container.querySelector(`.${savedMeta}`);
+      expect(unseen).toHaveAttribute('aria-hidden', 'true');
+      expect(unseen).toHaveTextContent(/^09:30 · Programmée$/u);
     },
   );
 

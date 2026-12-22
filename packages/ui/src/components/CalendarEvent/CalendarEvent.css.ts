@@ -165,15 +165,41 @@ export const leftText = style({
   },
 });
 
-/** Line of an event being saved, its mark before its text. */
-export const savingMeta = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: vars.space[1],
+/**
+ * First line of an event being saved: its time and its state, unseen, keep the height of the event
+ * under the line that shows.
+ */
+export const savingFrame = style({
+  ...vars.text.micro,
+  position: 'relative',
+  alignSelf: 'stretch',
+  minHeight: vars.text.micro.lineHeight,
 });
 
-/** Text of an event being saved, cut with an ellipsis in a narrow day rather than out of the event. */
+/** The time and the state under the line of an event being saved. */
+export const savedMeta = style({
+  visibility: 'hidden',
+});
+
+/**
+ * Line of an event being saved, its mark before its text, over the time and the state. The text
+ * wraps out of sight when it has too little room, which leaves the mark alone.
+ */
+export const savingMeta = style({
+  position: 'absolute',
+  insetInline: 0,
+  top: 0,
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: vars.space[1],
+  height: vars.text.micro.lineHeight,
+  overflow: 'hidden',
+});
+
+/** Text of an event being saved, cut with an ellipsis in a narrow day; at least 40 px of it show. */
 export const savingText = style({
+  flex: `1 1 ${vars.space[10]}`,
   minWidth: 0,
   overflow: 'hidden',
   textOverflow: 'ellipsis',

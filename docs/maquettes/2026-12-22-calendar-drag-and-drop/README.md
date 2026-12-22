@@ -153,7 +153,7 @@ Every value is a token of `docs/design-system/tokens.json`. A state is never tol
 | Day or slot not proposed, during a drag | `surface-sunken` wash |
 | Refused target, when aimed at | `danger-tint` background, `danger-strong` outline, icon and written reason, cursor `not-allowed` |
 | Header arrow, held over | `accent-tint` background, `accent` outline that fills in 600 ms |
-| Saving | The post is already at its new place, with « Enregistrement… » and the loading mark in place of the time and status, after 300 ms of waiting; it cannot be lifted |
+| Saving | The post is already at its new place, with the loading mark and « Enregistrement… » in place of the time and status, after 300 ms of waiting; it cannot be lifted. It keeps its height. In a narrow post, an ellipsis cuts the word; with less than 40 px (`space-10`) for it, the mark stays alone. Screen readers always get the whole word |
 | Saved | 2 px `accent` outline for as long as the toast with « Annuler » |
 | Failure | The post is back in its place; error toast with « Réessayer » |
 | Cannot move | Unchanged: no grip, normal cursor; the click still works |
