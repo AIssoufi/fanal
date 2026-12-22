@@ -34,7 +34,7 @@ const POST_TEXT = 'Cuisson raku samedi.';
 /** Time of the submitted post, tomorrow. */
 const POST_TIME = '10:15';
 
-test('invites an editor whose posts go through a review, who submits a post that the admin approves, then cancels that decision', async ({
+test('invites an editor whose posts go through a review, who submits a post that the admin approves, then cancels that decision, and takes the approved post back to the drafts', async ({
   browser,
   page,
   request,
@@ -162,6 +162,45 @@ test('invites an editor whose posts go through a review, who submits a post that
 
     await page.goto('/validation');
     await expect(main.getByRole('article', { name: POST_TEXT })).toBeVisible();
+  });
+
+  await test.step('lets the editor take the post, approved again, back to the drafts', async () => {
+    await main
+      .getByRole('article', { name: POST_TEXT })
+      .getByRole('link', { name: 'Relire' })
+      .click();
+    await main.getByRole('button', { name: 'Valider et programmer' }).click();
+    await expect(
+      main.getByRole('heading', { level: 2, name: 'Publication validée' }),
+    ).toBeFocused();
+
+    await editorPage.goto(`/calendrier?vue=semaine&jour=${parisDay(1)}`);
+    const detail = editorPage.getByRole('complementary', { name: POST_TEXT });
+    const unschedule = detail.getByRole('button', { name: 'Annuler la programmation' });
+    await expect(
+      detail.getByText(/^Une publication déjà validée ne se déplace pas/u),
+    ).toBeVisible();
+    await expect(detail.getByRole('link', { name: 'Modifier' })).toHaveCount(0);
+    await unschedule.focus();
+    await editorPage.keyboard.press('Enter');
+
+    const dialog = editorPage.getByRole('alertdialog', { name: /^Annuler la programmation\s\?$/u });
+    const keep = dialog.getByRole('button', { name: 'Garder la programmation' });
+    await expect(keep).toBeFocused();
+    expect(await findAxeViolations(editorPage)).toEqual([]);
+    await editorPage.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(unschedule).toBeFocused();
+
+    await editorPage.keyboard.press('Enter');
+    await dialog.getByRole('button', { name: 'Annuler la programmation' }).click();
+
+    await expect(editorPage.getByText(/^Programmation annulée\./u)).toBeVisible();
+    await expect(dialog).toBeHidden();
+    await expect(detail.getByText('Brouillon')).toBeVisible();
+    await expect(detail.getByRole('button', { name: 'Déplacer' })).toBeFocused();
+    await expect(detail.getByRole('link', { name: 'Modifier' })).toBeVisible();
+    expect(await findAxeViolations(editorPage)).toEqual([]);
   });
 
   await editorContext.close();

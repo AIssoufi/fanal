@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { PostResponse } from '../../../../api/types';
 
-/** An opening of « Déplacer la publication ». */
+/** An opening of « Déplacer la publication », or of « Annuler la programmation ? ». */
 export interface MoveOpening {
   /** Number of the opening, so that each one starts again from the date of its post. */
   id: number;
@@ -23,7 +23,8 @@ export interface UseMoveOpeningResult {
 }
 
 /**
- * Opens « Déplacer la publication » on a post of a view of the calendar.
+ * Opens « Déplacer la publication », or « Annuler la programmation ? », on a post of a view of the
+ * calendar.
  *
  * The dialog keeps the post as it was when it opened: the request carries the date that the user
  * saw, even when the calendar is read again meanwhile.

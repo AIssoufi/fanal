@@ -15,13 +15,19 @@ import { PHONE_MEDIA } from '../../../styles/media';
 import { toZonedDateTime } from '../../../utils/timeZones';
 import { CalendarHeader } from '../components/CalendarHeader/CalendarHeader';
 import { MoveDialog } from '../components/MoveDialog/MoveDialog';
+import { UnscheduleDialog } from '../components/UnscheduleDialog/UnscheduleDialog';
 import { WEEK_STEP } from '../constants/calendar';
 import { CALENDAR_TEXTS } from '../constants/texts';
 import { useDuplicatePost } from '../hooks/useDuplicatePost/useDuplicatePost';
 import { useFocusMovedPost } from '../hooks/useFocusMovedPost/useFocusMovedPost';
 import { useMoveOpening } from '../hooks/useMoveOpening/useMoveOpening';
 import { getToday } from '../utils/days';
-import { getSelectedEntry, groupEntriesByDay, toCalendarEntries } from '../utils/entries';
+import {
+  canMovePost,
+  getSelectedEntry,
+  groupEntriesByDay,
+  toCalendarEntries,
+} from '../utils/entries';
 import { getMoveRefusalText } from '../utils/move';
 import { formatWeekTitle, getWeekDays, getWeekPeriod, shiftWeek } from '../utils/week';
 import { getNowLine } from '../utils/weekLayout';
@@ -39,7 +45,8 @@ const NO_PERIOD = { from: '', to: '' };
  * « Nouvelle publication » for those who write; then the hours of the week with its posts and, on
  * their right, the detail of the post picked, with « Modifier » for those who may change it,
  * « Déplacer », which moves it to another date and shows the week of that date,
- * « Voir l’aperçu », which opens its full preview, and « Dupliquer » for those who write. A phone,
+ * « Voir l’aperçu », which opens its full preview, and « Dupliquer » for those who write. An editor
+ * who may not move an approved post takes it back to the drafts instead. A phone,
  * which has no mockup, shows the detail first, then the days of the week that have posts, one
  * under the other (`WeekList`).
  *
@@ -84,6 +91,11 @@ export function WeekPage() {
   const entriesByDay = groupEntriesByDay(entries);
 
   const { opening, openMove, closeMove } = useMoveOpening(posts);
+  const {
+    opening: unscheduleOpening,
+    openMove: openUnschedule,
+    closeMove: closeUnschedule,
+  } = useMoveOpening(posts);
   const { moveRef, focusOnceShown } = useFocusMovedPost(selected);
 
   /**
@@ -105,6 +117,18 @@ export function WeekPage() {
     });
   };
 
+  /**
+   * Gives the focus to « Déplacer » once the detail shows a post back in the drafts.
+   *
+   * @param post The post, a draft at the same date.
+   */
+  const focusDraft = (post: PostResponse) => {
+    const planned = toZonedDateTime({ value: post.scheduled_at, timeZone });
+    if (planned) {
+      focusOnceShown({ id: post.id, ...planned, canMove: canMovePost(post) });
+    }
+  };
+
   const detail = (
     <PostDetail
       entry={selected}
@@ -120,6 +144,11 @@ export function WeekPage() {
       }}
       moveRef={moveRef}
       moveRefusal={getMoveRefusalText(selectedPost)}
+      onUnschedule={() => {
+        if (selected) {
+          openUnschedule(selected.id);
+        }
+      }}
       onPreview={() => {
         setIsPreviewOpen(true);
       }}
@@ -198,6 +227,11 @@ export function WeekPage() {
         )}
       </div>
       <MoveDialog opening={opening} onClose={closeMove} onMoved={showMovedPost} />
+      <UnscheduleDialog
+        opening={unscheduleOpening}
+        onClose={closeUnschedule}
+        onUnscheduled={focusDraft}
+      />
       <PostPreview
         open={isPreviewShown}
         onClose={() => {
