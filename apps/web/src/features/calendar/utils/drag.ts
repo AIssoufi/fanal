@@ -30,6 +30,24 @@ export function getDayRefusal({ day, today = '' }: GetDayRefusalParams): DayRefu
   return day.isInMonth ? undefined : 'otherMonth';
 }
 
+/** Parameters of {@link isDayClosed}. */
+export interface IsDayClosedParams extends GetDayRefusalParams {
+  /** Day of the post held, `YYYY-MM-DD`; every day is open without it. */
+  heldDate?: string;
+}
+
+/**
+ * Tells whether a post is held and a day does not take it, which dims the day; the day of the post
+ * is never refused.
+ *
+ * @param params The day, the day it is and that of the post held.
+ * @returns Whether the day is dimmed.
+ */
+export function isDayClosed({ day, today, heldDate }: IsDayClosedParams): boolean {
+  const isAnotherDay = heldDate !== undefined && heldDate !== day.date;
+  return isAnotherDay && getDayRefusal({ day, today }) !== undefined;
+}
+
 /** What a day does with the post held over it. */
 export type DropDay =
   | {

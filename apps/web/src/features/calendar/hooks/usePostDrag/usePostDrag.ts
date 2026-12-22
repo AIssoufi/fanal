@@ -1,4 +1,4 @@
-import { type RefObject, useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 
 import type { PostResponse } from '../../../../api/types';
 import { useToast } from '../../../../hooks/useToast/useToast';
@@ -6,12 +6,19 @@ import { toZonedDateTime, type ZonedDateTime } from '../../../../utils/timeZones
 import { DRAG_TEXTS } from '../../constants/drag';
 import { MOVE_TOAST_GROUP } from '../../constants/moveTexts';
 import type { ArrowDirection, CalendarEntry } from '../../types';
+import { capitalizeFirst } from '../../utils/days';
 import { describeLift, getDragRefusalText, type PostMove } from '../../utils/drag';
+import { formatMoveMoment } from '../../utils/moveSentences';
 import { useArrowHold } from '../useArrowHold/useArrowHold';
-import { type DragPoint, type PressParams, usePointerDrag } from '../usePointerDrag/usePointerDrag';
+import {
+  type DragPoint,
+  type Lift,
+  type PressParams,
+  usePointerDrag,
+} from '../usePointerDrag/usePointerDrag';
 import { type SettledPost, useSettledPost } from '../useSettledPost/useSettledPost';
-import { findPostLink } from '../useSettledPost/utils';
-import { type Aim, isSameAim, readAim } from './utils';
+import { findPostCard } from '../useSettledPost/utils';
+import { type Aim, isSameAim, placeTouchCard, readAim } from './utils';
 
 /** A post held over the calendar. */
 export interface HeldPost {
@@ -25,6 +32,8 @@ export interface HeldPost {
   card: DOMRect;
   /** Point where it was pressed. */
   start: DragPoint;
+  /** Whether a finger holds it: a compact card then floats above the finger. */
+  isTouch: boolean;
 }
 
 /** What a place of the calendar does with the post held over it, whatever the view. */
@@ -34,9 +43,13 @@ export interface DropTarget {
    * takes the post; `refused` for one that does not.
    */
   kind: 'own' | 'open' | 'refused';
+  /** Day of the place, `YYYY-MM-DD`. */
+  date: string;
+  /** Time that the post takes there, `HH:MM`; none on a refused day or a row out of the hours. */
+  time?: string;
 }
 
-/** Parameters that the month and the week give their drag alike. */
+/** Parameters that the month, the days of a phone and the week give their drag alike. */
 export interface PostDragParams {
   /** Posts of the page, those being saved at their new date. */
   posts: readonly PostResponse[];
@@ -48,10 +61,13 @@ export interface PostDragParams {
   timeZone: string;
   /** Ids of the posts being saved, which cannot be held again. */
   savingIds: ReadonlySet<string>;
-  /** Shows the month or the week before or after. */
-  onTurn: (arrow: ArrowDirection) => void;
+  /**
+   * Shows the month or the week before or after; without it, the arrows of the header do nothing
+   * under the post held.
+   */
+  onTurn?: (arrow: ArrowDirection) => void;
   /** Shows again the page where the post was held, since nothing moved. */
-  onPutBack: () => void;
+  onPutBack?: () => void;
   /** Saves the new date of a post. */
   onDrop: (move: PostMove) => void;
   /** Grid that scrolls sideways when the post is held near its left or right edge, if any. */
@@ -94,6 +110,11 @@ export interface PostDragResult<Target extends DropTarget> {
   cardRef: RefObject<HTMLDivElement | null>;
   /** The target aimed at, if any. */
   target: Target | undefined;
+  /**
+   * Date on the card held by a finger, « Samedi 5 décembre à 12 h 00 »: that aimed at, or that of the
+   * post without a target; on a place that refuses the post, the day and the reason.
+   */
+  heldLine: string;
   /** The arrow of the header aimed at, if any. */
   arrow: ArrowDirection | undefined;
   /** What screen readers say of the gesture. */
@@ -115,9 +136,12 @@ export interface UsePostDragResult<Target extends DropTarget> extends PostDragRe
 /** Nothing under the pointer. */
 const NO_AIM: Aim = {};
 
+/** Turns no page. */
+const turnNothing = () => undefined;
+
 /**
- * Holds a post of the calendar under a mouse or a pen, from the design package of 22 December 2026:
- * what the month and the week do alike. Its card follows the pointer, an arrow of the header turns
+ * Holds a post of the calendar under a mouse, a pen or a finger, from the design package of
+ * 22 December 2026: what every view does alike. Its card follows the pointer, an arrow of the header turns
  * the page, and Escape, a release out of the targets or on the place of origin put it back. A post
  * that may not move is not held, and a toast says why. The view tells its targets and what a drop
  * there does.
@@ -147,20 +171,48 @@ export function usePostDrag<Target extends DropTarget>({
   const layerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const settle = useSettledPost();
-  useArrowHold({ arrow: aim.arrow, onTurn });
+  const arrow = onTurn ? aim.arrow : undefined;
+  useArrowHold({ arrow, onTurn: onTurn ?? turnNothing });
+
+  /**
+   * Moves the card held under the mouse, or above the finger.
+   *
+   * @param heldPost The post held.
+   * @param point Point under the pointer.
+   */
+  const placeCard = ({ start, isTouch }: HeldPost, point: DragPoint) => {
+    const card = cardRef.current;
+    if (!card) {
+      return;
+    }
+    const { x, y } = isTouch
+      ? placeTouchCard({
+          point,
+          cardHeight: card.offsetHeight,
+          windowWidth: document.documentElement.clientWidth,
+        })
+      : { x: point.x - start.x, y: point.y - start.y };
+    card.style.transform = `translate(${String(x)}px, ${String(y)}px)`;
+  };
+
+  // The finger may stay still after the lift: its card has its place before the browser paints.
+  useLayoutEffect(() => {
+    if (held?.isTouch) {
+      placeCard(held, held.start);
+    }
+  }, [held]);
 
   /**
    * Holds a post, or tells why it cannot be.
    *
-   * @param postId Id of the post pressed.
-   * @param start Point where it was pressed.
+   * @param lifted The id of the post pressed, where, and by what.
    * @returns Whether the post is held.
    */
-  const lift = (postId: string, start: DragPoint): boolean => {
+  const lift = ({ item: postId, start, isTouch }: Lift<string>): boolean => {
     const post = posts.find(({ id }) => id === postId);
     const entry = entries.find(({ id }) => id === postId);
     const origin = toZonedDateTime({ value: post?.scheduled_at, timeZone });
-    const card = findPostLink(postId)?.getBoundingClientRect();
+    const card = findPostCard(postId)?.getBoundingClientRect();
     if (!post || !entry || !origin || !card || savingIds.has(postId)) {
       return false;
     }
@@ -168,7 +220,7 @@ export function usePostDrag<Target extends DropTarget>({
       showToast({ group: MOVE_TOAST_GROUP, message: getDragRefusalText(post) ?? '' });
       return false;
     }
-    setHeld({ post, entry, origin, card, start });
+    setHeld({ post, entry, origin, card, start, isTouch });
     setAim(NO_AIM);
     setHasLeftOrigin(false);
     setIsAbandoned(false);
@@ -198,10 +250,7 @@ export function usePostDrag<Target extends DropTarget>({
     if (!held) {
       return;
     }
-    if (cardRef.current) {
-      const { start } = held;
-      cardRef.current.style.transform = `translate(${String(point.x - start.x)}px, ${String(point.y - start.y)}px)`;
-    }
+    placeCard(held, point);
     const next = readAimOf(held, point);
     setAim((last) => (isSameAim({ last, next }) ? last : next));
     if (getTarget({ held, aim: next })?.kind !== 'own') {
@@ -218,7 +267,7 @@ export function usePostDrag<Target extends DropTarget>({
   };
 
   const putBack = () => {
-    onPutBack();
+    onPutBack?.();
     letGo();
   };
 
@@ -272,12 +321,34 @@ export function usePostDrag<Target extends DropTarget>({
     return target ? describeTarget(target) : '';
   };
 
+  /**
+   * Writes the date on the card held by a finger.
+   *
+   * @returns The date aimed at, that of the post, or why the place refuses it.
+   */
+  const writeHeldLine = (): string => {
+    if (!held) {
+      return '';
+    }
+    const isAimed = target !== undefined && target.kind !== 'own';
+    if (!isAimed) {
+      return capitalizeFirst(formatMoveMoment({ ...held.origin, today }));
+    }
+    const { kind, date, time } = target;
+    return capitalizeFirst(
+      kind === 'open' && time !== undefined
+        ? formatMoveMoment({ date, time, today })
+        : describeTarget(target),
+    );
+  };
+
   return {
     held,
     layerRef,
     cardRef,
     target,
-    arrow: aim.arrow,
+    heldLine: writeHeldLine(),
+    arrow,
     announcement: announce(),
     press,
     settle,

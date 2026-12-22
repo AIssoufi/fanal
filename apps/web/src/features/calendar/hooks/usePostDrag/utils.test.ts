@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { isSameAim, readAim } from './utils';
+import { isSameAim, placeTouchCard, readAim } from './utils';
 
 /**
  * Puts elements in the page, the first one on top at every point.
@@ -87,5 +87,28 @@ describe('isSameAim', () => {
     {},
   ])('tells a change to %o', (next) => {
     expect(isSameAim({ last, next })).toBe(false);
+  });
+});
+
+describe('placeTouchCard', () => {
+  /** A card of the height of the boards, on their phone. */
+  const card = { cardHeight: 68, windowWidth: 390 };
+
+  it.each([
+    ['above the finger, centered', { x: 195, y: 400 }, { x: 63, y: 268 }],
+    ['inside the left edge', { x: 20, y: 400 }, { x: 8, y: 268 }],
+    ['inside the right edge', { x: 380, y: 400 }, { x: 118, y: 268 }],
+    ['at the top, 64 px above the finger', { x: 195, y: 140 }, { x: 63, y: 8 }],
+    ['closer to the finger under the top', { x: 195, y: 100 }, { x: 63, y: 8 }],
+    ['down to the finger', { x: 195, y: 76 }, { x: 63, y: 8 }],
+    ['below the finger once it would cover it', { x: 195, y: 75 }, { x: 63, y: 139 }],
+  ])('places the card %s', (_name, point, place) => {
+    expect(placeTouchCard({ point, ...card })).toEqual(place);
+  });
+
+  it('keeps the left edge of the card on a screen narrower than it', () => {
+    expect(placeTouchCard({ point: { x: 100, y: 400 }, cardHeight: 68, windowWidth: 240 }).x).toBe(
+      8,
+    );
   });
 });

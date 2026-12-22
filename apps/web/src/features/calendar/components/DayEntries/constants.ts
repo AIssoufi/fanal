@@ -1,2 +1,2 @@
-/** Width of the time of a post, so that the titles line up, from the TabletCalendar mockup. */
-export const TIME_WIDTH = '52px';
+/** Media query of a pointer that hovers, a mouse rather than a finger. */
+export const HOVER_MEDIA = '(hover: hover) and (pointer: fine)';

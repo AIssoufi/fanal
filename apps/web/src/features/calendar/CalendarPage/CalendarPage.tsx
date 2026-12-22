@@ -13,10 +13,13 @@ import { PAGES } from '../../../router/constants';
 import { TABLET_ONLY_MEDIA } from '../../../styles/media';
 import { toZonedDateTime } from '../../../utils/timeZones';
 import { CalendarHeader } from '../components/CalendarHeader/CalendarHeader';
+import { HeldCard } from '../components/HeldCard/HeldCard';
 import { HeldEvent } from '../components/HeldEvent/HeldEvent';
+import { HeldRow } from '../components/HeldRow/HeldRow';
 import { MoveAnnouncer } from '../components/MoveAnnouncer/MoveAnnouncer';
 import { MoveDialog } from '../components/MoveDialog/MoveDialog';
 import { MONTH_STEP } from '../constants/calendar';
+import { DRAG_TOASTS } from '../constants/drag';
 import { useHiddenNetworks } from '../hooks/useHiddenNetworks/useHiddenNetworks';
 import { useMonthDrag } from '../hooks/useMonthDrag/useMonthDrag';
 import { canTakeFocus } from '../hooks/useSettledPost/utils';
@@ -63,8 +66,9 @@ const NO_PERIOD = { from: '', to: '' };
  * while the next one loads, and filters the networks without asking the API again. A failed read
  * opens the server error page, as every page does.
  *
- * On a desktop, admins and editors drag a post to another day with a mouse or a pen, from the design
- * package of 22 December 2026: the post shows at its new day at once, while its date is being saved.
+ * Admins and editors drag a post to another day, from the design package of 22 December 2026: with a
+ * mouse, a pen or a long press, from its day on a desktop, from the panel of the day chosen on a
+ * tablet. The post shows at its new day at once, while its date is being saved.
  *
  * On a tablet, the page follows the TabletCalendar mockup: a shorter header, then the month, whose
  * days are buttons that choose one, and under it the posts of the day chosen, that of `?jour=`
@@ -92,6 +96,7 @@ export function CalendarPage() {
     enabled: hasSession && period !== undefined,
     placeholderData: keepPreviousData,
   });
+  const { ref: dayTitleRef, requestFocus } = useFocusRequest<HTMLHeadingElement>();
   const { opening, openMove, openMoveOn, closeMove } = useMoveOpening(data?.items ?? []);
   const { pendingMoves, movedId, saveMove } = usePendingMoves({
     onSettled: (move, outcome) => {
@@ -99,8 +104,10 @@ export function CalendarPage() {
         const aimed = toZonedDateTime({ value: move.scheduledAt, timeZone });
         openMoveOn({ post: move.post, aimedDate: aimed?.date ?? today });
       }
-      // The post goes back to its day, and the focus follows it.
-      if (outcome.kind !== 'moved' && canTakeFocus(move.post.id)) {
+      // The post goes back to its day, and the focus follows it, from the title of the day too.
+      const isOnDayTitle = document.activeElement === dayTitleRef.current;
+      const canFocusPost = isOnDayTitle || canTakeFocus(move.post.id);
+      if (outcome.kind !== 'moved' && canFocusPost) {
         settle({ postId: move.post.id });
       }
     },
@@ -109,8 +116,6 @@ export function CalendarPage() {
   const allEntries = toCalendarEntries({ posts, timeZone });
   const entries = keepVisibleNetworks({ entries: allEntries, hidden });
   const allEntriesByDay = groupEntriesByDay(allEntries);
-  const { ref: dayTitleRef, requestFocus } = useFocusRequest<HTMLHeadingElement>();
-
   /**
    * Shows the month of a day, or the current month without one.
    *
@@ -129,6 +134,18 @@ export function CalendarPage() {
   const getDayBeyond = (arrow: ArrowDirection) =>
     shiftMonth({ day, months: arrow === 'next' ? MONTH_STEP : -MONTH_STEP });
 
+  /**
+   * Shows the month before or after under the post held.
+   *
+   * @param turned Arrow of the header.
+   */
+  const turnMonth = (turned: ArrowDirection) => {
+    const nextDay = getDayBeyond(turned);
+    if (nextDay !== undefined) {
+      turnTo(nextDay);
+    }
+  };
+
   const days = getMonthGrid(day);
   const savingIds = new Set(pendingMoves.map(({ post }) => post.id));
   const {
@@ -136,31 +153,35 @@ export function CalendarPage() {
     layerRef,
     cardRef,
     target: dropDay,
+    heldLine,
     arrow,
     announcement,
     press,
     settle,
   } = useMonthDrag({
     posts,
-    entries,
+    // A tablet has no network filter: every post of the day may be held.
+    entries: isTablet ? allEntries : entries,
     days,
     today,
     timeZone,
     savingIds,
-    onTurn: (turned) => {
-      const nextDay = getDayBeyond(turned);
-      if (nextDay !== undefined) {
-        turnTo(nextDay);
-      }
-    },
+    onTurn: isTablet ? undefined : turnMonth,
+    otherMonthToast: isTablet ? DRAG_TOASTS.otherMonthTablet : undefined,
     onPutBack: putBack,
     onDrop: (move) => {
       keep((nextDay) => navigate({ to: '/calendrier', search: { jour: nextDay } }));
       saveMove(move);
+      if (isTablet) {
+        // The post left the panel, and its line in the month is no link.
+        requestFocus();
+      }
     },
     onTimePast: openMoveOn,
   });
   const moveStates = getMoveStates({ heldId: held?.post.id, movedId, pendingMoves });
+  const layer = { isRefused: dropDay?.kind === 'refused', layerRef, cardRef };
+  const isHeldByTouch = held?.isTouch === true;
 
   /**
    * Chooses a day of the month on a tablet, in place of the day before in the history.
@@ -213,13 +234,20 @@ export function CalendarPage() {
             selected={day}
             onSelect={selectDay}
             isUpdating={isPlaceholderData}
+            heldDate={held?.origin.date}
+            dropDay={dropDay}
+            moveStates={moveStates}
           />
           <DayPanel
             title={formatSelectedDayTitle({ day, today })}
             entries={allEntriesByDay.get(day)}
             onMove={openMove}
             titleRef={dayTitleRef}
+            moveStates={moveStates}
+            savingIds={savingIds}
+            onPressPost={canWrite ? press : undefined}
           />
+          {!isHeldByTouch && <HeldRow entry={held?.entry} place={held?.card} {...layer} />}
           <MoveDialog opening={opening} onClose={closeMove} onMoved={focusDayLeft} />
         </>
       ) : (
@@ -242,14 +270,7 @@ export function CalendarPage() {
               upcoming={getUpcomingEntries({ entries, today })}
             />
           </div>
-          <HeldEvent
-            entry={held?.entry}
-            place={held?.card}
-            isRefused={dropDay?.kind === 'refused'}
-            layerRef={layerRef}
-            cardRef={cardRef}
-          />
-          <MoveAnnouncer message={announcement} />
+          {!isHeldByTouch && <HeldEvent entry={held?.entry} place={held?.card} {...layer} />}
           <MoveDialog
             opening={opening}
             onClose={closeMove}
@@ -259,6 +280,8 @@ export function CalendarPage() {
           />
         </>
       )}
+      {isHeldByTouch && <HeldCard entry={held.entry} line={heldLine} {...layer} />}
+      <MoveAnnouncer message={announcement} />
     </div>
   );
 }

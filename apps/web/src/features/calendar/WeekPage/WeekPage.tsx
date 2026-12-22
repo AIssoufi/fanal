@@ -15,6 +15,7 @@ import { PAGES } from '../../../router/constants';
 import { PHONE_MEDIA } from '../../../styles/media';
 import { toZonedDateTime } from '../../../utils/timeZones';
 import { CalendarHeader } from '../components/CalendarHeader/CalendarHeader';
+import { HeldCard } from '../components/HeldCard/HeldCard';
 import { HeldEvent } from '../components/HeldEvent/HeldEvent';
 import { MoveAnnouncer } from '../components/MoveAnnouncer/MoveAnnouncer';
 import { MoveDialog } from '../components/MoveDialog/MoveDialog';
@@ -74,7 +75,7 @@ const NO_PERIOD = { from: '', to: '' };
  * loads. A failed read opens the server error page, as every page does.
  *
  * On a tablet and a desktop, admins and editors drag a post to another day and another time with a
- * mouse or a pen, from the design package of 22 December 2026: the post shows at its new place at
+ * mouse, a pen or a long press, from the design package of 22 December 2026: the post shows at its new place at
  * once, while its date is being saved.
  */
 export function WeekPage() {
@@ -254,23 +255,25 @@ export function WeekPage() {
   };
 
   const savingIds = new Set(pendingMoves.map(({ post }) => post.id));
-  const { held, layerRef, cardRef, target, arrow, announcement, press, settle } = useWeekDrag({
-    posts,
-    entries,
-    today,
-    timeZone,
-    savingIds,
-    sideScrollRef: gridRef,
-    onTurn: (turned) => {
-      const nextDay = getDayBeyond(turned);
-      if (nextDay !== undefined) {
-        turnTo(nextDay);
-      }
-    },
-    onPutBack: putBack,
-    onDrop: dropPost,
-    onTimeless: openMoveOn,
-  });
+  const { held, layerRef, cardRef, target, arrow, announcement, press, settle, heldLine } =
+    useWeekDrag({
+      posts,
+      entries,
+      today,
+      timeZone,
+      savingIds,
+      sideScrollRef: gridRef,
+      onTurn: (turned) => {
+        const nextDay = getDayBeyond(turned);
+        if (nextDay !== undefined) {
+          turnTo(nextDay);
+        }
+      },
+      onPutBack: putBack,
+      onDrop: dropPost,
+      onTimeless: openMoveOn,
+    });
+  const layer = { isRefused: target?.kind === 'refused', layerRef, cardRef };
 
   return (
     <div className={styles.page}>
@@ -340,16 +343,18 @@ export function WeekPage() {
           </>
         )}
       </div>
-      <HeldEvent
-        entry={held?.entry}
-        place={held?.card}
-        time={target?.time}
-        compact
-        isRefused={target?.kind === 'refused'}
-        refusal={DRAG_TEXTS.pastTime}
-        layerRef={layerRef}
-        cardRef={cardRef}
-      />
+      {held?.isTouch === true ? (
+        <HeldCard entry={held.entry} line={heldLine} {...layer} />
+      ) : (
+        <HeldEvent
+          entry={held?.entry}
+          place={held?.card}
+          time={target?.time}
+          compact
+          refusal={DRAG_TEXTS.pastTime}
+          {...layer}
+        />
+      )}
       <MoveAnnouncer message={announcement} />
       <MoveDialog opening={opening} onClose={closeMove} onMoved={showMovedPost} />
       <UnscheduleDialog

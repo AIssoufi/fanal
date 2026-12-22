@@ -9,19 +9,23 @@ import { canTakeFocus } from './utils';
 /**
  * Renders a calendar of one post.
  *
+ * @param options Whether the link of the post is in a row, as in the list of a day.
  * @returns The link of the post and the function to call once it is let go.
  */
-function renderCalendar() {
+function renderCalendar({ hasRow = false } = {}) {
   let settle: ReturnType<typeof useSettledPost> = () => undefined;
 
   /** A calendar of one post, « first », beside a button. */
   function Calendar() {
     settle = useSettledPost();
+    const post = (
+      <a href="#first" data-post-id="first">
+        Portrait de verrier
+      </a>
+    );
     return (
       <>
-        <a href="#first" data-post-id="first">
-          Portrait de verrier
-        </a>
+        {hasRow ? <div data-post-card="">{post}</div> : post}
         <button type="button">Autre</button>
       </>
     );
@@ -67,6 +71,29 @@ describe('useSettledPost', () => {
     settle({ postId: 'first' });
 
     expect(link).toHaveFocus();
+  });
+
+  it('moves the whole row of a post, whose link takes the focus', () => {
+    const { link, settle } = renderCalendar({ hasRow: true });
+
+    settle({ postId: 'first', from: new DOMRect(150, 180, 90, 80) });
+
+    expect(link).toHaveFocus();
+    expect(link.parentElement).toHaveClass(landing);
+    expect(link).not.toHaveClass(landing);
+  });
+
+  it('moves the line of a post that has no link, and leaves the focus', () => {
+    const { settle } = renderCalendar();
+    const line = document.createElement('span');
+    line.dataset.postLine = 'second';
+    document.body.append(line);
+
+    settle({ postId: 'second', from: new DOMRect(150, 180, 90, 80) });
+
+    expect(line).toHaveClass(landing);
+    expect(document.body).toHaveFocus();
+    line.remove();
   });
 
   it('does nothing for a post that the calendar does not show', () => {

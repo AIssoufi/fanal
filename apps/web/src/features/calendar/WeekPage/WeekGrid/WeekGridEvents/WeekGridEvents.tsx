@@ -1,6 +1,7 @@
 import { CalendarEvent, type EventMoveState } from '@fanal/ui';
 
 import type { PressParams } from '../../../hooks/usePointerDrag/usePointerDrag';
+import { touchHold } from '../../../styles/touchHold.css';
 import type { PlacedEntry } from '../../../utils/weekLayout';
 import { getPlacementStyle } from '../../../utils/weekLayout';
 import * as styles from './WeekGridEvents.css';
@@ -65,7 +66,7 @@ export function WeekGridEvents({
             <button
               type="button"
               aria-pressed={isSelected}
-              className={styles.eventButton}
+              className={onPressPost ? `${styles.eventButton} ${touchHold}` : styles.eventButton}
               data-post-id={entry.id}
               onPointerDown={(event) => {
                 onPressPost?.({ event, item: entry.id });

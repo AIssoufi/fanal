@@ -6,6 +6,7 @@ import { findAxeViolations } from '../../../../test/axe';
 import type { CalendarEntry } from '../../types';
 import { getMonthGrid } from '../../utils/month';
 import { TabletMonth } from './TabletMonth';
+import { closedCell, refusedCell, targetCell } from './TabletMonth.css';
 
 /** Days of December 2026, from Monday 30 November to Sunday 3 January. */
 const DECEMBER = getMonthGrid('2026-12-03');
@@ -65,6 +66,44 @@ describe('TabletMonth', () => {
     const hidden = container.querySelectorAll('li[aria-hidden="true"]');
     expect(Array.from(hidden, (day) => day.textContent)).toEqual(['30', '1', '2', '3']);
     expect(container.querySelectorAll('li[aria-hidden="true"] button')).toHaveLength(0);
+  });
+
+  it.each([
+    [
+      'the time kept',
+      { kind: 'open', date: '2026-12-08', time: '18:00' },
+      { text: '18:00', look: targetCell },
+    ],
+    [
+      'the reason of a past day',
+      { kind: 'refused', date: '2026-12-02', reason: 'pastDay' },
+      { text: 'Jour passé', look: refusedCell },
+    ],
+    [
+      'the reason of a day of another month',
+      { kind: 'refused', date: '2027-01-02', reason: 'otherMonth' },
+      { text: 'Autre mois', look: refusedCell },
+    ],
+  ] as const)('shows %s on the day under the post held', (_name, dropDay, { text, look }) => {
+    const { container } = render(
+      <TabletMonth days={DECEMBER} today="2026-12-03" heldDate="2026-12-03" dropDay={dropDay} />,
+    );
+
+    const day = container.querySelector(`[data-drop-day="${dropDay.date}"]`);
+
+    expect(day).toHaveTextContent(text);
+    expect(day).toHaveClass(look);
+    expect(container.querySelectorAll(`.${look}`)).toHaveLength(1);
+  });
+
+  it('dims the days that do not take the post held, and none without one', () => {
+    const { container, rerender } = render(<TabletMonth days={DECEMBER} today="2026-12-03" />);
+    expect(container.querySelectorAll(`.${closedCell}`)).toHaveLength(0);
+
+    rerender(<TabletMonth days={DECEMBER} today="2026-12-03" heldDate="2026-12-02" />);
+
+    // 30 November and 1 December, then 1 to 3 January; not the day of the post.
+    expect(container.querySelectorAll(`.${closedCell}`)).toHaveLength(5);
   });
 
   it('gives the day that the user chooses', async () => {

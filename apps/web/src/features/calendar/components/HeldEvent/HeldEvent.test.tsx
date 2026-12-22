@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { CalendarEntry } from '../../types';
+import { refusedLayer } from '../HeldLayer/HeldLayer.css';
 import { HeldEvent } from './HeldEvent';
-import { refusedLayer } from './HeldEvent.css';
 
 /** « Nouvelles suspensions » of the boards. */
 const ENTRY: CalendarEntry = {

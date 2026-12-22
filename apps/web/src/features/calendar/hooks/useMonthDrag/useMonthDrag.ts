@@ -14,14 +14,20 @@ import {
 
 /** Parameters of {@link useMonthDrag}. */
 export interface UseMonthDragParams extends PostDragParams {
-  /** Days of the grid. */
+  /** Days that show: those of the grid of a month, or of the week of a phone. */
   days: readonly CalendarDay[];
+  /**
+   * Toast of a drop on a day of another month, which says how to get there.
+   *
+   * @default DRAG_TOASTS.otherMonth
+   */
+  otherMonthToast?: string;
   /** Asks for another time: that of the post has passed on the day aimed at. */
   onTimePast: (drop: { post: PostResponse; aimedDate: string }) => void;
 }
 
 /**
- * Drags a post of the month to another day, which keeps its time, from the design package of
+ * Drags a post of the month, or of the day of a phone, to another day, which keeps its time, from the design package of
  * 22 December 2026. The post drops on any day of the month shown from today on; a day that has
  * passed or that belongs to another month says why it does not take it. Held over an arrow of the
  * header, the post turns the month; when nothing moves in the end, the first month shows again.
@@ -31,6 +37,7 @@ export interface UseMonthDragParams extends PostDragParams {
  */
 export function useMonthDrag({
   days,
+  otherMonthToast = DRAG_TOASTS.otherMonth,
   onDrop,
   onTimePast,
   ...params
@@ -61,7 +68,10 @@ export function useMonthDrag({
       return day && getDropDay({ day, today, origin: held.origin, timeZone });
     },
     describeTarget: (dropDay) => describeDropDay({ dropDay, today }),
-    getRefusalText: (dropDay) => (dropDay.kind === 'refused' ? DRAG_TOASTS[dropDay.reason] : ''),
+    getRefusalText: (dropDay) => {
+      const isOtherMonth = dropDay.kind === 'refused' && dropDay.reason === 'otherMonth';
+      return isOtherMonth ? otherMonthToast : DRAG_TOASTS.pastDay;
+    },
     onTake: take,
   });
 

@@ -1,3 +1,4 @@
+import { TOUCH_CARD_GAP_PX, TOUCH_CARD_MARGIN_PX, TOUCH_CARD_WIDTH_PX } from '../../constants/drag';
 import type { ArrowDirection } from '../../types';
 import { readSlotTime } from '../../utils/weekDrag';
 import type { WeekRow } from '../../utils/weekDrag';
@@ -72,4 +73,36 @@ export interface IsSameAimParams {
 export function isSameAim({ last, next }: IsSameAimParams): boolean {
   const isSameDay = last.date === next.date && last.row === next.row;
   return isSameDay && last.time === next.time && last.arrow === next.arrow;
+}
+
+/** Parameters of {@link placeTouchCard}. */
+export interface PlaceTouchCardParams {
+  /** Point under the finger. */
+  point: DragPoint;
+  /** Height of the card, in pixels. */
+  cardHeight: number;
+  /** Width of the window, in pixels. */
+  windowWidth: number;
+}
+
+/**
+ * Places the card held by a finger: centered on it, 64 px above it, 8 px inside the screen. At the
+ * very top of the screen, where the card would cover the finger and the day under it, it goes below.
+ *
+ * @param params The finger, the card and the window.
+ * @returns The top left corner of the card, in the window.
+ */
+export function placeTouchCard({
+  point,
+  cardHeight,
+  windowWidth,
+}: PlaceTouchCardParams): DragPoint {
+  const farthestLeft = windowWidth - TOUCH_CARD_WIDTH_PX - TOUCH_CARD_MARGIN_PX;
+  const left = Math.min(point.x - TOUCH_CARD_WIDTH_PX / 2, farthestLeft);
+  const top = Math.max(point.y - TOUCH_CARD_GAP_PX - cardHeight, TOUCH_CARD_MARGIN_PX);
+  const isFingerCovered = point.y < top + cardHeight;
+  return {
+    x: Math.max(left, TOUCH_CARD_MARGIN_PX),
+    y: isFingerCovered ? point.y + TOUCH_CARD_GAP_PX : top,
+  };
 }
