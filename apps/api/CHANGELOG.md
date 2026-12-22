@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/AIssoufi/fanal/compare/api-v0.2.0...api-v0.3.0) (2026-12-22)
+
+
+### Features
+
+* **api:** move a post to another date in one operation ([3294389](https://github.com/AIssoufi/fanal/commit/3294389daee613e13bf30fbe4f7b28a68d6fea66)), closes [#208](https://github.com/AIssoufi/fanal/issues/208)
+
 ## [0.2.0](https://github.com/AIssoufi/fanal/compare/api-v0.1.0...api-v0.2.0) (2026-12-16)
 
 

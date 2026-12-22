@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.3.0](https://github.com/AIssoufi/fanal/compare/web-v0.2.0...web-v0.3.0) (2026-12-22)
+
+
+### Features
+
+* **api:** move a post to another date in one operation ([3294389](https://github.com/AIssoufi/fanal/commit/3294389daee613e13bf30fbe4f7b28a68d6fea66)), closes [#208](https://github.com/AIssoufi/fanal/issues/208)
+* **web:** add the request and the mocks of a move ([41e99fe](https://github.com/AIssoufi/fanal/commit/41e99fef0ba187ed14d96b3331fd588722540aa5)), closes [#209](https://github.com/AIssoufi/fanal/issues/209)
+* **web:** cancel the schedule of an approved post from the calendar ([6d0bea5](https://github.com/AIssoufi/fanal/commit/6d0bea53f9fc16894b2755ee4646f6b98e414928)), closes [#219](https://github.com/AIssoufi/fanal/issues/219)
+* **web:** drag a post to another day and time of the week ([fa3ad5c](https://github.com/AIssoufi/fanal/commit/fa3ad5c2cee5afdd53eea0e296ad74bcb8e30c12)), closes [#211](https://github.com/AIssoufi/fanal/issues/211)
+* **web:** drag a post to another day in the desktop month ([993fe1f](https://github.com/AIssoufi/fanal/commit/993fe1f7ef77b01c4f560ad8c6b0b5b3b75f1a16)), closes [#210](https://github.com/AIssoufi/fanal/issues/210)
+* **web:** drag a post with a finger ([5c676d2](https://github.com/AIssoufi/fanal/commit/5c676d2eda53eba35e36148db1e90e3b200099e6))
+* **web:** hold a post of the day as a compact card with a mouse too ([fb9b323](https://github.com/AIssoufi/fanal/commit/fb9b323ef9aa08c25b8d7542b9d0922c46815f83)), closes [#242](https://github.com/AIssoufi/fanal/issues/242)
+* **web:** keep the reason of a past slot in the window ([fe41e8a](https://github.com/AIssoufi/fanal/commit/fe41e8ae2ac93d1ffb72546c23c43f07e808877d)), closes [#233](https://github.com/AIssoufi/fanal/issues/233)
+* **web:** let a toast replace the one of its group ([26235db](https://github.com/AIssoufi/fanal/commit/26235dbbf832b36d919e23cd64966e35cddbfc53)), closes [#209](https://github.com/AIssoufi/fanal/issues/209)
+* **web:** move a post from the calendar ([476211f](https://github.com/AIssoufi/fanal/commit/476211f9b7a4784f246862ab0b988657c5894e36)), closes [#209](https://github.com/AIssoufi/fanal/issues/209)
+* **web:** open the move dialog on a time still to choose ([6c13e15](https://github.com/AIssoufi/fanal/commit/6c13e152a4c463b622c5c0c09b48d082e8a657df)), closes [#211](https://github.com/AIssoufi/fanal/issues/211)
+* **web:** say why a post cannot move any more ([03f3170](https://github.com/AIssoufi/fanal/commit/03f31705ae95e4c5838766f56cf0cd062b091622)), closes [#218](https://github.com/AIssoufi/fanal/issues/218)
+* **web:** show a moved post at its new date at once ([87dc637](https://github.com/AIssoufi/fanal/commit/87dc63799daaf3f901807abfda6caccc03af6ae8)), closes [#210](https://github.com/AIssoufi/fanal/issues/210)
+* **web:** show the first month again when a drag moves nothing ([d512caa](https://github.com/AIssoufi/fanal/commit/d512caa3651d3149c16a17c006d88855ead23fe1)), closes [#210](https://github.com/AIssoufi/fanal/issues/210)
+
+
+### Bug Fixes
+
+* **web:** keep the first movement after a post lifts ([167f305](https://github.com/AIssoufi/fanal/commit/167f30538e7bbf65fa018d6340e3a269961324ad))
+* **web:** name the days of the calendar with their posts ([bea908c](https://github.com/AIssoufi/fanal/commit/bea908c53266253b2232a5e688f148c0f4348885)), closes [#238](https://github.com/AIssoufi/fanal/issues/238)
+* **web:** never open the session of another account on a renewal ([5b86a8f](https://github.com/AIssoufi/fanal/commit/5b86a8f7ba7fa180bd7f9377f8e8e7830c4ccf03))
+* **web:** open the move dialog on its title on touch devices ([3b9c4b8](https://github.com/AIssoufi/fanal/commit/3b9c4b89d0ae9030824f8cfcebe6eaca8f8caeea)), closes [#215](https://github.com/AIssoufi/fanal/issues/215)
+* **web:** resend a refused request only with a session of the same account ([e7d625f](https://github.com/AIssoufi/fanal/commit/e7d625fcf6431765803718a62dfb00dbc8611958)), closes [#199](https://github.com/AIssoufi/fanal/issues/199)
+* **web:** select no text of the page under a held post ([6378fbd](https://github.com/AIssoufi/fanal/commit/6378fbd03ddb47d7383e5e027ad9a2e8494aa572))
+* **web:** take the first of a time shown twice ([7b0ab53](https://github.com/AIssoufi/fanal/commit/7b0ab536512bd7b8b0591049d4ea1d938452a513)), closes [#209](https://github.com/AIssoufi/fanal/issues/209)
+
 ## [0.2.0](https://github.com/AIssoufi/fanal/compare/web-v0.1.0...web-v0.2.0) (2026-12-16)
 
 
