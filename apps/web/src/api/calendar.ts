@@ -1,8 +1,8 @@
-import { queryOptions } from '@tanstack/react-query';
+import { type QueryClient, queryOptions } from '@tanstack/react-query';
 
 import { apiClient } from './client';
 import { CALENDAR_QUERY_KEY, POSTS_QUERY_KEY } from './constants';
-import type { Network, PostListResponse } from './types';
+import type { Network, PostListResponse, PostResponse } from './types';
 import { readApiData } from './utils';
 
 /** Period and networks of a calendar, as `GET /calendar` takes them. */
@@ -50,4 +50,40 @@ export function calendarQueryOptions(filters: CalendarFilters) {
     queryKey: [POSTS_QUERY_KEY, CALENDAR_QUERY_KEY, filters] as const,
     queryFn: () => listCalendar(filters),
   });
+}
+
+/** Parameters of {@link placeInCalendars}. */
+export interface PlaceInCalendarsParams {
+  /** Cache of the queries. */
+  queryClient: QueryClient;
+  /** The post, as the API answered it once moved. */
+  post: PostResponse;
+}
+
+/**
+ * Shows a post at its new date in the calendars already read, without waiting for them to be read
+ * again: it leaves the periods of its former date and joins those of the new one, in order. The
+ * calendars of some networks only are left to the next read.
+ *
+ * @param params The cache and the post.
+ */
+export function placeInCalendars({ queryClient, post }: PlaceInCalendarsParams): void {
+  const calendars = queryClient.getQueriesData<PostListResponse>({
+    queryKey: [POSTS_QUERY_KEY, CALENDAR_QUERY_KEY],
+  });
+  const moment = Date.parse(post.scheduled_at ?? '');
+  for (const [queryKey, data] of calendars) {
+    const { from, to, networks = [] } = queryKey[2] as CalendarFilters;
+    if (!data || networks.length > 0) {
+      continue;
+    }
+    const others = data.items.filter(({ id }) => id !== post.id);
+    const isInPeriod = moment >= Date.parse(from) && moment < Date.parse(to);
+    const items = isInPeriod ? [...others, post] : others;
+    items.sort(
+      (first, second) =>
+        Date.parse(first.scheduled_at ?? '') - Date.parse(second.scheduled_at ?? ''),
+    );
+    queryClient.setQueryData<PostListResponse>(queryKey, { ...data, items });
+  }
 }

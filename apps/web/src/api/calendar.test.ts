@@ -1,10 +1,11 @@
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
 
+import { createTestQueryClient } from '../test/query';
 import { signInWithMocks } from '../test/session';
 import { server } from '../mocks/server';
 import { apiUrl } from '../mocks/utils';
-import { calendarQueryOptions, listCalendar } from './calendar';
+import { calendarQueryOptions, listCalendar, placeInCalendars } from './calendar';
 import { CALENDAR_QUERY_KEY, POSTS_QUERY_KEY } from './constants';
 
 /** Grid of December 2026 in Paris, from Monday 30 November to Monday 4 January at midnight. */
@@ -145,5 +146,75 @@ describe('calendarQueryOptions', () => {
       CALENDAR_QUERY_KEY,
       filters,
     ]);
+  });
+});
+
+describe('placeInCalendars', () => {
+  /** Grid of January 2027 in Paris. */
+  const JANUARY = { from: '2026-12-27T23:00:00Z', to: '2027-01-31T23:00:00Z' };
+
+  /**
+   * Reads the calendars of December, of January and of LinkedIn alone, then moves a post.
+   *
+   * @param scheduledAt New date of « Idées cadeaux de Noël ».
+   * @returns The titles of each calendar after the move, in their order.
+   */
+  async function moveInCalendars(scheduledAt: string | null) {
+    await signInWithMocks();
+    const queryClient = createTestQueryClient();
+    const options = [DECEMBER, JANUARY, { ...DECEMBER, networks: ['linkedin' as const] }].map(
+      (filters) => calendarQueryOptions(filters),
+    );
+    const [december] = await Promise.all(options.map((option) => queryClient.query(option)));
+    const post = december?.items.find(({ title }) => title === 'Idées cadeaux de Noël');
+    if (!post) {
+      throw new Error('No post to move.');
+    }
+    const before = options.map((option) => queryClient.getQueryData(option.queryKey));
+
+    placeInCalendars({ queryClient, post: { ...post, scheduled_at: scheduledAt } });
+
+    const after = options.map((option) => queryClient.getQueryData(option.queryKey));
+    const titles = after.map((list) => list?.items.map(({ title }) => title) ?? []);
+    return { before, after, titles };
+  }
+
+  it('moves the post in its order, and leaves the calendars of some networks alone', async () => {
+    const { before, after, titles } = await moveInCalendars('2026-12-18T10:00:00Z');
+
+    expect(titles[0]?.slice(8, 11)).toEqual([
+      'Live depuis l’atelier',
+      'Idées cadeaux de Noël',
+      'Dernier week-end avant Noël',
+    ]);
+    expect(titles[1]).not.toContain('Idées cadeaux de Noël');
+    expect(after[2]).toBe(before[2]);
+  });
+
+  it('takes the post from a period to another', async () => {
+    const { titles } = await moveInCalendars('2027-01-08T10:00:00Z');
+
+    expect(titles[0]).not.toContain('Idées cadeaux de Noël');
+    expect(titles[1]).toContain('Idées cadeaux de Noël');
+  });
+
+  it('takes a post without a date out of every period', async () => {
+    const { titles } = await moveInCalendars(null);
+
+    expect(titles[0]).not.toContain('Idées cadeaux de Noël');
+    expect(titles[1]).not.toContain('Idées cadeaux de Noël');
+  });
+
+  it('does nothing before any calendar is read', async () => {
+    await signInWithMocks();
+    const queryClient = createTestQueryClient();
+    const [post] = (await listCalendar(DECEMBER)).items;
+    if (!post) {
+      throw new Error('No post.');
+    }
+
+    placeInCalendars({ queryClient, post });
+
+    expect(queryClient.getQueriesData({ queryKey: [POSTS_QUERY_KEY] })).toEqual([]);
   });
 });

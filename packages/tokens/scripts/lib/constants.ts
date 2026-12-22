@@ -12,6 +12,9 @@ export const RADIUS_PREFIX = 'radius-';
 /** Prefix of the shadow token names, dropped from the contract keys. */
 export const SHADOW_PREFIX = 'shadow-';
 
+/** Prefix of the motion token names, dropped from the contract keys. */
+export const MOTION_PREFIX = 'motion-';
+
 /** Letter spacing of the typography styles that do not set one. */
 export const DEFAULT_LETTER_SPACING = 'normal';
 

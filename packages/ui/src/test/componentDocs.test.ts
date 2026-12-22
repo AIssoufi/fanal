@@ -44,6 +44,7 @@ const TOKEN_NAMES = new Set(
     tokenSource.spacing.tokens,
     tokenSource.radius.tokens,
     tokenSource.shadow.tokens,
+    tokenSource.motion.tokens,
     tokenSource.size.tokens,
   ].flatMap((tokens) => tokens.map(({ name }) => name)),
 );

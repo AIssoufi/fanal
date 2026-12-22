@@ -4,6 +4,8 @@ import { Link } from '@tanstack/react-router';
 import { PageHeader } from '../../../../components/PageHeader/PageHeader';
 import type { CalendarView } from '../../../../router/types';
 import { CALENDAR_TEXTS } from '../../constants/texts';
+import type { ArrowDirection } from '../../types';
+import { ArrowOutline } from './ArrowOutline/ArrowOutline';
 import * as styles from './CalendarHeader.css';
 import { ARROW_LABELS, NEW_POST_CLASS_NAME, VIEW_OPTIONS } from './constants';
 
@@ -39,13 +41,16 @@ export interface CalendarHeaderProps {
    * @default false
    */
   isCompact?: boolean;
+  /** Arrow under the post held, whose outline fills until the page turns; none by default. */
+  heldArrow?: ArrowDirection;
 }
 
 /**
  * Header of the calendar, shared by its two views as in the Calendar and CalendarWeek mockups:
  * « Planification » and the title, then the arrows of the view around « Aujourd’hui », the
  * Semaine and Mois switch and, for those who write, « Nouvelle publication ». The short form of a
- * tablet keeps the title, the arrows and « Nouvelle publication ».
+ * tablet keeps the title, the arrows and « Nouvelle publication ». While a post is dragged, holding
+ * it over an arrow turns the page.
  */
 export function CalendarHeader({
   title = '',
@@ -56,8 +61,11 @@ export function CalendarHeader({
   onViewChange,
   canWrite = false,
   isCompact = false,
+  heldArrow,
 }: CalendarHeaderProps) {
   const labels = ARROW_LABELS[view];
+  const getArrowClassName = (arrow: ArrowDirection) =>
+    arrow === heldArrow ? `${styles.arrow} ${styles.heldArrow}` : styles.arrow;
   return (
     <PageHeader
       eyebrow={isCompact ? undefined : CALENDAR_TEXTS.eyebrow}
@@ -70,14 +78,22 @@ export function CalendarHeader({
               icon="chevronLeft"
               variant="outlined"
               onClick={onPrevious}
-            />
+              data-drop-arrow="previous"
+              className={getArrowClassName('previous')}
+            >
+              {heldArrow === 'previous' && <ArrowOutline />}
+            </IconButton>
             {!isCompact && <Button onClick={onToday}>{CALENDAR_TEXTS.today}</Button>}
             <IconButton
               label={labels.next}
               icon="chevronRight"
               variant="outlined"
               onClick={onNext}
-            />
+              data-drop-arrow="next"
+              className={getArrowClassName('next')}
+            >
+              {heldArrow === 'next' && <ArrowOutline />}
+            </IconButton>
           </div>
           {!isCompact && (
             <SegmentedControl

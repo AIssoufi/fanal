@@ -102,7 +102,7 @@ export function namePostInSentence(title: string | null | undefined): string {
  * @param title The title.
  * @returns « Portrait de verrier » between its quotes, which stay with it.
  */
-function quoteTitle(title: string): string {
+export function quoteTitle(title: string): string {
   return `«${NO_BREAK_SPACE}${title}${NO_BREAK_SPACE}»`;
 }
 

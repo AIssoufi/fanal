@@ -155,6 +155,11 @@ export const themeValues = {
       "2xl": "18px",
       "full": "999px"
     },
+    "motion": {
+      "fast": "120ms",
+      "base": "180ms",
+      "ease": "cubic-bezier(0.2, 0, 0, 1)"
+    },
     "size": {
       "controlXl": "48px",
       "controlLg": "44px",
@@ -317,6 +322,11 @@ export const themeValues = {
       "xl": "14px",
       "2xl": "18px",
       "full": "999px"
+    },
+    "motion": {
+      "fast": "120ms",
+      "base": "180ms",
+      "ease": "cubic-bezier(0.2, 0, 0, 1)"
     },
     "size": {
       "controlXl": "48px",

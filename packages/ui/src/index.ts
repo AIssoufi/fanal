@@ -12,6 +12,7 @@ export { buttonRecipe } from './components/Button/Button.css';
 export { BUTTON_VARIANTS } from './components/Button/constants';
 export type { ButtonVariant } from './components/Button/types';
 export { CalendarEvent, type CalendarEventProps } from './components/CalendarEvent/CalendarEvent';
+export type { EventMoveState } from './components/CalendarEvent/types';
 export { Callout, type CalloutProps } from './components/Callout/Callout';
 export { CALLOUT_TONES } from './components/Callout/constants';
 export type { CalloutTone } from './components/Callout/types';

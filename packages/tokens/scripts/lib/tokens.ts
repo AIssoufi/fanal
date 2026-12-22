@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   DEFAULT_LETTER_SPACING,
   GENERATED_HEADER,
+  MOTION_PREFIX,
   RADIUS_PREFIX,
   SHADOW_PREFIX,
   SPACE_PREFIX,
@@ -47,6 +48,7 @@ const tokensSourceSchema = z.object({
   spacing: z.object({ tokens: z.array(plainTokenSchema).min(1) }),
   radius: z.object({ tokens: z.array(plainTokenSchema).min(1) }),
   shadow: z.object({ tokens: z.array(themedTokenSchema).min(1) }),
+  motion: z.object({ tokens: z.array(plainTokenSchema).min(1) }),
   size: z.object({ tokens: z.array(plainTokenSchema).min(1) }),
 });
 
@@ -178,6 +180,12 @@ function buildTheme({ source, themeId }: BuildThemeParams): ThemeValues {
       category: 'radius',
       items: source.radius.tokens,
       toKey: (token) => toContractKey({ name: token.name, prefix: RADIUS_PREFIX }),
+      toValue: (token) => token.value,
+    }),
+    motion: collect({
+      category: 'motion',
+      items: source.motion.tokens,
+      toKey: (token) => toContractKey({ name: token.name, prefix: MOTION_PREFIX }),
       toValue: (token) => token.value,
     }),
     size: collect({

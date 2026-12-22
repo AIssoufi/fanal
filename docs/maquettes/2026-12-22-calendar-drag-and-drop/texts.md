@@ -82,5 +82,6 @@ The spaces inside the quotes, before « : » and inside the dates and times are 
 | Calendrier | Publication prise | « « Portrait de verrier » : déplacement commencé, depuis jeudi 3 décembre à 12 h 00. » | |
 | Calendrier | Cible | « samedi 5 décembre, 12 h 00 » | À chaque changement de cible |
 | Calendrier | Cible refusée | « mercredi 2 décembre, jour passé » | Même raison que le texte visible |
-| Calendrier | Déplacement abandonné | « Déplacement abandonné. » | Échap ou dépôt hors des cibles |
+| Calendrier | Retour sur la place d’origine | « jeudi 3 décembre, place d’origine » | En y revenant, pas au début du déplacement |
+| Calendrier | Déplacement abandonné | « Déplacement abandonné. » | Échap, dépôt hors des cibles ou sur la place d’origine |
 | Calendrier | Résultat | le texte du message affiché | Une seule annonce |
