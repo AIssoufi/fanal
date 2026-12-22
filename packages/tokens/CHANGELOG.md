@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/AIssoufi/fanal/compare/tokens-v0.2.0...tokens-v0.3.0) (2026-12-22)
+
+
+### Features
+
+* **tokens:** add the motion tokens to the theme ([d43e89d](https://github.com/AIssoufi/fanal/commit/d43e89d0f766219eb83e0e29dae926622615156f)), closes [#210](https://github.com/AIssoufi/fanal/issues/210)
+
 ## [0.2.0](https://github.com/AIssoufi/fanal/compare/tokens-v0.1.0...tokens-v0.2.0) (2026-12-16)
 
 

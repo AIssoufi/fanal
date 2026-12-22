@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/AIssoufi/fanal/compare/ui-v0.2.0...ui-v0.3.0) (2026-12-22)
+
+
+### Features
+
+* **ui:** add move icon and focusable card title ([8c195dd](https://github.com/AIssoufi/fanal/commit/8c195dd94a9935f8b71629c7ef5c4d9a6588a562)), closes [#209](https://github.com/AIssoufi/fanal/issues/209)
+* **ui:** draw the steps of a move in CalendarEvent ([34ba067](https://github.com/AIssoufi/fanal/commit/34ba06719635a037789aa59399029789faa45806)), closes [#210](https://github.com/AIssoufi/fanal/issues/210)
+
+
+### Bug Fixes
+
+* **ui:** keep the grip and the saving text inside a narrow event ([321da2d](https://github.com/AIssoufi/fanal/commit/321da2d792dae4738046d188767390f954a19369)), closes [#210](https://github.com/AIssoufi/fanal/issues/210)
+* **ui:** keep the height of an event while it is being saved ([35d6286](https://github.com/AIssoufi/fanal/commit/35d628624b254573c7632acfc00a386d5e00d9e6)), closes [#210](https://github.com/AIssoufi/fanal/issues/210)
+* **ui:** move the grip into the right padding of an event ([33ebf23](https://github.com/AIssoufi/fanal/commit/33ebf234c24cb9567889de3f6e917d5827b69d71)), closes [#210](https://github.com/AIssoufi/fanal/issues/210)
+
 ## [0.2.0](https://github.com/AIssoufi/fanal/compare/ui-v0.1.0...ui-v0.2.0) (2026-12-16)
 
 
