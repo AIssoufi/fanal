@@ -33,6 +33,7 @@ No check is disabled to make the build pass.
 - The "Règles de conception" of `docs/design-system/README.md` prime over an older mockup.
 - One folder per component, holding the component, its test and its styles.
 - Styles in `.css.ts` files with vanilla-extract, using design tokens only, never raw values ([ADR 0006](adr/0006-vanilla-extract-styles.md)).
+- `pnpm lint` refuses a literal color in the `.css.ts` files of `apps/web` and `packages/ui`: hexadecimal, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()` or `color()`, alone or inside a border, a shadow or a gradient. Take a token of `vars.color`; `transparent`, `currentColor`, `inherit` and a `color-mix()` of tokens are allowed.
 - A value of the reference CSS with no token takes the nearest token (18 px becomes `space[4]`). Only border widths and the focus ring are named constants, in `packages/ui/src/styles/constants.ts`. A value with no token category at all, such as a dialog width or the opacity of its backdrop, is a named constant in the folder of its component.
 - Variants are vanilla-extract recipes. A link that looks like a button takes the class of `buttonRecipe`; `NavItem` takes every anchor prop and its ref, so a router can wrap it.
 - API calls only through the client generated from the OpenAPI schema.
