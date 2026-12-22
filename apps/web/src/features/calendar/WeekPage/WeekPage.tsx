@@ -255,24 +255,34 @@ export function WeekPage() {
   };
 
   const savingIds = new Set(pendingMoves.map(({ post }) => post.id));
-  const { held, layerRef, cardRef, target, arrow, announcement, press, settle, heldLine } =
-    useWeekDrag({
-      posts,
-      entries,
-      today,
-      timeZone,
-      savingIds,
-      sideScrollRef: gridRef,
-      onTurn: (turned) => {
-        const nextDay = getDayBeyond(turned);
-        if (nextDay !== undefined) {
-          turnTo(nextDay);
-        }
-      },
-      onPutBack: putBack,
-      onDrop: dropPost,
-      onTimeless: openMoveOn,
-    });
+  const {
+    held,
+    layerRef,
+    cardRef,
+    refusalRef,
+    target,
+    arrow,
+    announcement,
+    press,
+    settle,
+    heldLine,
+  } = useWeekDrag({
+    posts,
+    entries,
+    today,
+    timeZone,
+    savingIds,
+    sideScrollRef: gridRef,
+    onTurn: (turned) => {
+      const nextDay = getDayBeyond(turned);
+      if (nextDay !== undefined) {
+        turnTo(nextDay);
+      }
+    },
+    onPutBack: putBack,
+    onDrop: dropPost,
+    onTimeless: openMoveOn,
+  });
   const layer = { isRefused: target?.kind === 'refused', layerRef, cardRef };
 
   return (
@@ -352,6 +362,7 @@ export function WeekPage() {
           time={target?.time}
           compact
           refusal={DRAG_TEXTS.pastTime}
+          refusalRef={refusalRef}
           {...layer}
         />
       )}

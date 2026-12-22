@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { isSameAim, placeCompactCard, readAim } from './utils';
+import { isSameAim, placeCompactCard, placeRefusal, readAim } from './utils';
 
 /**
  * Puts elements in the page, the first one on top at every point.
@@ -110,5 +110,27 @@ describe('placeCompactCard', () => {
     expect(
       placeCompactCard({ point: { x: 100, y: 400 }, cardHeight: 68, windowWidth: 240 }).x,
     ).toBe(8);
+  });
+});
+
+describe('placeRefusal', () => {
+  /** The label of the week, in the window of the boards. */
+  const sizes = { label: { width: 109, height: 24 }, viewport: { width: 1440, height: 900 } };
+
+  /** Offset of the label below a card of 52 px, and above it. */
+  const BELOW = 56;
+  const ABOVE = -28;
+
+  it.each([
+    ['4 px below the card, at its left edge', { left: 600, top: 300 }, { x: 0, y: BELOW }],
+    ['below it, exactly 8 px from the bottom', { left: 600, top: 812 }, { x: 0, y: BELOW }],
+    ['above it, one pixel lower', { left: 600, top: 813 }, { x: 0, y: ABOVE }],
+    ['above a card partly under the window', { left: 600, top: 880 }, { x: 0, y: ABOVE }],
+    ['at its left edge, exactly 8 px from the right', { left: 1323, top: 300 }, { x: 0, y: BELOW }],
+    ['one pixel to the left, one pixel further', { left: 1324, top: 300 }, { x: -1, y: BELOW }],
+    ['above and to the left in the corner', { left: 1400, top: 860 }, { x: -77, y: ABOVE }],
+    ['with a card out of the left edge', { left: -20, top: 300 }, { x: 0, y: BELOW }],
+  ])('places the label %s', (_name, { left, top }, place) => {
+    expect(placeRefusal({ card: { left, top, bottom: top + 52 }, ...sizes })).toEqual(place);
   });
 });

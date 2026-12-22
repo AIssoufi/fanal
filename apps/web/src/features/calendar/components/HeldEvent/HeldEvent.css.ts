@@ -5,11 +5,14 @@ import { style } from '@vanilla-extract/css';
 /** The event of the kit, as wide as its card. */
 export const event = style({ flex: 1, minWidth: 0, boxSizing: 'border-box' });
 
-/** Reason of a refusal, under the card: the card hides the slot it is held over. */
+/**
+ * Reason of a refusal, by the card: the card hides the slot it is held over. The drag moves it from
+ * the top left corner of the card (`placeRefusal`).
+ */
 export const refusal = style({
   ...vars.text.micro,
   position: 'absolute',
-  top: `calc(100% + ${vars.space[1]})`,
+  top: 0,
   left: 0,
   display: 'flex',
   alignItems: 'center',

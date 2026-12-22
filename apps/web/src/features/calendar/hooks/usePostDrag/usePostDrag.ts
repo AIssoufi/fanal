@@ -18,7 +18,7 @@ import {
 } from '../usePointerDrag/usePointerDrag';
 import { type SettledPost, useSettledPost } from '../useSettledPost/useSettledPost';
 import { findPostCard } from '../useSettledPost/utils';
-import { type Aim, isSameAim, placeCompactCard, readAim } from './utils';
+import { type Aim, isSameAim, placeCompactCard, placeRefusal, readAim } from './utils';
 
 /** A post held over the calendar. */
 export interface HeldPost {
@@ -115,6 +115,8 @@ export interface PostDragResult<Target extends DropTarget> {
   layerRef: RefObject<HTMLDivElement | null>;
   /** Ref of its card, which follows the pointer. */
   cardRef: RefObject<HTMLDivElement | null>;
+  /** Ref of the reason of a refusal by that card, which stays in the window. */
+  refusalRef: RefObject<HTMLSpanElement | null>;
   /** The target aimed at, if any. */
   target: Target | undefined;
   /**
@@ -145,6 +147,28 @@ const NO_AIM: Aim = {};
 
 /** Turns no page. */
 const turnNothing = () => undefined;
+
+/** Parameters of {@link placeRefusalLabel}. */
+interface PlaceRefusalLabelParams {
+  /** The card held, if it shows. */
+  card: HTMLElement | null;
+  /** The reason of a refusal, if it shows. */
+  label: HTMLElement | null;
+}
+
+/** Places the reason of a refusal, when it shows, by the card where it is now. */
+function placeRefusalLabel({ card, label }: PlaceRefusalLabelParams): void {
+  if (!card || !label) {
+    return;
+  }
+  const { clientWidth, clientHeight } = document.documentElement;
+  const { x, y } = placeRefusal({
+    card: card.getBoundingClientRect(),
+    label: { width: label.offsetWidth, height: label.offsetHeight },
+    viewport: { width: clientWidth, height: clientHeight },
+  });
+  label.style.transform = `translate(${String(x)}px, ${String(y)}px)`;
+}
 
 /**
  * Holds a post of the calendar under a mouse, a pen or a finger, from the design package of
@@ -178,6 +202,7 @@ export function usePostDrag<Target extends DropTarget>({
   const [isAbandoned, setIsAbandoned] = useState(false);
   const layerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const refusalRef = useRef<HTMLSpanElement>(null);
   const settle = useSettledPost();
   const arrow = onTurn ? aim.arrow : undefined;
   useArrowHold({ arrow, onTurn: onTurn ?? turnNothing });
@@ -201,6 +226,7 @@ export function usePostDrag<Target extends DropTarget>({
         })
       : { x: point.x - start.x, y: point.y - start.y };
     card.style.transform = `translate(${String(x)}px, ${String(y)}px)`;
+    placeRefusalLabel({ card: cardRef.current, label: refusalRef.current });
   };
 
   // The pointer may stay still after the lift: its card has its place before the browser paints.
@@ -313,6 +339,14 @@ export function usePostDrag<Target extends DropTarget>({
   });
 
   const target = held && getTarget({ held, aim });
+  const isRefused = target?.kind === 'refused';
+
+  // The reason appears after the movement that aims at the place: it has its own before the paint.
+  useLayoutEffect(() => {
+    if (isRefused) {
+      placeRefusalLabel({ card: cardRef.current, label: refusalRef.current });
+    }
+  }, [isRefused]);
 
   /**
    * Writes what screen readers say of the gesture; the toast alone says its result.
@@ -354,6 +388,7 @@ export function usePostDrag<Target extends DropTarget>({
     held,
     layerRef,
     cardRef,
+    refusalRef,
     target,
     heldLine: writeHeldLine(),
     arrow,

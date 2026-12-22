@@ -171,6 +171,27 @@ function serveEvening(): void {
   );
 }
 
+/**
+ * Gives the window a size, the reason of a refusal that of the boards, and the card held the place
+ * where the drag moves it, which jsdom does not lay out.
+ */
+function layOutWindow({ width, height }: { width: number; height: number }): void {
+  vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(width);
+  vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(height);
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(109);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(24);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function read(
+    this: HTMLElement,
+  ) {
+    if (this.dataset.dropRow === 'hours') {
+      return new DOMRect(0, HOURS_TOP, 100, 672);
+    }
+    // jsdom leaves a height of zero out: `translate(100px)`.
+    const [x = 0, y = 0] = (this.style.transform.match(/-?[\d.]+/gu) ?? []).map(Number);
+    return new DOMRect(x, PRESS_Y + y, 98, 52);
+  });
+}
+
 /** Turns to the week after with the post held. */
 async function turnToNextWeek(): Promise<void> {
   aimAtElement(screen.getByRole('button', { name: 'Semaine suivante' }));
@@ -282,6 +303,46 @@ describe('WeekPage, dragging a post', () => {
     ).toBeInTheDocument();
     expect(getPost(SOUFFLAGE, { date: '2026-12-03' })).toHaveFocus();
     expect(sent).toEqual([]);
+  });
+
+  it('keeps the reason of a refusal in the window, below the card or above it', async () => {
+    layOutWindow({ width: 1440, height: 870 });
+    await openWeek();
+
+    lift(SOUFFLAGE);
+    aimAt({ date: '2026-12-02', time: '10:15' });
+    const reason = screen.getByText('Heure passée');
+    expect(reason).toHaveStyle({ transform: 'translate(0px, 56px)' });
+
+    aimAt({ date: '2026-12-02', time: '18:30' });
+    expect(reason).toHaveStyle({ transform: 'translate(0px, -28px)' });
+
+    aimAt({ date: '2026-12-02', time: '10:15' });
+    expect(reason).toHaveStyle({ transform: 'translate(0px, 56px)' });
+  });
+
+  it('keeps the reason of a refusal away from the right edge, on a past row too', async () => {
+    serveEvening();
+    layOutWindow({ width: 200, height: 870 });
+    await openWeek();
+
+    lift(SOUFFLAGE);
+    aimAt({ date: '2026-12-02', row: 'after' });
+
+    expect(screen.getByText('Heure passée')).toHaveStyle({ transform: 'translate(-17px, 56px)' });
+  });
+
+  it('places the reason of a refusal that a scroll brings under a still pointer', async () => {
+    layOutWindow({ width: 1440, height: 870 });
+    await openWeek();
+
+    lift(SOUFFLAGE);
+    aimAt({ date: '2026-12-04', time: '18:30' });
+    expect(screen.queryByText('Heure passée')).toBeNull();
+    document.elementsFromPoint = () => [rowOf({ date: '2026-12-02' })];
+    fireEvent.scroll(window);
+
+    expect(screen.getByText('Heure passée')).toHaveStyle({ transform: 'translate(0px, -28px)' });
   });
 
   it('holds a post with a long press, the date and the time aimed at on its card', async () => {
