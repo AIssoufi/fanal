@@ -61,7 +61,7 @@ export interface FormatPostLineParams {
  *   post without one.
  */
 export function formatPostLine({ post, timeZone }: FormatPostLineParams): string {
-  const name = `« ${namePost(post)} »`;
+  const name = `«\u00a0${namePost(post)}\u00a0»`;
   const zoned = toZonedDateTime({ value: post.scheduled_at, timeZone });
   const day = zoned ? formatScheduleDay(zoned.date) : undefined;
   const hour = zoned ? formatScheduleHour(zoned.time) : undefined;

@@ -22,14 +22,14 @@ const meta = {
       usage: {
         do: [
           '`aria-current="page"` sur l’élément de la page courante.',
-          'Un compteur pour le nombre d’éléments derrière le lien : brouillons, comptes.',
+          'Un compteur pour le nombre d’éléments derrière le lien\u00a0: brouillons, comptes.',
         ],
-        dont: ['Un élément de navigation pour une action : utilisez un bouton.'],
+        dont: ['Un élément de navigation pour une action\u00a0: utilisez un bouton.'],
       },
       a11y: [
-        'Lien `a` natif ; la page courante porte `aria-current="page"`.',
+        'Lien `a` natif\u00a0; la page courante porte `aria-current="page"`.',
         '44 px de haut (`control-lg`).',
-        'Focus visible : anneau de 2 px en accent, décalé de 2 px.',
+        'Focus visible\u00a0: anneau de 2 px en accent, décalé de 2 px.',
       ],
       tokens: [
         'on-nav',

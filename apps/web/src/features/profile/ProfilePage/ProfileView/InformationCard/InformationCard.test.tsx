@@ -133,7 +133,7 @@ describe('InformationCard', () => {
     const email = screen.getByRole('textbox', { name: 'Adresse e-mail' });
     expect(email).toHaveAttribute('readonly');
     expect(email).toHaveAccessibleDescription(
-      'Compte de démonstration partagé : l’adresse ne se change pas.',
+      'Compte de démonstration partagé\u00a0: l’adresse ne se change pas.',
     );
     expect(screen.getByRole('textbox', { name: 'Prénom et nom' })).not.toHaveAttribute('readonly');
     expect(screen.getByRole('combobox', { name: 'Fuseau horaire' })).toBeEnabled();

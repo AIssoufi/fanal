@@ -39,10 +39,10 @@ describe('formatInvitationSubtitle', () => {
 
   it('tells the role alone once the account of the admin is gone', () => {
     expect(formatInvitationSubtitle({ invitedBy: null, role: 'editor' })).toBe(
-      'Votre rôle dans l’équipe : rédacteur.',
+      'Votre rôle dans l’équipe\u00a0: rédacteur.',
     );
     expect(formatInvitationSubtitle({ invitedBy: '  ', role: 'viewer' })).toBe(
-      'Votre rôle dans l’équipe : lecteur.',
+      'Votre rôle dans l’équipe\u00a0: lecteur.',
     );
   });
 
@@ -122,13 +122,13 @@ describe('formatValidityLine', () => {
     expect(
       formatValidityLine({ expiresAt: '2026-12-12T08:00:00Z', now: NOW, timeZone: PARIS }),
     ).toBe(
-      'Ce lien reste valable jusqu’au samedi 12 décembre. Ce n’est pas vous ? Ignorez simplement cette invitation.',
+      'Ce lien reste valable jusqu’au samedi 12 décembre. Ce n’est pas vous\u00a0? Ignorez simplement cette invitation.',
     );
   });
 
   it('keeps the second sentence alone without a valid date', () => {
     expect(formatValidityLine({ expiresAt: null, now: NOW, timeZone: PARIS })).toBe(
-      'Ce n’est pas vous ? Ignorez simplement cette invitation.',
+      'Ce n’est pas vous\u00a0? Ignorez simplement cette invitation.',
     );
   });
 });

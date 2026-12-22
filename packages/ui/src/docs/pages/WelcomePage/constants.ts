@@ -11,7 +11,7 @@ export const COMPONENTS_ROOT = 'Composants';
 export const HERO = {
   eyebrow: 'Design system',
   description:
-    'Le kit d’interface de Fanal : jetons, composants React et règles de conception, tels ' +
+    'Le kit d’interface de Fanal\u00a0: jetons, composants React et règles de conception, tels ' +
     'qu’ils tournent dans l’application. Chaque composant est documenté, testé et vérifié par ' +
     'axe, en thème clair et sombre.',
   themes: 'Thème clair et sombre',

@@ -47,7 +47,7 @@ export const ROLE_CHANGE_TEXTS = {
   lastAdmin:
     'L’espace doit garder au moins un administrateur. Nommez-en un autre avant de changer ce rôle.',
   /** Title of the confirmation that an admin gives before leaving their role. */
-  demotionTitle: 'Ne plus être administrateur ?',
+  demotionTitle: 'Ne plus être administrateur\u00a0?',
   /** Start of the text of the confirmation, before the new role. */
   demotionStart: 'Vous deviendrez',
   /** End of the text of the confirmation. */

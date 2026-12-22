@@ -61,8 +61,11 @@ function toasts() {
 
 describe('useFailedConnectionToast', () => {
   it.each<[ConnectionFailure, string]>([
-    ['refus', 'Connexion annulée : le réseau n’a pas autorisé Fanal.'],
-    ['expire', 'La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ».'],
+    ['refus', 'Connexion annulée\u00a0: le réseau n’a pas autorisé Fanal.'],
+    [
+      'expire',
+      'La connexion a pris trop de temps. Recommencez depuis «\u00a0Connecter un compte\u00a0».',
+    ],
     ['erreur', 'Le compte n’a pas pu être connecté. Réessayez.'],
   ])('tells the reason %s once, and drops it from the address', async (failure, message) => {
     const { router } = await renderProbe({ failure, path: `/comptes?echec=${failure}` });
@@ -72,7 +75,7 @@ describe('useFailedConnectionToast', () => {
     });
     expect(router.state.location.pathname).toBe('/comptes');
     expect(within(toasts()).getAllByRole('status')).toHaveLength(1);
-    expect(within(toasts()).getByRole('status')).toHaveTextContent(message);
+    expect(within(toasts()).getByRole('status').textContent).toContain(message);
   });
 
   it('names the network that refused, and drops it from the address', async () => {
@@ -123,7 +126,8 @@ describe('useFailedConnectionToast', () => {
       expect(router.state.location.search).toEqual({});
     });
     expect(showToast).toHaveBeenCalledExactlyOnceWith({
-      message: 'La connexion a pris trop de temps. Recommencez depuis « Connecter un compte ».',
+      message:
+        'La connexion a pris trop de temps. Recommencez depuis «\u00a0Connecter un compte\u00a0».',
     });
   });
 });

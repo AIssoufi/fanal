@@ -14,7 +14,7 @@ export const CAMILLE = { id: DEMO_ACCOUNT.id, name: DEMO_ACCOUNT.name } as const
 
 /** Answer of X to the post of the PublishFailed mockup. */
 export const MOCK_X_REFUSAL =
-  'X a refusé la publication : ce texte est identique à un post récent du compte. Modifiez quelques mots avant de republier.';
+  'X a refusé la publication\u00a0: ce texte est identique à un post récent du compte. Modifiez quelques mots avant de republier.';
 
 /** How the publishing went on an account of a post of the mocks: not yet tried. */
 export const MOCK_UNTRIED_TARGET = {
@@ -41,8 +41,8 @@ export const EDITABLE_STATUSES: readonly PostStatus[] = ['draft', 'changes_reque
 export const MOCK_POST_SEEDS: readonly MockPostSeed[] = [
   {
     id: '3f0a1b2c-0001-4d5e-9f60-718293a4b5c6',
-    title: 'Fil : 5 étapes du verre soufflé',
-    body: 'Comment naît une suspension en verre soufflé ? Les 5 étapes, de la canne à souffler jusqu’au luminaire allumé.',
+    title: 'Fil\u00a0: 5 étapes du verre soufflé',
+    body: 'Comment naît une suspension en verre soufflé\u00a0? Les 5 étapes, de la canne à souffler jusqu’au luminaire allumé.',
     thread: [
       'Le verrier cueille le verre en fusion à 1 100 °C, puis le souffle et le tourne pour lui donner sa forme. Chaque pièce est unique.',
       'Après une nuit de refroidissement lent, on monte la douille et le câble textile. Résultat jeudi en boutique.',
@@ -66,7 +66,7 @@ export const MOCK_POST_SEEDS: readonly MockPostSeed[] = [
   },
   {
     id: '3f0a1b2c-0003-4d5e-9f60-718293a4b5c6',
-    title: 'Témoignage client : la suspension Opaline',
+    title: 'Témoignage client\u00a0: la suspension Opaline',
     body: 'Claire nous raconte comment la suspension Opaline a transformé sa cuisine. [CITATION À CONFIRMER AVEC LA CLIENTE]',
     thread: [],
     status: 'draft',
@@ -180,7 +180,7 @@ export const MOCK_POST_SEEDS: readonly MockPostSeed[] = [
   {
     id: '3f0a1b2c-0010-4d5e-9f60-718293a4b5c6',
     title: 'Nouvelles suspensions',
-    body: 'Nos nouvelles suspensions en verre soufflé arrivent jeudi en boutique.\n\nL’atelier reste ouvert samedi et dimanche de 10 h à 18 h : venez les voir allumées et choisir la teinte qui vous ressemble.\n\n#artisanat #luminaire #faitmain',
+    body: 'Nos nouvelles suspensions en verre soufflé arrivent jeudi en boutique.\n\nL’atelier reste ouvert samedi et dimanche de 10 h à 18 h\u00a0: venez les voir allumées et choisir la teinte qui vous ressemble.\n\n#artisanat #luminaire #faitmain',
     thread: [],
     status: 'pending_review',
     networks: ['facebook', 'linkedin', 'x'],
@@ -191,7 +191,7 @@ export const MOCK_POST_SEEDS: readonly MockPostSeed[] = [
   {
     id: '3f0a1b2c-0011-4d5e-9f60-718293a4b5c6',
     title: 'Montage d’une suspension',
-    body: 'Douille, câble textile, rosace : pas à pas, le montage d’une suspension Opaline, de l’établi au plafond.',
+    body: 'Douille, câble textile, rosace\u00a0: pas à pas, le montage d’une suspension Opaline, de l’établi au plafond.',
     thread: [],
     status: 'pending_review',
     networks: ['youtube'],
@@ -202,7 +202,7 @@ export const MOCK_POST_SEEDS: readonly MockPostSeed[] = [
   {
     id: '3f0a1b2c-0012-4d5e-9f60-718293a4b5c6',
     title: 'Idées cadeaux de Noël',
-    body: 'Une lampe à poser, une suspension, une veilleuse : nos idées de cadeaux faits main, à retrouver en boutique et à l’atelier. #faitmain #decoration',
+    body: 'Une lampe à poser, une suspension, une veilleuse\u00a0: nos idées de cadeaux faits main, à retrouver en boutique et à l’atelier. #faitmain #decoration',
     thread: [],
     status: 'scheduled',
     networks: ['facebook', 'linkedin'],
@@ -213,7 +213,7 @@ export const MOCK_POST_SEEDS: readonly MockPostSeed[] = [
   {
     id: '3f0a1b2c-0013-4d5e-9f60-718293a4b5c6',
     title: 'Dernier week-end avant Noël',
-    body: 'Dernier week-end avant Noël : l’atelier est ouvert samedi et dimanche de 10 h à 18 h. Emballage cadeau offert. #maisonlumen',
+    body: 'Dernier week-end avant Noël\u00a0: l’atelier est ouvert samedi et dimanche de 10 h à 18 h. Emballage cadeau offert. #maisonlumen',
     thread: [],
     status: 'scheduled',
     networks: ['facebook', 'x'],

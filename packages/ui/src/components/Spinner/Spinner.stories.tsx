@@ -19,10 +19,12 @@ const meta = {
           'Dans un bouton en chargement, à la place de son icône.',
           'Avec un texte qui dit l’attente, ou dans un conteneur `aria-busy`.',
         ],
-        dont: ['Une marque seule, sans texte ni `aria-busy` : l’attente ne serait pas annoncée.'],
+        dont: [
+          'Une marque seule, sans texte ni `aria-busy`\u00a0: l’attente ne serait pas annoncée.',
+        ],
       },
       a11y: [
-        'Décorative (`aria-hidden`) : le texte voisin ou l’`aria-busy` du conteneur dit l’attente.',
+        'Décorative (`aria-hidden`)\u00a0: le texte voisin ou l’`aria-busy` du conteneur dit l’attente.',
         'Ne tourne plus quand l’utilisateur demande moins d’animations.',
       ],
     },

@@ -64,14 +64,14 @@ describe('formatPostLine', () => {
     const post = { title: 'Ouverture du week-end', body: '', scheduled_at: '2026-12-05T09:00:00Z' };
 
     expect(formatPostLine({ post, timeZone: PARIS })).toBe(
-      '« Ouverture du week-end » · samedi 5 décembre à 10 h 00',
+      '«\u00a0Ouverture du week-end\u00a0» · samedi 5 décembre à 10 h 00',
     );
   });
 
   it.each([null, 'pas une date'])('leaves out a missing or malformed date, %j', (scheduledAt) => {
     const post = { title: 'Ouverture du week-end', body: '', scheduled_at: scheduledAt };
 
-    expect(formatPostLine({ post, timeZone: PARIS })).toBe('« Ouverture du week-end »');
+    expect(formatPostLine({ post, timeZone: PARIS })).toBe('«\u00a0Ouverture du week-end\u00a0»');
   });
 });
 

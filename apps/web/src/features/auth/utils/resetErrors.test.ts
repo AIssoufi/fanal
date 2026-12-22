@@ -13,7 +13,7 @@ const UNREACHABLE = 'Le serveur ne répond pas. Vérifiez votre connexion puis r
 
 /** Message of a password reset link that no longer works. */
 const INVALID_LINK =
-  'Ce lien n’est plus valable : il a expiré ou a déjà servi. Demandez-en un nouveau.';
+  'Ce lien n’est plus valable\u00a0: il a expiré ou a déjà servi. Demandez-en un nouveau.';
 
 /** Parameters of {@link problemError}. */
 interface ProblemErrorParams {
@@ -159,7 +159,10 @@ describe('getNewPasswordErrors', () => {
     });
 
     expect(getNewPasswordErrors(error)).toEqual([
-      { field: 'password', message: 'Raccourcissez le mot de passe : 256 caractères au plus.' },
+      {
+        field: 'password',
+        message: 'Raccourcissez le mot de passe\u00a0: 256 caractères au plus.',
+      },
     ]);
   });
 

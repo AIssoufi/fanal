@@ -30,7 +30,7 @@ export const COMPOSE_TEXTS = {
   /** Accessible name of the choice of the view on a tablet, absent from the mockup (à valider par Adam). */
   views: 'Vue de l’éditeur',
   tipLabel: 'CONSEIL',
-  tip: 'Sur X, un texte long passe mieux découpé en fil. Utilisez « Modifier le fil » pour répartir le message en plusieurs parties.',
+  tip: 'Sur X, un texte long passe mieux découpé en fil. Utilisez «\u00a0Modifier le fil\u00a0» pour répartir le message en plusieurs parties.',
 } as const;
 
 /** Texts of the full preview, word for word from the FullPreview mockup. */
@@ -59,7 +59,7 @@ export const DEVICE_OPTIONS = [
 export const NETWORK_NOTES = {
   facebook: 'Sur mobile, Facebook coupe les textes longs après quelques lignes.',
   linkedin:
-    'LinkedIn n’affiche que les 3 premières lignes : la première phrase doit donner envie de lire la suite.',
+    'LinkedIn n’affiche que les 3 premières lignes\u00a0: la première phrase doit donner envie de lire la suite.',
   xFits: 'Le texte tient dans la limite de X.',
   xThreadStart: 'Le fil de',
   xThreadEnd: 'messages sera publié juste après.',
@@ -93,7 +93,7 @@ export const THREAD_TEXTS = {
   cancel: 'Annuler',
   insert: 'Insérer le fil',
   separator: ' · ',
-  actionSeparator: ' : ',
+  actionSeparator: '\u00a0: ',
 } as const;
 
 /**
@@ -105,7 +105,7 @@ export const TOOLBAR_TEXTS = {
   italic: 'Italique',
   underline: 'Souligné',
   /** Why bold, italic and underline are unavailable, validated in `docs/maquettes/textes.md`. */
-  formatUnavailable: 'Les réseaux publient du texte brut : pas de gras ni d’italique.',
+  formatUnavailable: 'Les réseaux publient du texte brut\u00a0: pas de gras ni d’italique.',
   hashtag: 'Ajouter un hashtag',
   mention: 'Mentionner un compte',
   mentionSearch: 'Rechercher un compte à mentionner',
@@ -186,9 +186,10 @@ export const MEDIA_PICKER_TEXTS = {
  * four.pdf » n’est pas… Not in the mockups (à valider par Adam).
  */
 export const UPLOAD_ISSUE_TEXTS = {
-  unsupported_type: 'n’est pas une image ou une vidéo acceptée : JPEG, PNG, WebP, GIF, MP4 ou MOV.',
+  unsupported_type:
+    'n’est pas une image ou une vidéo acceptée\u00a0: JPEG, PNG, WebP, GIF, MP4 ou MOV.',
   empty_file: 'est vide.',
-  too_large: 'dépasse la taille permise : 10 Mo pour une image, 200 Mo pour une vidéo.',
+  too_large: 'dépasse la taille permise\u00a0: 10 Mo pour une image, 200 Mo pour une vidéo.',
   failed: 'n’a pas pu être envoyé. Réessayez.',
 } as const;
 
@@ -232,7 +233,7 @@ export const PHONE_SCHEDULE_LABELS = {
 
 /** Texts of « Programmation » on a phone, word for word from the MobileCompose mockup, but `noDate`. */
 export const PHONE_SCHEDULE_TEXTS = {
-  title: 'Quand publier ?',
+  title: 'Quand publier\u00a0?',
   confirm: 'Valider l’horaire',
   /** Value of the button without a full date, absent from the mockup (à valider par Adam). */
   noDate: 'Date à choisir',
@@ -330,10 +331,11 @@ export const UNSCHEDULED_TEXTS = {
  */
 export const SCHEDULE_SWITCH_FAILURES = {
   unscheduleFailed: 'Impossible d’annuler la programmation. Réessayez dans un instant.',
-  unscheduleRefused: 'Trop tard pour annuler : la publication est en cours d’envoi ou déjà partie.',
+  unscheduleRefused:
+    'Trop tard pour annuler\u00a0: la publication est en cours d’envoi ou déjà partie.',
   rescheduleFailed: 'Impossible de reprogrammer la publication. Réessayez dans un instant.',
   rescheduleRefused:
-    'Ce brouillon ne peut plus partir tel quel, par exemple si son heure est passée : ouvrez-le depuis vos brouillons.',
+    'Ce brouillon ne peut plus partir tel quel, par exemple si son heure est passée\u00a0: ouvrez-le depuis vos brouillons.',
 } as const;
 
 /** Texts of the dialog that follows "Publier maintenant", word for word from the Published mockup. */
@@ -402,5 +404,5 @@ export const FAILED_POST_ACTION_FAILURES = {
   retryFailed: 'Impossible de relancer la publication. Réessayez dans un instant.',
   retryRefused: 'Cette publication n’est plus en échec. Rechargez la page pour voir son état.',
   editFailed: 'Impossible de remettre la publication en brouillon. Réessayez dans un instant.',
-  editRefused: 'Cette publication ne peut plus être modifiée : elle n’est plus en échec.',
+  editRefused: 'Cette publication ne peut plus être modifiée\u00a0: elle n’est plus en échec.',
 } as const;

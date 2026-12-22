@@ -19,25 +19,25 @@ const meta = {
     docs: {
       description: {
         component:
-          'Fenêtre modale sur un voile : la page derrière devient inerte, le focus reste dans la fenêtre et revient à sa place à la fermeture.',
+          'Fenêtre modale sur un voile\u00a0: la page derrière devient inerte, le focus reste dans la fenêtre et revient à sa place à la fermeture.',
       },
       mockup: 'DeleteDraft.dc.html',
       usage: {
         do: [
           'Un titre qui dit le sujet de la fenêtre.',
-          'Les actions en bas, la plus sûre d’abord : « Garder le brouillon », puis « Supprimer ».',
+          'Les actions en bas, la plus sûre d’abord\u00a0: «\u00a0Garder le brouillon\u00a0», puis «\u00a0Supprimer\u00a0».',
           'Une alerte pour une question urgente, comme une suppression.',
         ],
         dont: [
-          'Une fenêtre pour une information qui peut attendre : préférez un message court.',
-          'Une alerte qui se ferme sans réponse : elle attend une de ses actions.',
+          'Une fenêtre pour une information qui peut attendre\u00a0: préférez un message court.',
+          'Une alerte qui se ferme sans réponse\u00a0: elle attend une de ses actions.',
         ],
       },
       a11y: [
-        'Élément `dialog` natif ouvert en modal : la page derrière est inerte.',
+        'Élément `dialog` natif ouvert en modal\u00a0: la page derrière est inerte.',
         'Nommée par son titre (`aria-labelledby`), décrite par sa description (`aria-describedby`).',
         'Le focus va au premier contrôle, ou au titre avec `focusTitle`, et revient à sa place à la fermeture.',
-        'Alerte : `role="alertdialog"`, sans fermeture par Échap par défaut.',
+        'Alerte\u00a0: `role="alertdialog"`, sans fermeture par Échap par défaut.',
       ],
       tokens: [
         'surface',
@@ -56,31 +56,32 @@ const meta = {
   argTypes: {
     open: {
       description:
-        'Fenêtre ouverte ; l’appelant tient cet état et le remet à `false` dans `onClose`',
+        'Fenêtre ouverte\u00a0; l’appelant tient cet état et le remet à `false` dans `onClose`',
     },
     onClose: {
-      description: 'Appelée quand l’utilisateur demande la fermeture : bouton, Échap, navigateur',
+      description:
+        'Appelée quand l’utilisateur demande la fermeture\u00a0: bouton, Échap, navigateur',
     },
     title: { description: 'Titre de la fenêtre, son nom accessible' },
     icon: { description: 'Marque décorative, au-dessus du titre ou à côté' },
     iconPosition: {
       control: 'inline-radio',
       options: DIALOG_ICON_POSITIONS,
-      description: 'Place de la marque : au-dessus du titre, ou à côté',
+      description: 'Place de la marque\u00a0: au-dessus du titre, ou à côté',
     },
-    description: { description: 'Phrase sous le titre ; pour une alerte, la question posée' },
+    description: { description: 'Phrase sous le titre\u00a0; pour une alerte, la question posée' },
     children: { description: 'Contenu de la fenêtre, comme un formulaire' },
     actions: { description: 'Boutons du bas, le plus sûr d’abord' },
     alert: {
       description: 'Alerte (`alertdialog`) pour une question urgente, comme une suppression',
     },
     dismissible: {
-      description: 'Fermeture par le bouton et par Échap ; non par défaut pour une alerte',
+      description: 'Fermeture par le bouton et par Échap\u00a0; non par défaut pour une alerte',
     },
     size: {
       control: 'inline-radio',
       options: DIALOG_SIZES,
-      description: 'Largeur : 480, 560, 640 ou 860 px',
+      description: 'Largeur\u00a0: 480, 560, 640 ou 860 px',
     },
     focusTitle: {
       description:
@@ -156,7 +157,7 @@ export const Alert: Story = {
     ),
     description:
       'Par sécurité, Fanal vous déconnecte après une longue inactivité. Saisissez votre mot de ' +
-      'passe pour reprendre là où vous en étiez : le texte en cours est conservé.',
+      'passe pour reprendre là où vous en étiez\u00a0: le texte en cours est conservé.',
     actions: (
       <>
         <Button variant="secondary">Changer de compte</Button>

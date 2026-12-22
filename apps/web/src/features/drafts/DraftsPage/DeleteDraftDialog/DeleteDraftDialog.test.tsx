@@ -33,7 +33,7 @@ describe('DeleteDraftDialog', () => {
     render(<DeleteDraftDialog draft={liveDraft()} />);
 
     const dialog = screen.getByRole('alertdialog', {
-      name: 'Supprimer le brouillon « Live depuis l’atelier » ?',
+      name: 'Supprimer le brouillon «\u00a0Live depuis l’atelier\u00a0»\u00a0?',
     });
     expect(dialog).toHaveAccessibleDescription(
       'Le texte et les médias de ce brouillon seront supprimés pour toute l’équipe. ' +
@@ -59,7 +59,7 @@ describe('DeleteDraftDialog', () => {
     render(<DeleteDraftDialog draft={{ ...liveDraft(), title: '' }} />);
 
     expect(
-      screen.getByRole('alertdialog', { name: 'Supprimer ce brouillon ?' }),
+      screen.getByRole('alertdialog', { name: 'Supprimer ce brouillon\u00a0?' }),
     ).toBeInTheDocument();
   });
 

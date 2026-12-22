@@ -84,7 +84,9 @@ export function draftTitleOf(post: Pick<PostResponse, 'title'>): string {
  */
 export function formatDeleteTitle(post: Pick<PostResponse, 'title'>): string {
   const title = post.title?.trim();
-  return title ? `Supprimer le brouillon « ${title} » ?` : DRAFTS_TEXTS.deleteUntitledTitle;
+  return title
+    ? `Supprimer le brouillon «\u00a0${title}\u00a0»\u00a0?`
+    : DRAFTS_TEXTS.deleteUntitledTitle;
 }
 
 /** Parameters of {@link formatChange}. */

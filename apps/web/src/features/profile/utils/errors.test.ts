@@ -37,7 +37,7 @@ describe('getProfileErrors', () => {
     });
 
     expect(getProfileErrors(error)).toEqual([
-      { field: 'name', message: 'Raccourcissez votre nom : 120 caractères au plus.' },
+      { field: 'name', message: 'Raccourcissez votre nom\u00a0: 120 caractères au plus.' },
       { field: 'email', message: 'Saisissez une adresse e-mail complète.' },
     ]);
   });

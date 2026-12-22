@@ -22,15 +22,15 @@ const meta = {
           'Une erreur qui dit quoi faire pour corriger.',
         ],
         dont: [
-          'Le contour seul pour repérer le champ : le libellé est obligatoire.',
-          'Un champ désactivé pour montrer une valeur : préférez la lecture seule.',
+          'Le contour seul pour repérer le champ\u00a0: le libellé est obligatoire.',
+          'Un champ désactivé pour montrer une valeur\u00a0: préférez la lecture seule.',
         ],
       },
       a11y: [
-        'Libellé `label` relié au champ ; aide et erreur reliées par `aria-describedby`.',
-        'En erreur : `aria-invalid="true"` et un texte qui dit quoi corriger.',
+        'Libellé `label` relié au champ\u00a0; aide et erreur reliées par `aria-describedby`.',
+        'En erreur\u00a0: `aria-invalid="true"` et un texte qui dit quoi corriger.',
         '44 px de haut (`control-lg`), 48 px sur téléphone.',
-        'Date et heure : un clic n’importe où dans le champ ouvre le sélecteur.',
+        'Date et heure\u00a0: un clic n’importe où dans le champ ouvre le sélecteur.',
       ],
       tokens: [
         'surface',
@@ -52,12 +52,13 @@ const meta = {
   argTypes: {
     label: { description: 'Libellé visible, au-dessus du champ' },
     hint: {
-      description: 'Aide sous le champ, comme un compte de caractères ; remplacée par l’erreur',
+      description:
+        'Aide sous le champ, comme un compte de caractères\u00a0; remplacée par l’erreur',
     },
     error: { description: 'Erreur à corriger, écrite comme ce qu’il faut faire' },
     className: { description: 'Classe ajoutée au cadre, pour placer le champ dans son formulaire' },
     type: {
-      description: 'Type natif : `text`, `date`, `time`…',
+      description: 'Type natif\u00a0: `text`, `date`, `time`…',
       table: { type: { summary: 'HTMLInputTypeAttribute' }, defaultValue: { summary: "'text'" } },
     },
     readOnly: {

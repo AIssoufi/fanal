@@ -50,11 +50,11 @@ describe('getUsualSlots', () => {
 describe('formatUsualSlots', () => {
   it('writes the sentence of the MobileCompose mockup', () => {
     expect(formatUsualSlots(['09:30', '12:00', '18:00'])).toBe(
-      'Créneaux habituels : 09 h 30, 12 h 00, 18 h 00',
+      'Créneaux habituels\u00a0: 09 h 30, 12 h 00, 18 h 00',
     );
   });
 
   it('writes one slot alone', () => {
-    expect(formatUsualSlots(['07:05'])).toBe('Créneaux habituels : 07 h 05');
+    expect(formatUsualSlots(['07:05'])).toBe('Créneaux habituels\u00a0: 07 h 05');
   });
 });

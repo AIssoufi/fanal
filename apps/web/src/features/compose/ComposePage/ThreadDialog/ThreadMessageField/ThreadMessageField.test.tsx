@@ -20,8 +20,10 @@ describe('ThreadMessageField', () => {
     const { container } = renderInList(<ThreadMessageField />);
 
     expect(screen.getByRole('textbox', { name: 'Message principal' })).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Monter : Message principal' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Descendre : Message principal' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Monter\u00a0: Message principal' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Descendre\u00a0: Message principal' }),
+    ).toBeDisabled();
     expect(screen.queryByRole('button', { name: /Retirer/u })).toBeNull();
     expect(screen.getByText('0 / 280')).toBeInTheDocument();
     expect(await findAxeViolations(container)).toEqual([]);
@@ -44,9 +46,9 @@ describe('ThreadMessageField', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Monter : Réponse 1' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Descendre : Réponse 1' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Retirer : Réponse 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Monter\u00a0: Réponse 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Descendre\u00a0: Réponse 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer\u00a0: Réponse 1' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Réponse 1' }), '!');
 
     expect([onMoveUp, onMoveDown, onRemove].map((spy) => spy.mock.calls.length)).toEqual([1, 1, 1]);
@@ -56,8 +58,8 @@ describe('ThreadMessageField', () => {
   it('cannot move the last message down', () => {
     renderInList(<ThreadMessageField index={2} total={3} />);
 
-    expect(screen.getByRole('button', { name: 'Monter : Réponse 2' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Descendre : Réponse 2' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Monter\u00a0: Réponse 2' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Descendre\u00a0: Réponse 2' })).toBeDisabled();
   });
 
   it('counts the signature of the X accounts in the text of the post, not in a reply', () => {
@@ -94,11 +96,11 @@ describe('ThreadMessageField', () => {
     );
 
     expect(screen.getByRole('textbox')).toHaveAttribute('id', 'texte');
-    expect(screen.getByRole('button', { name: 'Monter : Réponse 1' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Monter\u00a0: Réponse 1' })).toHaveAttribute(
       'id',
       'haut',
     );
-    expect(screen.getByRole('button', { name: 'Descendre : Réponse 1' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Descendre\u00a0: Réponse 1' })).toHaveAttribute(
       'id',
       'bas',
     );

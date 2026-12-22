@@ -9,19 +9,19 @@ const GENERIC = 'Ce texte est trop long pour un des réseaux choisis.';
 describe('formatTooLongText', () => {
   it('tells what to remove for one network', () => {
     expect(formatTooLongText([{ network: 'x', excess: 12 }])).toBe(
-      'Texte trop long pour X : retirez 12 caractères ou découpez-le en fil.',
+      'Texte trop long pour X\u00a0: retirez 12 caractères ou découpez-le en fil.',
     );
   });
 
   it('writes one character in the singular', () => {
     expect(formatTooLongText([{ network: 'x', excess: 1 }])).toBe(
-      'Texte trop long pour X : retirez 1 caractère ou découpez-le en fil.',
+      'Texte trop long pour X\u00a0: retirez 1 caractère ou découpez-le en fil.',
     );
   });
 
   it('writes the thousands as the counters do', () => {
     expect(formatTooLongText([{ network: 'x', excess: 1921 }])).toMatch(
-      /^Texte trop long pour X : retirez 1\s921 caractères/u,
+      /^Texte trop long pour X\u00a0: retirez 1\s921 caractères/u,
     );
   });
 
@@ -31,7 +31,7 @@ describe('formatTooLongText', () => {
         { network: 'linkedin', excess: 1 },
         { network: 'x', excess: 2721 },
       ]),
-    ).toBe('Texte trop long pour LinkedIn et X : raccourcissez-le ou découpez-le en fil.');
+    ).toBe('Texte trop long pour LinkedIn et X\u00a0: raccourcissez-le ou découpez-le en fil.');
   });
 
   it('names three networks as a French list', () => {
@@ -41,7 +41,9 @@ describe('formatTooLongText', () => {
         { network: 'tiktok', excess: 2 },
         { network: 'x', excess: 3 },
       ]),
-    ).toBe('Texte trop long pour LinkedIn, TikTok et X : raccourcissez-le ou découpez-le en fil.');
+    ).toBe(
+      'Texte trop long pour LinkedIn, TikTok et X\u00a0: raccourcissez-le ou découpez-le en fil.',
+    );
   });
 
   it('names a network once, with its first excess', () => {
@@ -50,7 +52,7 @@ describe('formatTooLongText', () => {
         { network: 'x', excess: 2 },
         { network: 'x', excess: 5 },
       ]),
-    ).toBe('Texte trop long pour X : retirez 2 caractères ou découpez-le en fil.');
+    ).toBe('Texte trop long pour X\u00a0: retirez 2 caractères ou découpez-le en fil.');
   });
 
   it.each<[string, TextExcess[]]>([
@@ -70,7 +72,7 @@ describe('formatTooLongText', () => {
         { network: 'linkedin', excess: 0 },
         { network: 'x', excess: 3 },
       ]),
-    ).toBe('Texte trop long pour X : retirez 3 caractères ou découpez-le en fil.');
+    ).toBe('Texte trop long pour X\u00a0: retirez 3 caractères ou découpez-le en fil.');
   });
 });
 

@@ -38,7 +38,7 @@ export const REVIEW_TEXTS = {
   /** « Sa date prévue est passée. Demandez des modifications pour que Hugo Martin choisisse… ». */
   pastDateStart: 'Sa date prévue est passée. Demandez des modifications pour que',
   pastDateEnd: 'choisisse une nouvelle date.',
-  notReady: 'Cette publication ne peut pas partir telle quelle : demandez des modifications.',
+  notReady: 'Cette publication ne peut pas partir telle quelle\u00a0: demandez des modifications.',
 } as const;
 
 /**
@@ -49,7 +49,7 @@ export const REVIEW_TEXTS = {
 export const CANCEL_TEXTS = {
   cancel: 'Annuler ma décision',
   cancelling: 'Annulation…',
-  cancelled: 'Décision annulée : la publication est de nouveau à valider.',
+  cancelled: 'Décision annulée\u00a0: la publication est de nouveau à valider.',
   failed: 'Impossible d’annuler la décision. Réessayez dans un instant.',
   tooLate: 'Trop tard pour annuler',
   pastDate: 'La date prévue de la publication est passée.',

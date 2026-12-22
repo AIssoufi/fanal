@@ -12,19 +12,19 @@ const meta = {
     docs: {
       description: {
         component:
-          'Pastille sous l’éditeur qui compte les caractères d’un texte pour un réseau, comme « X 292 / 280 ». Au-delà de la limite, elle passe en danger.',
+          'Pastille sous l’éditeur qui compte les caractères d’un texte pour un réseau, comme «\u00a0X 292 / 280\u00a0». Au-delà de la limite, elle passe en danger.',
       },
       mockup: 'Main.dc.html',
       usage: {
         do: [
           'Une pastille par réseau choisi, sous l’éditeur.',
-          'La limite du réseau par défaut : X 280, TikTok 2 200, LinkedIn 3 000, YouTube 5 000, Facebook 63 206.',
+          'La limite du réseau par défaut\u00a0: X 280, TikTok 2 200, LinkedIn 3 000, YouTube 5 000, Facebook 63 206.',
         ],
-        dont: ['Un compteur sous chaque message d’un fil : utilisez CharMeter.'],
+        dont: ['Un compteur sous chaque message d’un fil\u00a0: utilisez CharMeter.'],
       },
       a11y: [
-        'Au-delà de la limite, une phrase masquée à l’écran l’explique : « Ce texte dépasse de 12 caractères la limite de X. »',
-        'Le texte change de couleur en plus de la phrase : la couleur seule ne porte pas l’information.',
+        'Au-delà de la limite, une phrase masquée à l’écran l’explique\u00a0: «\u00a0Ce texte dépasse de 12 caractères la limite de X.\u00a0»',
+        'Le texte change de couleur en plus de la phrase\u00a0: la couleur seule ne porte pas l’information.',
       ],
       tokens: ['surface-sunken', 'ink-soft', 'danger-tint', 'danger', 'radius-full'],
     },
@@ -35,8 +35,10 @@ const meta = {
       options: NETWORK_IDS,
       description: 'Réseau pour lequel le texte est compté',
     },
-    count: { description: 'Caractères saisis ; une valeur négative ou non numérique compte 0' },
-    limit: { description: 'Limite de caractères ; celle du réseau par défaut' },
+    count: {
+      description: 'Caractères saisis\u00a0; une valeur négative ou non numérique compte 0',
+    },
+    limit: { description: 'Limite de caractères\u00a0; celle du réseau par défaut' },
     className: { description: 'Classe ajoutée à la pastille, pour la placer' },
   },
 } satisfies Meta<typeof CharCounter>;

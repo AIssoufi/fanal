@@ -16,7 +16,7 @@ const THREAD = ['Le verrier cueille le verre.', 'On monte la douille.'];
  */
 function renderOpen(props: ThreadDialogProps = {}) {
   return render(
-    <ThreadDialog open body="Comment naît une suspension ?" thread={THREAD} {...props} />,
+    <ThreadDialog open body={'Comment naît une suspension\u00a0?'} thread={THREAD} {...props} />,
   );
 }
 
@@ -67,22 +67,32 @@ describe('ThreadDialog', () => {
     expect(screen.getByRole('textbox', { name: 'Réponse 3' })).toHaveFocus();
     expect(screen.getByRole('status')).toHaveTextContent('4 messages dans le fil');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Retirer : Réponse 3' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer\u00a0: Réponse 3' }));
     expect(screen.queryByRole('textbox', { name: 'Réponse 3' })).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Réponse 2' })).toHaveFocus();
   });
 
   it('moves a message with the keyboard, the focus on its button', async () => {
     renderOpen();
-    screen.getByRole('button', { name: 'Monter : Réponse 2' }).focus();
+    screen.getByRole('button', { name: 'Monter\u00a0: Réponse 2' }).focus();
 
     await userEvent.keyboard('{Enter}');
-    expect(values()).toEqual(['Comment naît une suspension ?', 'On monte la douille.', THREAD[0]]);
-    expect(screen.getByRole('button', { name: 'Monter : Réponse 1' })).toHaveFocus();
+    expect(values()).toEqual([
+      'Comment naît une suspension\u00a0?',
+      'On monte la douille.',
+      THREAD[0],
+    ]);
+    expect(screen.getByRole('button', { name: 'Monter\u00a0: Réponse 1' })).toHaveFocus();
 
     await userEvent.keyboard('{Enter}');
-    expect(values()).toEqual(['On monte la douille.', 'Comment naît une suspension ?', THREAD[0]]);
-    expect(screen.getByRole('button', { name: 'Descendre : Message principal' })).toHaveFocus();
+    expect(values()).toEqual([
+      'On monte la douille.',
+      'Comment naît une suspension\u00a0?',
+      THREAD[0],
+    ]);
+    expect(
+      screen.getByRole('button', { name: 'Descendre\u00a0: Message principal' }),
+    ).toHaveFocus();
   });
 
   it('counts the messages too long for X in the footer', async () => {
@@ -107,7 +117,7 @@ describe('ThreadDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Insérer le fil' }));
 
     expect(onInsert).toHaveBeenCalledWith({
-      body: 'Comment naît une suspension ?',
+      body: 'Comment naît une suspension\u00a0?',
       thread: THREAD,
     });
   });
@@ -126,12 +136,12 @@ describe('ThreadDialog', () => {
 
   it('starts again from the draft when it opens again', async () => {
     const { rerender } = renderOpen();
-    await userEvent.click(screen.getByRole('button', { name: 'Retirer : Réponse 2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer\u00a0: Réponse 2' }));
 
-    rerender(<ThreadDialog body="Comment naît une suspension ?" thread={THREAD} />);
-    rerender(<ThreadDialog open body="Comment naît une suspension ?" thread={THREAD} />);
+    rerender(<ThreadDialog body={'Comment naît une suspension\u00a0?'} thread={THREAD} />);
+    rerender(<ThreadDialog open body={'Comment naît une suspension\u00a0?'} thread={THREAD} />);
 
-    expect(values()).toEqual(['Comment naît une suspension ?', ...THREAD]);
+    expect(values()).toEqual(['Comment naît une suspension\u00a0?', ...THREAD]);
   });
 
   it('stops adding replies at 25 messages', () => {

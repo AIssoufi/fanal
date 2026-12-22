@@ -21,6 +21,21 @@ const HARDCODED_COLOR = String.raw`(?<!url\([^)]*)#[0-9a-f]{3,8}(?![\w-])|(?<![\
 const HARDCODED_COLOR_MESSAGE =
   'Do not hard-code a color in a style: use a token of `vars.color` (@fanal/tokens).';
 
+/** Texts of the app, of its mocks and of Storybook, which the user reads. */
+const TEXT_FILES = ['apps/web/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'];
+
+/** Tests, whose names and Testing Library queries may use ordinary spaces. */
+const TEST_FILES = ['**/*.test.{ts,tsx}', '**/test/**'];
+
+/**
+ * An ordinary space where French typography wants a no-break one: after «, before », and before
+ * `:`, `;`, `!` or `?`, unless they start something else, such as `:hover` or `!=`.
+ */
+const BREAKING_FRENCH_SPACE = String.raw`« | »| [:;!?](?![\w=:.])`;
+
+const BREAKING_FRENCH_SPACE_MESSAGE =
+  'Write a no-break space (\\u00a0) before « : ; ! ? » and inside the quotes « » of a text.';
+
 export default defineConfig(
   globalIgnores([
     '**/dist',
@@ -65,6 +80,19 @@ export default defineConfig(
       '@typescript-eslint/only-throw-error': [
         'error',
         { allow: [{ from: 'package', package: '@tanstack/router-core', name: 'Redirect' }] },
+      ],
+    },
+  },
+  {
+    files: TEXT_FILES,
+    ignores: [...STYLE_FILES, ...TEST_FILES],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...['Literal[value', 'TemplateElement[value.cooked', 'JSXText[value'].map((node) => ({
+          selector: `${node}=/${BREAKING_FRENCH_SPACE}/]`,
+          message: BREAKING_FRENCH_SPACE_MESSAGE,
+        })),
       ],
     },
   },

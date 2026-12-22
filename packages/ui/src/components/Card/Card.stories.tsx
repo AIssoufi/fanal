@@ -14,14 +14,14 @@ const meta = {
     docs: {
       description: {
         component:
-          'Conteneur d’une section de page sur un sujet, comme « Publier sur », « Contenu » ou « Programmation », avec un titre et une information à droite.',
+          'Conteneur d’une section de page sur un sujet, comme «\u00a0Publier sur\u00a0», «\u00a0Contenu\u00a0» ou «\u00a0Programmation\u00a0», avec un titre et une information à droite.',
       },
       mockup: 'Main.dc.html',
       usage: {
         do: [
           'Une carte par sujet.',
           'Un titre de niveau 2 sous le titre de la page, de niveau 3 dans une autre section.',
-          'Le ton sombre pour les encarts « Conseil ».',
+          'Le ton sombre pour les encarts «\u00a0Conseil\u00a0».',
         ],
         dont: ['Plusieurs sujets dans une même carte.'],
       },
@@ -46,12 +46,12 @@ const meta = {
     title: { description: 'Titre de la section' },
     meta: { description: 'Information courte à droite du titre, comme le fuseau horaire' },
     headingLevel: {
-      description: 'Niveau du titre : 2 sous le titre de la page, 3 dans une autre section',
+      description: 'Niveau du titre\u00a0: 2 sous le titre de la page, 3 dans une autre section',
     },
     tone: {
       control: 'inline-radio',
       options: CARD_TONES,
-      description: 'Ton : `nav` pour les encarts sombres « Conseil »',
+      description: 'Ton\u00a0: `nav` pour les encarts sombres «\u00a0Conseil\u00a0»',
     },
     titleRef: {
       description:

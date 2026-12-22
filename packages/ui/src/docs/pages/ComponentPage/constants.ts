@@ -3,7 +3,7 @@ export const STATUS_PILLS = {
   /** Every component of the kit is in use in the app. */
   status: 'Stable',
   /** The test of the stories fails on any axe violation, so a published page has none. */
-  axe: 'axe : 0 violation',
+  axe: 'axe\u00a0: 0 violation',
 } as const;
 
 /** Texts of the links of the head of the page (SbButtonDocs mockup). */

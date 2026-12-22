@@ -51,7 +51,7 @@ describe('profileSchema', () => {
     expect(profileSchema.safeParse({ ...VALID_PROFILE, name: 'a'.repeat(120) }).success).toBe(true);
     expect(
       messagesOf(profileSchema.safeParse({ ...VALID_PROFILE, name: 'a'.repeat(121) })),
-    ).toEqual({ name: 'Raccourcissez votre nom : 120 caractères au plus.' });
+    ).toEqual({ name: 'Raccourcissez votre nom\u00a0: 120 caractères au plus.' });
   });
 
   it('asks for a complete address of 320 characters at most', () => {
@@ -125,8 +125,8 @@ describe('passwordChangeSchema', () => {
         passwordChangeSchema.safeParse({ currentPassword: tooLong, newPassword: tooLong }),
       ),
     ).toEqual({
-      currentPassword: 'Raccourcissez le mot de passe : 256 caractères au plus.',
-      newPassword: 'Raccourcissez le mot de passe : 256 caractères au plus.',
+      currentPassword: 'Raccourcissez le mot de passe\u00a0: 256 caractères au plus.',
+      newPassword: 'Raccourcissez le mot de passe\u00a0: 256 caractères au plus.',
     });
   });
 });
@@ -160,6 +160,6 @@ describe('passwordChoiceSchema', () => {
           newPassword: `A1${'a'.repeat(255)}`,
         }),
       ),
-    ).toEqual({ newPassword: 'Raccourcissez le mot de passe : 256 caractères au plus.' });
+    ).toEqual({ newPassword: 'Raccourcissez le mot de passe\u00a0: 256 caractères au plus.' });
   });
 });

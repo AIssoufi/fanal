@@ -23,14 +23,14 @@ const meta = {
     docs: {
       description: {
         component:
-          'Cadre d’un champ de formulaire : le libellé au-dessus, le contrôle, puis l’aide ou l’erreur en dessous. Pour un contrôle que le kit n’offre pas, comme un menu.',
+          'Cadre d’un champ de formulaire\u00a0: le libellé au-dessus, le contrôle, puis l’aide ou l’erreur en dessous. Pour un contrôle que le kit n’offre pas, comme un menu.',
       },
       mockup: 'Profile.dc.html',
       usage: {
         do: [
           'Un libellé visible pour chaque champ.',
           'Une erreur qui dit quoi faire pour corriger.',
-          'TextField ou TextArea pour la saisie de texte ; Field pour les autres contrôles.',
+          'TextField ou TextArea pour la saisie de texte\u00a0; Field pour les autres contrôles.',
         ],
         dont: [
           'Un texte indicatif dans le contrôle à la place du libellé.',
@@ -39,7 +39,7 @@ const meta = {
       },
       a11y: [
         'Libellé `label` relié au contrôle par son `id`, généré s’il manque.',
-        'Aide ou erreur reliée au contrôle par `aria-describedby` ; en erreur, `aria-invalid="true"`.',
+        'Aide ou erreur reliée au contrôle par `aria-describedby`\u00a0; en erreur, `aria-invalid="true"`.',
         'Contrôle de 44 px de haut (`control-lg`), 48 px sur téléphone.',
       ],
       tokens: [
@@ -63,7 +63,7 @@ const meta = {
     label: { description: 'Libellé visible, au-dessus du contrôle' },
     hint: { description: 'Aide sous le contrôle, remplacée par l’erreur' },
     error: { description: 'Erreur à corriger, écrite comme ce qu’il faut faire' },
-    id: { description: 'Id du contrôle ; généré s’il manque' },
+    id: { description: 'Id du contrôle\u00a0; généré s’il manque' },
     className: { description: 'Classe ajoutée au cadre, pour placer le champ dans son formulaire' },
     children: {
       description: 'Rend le contrôle, avec les attributs qui le relient au libellé et à l’aide',

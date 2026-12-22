@@ -80,7 +80,7 @@ describe('useAccessRequest', () => {
 
     await waitFor(() => {
       expect(result.current.error).toBe(
-        'Votre rôle vous permet déjà de créer des publications : rechargez la page.',
+        'Votre rôle vous permet déjà de créer des publications\u00a0: rechargez la page.',
       );
     });
     await waitFor(() => {
@@ -102,7 +102,7 @@ describe('useAccessRequest', () => {
       expect(refreshes.count).toBe(1);
     });
     expect(result.current.error).toBe(
-      'Votre rôle vous permet déjà de créer des publications : rechargez la page.',
+      'Votre rôle vous permet déjà de créer des publications\u00a0: rechargez la page.',
     );
     expect(result.current.isSent).toBe(false);
   });

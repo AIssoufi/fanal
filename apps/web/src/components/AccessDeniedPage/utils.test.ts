@@ -63,7 +63,7 @@ describe('getAccessRequestError', () => {
     [
       'a role that needs no access',
       refusal({ status: 409, code: 'access-not-needed' }),
-      'Votre rôle vous permet déjà de créer des publications : rechargez la page.',
+      'Votre rôle vous permet déjà de créer des publications\u00a0: rechargez la page.',
     ],
     [
       'a workspace without an admin',

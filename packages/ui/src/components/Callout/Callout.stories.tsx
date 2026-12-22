@@ -12,7 +12,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Message encadré sous l’action qu’il concerne, comme l’échec de « Essayer la démo », avec l’icône de son ton, un titre facultatif et la suite à donner.',
+          'Message encadré sous l’action qu’il concerne, comme l’échec de «\u00a0Essayer la démo\u00a0», avec l’icône de son ton, un titre facultatif et la suite à donner.',
       },
       mockup: 'DemoAccess.dc.html',
       usage: {
@@ -21,12 +21,12 @@ const meta = {
           'Danger pour un échec, neutre pour un état à attendre, information pour un fait qui dure.',
           'La suite à donner sous le message, comme un lien.',
         ],
-        dont: ['Un état de toute l’application : utilisez un bandeau (Banner).'],
+        dont: ['Un état de toute l’application\u00a0: utilisez un bandeau (Banner).'],
       },
       a11y: [
-        'Danger : annoncé tout de suite (`role="alert"`).',
-        'Neutre et information : annoncés poliment (`role="status"`).',
-        'L’icône est décorative : le message dit ce qui se passe.',
+        'Danger\u00a0: annoncé tout de suite (`role="alert"`).',
+        'Neutre et information\u00a0: annoncés poliment (`role="status"`).',
+        'L’icône est décorative\u00a0: le message dit ce qui se passe.',
       ],
       tokens: [
         'danger-tint',
@@ -50,7 +50,7 @@ const meta = {
       control: 'inline-radio',
       options: CALLOUT_TONES,
       description:
-        'Ton : `danger` pour un échec, `neutral` pour un état à attendre, `info` pour un fait qui dure',
+        'Ton\u00a0: `danger` pour un échec, `neutral` pour un état à attendre, `info` pour un fait qui dure',
     },
     className: { description: 'Classe ajoutée à l’encadré, pour le placer' },
     children: { description: 'La suite à donner, sous le message, comme un lien' },

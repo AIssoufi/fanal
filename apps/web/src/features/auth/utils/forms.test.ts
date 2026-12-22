@@ -106,7 +106,7 @@ describe('getGoogleSignupBlocker', () => {
     const longest = { ...GOOGLE_READY, workspaceName: 'M'.repeat(120) };
 
     expect(getGoogleSignupBlocker({ values: tooLong, asksName: false })).toBe(
-      'Raccourcissez le nom de votre marque : 120 caractères au plus.',
+      'Raccourcissez le nom de votre marque\u00a0: 120 caractères au plus.',
     );
     expect(getGoogleSignupBlocker({ values: longest, asksName: false })).toBeUndefined();
   });
@@ -115,7 +115,7 @@ describe('getGoogleSignupBlocker', () => {
     const values = { ...GOOGLE_READY, name: 'J'.repeat(121) };
 
     expect(getGoogleSignupBlocker({ values, asksName: true })).toBe(
-      'Raccourcissez votre nom ou celui de votre marque : 120 caractères au plus.',
+      'Raccourcissez votre nom ou celui de votre marque\u00a0: 120 caractères au plus.',
     );
   });
 

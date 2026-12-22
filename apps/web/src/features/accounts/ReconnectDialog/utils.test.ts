@@ -45,7 +45,7 @@ describe('formatRenewalNotice', () => {
 
   it('tells a connection that stopped', () => {
     expect(formatRenewalNotice({ network: 'tiktok', state: { kind: 'expired' } })).toBe(
-      `${TIKTOK_REASON} La connexion s’est arrêtée : Fanal ne publie plus sur ce compte.`,
+      `${TIKTOK_REASON} La connexion s’est arrêtée\u00a0: Fanal ne publie plus sur ce compte.`,
     );
   });
 

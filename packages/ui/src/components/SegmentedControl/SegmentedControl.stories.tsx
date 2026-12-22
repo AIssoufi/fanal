@@ -25,24 +25,24 @@ const meta = {
     docs: {
       description: {
         component:
-          'Choix exclusif entre deux à quatre options courtes, côte à côte sur un rail : mode de publication, vue du calendrier.',
+          'Choix exclusif entre deux à quatre options courtes, côte à côte sur un rail\u00a0: mode de publication, vue du calendrier.',
       },
       mockup: 'Main.dc.html',
       usage: {
         do: [
-          'Deux à quatre options courtes : « Publier maintenant », « Programmer », « Brouillon ».',
+          'Deux à quatre options courtes\u00a0: «\u00a0Publier maintenant\u00a0», «\u00a0Programmer\u00a0», «\u00a0Brouillon\u00a0».',
           'Un titre visible relié par `aria-labelledby`, sinon un `label`.',
         ],
         dont: [
-          'Plus de quatre options : préférez un menu.',
-          'Plusieurs options actives à la fois : les filtres réseau suivent un autre modèle.',
+          'Plus de quatre options\u00a0: préférez un menu.',
+          'Plusieurs options actives à la fois\u00a0: les filtres réseau suivent un autre modèle.',
         ],
       },
       a11y: [
         'Groupe (`role="group"`) nommé par `aria-labelledby` ou `label`.',
-        'Chaque option est un `button` avec `aria-pressed` ; une seule est à `true`.',
+        'Chaque option est un `button` avec `aria-pressed`\u00a0; une seule est à `true`.',
         'Options de 40 px de haut (`control-md`), 48 px avec le rail qui les entoure.',
-        'Focus visible : anneau de 2 px en accent, décalé de 2 px.',
+        'Focus visible\u00a0: anneau de 2 px en accent, décalé de 2 px.',
       ],
       tokens: [
         'surface-sunken',
@@ -64,7 +64,7 @@ const meta = {
     'aria-labelledby': { description: 'Id du titre visible qui nomme le groupe' },
     options: {
       description:
-        'Deux à quatre options courtes ; les options inutilisables ou répétées sont écartées',
+        'Deux à quatre options courtes\u00a0; les options inutilisables ou répétées sont écartées',
       table: { type: { summary: 'SegmentedOption[]' } },
     },
     value: { description: 'Valeur de l’option choisie' },

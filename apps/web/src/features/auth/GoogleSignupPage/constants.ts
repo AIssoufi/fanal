@@ -15,6 +15,6 @@ export const GOOGLE_SIGNUP_TEXTS = {
   emailTaken:
     'Un compte Fanal utilise déjà cette adresse. Connectez-vous avec Google pour l’ouvrir.',
   backToLogin: 'Retour à la connexion',
-  hasOtherAccount: 'Vous avez déjà un compte avec une autre adresse ?',
+  hasOtherAccount: 'Vous avez déjà un compte avec une autre adresse\u00a0?',
   logIn: 'Se connecter',
 } as const;

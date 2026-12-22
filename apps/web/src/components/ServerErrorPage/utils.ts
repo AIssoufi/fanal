@@ -87,5 +87,5 @@ export function getSupportReferenceText({
   }
   const moment = formatErrorMoment(occurredAt);
   const suffix = moment === '' ? '' : ` · ${moment}`;
-  return `Référence de l’erreur pour le support : ${code}${suffix}`;
+  return `Référence de l’erreur pour le support\u00a0: ${code}${suffix}`;
 }

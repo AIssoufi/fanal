@@ -100,7 +100,10 @@ describe('getLoginErrors', () => {
     });
 
     expect(getLoginErrors(error)).toEqual([
-      { field: 'password', message: 'Raccourcissez le mot de passe : 256 caractères au plus.' },
+      {
+        field: 'password',
+        message: 'Raccourcissez le mot de passe\u00a0: 256 caractères au plus.',
+      },
       { field: 'email', message: 'Saisissez votre adresse e-mail.' },
     ]);
   });
@@ -232,7 +235,7 @@ describe('getGoogleSignupErrors', () => {
       { field: 'name', message: 'Renseignez votre nom et celui de votre marque.' },
       {
         field: 'workspaceName',
-        message: 'Raccourcissez le nom de votre marque : 120 caractères au plus.',
+        message: 'Raccourcissez le nom de votre marque\u00a0: 120 caractères au plus.',
       },
       { field: 'terms', message: 'Acceptez les conditions pour continuer.' },
     ]);

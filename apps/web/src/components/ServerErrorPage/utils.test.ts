@@ -57,16 +57,16 @@ describe('formatErrorMoment', () => {
 describe('getSupportReferenceText', () => {
   it('gives the reference and the moment of the error', () => {
     expect(getSupportReferenceText({ reference: '7F3A-21C9', occurredAt: MOCKUP_MOMENT })).toBe(
-      'Référence de l’erreur pour le support : 7F3A-21C9 · 3 déc. 2026, 13 h 54',
+      'Référence de l’erreur pour le support\u00a0: 7F3A-21C9 · 3 déc. 2026, 13 h 54',
     );
   });
 
   it('gives the reference alone without a valid moment', () => {
     expect(
       getSupportReferenceText({ reference: ' 7F3A-21C9 ', occurredAt: new Date(Number.NaN) }),
-    ).toBe('Référence de l’erreur pour le support : 7F3A-21C9');
+    ).toBe('Référence de l’erreur pour le support\u00a0: 7F3A-21C9');
     expect(getSupportReferenceText({ reference: '7F3A-21C9' })).toBe(
-      'Référence de l’erreur pour le support : 7F3A-21C9',
+      'Référence de l’erreur pour le support\u00a0: 7F3A-21C9',
     );
   });
 

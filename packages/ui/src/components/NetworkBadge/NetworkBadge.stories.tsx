@@ -29,8 +29,8 @@ const meta = {
         ],
       },
       a11y: [
-        'Décorative par défaut (`aria-hidden="true"`) : le nom du réseau est écrit à côté.',
-        'Avec `labelled` : `role="img"`, nommée par le réseau, avec une info-bulle (`title`).',
+        'Décorative par défaut (`aria-hidden="true"`)\u00a0: le nom du réseau est écrit à côté.',
+        'Avec `labelled`\u00a0: `role="img"`, nommée par le réseau, avec une info-bulle (`title`).',
       ],
       tokens: [
         'net-facebook',
@@ -53,12 +53,12 @@ const meta = {
     network: {
       control: 'select',
       options: NETWORK_IDS,
-      description: 'Réseau à montrer ; un réseau inconnu ne rend rien',
+      description: 'Réseau à montrer\u00a0; un réseau inconnu ne rend rien',
     },
     size: {
       control: 'inline-radio',
       options: NETWORK_BADGE_SIZES,
-      description: 'Taille : 32, 24 ou 18 px',
+      description: 'Taille\u00a0: 32, 24 ou 18 px',
     },
     labelled: {
       description: 'Nomme le réseau sur la pastille, quand son nom ne peut pas s’écrire à côté',

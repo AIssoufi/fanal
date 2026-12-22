@@ -35,7 +35,7 @@ describe('listCalendar', () => {
       ['Soufflage en direct', '2026-12-03T17:00:00Z'],
       ['Ouverture du week-end', '2026-12-05T09:00:00Z'],
       ['Ouverture du week-end', '2026-12-05T09:00:00Z'],
-      ['Fil : 5 étapes du verre soufflé', '2026-12-08T08:00:00Z'],
+      ['Fil\u00a0: 5 étapes du verre soufflé', '2026-12-08T08:00:00Z'],
       ['Nouvelles suspensions', '2026-12-10T08:30:00Z'],
       ['Montage d’une suspension', '2026-12-12T13:00:00Z'],
       ['Idées cadeaux de Noël', '2026-12-15T10:00:00Z'],

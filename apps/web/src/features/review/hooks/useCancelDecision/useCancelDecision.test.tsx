@@ -92,7 +92,7 @@ describe('useCancelDecision', () => {
       status: 'pending_review',
     });
     expect(toasts).toEqual([
-      { message: 'Décision annulée : la publication est de nouveau à valider.' },
+      { message: 'Décision annulée\u00a0: la publication est de nouveau à valider.' },
     ]);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['posts'] });
     const { items } = await getPostHistory(PENDING_ID);

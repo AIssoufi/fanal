@@ -8,7 +8,7 @@ describe('getNetworkNote', () => {
       'Sur mobile, Facebook coupe les textes longs après quelques lignes.',
     );
     expect(getNetworkNote({ network: 'linkedin', body: 'Bonjour' })).toBe(
-      'LinkedIn n’affiche que les 3 premières lignes : la première phrase doit donner envie de lire la suite.',
+      'LinkedIn n’affiche que les 3 premières lignes\u00a0: la première phrase doit donner envie de lire la suite.',
     );
   });
 

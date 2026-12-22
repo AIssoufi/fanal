@@ -16,7 +16,7 @@ import { type UseInvitationFormParams, useInvitationForm } from './useInvitation
 
 /** Message of a link that no longer works, under the button. */
 const DEAD_LINK =
-  'Ce lien d’invitation n’est plus valable : il a expiré, a déjà servi ou a été remplacé.';
+  'Ce lien d’invitation n’est plus valable\u00a0: il a expiré, a déjà servi ou a été remplacé.';
 
 /**
  * Renders the hook with its own data layer, which holds the team of another account and the
@@ -148,7 +148,7 @@ describe('useInvitationForm', () => {
     await act(() => result.current.submit());
 
     expect(result.current.form.getFieldState('password').error?.message).toBe(
-      'Mot de passe incorrect. Vérifiez-le ou choisissez « Mot de passe oublié ? ».',
+      'Mot de passe incorrect. Vérifiez-le ou choisissez «\u00a0Mot de passe oublié\u00a0?\u00a0».',
     );
     expect(result.current.formError).toBeUndefined();
   });

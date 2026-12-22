@@ -92,12 +92,14 @@ describe('draftTitleOf and formatDeleteTitle', () => {
     const post = { title: '  Live depuis l’atelier ' };
 
     expect(draftTitleOf(post)).toBe('Live depuis l’atelier');
-    expect(formatDeleteTitle(post)).toBe('Supprimer le brouillon « Live depuis l’atelier » ?');
+    expect(formatDeleteTitle(post)).toBe(
+      'Supprimer le brouillon «\u00a0Live depuis l’atelier\u00a0»\u00a0?',
+    );
   });
 
   it.each([null, '', '   '])('names a draft without title %j', (title) => {
     expect(draftTitleOf({ title })).toBe('Sans titre');
-    expect(formatDeleteTitle({ title })).toBe('Supprimer ce brouillon ?');
+    expect(formatDeleteTitle({ title })).toBe('Supprimer ce brouillon\u00a0?');
   });
 });
 

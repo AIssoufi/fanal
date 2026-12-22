@@ -9,7 +9,7 @@ export const STYLE_NOUNS = { singular: 'style', plural: 'styles' } as const;
 
 /** End of the lede, after the counts of families and styles (SbTypography mockup). */
 export const TYPOGRAPHY_LEDE_END =
-  'Un style se prend entier (taille, interligne, graisse) : on ne compose pas une taille avec ' +
+  'Un style se prend entier (taille, interligne, graisse)\u00a0: on ne compose pas une taille avec ' +
   'un autre interligne.';
 
 /** Title of the table of the styles. */
