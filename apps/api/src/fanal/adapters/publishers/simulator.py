@@ -21,7 +21,7 @@ EXTERNAL_ID_LENGTH = 16
 SYSTEM_RANDOM = secrets.SystemRandom()
 """Source of the draws of the Simulator, which decide the refused tries."""
 
-SIMULATED_REFUSAL = "Refus simulé : le réseau n’a pas accepté la publication."
+SIMULATED_REFUSAL = "Refus simulé\u00a0: le réseau n’a pas accepté la publication."
 """Answer of the Simulator to a try that it refuses, which the failure screen shows after the
 last try (decisions of 6 December, « Éditeur »)."""
 

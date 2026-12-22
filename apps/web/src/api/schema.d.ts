@@ -1956,7 +1956,7 @@ export interface components {
             /**
              * Network Answer
              * @description Last answer of the network to a try that failed, kept until the post goes out on this account; none otherwise, and for an error of Fanal.
-             * @example X a refusé la publication : ce texte est identique à un post récent du compte. Modifiez quelques mots avant de republier.
+             * @example X a refusé la publication : ce texte est identique à un post récent du compte. Modifiez quelques mots avant de republier.
              */
             network_answer: string | null;
             /**

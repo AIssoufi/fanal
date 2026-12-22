@@ -169,7 +169,7 @@ class PostTargetResponse(BaseModel):
             "this account; none otherwise, and for an error of Fanal."
         ),
         examples=[
-            "X a refusé la publication : ce texte est identique à un post récent du compte. "
+            "X a refusé la publication\u00a0: ce texte est identique à un post récent du compte. "
             "Modifiez quelques mots avant de republier."
         ],
     )

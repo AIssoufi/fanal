@@ -19,7 +19,7 @@ from tests.application.publishing.fakes import WORKSPACE_ID
 pytestmark = pytest.mark.anyio
 
 EXPIRED_TIKTOK_ANSWER = (
-    "La connexion à TikTok a expiré : reconnectez le compte dans Fanal pour publier."
+    "La connexion à TikTok a expiré\u00a0: reconnectez le compte dans Fanal pour publier."
 )
 """Answer that a target gets on a TikTok account whose connection ended."""
 
