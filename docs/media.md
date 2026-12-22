@@ -1,6 +1,6 @@
 # Media
 
-A media is an image or a video of the library of a workspace, which its posts can show. The browser sends each file straight to the storage, at an address that the API signs, as the architecture asks: Cloudflare R2 online ([R2](#r2)), the disk of the API on a developer's machine, in the tests and in the CI ([Local storage](#local-storage)). A post shows up to 4 media of the library, in their order ([Posts](posts.md#rules)), which the « Ajouter un média » dialog of the editor chooses or uploads ([Editor](#editor)).
+A media is an image or a video of the library of a workspace, which its posts can show. The browser sends each file straight to the storage, at an address that the API signs, as the architecture asks: Cloudflare R2 online ([R2](#r2)), the disk of the API on a developer's machine, in the tests and in the CI ([Local storage](#local-storage)). A post shows up to 4 media of the library, in their order ([Posts](post-rules.md)), which the « Ajouter un média » dialog of the editor chooses or uploads ([Editor](#editor)).
 
 ## Routes
 
