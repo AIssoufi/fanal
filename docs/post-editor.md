@@ -70,3 +70,9 @@ the network shown and when the post goes out.
   post stops the sending under the card (« 1 message trop long pour X »), and the full preview tells
   on X that the thread goes out right after the text. A locked post shows its thread without the
   button, and no card without one.
+
+## Code
+
+In `apps/web/src/`, and `apps/web/e2e/` for the journeys:
+
+- **Editor**: `features/compose/`: `ComposePage/` with its cards, `TextToolbar`, `PreviewPost`, `FullPreview`, `SentDialog` and its `useScheduleSwitch`, `FailedPostDialog` and its `useFailedPostActions`, `useFailureScreen`, `useComposeDraft`, `useAutosaveDraft`, `usePublishPost`, `useRequestedChanges` and `useFocusFirstIssue`; the store in `store/`, texts in `constants/texts.ts` and `constants/review.ts`, the review in `utils/review.ts`, `hooks/useRequiresReview/` at the root, counting, insertion, saving, scheduling, checks, notes and the failure screen in `utils/`; time zones in `utils/timeZones.ts`

@@ -106,3 +106,10 @@ the week above. « Déplacer » does the same without the gesture, with a screen
   « Déplacer ».
 - **Phone**: a card of the day goes to another day of the week strip, which stays at the top of the
   screen meanwhile, a day of another month included; a mouse holds the compact card too. The list of the week has no drag.
+
+## Code
+
+In `apps/web/src/`, and `apps/web/e2e/` for the journeys:
+
+- **Files**: among those of the [calendar](calendar-page.md#code)
+- **Journeys**: `e2e/move.spec.ts`: a post moved from the week, a tablet and a phone; `e2e/drag.spec.ts`: a post dragged in the month; `e2e/week-drag.spec.ts`: a post dragged in the week; `e2e/touch-drag.spec.ts`: a post dragged with a finger on a tablet and a phone

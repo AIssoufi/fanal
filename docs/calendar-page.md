@@ -1,5 +1,7 @@
 # What does the calendar show?
 
+## Month on a computer
+
 The month view of the calendar (`/calendrier`, Calendar mockup) shows the month of `?jour=`, or
 the current one on the clock of the user: its title, « Décembre 2026 », the arrows of the previous
 and next months around « Aujourd’hui », the switch to the week view, which keeps the day
@@ -28,6 +30,8 @@ scrolls sideways on a narrower screen and takes the focus to scroll by keyboard.
   their time and their networks, « 12 h 00 · LinkedIn », or « Rien de prévu d’ici la fin du
   mois. ».
 
+## Month on a tablet
+
 On a tablet, from 768 to 1199 px, the month view follows the TabletCalendar mockup instead. Its
 tree differs from that of a desktop, so the page reads the width with `useMediaQuery` rather than
 hiding parts with CSS.
@@ -48,6 +52,8 @@ hiding parts with CSS.
 - No network filter, counters nor « À venir »: the page shows every post of the month, whatever
   the filters chosen on a wider screen.
 
+## Phone
+
 On a phone, below 768 px, the month view gives way to the MobileCalendar mockup (`PhoneCalendar`,
 chosen by `CalendarRoute`); `?vue=semaine` keeps the week view.
 
@@ -63,6 +69,8 @@ chosen by `CalendarRoute`); `?vue=semaine` keeps the week view.
   for admins and editors, « Programmer une publication », which opens the editor.
 - **Reading**: one `GET /calendar` per week, as the week view. The week on screen stays, its day
   busy (`aria-busy`), while the next one loads. No network filter: every post shows.
+
+## Week
 
 The week view (`/calendrier?vue=semaine`, CalendarWeek mockup) shows the week of `?jour=`, or the
 current one: « Semaine du 30 novembre », the arrows of the previous and next weeks around
@@ -103,3 +111,9 @@ detail at the top of the page, as a post of the phone calendar does.
   of the post, without its planned date nor its repetition, then the editor opens the copy
   (`/publier/<new id>`). The button waits while the copy saves; a failure shows « Impossible
   d’enregistrer le brouillon. » with « Réessayer », and the calendar stays.
+
+## Code
+
+In `apps/web/src/`, and `apps/web/e2e/` for the journeys:
+
+- **Calendar**: `features/calendar/`: `CalendarRoute`, `components/CalendarHeader`, `CalendarPage/` with `NetworkFilters`, `MonthGrid` and `MonthSummary`, and `TabletMonth` and `DayPanel` for a tablet, `PhoneCalendar/` with `WeekStrip` for a phone, `components/DayEntries` shared by both, `WeekPage/` with `WeekGrid` and `PostDetail`, `components/NetworkList` and `components/PostPreview` shared with the Review screen, `useHiddenNetworks`, `useDuplicatePost`, `components/MoveDialog` with `useMoveOpening`, `useMovePost` and `useFocusMovedPost`, `useMonthDrag` and `useWeekDrag` over `usePostDrag`, with `usePointerDrag`, `useArrowHold`, `useTurnedPage`, `usePendingMoves`, `useSettledPost`, `components/HeldEvent`, `components/HeldCard` and `components/MoveAnnouncer` for the drag, `components/UnscheduleDialog` with `useUnschedulePost`, the days in `utils/days.ts`, the month in `utils/month.ts`, the week in `utils/week.ts`, `utils/weekLayout.ts` and `utils/weekDrag.ts`, the posts in `utils/entries.ts` and `utils/selectedDay.ts`, the copy in `utils/duplicate.ts`; `utils/posts.ts`: `namePost`, shared with the failure screen

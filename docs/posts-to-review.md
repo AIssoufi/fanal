@@ -8,7 +8,7 @@ prévue le 10 déc. sur 3 comptes » (the network of an only account: « sur You
 « Valider » and « Relire », which both name the post to screen readers. « Valider », for an admin,
 approves the post without a comment (`useReviewDecision`, shared with the Review screen): the card
 goes away, a toast says « Publication validée », the focus goes back to the title, and the list
-and its count read the API again; a refusal shows as on the Review screen. « Relire » opens the
+and its count read the API again; a refusal shows as on the [Review screen](post-reviews.md#review-screen). « Relire » opens the
 Review screen of the post. Above the list, « 2 publications », « 1 publication » or « Aucune »;
 without a post, « Tout est validé. Rien en attente. » in a dashed box.
 

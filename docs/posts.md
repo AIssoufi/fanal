@@ -9,8 +9,8 @@ Open only the page that answers your question.
 | Which routes serve the posts, how the list and the calendar are filtered, where the code is                         | [Routes](post-routes.md)                          |
 | Who may write, change, move, schedule, retry or delete a post; its limits, thread, signature, hashtags and mentions | [Rules](post-rules.md)                            |
 | How a post is submitted, approved, sent back, and a decision cancelled; the Review screen                           | [Reviews](post-reviews.md)                        |
-| What `/validation` lists, and the count of the navigation                                                           | [Posts to review](posts-to-review.md)             |
-| What `/brouillons` lists                                                                                            | [Drafts](drafts-page.md)                          |
+| What `/validation` lists                                                                                            | [Posts to review](posts-to-review.md)             |
+| What `/brouillons` lists, and the counts of the navigation                                                          | [Drafts](drafts-page.md)                          |
 | What the calendar shows, by month and by week, on a computer, a tablet and a phone                                  | [Calendar](calendar-page.md)                      |
 | How a post is moved with « Déplacer », or dragged with a mouse or a finger                                          | [Moves in the calendar](calendar-moves.md)        |
 | How a post is written: counting, toolbar, thread, preview, tablet and phone                                         | [Editor](post-editor.md)                          |

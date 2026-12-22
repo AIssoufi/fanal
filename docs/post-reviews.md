@@ -1,8 +1,10 @@
 # How is a post submitted, approved or sent back?
 
+## Rules of the API
+
 An admin ticks « validation requise » for an editor ([Team](team.md)): the posts of that editor then go out only once an admin approves them (Review mockup). The session tells it in `workspace.requires_review` ([Authentication](authentication.md#routes)), so that the editor offers « Soumettre » instead of « Programmer ».
 
-An account may ask it too (`settings.requires_review`, [Accounts](accounts.md#settings-of-an-account), T17g): a post of an editor that goes out on such an account, among others or alone, goes through a review, even when the posts of that editor do not. A post sent back by a review goes through one again, whatever its accounts are now. The posts of an admin never do (`domain/workspaces.py`, `post_review_required`). The targets of a stored post tell whether their account asks it (`StoredTarget.requires_review`, read from the settings of the account).
+An account may ask it too (`settings.requires_review`, [Accounts](accounts.md#settings-of-an-account)): a post of an editor that goes out on such an account, among others or alone, goes through a review, even when the posts of that editor do not. A post sent back by a review goes through one again, whatever its accounts are now. The posts of an admin never do (`domain/workspaces.py`, `post_review_required`). The targets of a stored post tell whether their account asks it (`StoredTarget.requires_review`, read from the settings of the account).
 
 | Status              | Comes from                                     | Goes to                                                            |
 | ------------------- | ---------------------------------------------- | ------------------------------------------------------------------ |
@@ -26,7 +28,7 @@ The member who submitted the post receives « Votre publication est validée »,
 
 `/validation?publication=<id>` follows the Review mockup (`features/review/`). The route reads the
 post and its history before the screen shows; an id of no post of the workspace shows the not
-found page, and anything but a post id the list of the posts to review (T16d).
+found page, and anything but a post id the list of the posts to review ([Posts to review](posts-to-review.md)).
 
 - **Head** (`ReviewHeader`): « Tableau de bord » back to the dashboard, the name of the post with
   its status, and « Soumise par Hugo Martin hier à 17 h 42 · prévue le jeudi 10 décembre à
@@ -63,3 +65,9 @@ found page, and anything but a post id the list of the posts to review (T16d).
   · hier 17 h 42 », within a minute « à l’instant », an older day « lundi 30 nov. ».
 - A member who is not an admin, or a post that waits for no review, shows the post and its
   history without the decision.
+
+## Code
+
+In `apps/web/src/`, and `apps/web/e2e/` for the journeys:
+
+- **Review**: `features/review/`: `ReviewRoute`, `ReviewPage/` with `ReviewHeader`, `SubmittedPost`, `DecisionCard` and `HistoryCard`, `PendingReviewsPage/` with `PendingPostCard`, `hooks/useReviewDecision/` shared by both, `hooks/useCancelDecision/` for « Annuler ma décision »; texts in `constants/texts.ts`, dates in `utils/dates.ts`, history and submission in `utils/history.ts`, outcomes of a decision in `utils/decision.ts`, the refusal of a cancellation in `utils/cancel.ts`, the posts to review in `utils/pending.ts`; `hooks/useCanReviewPosts/` and `router/utils/review.ts` at the root
