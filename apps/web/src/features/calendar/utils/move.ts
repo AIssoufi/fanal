@@ -1,18 +1,32 @@
 import { ApiError } from '../../../api/ApiError';
+import { NOT_FOUND_STATUS } from '../../../api/constants';
 import { getProblemCode } from '../../../api/problems';
 import type { PostResponse } from '../../../api/types';
 import { fromZonedDateTime, type ZonedDateTime } from '../../../utils/timeZones';
-import { ALREADY_SENT_CODE, CHANGED_STATUSES, PAST_DATE_CODE } from '../constants/move';
-import { MOVE_TEXTS } from '../constants/moveTexts';
+import { DRAG_TOASTS } from '../constants/drag';
+import { MOVE_REFUSAL_CODES, PAST_DATE_CODE } from '../constants/move';
+import { MOVE_TEXTS, MOVE_TOASTS } from '../constants/moveTexts';
+
+/** Why a post cannot move any more, however often the user tries. */
+export type MoveRefusal =
+  /** Someone changed or deleted the post. */
+  | 'changed'
+  /** The post is published or being sent. */
+  | 'sent'
+  /** The post failed to go out. */
+  | 'failed'
+  /** The user has become a viewer. */
+  | 'role'
+  /** The post waits for its review: only an admin moves it. */
+  | 'adminOnly'
+  /** The post is approved, and the posts of the user need a review. */
+  | 'reviewRequired';
 
 /** Why a move did not go through. */
 export type MoveFailure =
   /** The new date has passed. */
   | 'past'
-  /** Someone changed or deleted the post, or the user may not move it any more. */
-  | 'changed'
-  /** The post is published or being sent. */
-  | 'sent'
+  | MoveRefusal
   /** The network or the server failed: the same move may go through later. */
   | 'retry';
 
@@ -27,14 +41,64 @@ export function getMoveFailure(error: unknown): MoveFailure {
   if (!(error instanceof ApiError)) {
     return 'retry';
   }
-  if (getProblemCode(error) === ALREADY_SENT_CODE) {
-    return 'sent';
+  const code = getProblemCode(error) ?? '';
+  if (isRefusalCode(code)) {
+    return MOVE_REFUSAL_CODES[code];
   }
-  if (CHANGED_STATUSES.includes(error.status)) {
+  if (error.status === NOT_FOUND_STATUS) {
     return 'changed';
   }
   const isPast = error.problem?.errors?.some(({ code }) => code === PAST_DATE_CODE) ?? false;
   return isPast ? 'past' : 'retry';
+}
+
+/**
+ * Tells whether the API refuses a move for good with a code.
+ *
+ * @param code Code of a problem.
+ * @returns Whether {@link MOVE_REFUSAL_CODES} gives its reason.
+ */
+function isRefusalCode(code: string): code is keyof typeof MOVE_REFUSAL_CODES {
+  return Object.hasOwn(MOVE_REFUSAL_CODES, code);
+}
+
+/** Toast of each refusal of a move. */
+const REFUSAL_TOASTS: Record<MoveRefusal, string> = {
+  changed: MOVE_TOASTS.changed,
+  sent: MOVE_TOASTS.alreadySent,
+  failed: MOVE_TOASTS.failedPost,
+  role: MOVE_TOASTS.roleNotAllowed,
+  adminOnly: DRAG_TOASTS.adminOnly,
+  reviewRequired: MOVE_TEXTS.reviewRequired,
+};
+
+/**
+ * Tells whether a move failed for good.
+ *
+ * @param failure Why the move failed.
+ * @returns `false` for a past date and a failure to try again.
+ */
+export function isMoveRefusal(failure: MoveFailure): failure is MoveRefusal {
+  return Object.hasOwn(REFUSAL_TOASTS, failure);
+}
+
+/** Parameters of {@link getRefusalToast}. */
+export interface GetRefusalToastParams {
+  /** Why the post did not move. */
+  refusal: MoveRefusal;
+  /** Whether « Annuler » was refused, after a move that was saved. */
+  isUndo?: boolean;
+}
+
+/**
+ * Gives the toast of a refused move, or of its refused « Annuler ».
+ *
+ * @param params The refusal, and what was refused.
+ * @returns The message, the same for both unless the post changed.
+ */
+export function getRefusalToast({ refusal, isUndo = false }: GetRefusalToastParams): string {
+  const isUndoOfChangedPost = isUndo && refusal === 'changed';
+  return isUndoOfChangedPost ? MOVE_TOASTS.undoChanged : REFUSAL_TOASTS[refusal];
 }
 
 /**

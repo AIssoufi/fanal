@@ -66,11 +66,16 @@ The spaces inside the quotes, before « : » and inside the dates and times are 
 | Calendrier | Enregistré | « Publication déplacée au samedi 5 décembre à 12 h 00. » | Avec « Annuler » |
 | Calendrier | Enregistré, à valider | « Publication déplacée au vendredi 18 décembre à 11 h 00. Elle reste à valider. » | Avec « Annuler » |
 | Calendrier | Enregistré, quotidienne | « Publication quotidienne déplacée au mardi 8 décembre à 18 h 00. Les suivantes partiront chaque jour à cette heure. » | Avec « Annuler » |
+| Calendrier | Enregistré, quotidienne et à valider | « Publication quotidienne déplacée au mardi 8 décembre à 18 h 00. Elle reste à valider. » | Avec « Annuler » |
 | Calendrier | Après « Annuler » | « Déplacement annulé : la publication est de nouveau prévue le jeudi 3 décembre à 12 h 00. » | |
 | Calendrier | « Annuler » refusé | « Impossible d’annuler : l’ancienne date est passée. » | Erreur, avec « Fermer » |
 | Calendrier | Échec | « Impossible de déplacer la publication. » | Erreur, avec « Réessayer » |
 | Calendrier | Changée par quelqu’un d’autre | « Cette publication a changé entre-temps : votre déplacement n’a pas été enregistré. » | Erreur, avec « Fermer » ; le calendrier se recharge |
 | Calendrier | Partie entre-temps | « Trop tard pour déplacer : la publication est en cours d’envoi ou déjà partie. » | Erreur, avec « Fermer » ; le calendrier se recharge |
+| Calendrier | En échec entre-temps | « Cette publication est en échec : sa date n’a pas changé. Ouvrez-la pour la réessayer ou la modifier. » | Erreur, avec « Fermer » ; le calendrier se recharge |
+| Calendrier | Rôle devenu lecteur entre-temps | « Vous avez désormais un accès en lecture : la date n’a pas changé. Demandez l’accès rédacteur à un administrateur. » | Erreur, avec « Fermer » ; le calendrier se recharge |
+| Calendrier | À valider ou validée, et plus déplaçable par cette personne | le texte de l’essai refusé | Erreur, avec « Fermer » ; le calendrier se recharge |
+| Calendrier | « Annuler » refusé, publication changée | « Cette publication a changé entre-temps : l’annulation n’a pas été enregistrée. » | Erreur, avec « Fermer » ; le calendrier se recharge |
 | Calendrier | Programmation annulée | « Programmation annulée. La publication est dans les brouillons, à la même date. » | Sans action |
 | Calendrier | Annulation de la programmation, partie entre-temps | « Trop tard pour annuler : la publication est en cours d’envoi ou déjà partie. » | Repris de l’éditeur ; erreur, avec « Fermer » ; le calendrier se recharge |
 | Calendrier | Annulation de la programmation, autre échec | « Impossible d’annuler la programmation. Réessayez dans un instant. » | Repris de l’éditeur ; dans la fenêtre, qui reste ouverte |
