@@ -11,6 +11,12 @@ import { preloadFonts } from './vite-plugins/preloadFonts';
  */
 const LOCAL_MAX_WORKERS = 2;
 
+/**
+ * Timeout of a test of this workspace outside the CI, where several sessions may load the machine.
+ * The CI keeps the default of Vitest, 5 s, to catch a test that has become slow.
+ */
+const LOCAL_TEST_TIMEOUT_MS = 15_000;
+
 /** Whether the tests run in the CI. */
 const isCi = Boolean(process.env.CI);
 
@@ -25,5 +31,6 @@ export default defineConfig({
     // The user journeys of e2e/ run in a browser with Playwright (`pnpm e2e`).
     exclude: [...configDefaults.exclude, 'e2e/**'],
     maxWorkers: isCi ? undefined : LOCAL_MAX_WORKERS,
+    testTimeout: isCi ? undefined : LOCAL_TEST_TIMEOUT_MS,
   },
 });

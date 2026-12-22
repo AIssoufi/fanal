@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 /** Root of the repository, which holds `eslint.config.js`. */
 const REPOSITORY_ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -10,6 +10,9 @@ const RULE_ID = 'no-restricted-syntax';
 
 const UI_STYLE_FILE = 'packages/ui/src/components/Sample/Sample.css.ts';
 const WEB_STYLE_FILE = 'apps/web/src/features/sample/Sample.css.ts';
+
+/** Time ESLint gets to load its configuration and plugins, which is slow on a busy machine. */
+const ESLINT_START_TIMEOUT_MS = 30_000;
 
 /**
  * ESLint with the configuration of the repository, limited to the rule under test. The typed
@@ -63,6 +66,11 @@ const COLOR_NOTATIONS = [
 ];
 
 describe('hard-coded colors in the styles', () => {
+  // The first lint loads the configuration: done here, no test pays for it within its own timeout.
+  beforeAll(async () => {
+    await lintSource({ source: styleOf('vars.color.ink') });
+  }, ESLINT_START_TIMEOUT_MS);
+
   describe.each(COLOR_NOTATIONS)('%s', (color) => {
     it.each([
       ['a string', `'${color}'`],
