@@ -94,6 +94,15 @@ function lift(title: string): void {
 /** Last height of the pointer. */
 let pointerY = PRESS_Y;
 
+/** Title of a post out of the quarters of an hour, on Friday at 09:20. */
+const MATINALE = 'Matinale';
+
+/** Moves the card held away from its place, in pixels, over the hours of its day. */
+function moveCardBy({ date, distance }: { date: string; distance: number }): void {
+  pointerY = PRESS_Y + distance;
+  aimAtElement(rowOf({ date }));
+}
+
 /** Moves the post held over an element, or out of every target. */
 function aimAtElement(element: Element | undefined): void {
   document.elementsFromPoint = () => (element ? [element] : []);
@@ -169,6 +178,33 @@ function serveEvening(): void {
   server.use(
     http.get(apiUrl('/calendar'), () => HttpResponse.json({ items: [...items, evening] })),
   );
+}
+
+/** Adds a post at 09:20 on Friday 4 December to the week, its card pressed at its place. */
+function serveMorning(): void {
+  const items = MOCK_POST_SEEDS.filter(({ title }) => title === SOUFFLAGE).map((seed) =>
+    toMockPost({ seed, now: NOW.getTime() }),
+  );
+  const [first] = items;
+  if (!first) {
+    throw new Error('No post.');
+  }
+  const morning = {
+    ...first,
+    id: '3f0a1b2c-0098-4d5e-9f60-718293a4b5c6',
+    title: MATINALE,
+    scheduled_at: '2026-12-04T08:20:00Z',
+  };
+  server.use(
+    http.get(apiUrl('/calendar'), () => HttpResponse.json({ items: [...items, morning] })),
+  );
+  const hoursTop = PRESS_Y - CARD_OFFSET - getSlotTop('09:20');
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function read(
+    this: HTMLElement,
+  ) {
+    const isHours = this.dataset.dropRow === 'hours';
+    return new DOMRect(0, isHours ? hoursTop : PRESS_Y, 98, isHours ? 672 : 52);
+  });
 }
 
 /**
@@ -564,6 +600,41 @@ describe('WeekPage, dragging a post', () => {
 
     expect(announcement()).toBe('Déplacement abandonné.');
     expect(sent).toEqual([]);
+  });
+
+  it.each([-6, 6])('keeps a post of 09:20 at its place, %i px away', async (distance) => {
+    serveMorning();
+    const sent = recordMoves();
+    await openWeek();
+
+    lift(MATINALE);
+    moveCardBy({ date: '2026-12-04', distance: 40 });
+    expect(announcement()).toMatch(/^vendredi 4\sdécembre, 10\sh\s00$/u);
+    moveCardBy({ date: '2026-12-04', distance });
+    expect(announcement()).toMatch(/^vendredi 4\sdécembre, place d’origine$/u);
+    release();
+
+    expect(announcement()).toBe('Déplacement abandonné.');
+    expect(sent).toEqual([]);
+  });
+
+  it.each([
+    [-7, '2026-12-04T08:15:00Z'],
+    [7, '2026-12-04T08:30:00Z'],
+  ])('moves a post of 09:20 to the nearest step, %i px away', async (distance, scheduledAt) => {
+    serveMorning();
+    const sent = recordMoves();
+    await openWeek();
+
+    lift(MATINALE);
+    moveCardBy({ date: '2026-12-04', distance });
+    release();
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    const [move] = sent as { scheduled_at: string }[];
+    expect(new Date(move?.scheduled_at ?? '')).toEqual(new Date(scheduledAt));
   });
 
   it('details a post with a plain click', async () => {

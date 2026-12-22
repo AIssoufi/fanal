@@ -45,6 +45,9 @@ const MOUSE_HEIGHTS = { middle: 500, low: 840 } as const;
 /** Space between the card and the reason of a refusal, and between it and the window, in pixels. */
 const REASON = { gap: 4, margin: 8 } as const;
 
+/** Half a step of the week, in pixels: a post held closer to its place has not left it. */
+const HALF_STEP = 7;
+
 /** Height of an hour of the grid, in pixels, and the first hour that it shows. */
 const GRID = { hourHeight: 56, firstHour: 8 } as const;
 
@@ -106,13 +109,19 @@ interface PressPostParams {
   grip?: { x: number; y: number };
 }
 
-/** Presses the mouse on the post, once its last landing is over: until then its box still moves. */
+/**
+ * Presses the mouse on the post, once its last landing is over: until then its box still moves.
+ *
+ * @param params The post and where the mouse takes it.
+ * @returns The place of the card in the window.
+ */
 async function pressPost({ page, day, grip = GRIP }: PressPostParams) {
   const post = getPost(page, day);
   await expect(post).toHaveCSS('animation-name', 'none');
-  const { x, y } = await getBox(post);
-  await page.mouse.move(x + grip.x, y + grip.y);
+  const box = await getBox(post);
+  await page.mouse.move(box.x + grip.x, box.y + grip.y);
   await page.mouse.down();
+  return box;
 }
 
 /** Parameters of {@link aimAt}. */
@@ -132,6 +141,24 @@ async function aimAt({ page, day, hour }: AimAtParams) {
   await page.mouse.move(x + GRIP.x, top + GRIP.y, { steps: MOUSE_STEPS });
 }
 
+/** Parameters of {@link nudgePost}. */
+interface NudgePostParams {
+  /** Page of the browser. */
+  page: Page;
+  /** Day of the post, `YYYY-MM-DD`. */
+  day: string;
+  /** Where its card is dropped, in pixels under its place; negative above it. */
+  distance: number;
+}
+
+/** Drags the post an hour down its own day, then drops it close to its place. */
+async function nudgePost({ page, day, distance }: NudgePostParams) {
+  const { x, y } = await pressPost({ page, day });
+  await page.mouse.move(x + GRIP.x, y + GRIP.y + GRID.hourHeight, { steps: MOUSE_STEPS });
+  await page.mouse.move(x + GRIP.x, y + GRIP.y + distance, { steps: MOUSE_STEPS });
+  await page.mouse.up();
+}
+
 test('drags a post to other days and times of the week', async ({ page, request }) => {
   await page.setViewportSize(VIEWPORT);
   await signUpThroughApi({ request, account: WEEK_DRAG_ACCOUNT });
@@ -142,11 +169,33 @@ test('drags a post to other days and times of the week', async ({ page, request 
     await page.goto('/publier');
     await writePost({ page, text: POST_TEXT });
     await page.getByLabel('Date').fill(DAYS.start);
-    await page.getByLabel('Heure').fill('12:00');
+    await page.getByLabel('Heure').fill('12:20');
     await page.locator('main header').first().getByRole('button', { name: 'Programmer' }).click();
     await expect(page.getByRole('dialog', { name: 'Publication programmée' })).toBeVisible();
     await page.goto(`/calendrier?vue=semaine&jour=${DAYS.start}`);
     await expect(getPost(page, DAYS.start)).toBeVisible();
+  });
+
+  await test.step('keeps a post put back less than half a step from its place', async () => {
+    for (const distance of [1 - HALF_STEP, HALF_STEP - 1]) {
+      await nudgePost({ page, day: DAYS.start, distance });
+
+      await expect(page.getByText('Déplacement abandonné.')).toBeAttached();
+      await expect(getPost(page, DAYS.start)).toContainText('12:20');
+    }
+  });
+
+  await test.step('moves it to the nearest step from half a step on', async () => {
+    for (const { distance, time } of [
+      { distance: -HALF_STEP, time: '12:15' },
+      { distance: HALF_STEP, time: '12:30' },
+    ]) {
+      await nudgePost({ page, day: DAYS.start, distance });
+
+      await expect(getPost(page, DAYS.start)).toContainText(time);
+      await page.getByRole('status').getByRole('button', { name: 'Annuler' }).click();
+      await expect(getPost(page, DAYS.start)).toContainText('12:20');
+    }
   });
 
   await test.step('gives up with Escape', async () => {
@@ -173,7 +222,7 @@ test('drags a post to other days and times of the week', async ({ page, request 
     await page.getByRole('status').getByRole('button', { name: 'Annuler' }).click();
 
     await expect(page.getByText(/^Déplacement annulé/u)).toBeVisible();
-    await expect(getPost(page, DAYS.start)).toContainText('12:00');
+    await expect(getPost(page, DAYS.start)).toContainText('12:20');
   });
 
   await test.step('keeps the move after a reload, without any animation when asked', async () => {

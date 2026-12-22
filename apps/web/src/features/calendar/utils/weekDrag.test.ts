@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { WEEK_EVENT_OFFSET_PX } from '../constants/calendar';
 import {
   describeDropSlot,
   type DropSlot,
@@ -35,6 +36,16 @@ function aimAt(params: Partial<GetDropSlotParams>): DropSlot | undefined {
   });
 }
 
+/**
+ * Finds where the card of a post is in its day.
+ *
+ * @param time Time of the post, `HH:MM`.
+ * @returns The distance from the top of the hours to the top of the card, in pixels.
+ */
+function getCardTop(time: string): number {
+  return getSlotTop(time) + WEEK_EVENT_OFFSET_PX;
+}
+
 describe('readSlotTime', () => {
   it.each([
     [2, '08:00'],
@@ -43,13 +54,63 @@ describe('readSlotTime', () => {
     [16, '08:15'],
     [380, '14:45'],
     [618, '19:00'],
-  ])('reads a card at %i px as %s', (top, time) => {
-    expect(readSlotTime(top)).toBe(time);
+  ])('reads a card at %i px as %s', (cardTop, time) => {
+    expect(readSlotTime({ cardTop, date: '2026-12-04', origin: ORIGIN })).toBe(time);
   });
 
   it('keeps the time from 08:00 to 19:00 for a card out of the hours', () => {
-    expect(readSlotTime(-300)).toBe('08:00');
-    expect(readSlotTime(5000)).toBe('19:00');
+    expect(readSlotTime({ cardTop: -300, date: '2026-12-04', origin: ORIGIN })).toBe('08:00');
+    expect(readSlotTime({ cardTop: 5000, date: '2026-12-04', origin: ORIGIN })).toBe('19:00');
+  });
+
+  it.each([
+    ['09:20', 0, '09:20'],
+    ['09:20', -6, '09:20'],
+    ['09:20', 6, '09:20'],
+    ['09:20', -7, '09:15'],
+    ['09:20', -11, '09:15'],
+    ['09:20', -12, '09:00'],
+    ['09:20', -26, '08:45'],
+    ['09:20', 7, '09:30'],
+    ['09:20', 16, '09:30'],
+    ['09:20', 17, '09:45'],
+    ['09:15', -6, '09:15'],
+    ['09:15', 6, '09:15'],
+    ['09:15', -8, '09:00'],
+    ['09:15', 7, '09:30'],
+    ['09:16', -7, '09:15'],
+    ['09:16', 7, '09:30'],
+    ['08:00', -40, '08:00'],
+    ['08:05', -7, '08:00'],
+    ['19:00', 40, '19:00'],
+    ['18:55', 7, '19:00'],
+  ])('reads a post of %s held %i px away from its place as %s', (ownTime, distance, time) => {
+    const origin = { date: '2026-12-03', time: ownTime };
+    expect(
+      readSlotTime({ cardTop: getCardTop(ownTime) + distance, date: origin.date, origin }),
+    ).toBe(time);
+  });
+
+  it.each([-1 / 64, 0, 1 / 64])('leaves the place at 7 px, laid out %f px away', (shift) => {
+    const origin = { date: '2026-12-03', time: '09:20' };
+    const cardTop = getCardTop(origin.time) + shift;
+
+    expect(readSlotTime({ cardTop: cardTop + 7, date: origin.date, origin })).toBe('09:30');
+    expect(readSlotTime({ cardTop: cardTop - 7, date: origin.date, origin })).toBe('09:15');
+  });
+
+  it('gives the nearest step on another day, at the very time of the post', () => {
+    const origin = { date: '2026-12-03', time: '09:20' };
+    const cardTop = getCardTop(origin.time);
+
+    expect(readSlotTime({ cardTop, date: '2026-12-04', origin })).toBe('09:15');
+  });
+
+  it.each(['07:58', '19:05', 'bad'])('has no place in the hours for a post of "%s"', (time) => {
+    const origin = { date: '2026-12-03', time };
+
+    expect(readSlotTime({ cardTop: getCardTop('08:00'), date: origin.date, origin })).toBe('08:00');
+    expect(readSlotTime({ cardTop: getCardTop('19:05'), date: origin.date, origin })).toBe('19:00');
   });
 });
 
@@ -82,10 +143,11 @@ describe('getDropSlot', () => {
     expect(aimAt({ ...origin, origin })).toEqual({ kind: 'own', row: 'hours', ...origin });
   });
 
-  it('takes the nearest slot as the place of a post out of the quarters, at its own time', () => {
+  it('takes a post out of the quarters at every step around its own time', () => {
     const origin = { date: '2026-12-04', time: '14:40' };
 
-    expect(aimAt({ origin })).toMatchObject({ kind: 'own', time: '14:40' });
+    expect(aimAt({ origin, time: '14:40' })).toMatchObject({ kind: 'own', time: '14:40' });
+    expect(aimAt({ origin })).toMatchObject({ kind: 'open', time: '14:45' });
     expect(aimAt({ origin, time: '14:30' })).toMatchObject({ kind: 'open', time: '14:30' });
   });
 
