@@ -1432,6 +1432,115 @@
         }
       }
     },
+    "/posts/{post_id}/move": {
+      "post": {
+        "tags": [
+          "posts"
+        ],
+        "summary": "Move a post to another date",
+        "description": "Changes the planned date of a post and nothing else: it keeps its status and its repetition, and the jobs that wait to publish it follow the new date. The body gives the date that the user saw, as the API answered it: when the post has another one by now, 409 `post-changed`. A draft and a post sent back by a review move for admins and editors; a post that waits for a review for admins only, else 403 `post-move-admin-only`; a scheduled post for admins and for the editors whose post needs no review, else 403 `post-move-review-required`. A post published or being sent answers 409 `post-already-sent`, a failed one 409 `post-move-failed-post`. A new date that is not ahead answers 422 `past_date`. A refusal changes nothing; `move` of each post tells beforehand whether the user may move it. Admins and editors only: a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The posts are those of the workspace of the user: a post of another workspace answers 404.",
+        "operationId": "move_posts_item_posts__post_id__move_post",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostMoveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The post, at its new date.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/posts/{post_id}/schedule": {
       "post": {
         "tags": [
@@ -5078,6 +5187,19 @@
         "title": "MentionResponse",
         "description": "An account of a network that the text of a post may mention."
       },
+      "MoveRefusal": {
+        "type": "string",
+        "enum": [
+          "role_not_allowed",
+          "admin_only",
+          "review_required",
+          "published",
+          "being_sent",
+          "failed"
+        ],
+        "title": "MoveRefusal",
+        "description": "Why a member cannot move a post to another date."
+      },
       "Network": {
         "type": "string",
         "enum": [
@@ -5529,6 +5651,72 @@
         "title": "PostListResponse",
         "description": "Posts of the workspace that the filters keep, in the order asked."
       },
+      "PostMoveRequest": {
+        "properties": {
+          "scheduled_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled At",
+            "description": "New planned date, ahead of now, with its offset; answered in UTC.",
+            "examples": [
+              "2026-12-04T16:30:00Z"
+            ]
+          },
+          "seen_scheduled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen Scheduled At",
+            "description": "Planned date that the user saw, as `scheduled_at` of the post gave it; null for a draft without a date.",
+            "examples": [
+              "2026-12-03T08:15:00Z"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "scheduled_at",
+          "seen_scheduled_at"
+        ],
+        "title": "PostMoveRequest",
+        "description": "New date of a post, and the one that the user saw."
+      },
+      "PostMoveResponse": {
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed",
+            "description": "Whether `POST /posts/{post_id}/move` takes the post, at a date ahead."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoveRefusal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it does not, none when it does: `role_not_allowed` for a viewer, `admin_only` for an editor on a post that waits for a review, `review_required` for an editor on a scheduled post that a review covers, `published`, `being_sent` or `failed`.",
+            "examples": [
+              null
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed",
+          "reason"
+        ],
+        "title": "PostMoveResponse",
+        "description": "Whether the signed-in user may move a post to another date."
+      },
       "PostResponse": {
         "properties": {
           "id": {
@@ -5627,6 +5815,10 @@
             "title": "Media",
             "description": "Media of the library that the post shows, in their order; empty without."
           },
+          "move": {
+            "$ref": "#/components/schemas/PostMoveResponse",
+            "description": "Whether the signed-in user may move the post to another date, and why not."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -5655,6 +5847,7 @@
           "thread",
           "targets",
           "media",
+          "move",
           "created_at",
           "updated_at"
         ],

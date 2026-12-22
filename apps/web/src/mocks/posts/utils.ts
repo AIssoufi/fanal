@@ -1,4 +1,10 @@
-import type { PostResponse, PostSort, PostStatus, PostTargetResponse } from '../../api/types';
+import type {
+  PostMoveResponse,
+  PostResponse,
+  PostSort,
+  PostStatus,
+  PostTargetResponse,
+} from '../../api/types';
 import { findMockNetworkAccount } from '../accounts/postAccounts';
 import { mockAccountsState } from '../accounts/state';
 import { mockMediaState } from '../media/state';
@@ -78,6 +84,23 @@ function toMockTargets(seed: MockPostSeed): PostTargetResponse[] {
 }
 
 /**
+ * Tells whether a post of the mocks may move to another date, as the API answers it to an admin,
+ * the role of the demo account.
+ *
+ * @param params The post of the mocks and the time of the request.
+ * @returns Whether it may move and, if not, why.
+ */
+export function toMockMove({ seed, now }: ToMockPostParams): PostMoveResponse {
+  const isDateReached = seed.scheduledAt !== null && Date.parse(seed.scheduledAt) <= now;
+  const isBeingSent = seed.status === 'scheduled' && isDateReached;
+  if (isBeingSent) return { allowed: false, reason: 'being_sent' };
+  if (seed.status === 'published' || seed.status === 'failed') {
+    return { allowed: false, reason: seed.status };
+  }
+  return { allowed: true, reason: null };
+}
+
+/**
  * Builds the post that the API answers from a post of the mocks.
  *
  * @param params The post of the mocks and the time of the request.
@@ -100,6 +123,7 @@ export function toMockPost({ seed, now }: ToMockPostParams): PostResponse {
       const media = findMockMedia({ mediaId, state: mockMediaState });
       return media ? [media] : [];
     }),
+    move: toMockMove({ seed, now }),
     created_at: new Date(seed.createdAt ?? changedAt).toISOString(),
     updated_at: new Date(changedAt).toISOString(),
   };

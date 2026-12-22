@@ -17,6 +17,7 @@ import {
   listWorkspaceMockPosts,
   readMockPostFilters,
   stampMockChange,
+  toMockMove,
   toMockPost,
 } from './utils';
 
@@ -113,6 +114,30 @@ describe('readMockPostFilters', () => {
   it('keeps everything without parameters', () => {
     expect(ANY).toEqual({ statuses: [], network: null, query: '', sort: 'updated' });
   });
+});
+
+describe('toMockMove', () => {
+  const AHEAD = new Date(NOW + 1).toISOString();
+  const REACHED = new Date(NOW).toISOString();
+
+  it.each([
+    { status: 'draft', scheduledAt: null, reason: null },
+    { status: 'draft', scheduledAt: REACHED, reason: null },
+    { status: 'changes_requested', scheduledAt: AHEAD, reason: null },
+    { status: 'pending_review', scheduledAt: REACHED, reason: null },
+    { status: 'scheduled', scheduledAt: AHEAD, reason: null },
+    { status: 'scheduled', scheduledAt: REACHED, reason: 'being_sent' },
+    { status: 'published', scheduledAt: REACHED, reason: 'published' },
+    { status: 'failed', scheduledAt: REACHED, reason: 'failed' },
+  ] as const)(
+    'gives $reason for a $status post planned at $scheduledAt',
+    ({ status, scheduledAt, reason }) => {
+      expect(toMockMove({ seed: { ...THREAD, status, scheduledAt }, now: NOW })).toEqual({
+        allowed: reason === null,
+        reason,
+      });
+    },
+  );
 });
 
 describe('toMockPost', () => {

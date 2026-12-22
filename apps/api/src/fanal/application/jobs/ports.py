@@ -47,6 +47,18 @@ class JobQueue(Protocol):
         stays: it finds the change once it runs."""
         ...
 
+    async def reschedule_queued(
+        self, *, kind: str, workspace_id: uuid.UUID, matching: JobPayload, run_at: datetime
+    ) -> bool:
+        """Make the queued jobs of a kind and a workspace whose payload holds the values of
+        `matching` due at `run_at`, all of them or none.
+
+        Returns:
+            Whether they now are: false, without any change, when a dispatcher runs one of them
+            at that moment.
+        """
+        ...
+
 
 class JobOutcome(StrEnum):
     """What running a job did, as the dispatcher counts it."""

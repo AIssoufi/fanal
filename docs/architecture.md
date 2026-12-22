@@ -80,17 +80,17 @@ Layered architecture:
 3. **adapters**: SQLAlchemy repositories, R2 storage, e-mails, network connectors.
 4. **api**: FastAPI routers, schemas, authentication.
 
-| Resource | Main routes                                                                                                                                                   | Screens                                                 |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| auth     | POST /auth/signup, /auth/login, /auth/refresh, /auth/logout, /auth/password-reset, /auth/password-reset/check, /auth/password-reset/confirm                   | Connexion, Créer un compte, Mot de passe oublié         |
-| posts    | GET and POST /posts, PATCH and DELETE /posts/{id}, POST /posts/{id}/schedule, /publish-now, /submit, /approve, /request-changes, GET /posts/{id}/history      | Nouvelle publication, Créer un fil, Brouillons, Relire  |
-| calendar | GET /calendar?from=&to=&networks=                                                                                                                             | Calendrier, month and week                              |
-| media    | POST /media/upload-url, GET /media, PATCH /media/{id}                                                                                                         | Ajouter un média                                        |
-| accounts | GET /accounts, POST /accounts/connect/{network}, GET /accounts/callback/{network}, PATCH /accounts/{id}, POST /accounts/{id}/reconnect, DELETE /accounts/{id} | Comptes, Connecter, Reconnecter, Paramètres d’un compte |
-| team     | GET /members, PATCH /members/{id}, POST /invitations, GET /invitations/{token}, POST /invitations/{token}/accept, POST /access-requests                       | Comptes et équipe, Inviter un membre, Accès refusé      |
-| stats    | GET /stats?period=7d, 30d or 90d                                                                                                                              | Statistiques, Tableau de bord                           |
-| me       | GET and PATCH /me, POST /me/password                                                                                                                          | Mon profil                                              |
-| internal | POST /internal/dispatch, POST /internal/demo-reset                                                                                                            | Called by Cloud Scheduler                               |
+| Resource | Main routes                                                                                                                                                     | Screens                                                 |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| auth     | POST /auth/signup, /auth/login, /auth/refresh, /auth/logout, /auth/password-reset, /auth/password-reset/check, /auth/password-reset/confirm                     | Connexion, Créer un compte, Mot de passe oublié         |
+| posts    | GET and POST /posts, PATCH and DELETE /posts/{id}, POST /posts/{id}/move, /schedule, /publish-now, /submit, /approve, /request-changes, GET /posts/{id}/history | Nouvelle publication, Créer un fil, Brouillons, Relire  |
+| calendar | GET /calendar?from=&to=&networks=                                                                                                                               | Calendrier, month and week                              |
+| media    | POST /media/upload-url, GET /media, PATCH /media/{id}                                                                                                           | Ajouter un média                                        |
+| accounts | GET /accounts, POST /accounts/connect/{network}, GET /accounts/callback/{network}, PATCH /accounts/{id}, POST /accounts/{id}/reconnect, DELETE /accounts/{id}   | Comptes, Connecter, Reconnecter, Paramètres d’un compte |
+| team     | GET /members, PATCH /members/{id}, POST /invitations, GET /invitations/{token}, POST /invitations/{token}/accept, POST /access-requests                         | Comptes et équipe, Inviter un membre, Accès refusé      |
+| stats    | GET /stats?period=7d, 30d or 90d                                                                                                                                | Statistiques, Tableau de bord                           |
+| me       | GET and PATCH /me, POST /me/password                                                                                                                            | Mon profil                                              |
+| internal | POST /internal/dispatch, POST /internal/demo-reset                                                                                                              | Called by Cloud Scheduler                               |
 
 Errors in the JSON "problem details" format (RFC 9457).
 

@@ -247,6 +247,18 @@ class PostRepository(Protocol):
         """Make a post of a workspace scheduled for `scheduled_at`, changed at `now`."""
         ...
 
+    async def save_date(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        post_id: uuid.UUID,
+        scheduled_at: datetime,
+        now: datetime,
+    ) -> None:
+        """Change the planned date of a post of a workspace, changed at `now`; its status
+        stays."""
+        ...
+
     async def save_status(
         self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, status: PostStatus, now: datetime
     ) -> None:

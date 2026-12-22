@@ -13,6 +13,7 @@ from fanal.domain.posts import (
     REVIEW_COMMENT_MAX_LENGTH,
     THREAD_MAX_COUNT,
     TITLE_MAX_LENGTH,
+    MoveRefusal,
     PostEventKind,
     PostStatus,
     RepeatRule,
@@ -189,6 +190,22 @@ class PostTargetResponse(BaseModel):
     )
 
 
+class PostMoveResponse(BaseModel):
+    """Whether the signed-in user may move a post to another date."""
+
+    allowed: bool = Field(
+        description="Whether `POST /posts/{post_id}/move` takes the post, at a date ahead."
+    )
+    reason: MoveRefusal | None = Field(
+        description=(
+            "Why it does not, none when it does: `role_not_allowed` for a viewer, `admin_only` "
+            "for an editor on a post that waits for a review, `review_required` for an editor "
+            "on a scheduled post that a review covers, `published`, `being_sent` or `failed`."
+        ),
+        examples=[None],
+    )
+
+
 class PostResponse(BaseModel):
     """Post of the workspace, with its thread, the accounts it goes out on and its media."""
 
@@ -219,6 +236,9 @@ class PostResponse(BaseModel):
     )
     media: list[MediaResponse] = Field(
         description="Media of the library that the post shows, in their order; empty without."
+    )
+    move: PostMoveResponse = Field(
+        description="Whether the signed-in user may move the post to another date, and why not."
     )
     created_at: datetime = Field(description="When the post was written, in UTC.")
     updated_at: datetime = Field(
@@ -349,3 +369,19 @@ class PostUpdateRequest(BaseModel):
     repeat_rule: Repeat = None
     thread: Thread | None = None
     media_ids: MediaIds | None = None
+
+
+class PostMoveRequest(BaseModel):
+    """New date of a post, and the one that the user saw."""
+
+    scheduled_at: Annotated[AwareDatetime, AfterValidator(to_utc)] = Field(
+        description="New planned date, ahead of now, with its offset; answered in UTC.",
+        examples=[EXAMPLE_SCHEDULED_AT],
+    )
+    seen_scheduled_at: Annotated[AwareDatetime, AfterValidator(to_utc)] | None = Field(
+        description=(
+            "Planned date that the user saw, as `scheduled_at` of the post gave it; null for a "
+            "draft without a date."
+        ),
+        examples=[EXAMPLE_UPDATED_AT],
+    )

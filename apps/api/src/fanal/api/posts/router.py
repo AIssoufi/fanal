@@ -1,5 +1,5 @@
 """Routes of the posts of the workspace of the signed-in user: listing, reading, writing,
-changing, deleting, scheduling and reviewing them."""
+changing, deleting, moving, scheduling and reviewing them."""
 
 import uuid
 from http import HTTPStatus
@@ -8,9 +8,8 @@ from typing import Annotated
 from fastapi import APIRouter, Body, Query
 
 from fanal.api.auth.dependencies import Caller
-from fanal.api.media.dependencies import Storage
-from fanal.api.media.router import media_response
 from fanal.api.posts.dependencies import Services
+from fanal.api.posts.responses import Presenter
 from fanal.api.posts.schemas import (
     QUERY_MAX_LENGTH,
     ApprovalRequest,
@@ -20,12 +19,11 @@ from fanal.api.posts.schemas import (
     PostEventResponse,
     PostHistoryResponse,
     PostListResponse,
+    PostMoveRequest,
     PostResponse,
-    PostTargetResponse,
     PostUpdateRequest,
 )
 from fanal.api.problems import problem_responses
-from fanal.application.media.ports import MediaStorage
 from fanal.application.posts.approve_post import approve_post
 from fanal.application.posts.cancel_decision import cancel_decision
 from fanal.application.posts.create_post import create_post
@@ -33,13 +31,13 @@ from fanal.application.posts.delete_post import delete_post
 from fanal.application.posts.get_post import get_post
 from fanal.application.posts.get_post_history import get_post_history
 from fanal.application.posts.list_posts import list_posts
+from fanal.application.posts.move_post import move_post
 from fanal.application.posts.ports import (
     KEEP,
     NewPost,
     PostChanges,
     PostEvent,
     PostFilters,
-    StoredPost,
 )
 from fanal.application.posts.publish_post_now import publish_post_now
 from fanal.application.posts.request_post_changes import request_post_changes
@@ -100,42 +98,6 @@ READY_DESCRIPTION = (
 """What a post needs to go out, for the descriptions of the routes that schedule one."""
 
 
-def post_response(post: StoredPost, storage: MediaStorage) -> PostResponse:
-    """Return the body of a post, with the addresses of the files of its media."""
-    return PostResponse(
-        id=post.id,
-        title=post.title,
-        body=post.body,
-        status=post.status,
-        scheduled_at=post.scheduled_at,
-        repeat_rule=post.repeat_rule,
-        author=(
-            None
-            if post.author is None
-            else PostAuthorResponse(id=post.author.id, name=post.author.name)
-        ),
-        thread=list(post.thread),
-        targets=[
-            PostTargetResponse(
-                account_id=target.account_id,
-                network=target.network,
-                display_name=target.display_name,
-                handle=target.handle,
-                status=target.status,
-                published_at=target.published_at,
-                network_answer=target.network_answer,
-                attempts=target.attempts,
-                first_attempt_at=target.first_attempt_at,
-                last_attempt_at=target.last_attempt_at,
-            )
-            for target in post.targets
-        ],
-        media=[media_response(media, storage) for media in post.media],
-        created_at=post.created_at,
-        updated_at=post.updated_at,
-    )
-
-
 def post_changes(body: PostUpdateRequest) -> PostChanges:
     """Return the changes of a body: a field left out keeps its value, and so do a null body,
     null accounts, a null thread and null media, while a null title, date or repetition is
@@ -171,7 +133,7 @@ def post_changes(body: PostUpdateRequest) -> PostChanges:
 async def get_posts(
     caller: Caller,
     services: Services,
-    storage: Storage,
+    presenter: Presenter,
     status: Annotated[
         list[PostStatus],
         Query(
@@ -203,7 +165,7 @@ async def get_posts(
     networks = frozenset() if network is None else frozenset({network})
     filters = PostFilters(statuses=frozenset(status), networks=networks, query=q, sort=sort)
     posts = await list_posts(caller=caller, filters=filters, services=services)
-    return PostListResponse(items=[post_response(post, storage) for post in posts])
+    return PostListResponse(items=await presenter.many(posts))
 
 
 @router.post(
@@ -225,7 +187,7 @@ async def get_posts(
     ),
 )
 async def post_posts(
-    body: PostCreateRequest, caller: Caller, services: Services, storage: Storage
+    body: PostCreateRequest, caller: Caller, services: Services, presenter: Presenter
 ) -> PostResponse:
     """Save a new draft of the caller."""
     post = NewPost(
@@ -237,7 +199,7 @@ async def post_posts(
         thread=tuple(body.thread),
         media_ids=tuple(body.media_ids),
     )
-    return post_response(await create_post(caller=caller, post=post, services=services), storage)
+    return await presenter.one(await create_post(caller=caller, post=post, services=services))
 
 
 @router.get(
@@ -257,10 +219,10 @@ async def post_posts(
     ),
 )
 async def get_posts_item(
-    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+    post_id: uuid.UUID, caller: Caller, services: Services, presenter: Presenter
 ) -> PostResponse:
     """Return a post of the workspace of the caller."""
-    return post_response(await get_post(caller=caller, post_id=post_id, services=services), storage)
+    return await presenter.one(await get_post(caller=caller, post_id=post_id, services=services))
 
 
 @router.patch(
@@ -288,13 +250,13 @@ async def patch_post(
     body: PostUpdateRequest,
     caller: Caller,
     services: Services,
-    storage: Storage,
+    presenter: Presenter,
 ) -> PostResponse:
     """Change a post of the workspace of the caller."""
     post = await update_post(
         caller=caller, post_id=post_id, changes=post_changes(body), services=services
     )
-    return post_response(post, storage)
+    return await presenter.one(post)
 
 
 @router.delete(
@@ -321,6 +283,50 @@ async def delete_posts_item(post_id: uuid.UUID, caller: Caller, services: Servic
 
 
 @router.post(
+    "/{post_id}/move",
+    summary="Move a post to another date",
+    description=(
+        "Changes the planned date of a post and nothing else: it keeps its status and its "
+        "repetition, and the jobs that wait to publish it follow the new date. The body gives "
+        "the date that the user saw, as the API answered it: when the post has another one by "
+        "now, 409 `post-changed`. A draft and a post sent back by a review move for admins and "
+        "editors; a post that waits for a review for admins only, else 403 "
+        "`post-move-admin-only`; a scheduled post for admins and for the editors whose post "
+        "needs no review, else 403 `post-move-review-required`. A post published or being sent "
+        "answers 409 `post-already-sent`, a failed one 409 `post-move-failed-post`. A new date "
+        "that is not ahead answers 422 `past_date`. A refusal changes nothing; `move` of each "
+        f"post tells beforehand whether the user may move it. {WRITERS_DESCRIPTION} "
+        f"{SIGNED_IN_DESCRIPTION}"
+    ),
+    response_description="The post, at its new date.",
+    responses=problem_responses(
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    ),
+)
+async def move_posts_item(
+    post_id: uuid.UUID,
+    body: PostMoveRequest,
+    caller: Caller,
+    services: Services,
+    presenter: Presenter,
+) -> PostResponse:
+    """Move a post of the workspace of the caller to another date."""
+    post = await move_post(
+        caller=caller,
+        post_id=post_id,
+        scheduled_at=body.scheduled_at,
+        seen_scheduled_at=body.seen_scheduled_at,
+        services=services,
+    )
+    return await presenter.one(post)
+
+
+@router.post(
     "/{post_id}/schedule",
     summary="Schedule a post",
     description=(
@@ -340,11 +346,11 @@ async def delete_posts_item(post_id: uuid.UUID, caller: Caller, services: Servic
     ),
 )
 async def schedule_posts_item(
-    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+    post_id: uuid.UUID, caller: Caller, services: Services, presenter: Presenter
 ) -> PostResponse:
     """Schedule a draft of the workspace of the caller for its planned date."""
     post = await schedule_post(caller=caller, post_id=post_id, services=services)
-    return post_response(post, storage)
+    return await presenter.one(post)
 
 
 @router.post(
@@ -368,11 +374,11 @@ async def schedule_posts_item(
     ),
 )
 async def publish_posts_item_now(
-    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+    post_id: uuid.UUID, caller: Caller, services: Services, presenter: Presenter
 ) -> PostResponse:
     """Schedule a draft of the workspace of the caller for now."""
     post = await publish_post_now(caller=caller, post_id=post_id, services=services)
-    return post_response(post, storage)
+    return await presenter.one(post)
 
 
 @router.post(
@@ -399,11 +405,11 @@ async def publish_posts_item_now(
     ),
 )
 async def unschedule_posts_item(
-    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+    post_id: uuid.UUID, caller: Caller, services: Services, presenter: Presenter
 ) -> PostResponse:
     """Send a scheduled or failed post of the workspace of the caller back to the drafts."""
     post = await unschedule_post(caller=caller, post_id=post_id, services=services)
-    return post_response(post, storage)
+    return await presenter.one(post)
 
 
 @router.post(
@@ -427,11 +433,11 @@ async def unschedule_posts_item(
     ),
 )
 async def retry_posts_item(
-    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+    post_id: uuid.UUID, caller: Caller, services: Services, presenter: Presenter
 ) -> PostResponse:
     """Send a failed post of the workspace of the caller again as it is."""
     post = await retry_post(caller=caller, post_id=post_id, services=services)
-    return post_response(post, storage)
+    return await presenter.one(post)
 
 
 def event_response(event: PostEvent) -> PostEventResponse:
@@ -470,11 +476,11 @@ def event_response(event: PostEvent) -> PostEventResponse:
     ),
 )
 async def submit_posts_item(
-    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+    post_id: uuid.UUID, caller: Caller, services: Services, presenter: Presenter
 ) -> PostResponse:
     """Submit a post of the workspace of the caller to its admins."""
     post = await submit_post(caller=caller, post_id=post_id, services=services)
-    return post_response(post, storage)
+    return await presenter.one(post)
 
 
 @router.post(
@@ -501,13 +507,13 @@ async def approve_posts_item(
     post_id: uuid.UUID,
     caller: Caller,
     services: Services,
-    storage: Storage,
+    presenter: Presenter,
     body: Annotated[ApprovalRequest | None, Body()] = None,
 ) -> PostResponse:
     """Approve a submitted post of the workspace of the caller, which schedules it."""
     comment = body.comment if body is not None else None
     post = await approve_post(caller=caller, post_id=post_id, comment=comment, services=services)
-    return post_response(post, storage)
+    return await presenter.one(post)
 
 
 @router.post(
@@ -535,13 +541,13 @@ async def request_changes_posts_item(
     body: ChangesRequest,
     caller: Caller,
     services: Services,
-    storage: Storage,
+    presenter: Presenter,
 ) -> PostResponse:
     """Send a submitted post of the workspace of the caller back to its author."""
     post = await request_post_changes(
         caller=caller, post_id=post_id, comment=body.comment, services=services
     )
-    return post_response(post, storage)
+    return await presenter.one(post)
 
 
 @router.post(
@@ -568,11 +574,11 @@ async def request_changes_posts_item(
     ),
 )
 async def cancel_decision_posts_item(
-    post_id: uuid.UUID, caller: Caller, services: Services, storage: Storage
+    post_id: uuid.UUID, caller: Caller, services: Services, presenter: Presenter
 ) -> PostResponse:
     """Cancel the last decision of the caller on a post of their workspace."""
     post = await cancel_decision(caller=caller, post_id=post_id, services=services)
-    return post_response(post, storage)
+    return await presenter.one(post)
 
 
 @router.get(

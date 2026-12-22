@@ -28,6 +28,18 @@ The dispatcher locks the post, then the target, so that the jobs of the targets 
 - **Tries**: the target counts each try in `attempts`, with the start of the first and of the last (`first_attempt_at`, `last_attempt_at`), which the failure screen shows: « 5 tentatives entre 10 h 00 et 10 h 36 ». A try starts when the dispatcher takes its job, before the call to the network.
 - **Post**: once every target is settled, the post becomes `published`, or `failed` when one target failed, as the PublishFailed mockup shows it.
 
+## Moving a post
+
+`POST /posts/{id}/move` changes the date of a post ([Posts](posts.md#rules)). For a scheduled post, the same transaction gives the new date to the queued `publish_target` jobs of all its accounts (`SqlJobs.reschedule_queued`): the jobs keep their rows, so none stays at the former date and the post goes out once. The dispatcher gets a wake-up at the new date; the one of the former date finds nothing to run.
+
+A move and a dispatcher never both win:
+
+- **The dispatcher holds the post**: the move waits for it, then finds the post published, or its sending started, and answers 409 `post-already-sent`.
+- **The dispatcher holds a job, not yet its post**: the move does not wait, since both could then lock forever (`SKIP LOCKED`). It answers the same 409 and changes nothing: that job would otherwise publish the moved post at once.
+- **The move holds the jobs**: the dispatcher skips them, and finds them at their new date later.
+
+A post counts as being sent from its planned date on, or once a try started on one of its accounts.
+
 ## Failed posts
 
 - **E-mail**: the transaction that fails a post queues a `send_email` job for its author, due at once, so the author gets one e-mail per failure (`application/publishing/failure_notice.py`). It names the post by its title, or else by the first 50 characters of its text, cut between two words, and the networks that refused it, then links to the page of the post, `<WEB_APP_URL>/publier/<id>`, where the failure screen shows the answer of each network (T13f). An author who deleted their account gets none. The text is in `application/emails/messages.py` ([E-mails](emails.md)); Resend delivers it in production, and the logs hold it on a developer's machine.
@@ -39,7 +51,7 @@ The dispatcher locks the post, then the target, so that the jobs of the targets 
 A post whose `repeat_rule` is `daily` comes back each day at the same time, as the Main mockup says it: « puis chaque jour à la même heure » (`application/publishing/repeat_post.py`).
 
 - **When**: once the post is published, in the transaction that publishes it, which happens once: two dispatchers never repeat it twice. A post that failed does not come back until it goes out.
-- **What**: a new scheduled post, with the title, the text, the thread, the media, the author and the repetition of the first one, a pending target per account, and its `publish_target` jobs. The published post stays as it was, and the new one carries the repetition on. A scheduled post can be neither changed nor deleted: the series stops once `POST /posts/{id}/unschedule` (« Annuler la programmation ») sends the next post back to the drafts, where its repetition can be cleared or the draft deleted.
+- **What**: a new scheduled post, with the title, the text, the thread, the media, the author and the repetition of the first one, a pending target per account, and its `publish_target` jobs. The published post stays as it was, and the new one carries the repetition on. A scheduled post cannot be deleted, and only its date changes, through `POST /posts/{id}/move`, which moves the rest of the series with it. The series stops once `POST /posts/{id}/unschedule` (« Annuler la programmation ») sends the next post back to the drafts, where its repetition can be cleared or the draft deleted.
 - **Date**: the same time of the day in the time zone of the author (`Europe/Paris` once they deleted their account, `fanal/domain/posts.py`), which stays across the changes of daylight saving time: 10 a.m. in Paris stays 10 a.m. in summer. It falls on the first day still to come, so a post published days late skips the days gone rather than piling them up.
 - **Review**: the next post goes out without a new review, since its content is the one approved.
 

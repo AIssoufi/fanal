@@ -95,6 +95,8 @@ class FakePost:
     """Status of the target of each account, pending when missing."""
     published_at: dict[uuid.UUID, datetime] = field(default_factory=dict)
     """Time of the publishing of each target published."""
+    attempts: dict[uuid.UUID, int] = field(default_factory=dict)
+    """Tries of the target of each account, 0 when missing."""
     events: list[PostEvent] = field(default_factory=list)
     """Submissions and decisions of the reviews, in the order they were saved."""
     reviews: list[StoredReview] = field(default_factory=list)
@@ -216,6 +218,8 @@ class InMemoryPosts:
                     display_name=account.display_name,
                     handle=account.handle,
                     status=post.target_statuses.get(account.id, TargetStatus.PENDING),
+                    published_at=post.published_at.get(account.id),
+                    attempts=post.attempts.get(account.id, 0),
                     requires_review=account.settings.requires_review,
                     signature=account.settings.signature,
                 )
@@ -405,6 +409,19 @@ class InMemoryPosts:
         post.status = PostStatus.SCHEDULED
         post.scheduled_at = scheduled_at
         post.updated_at = now
+
+    async def save_date(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        post_id: uuid.UUID,
+        scheduled_at: datetime,
+        now: datetime,
+    ) -> None:
+        post = self.by_id(post_id)
+        assert post is not None
+        assert post.workspace_id == workspace_id
+        post.scheduled_at, post.updated_at = scheduled_at, now
 
     async def save_status(
         self, *, workspace_id: uuid.UUID, post_id: uuid.UUID, status: PostStatus, now: datetime

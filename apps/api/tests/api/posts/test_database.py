@@ -1,11 +1,12 @@
 """Tests of the routes of the posts and of the social accounts on Postgres: a whole draft
-cycle, its scheduling, its publishing by the dispatcher, the repetition of a daily post, the
-return of a post to the drafts and its failure, and the isolation of the workspaces, which no
-post nor account crosses."""
+cycle, its scheduling, its move to another date, its publishing by the dispatcher, the
+repetition of a daily post, the return of a post to the drafts and its failure, and the
+isolation of the workspaces, which no post nor account crosses."""
 
 import logging
+import threading
 import uuid
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -35,13 +36,18 @@ from fanal.adapters.database.models import (
     ThreadItem,
     User,
 )
+from fanal.adapters.database.repositories.accounts import SqlAccountRepository
 from fanal.adapters.database.repositories.jobs import SqlJobs
+from fanal.adapters.database.repositories.posts import SqlPostRepository
 from fanal.adapters.database.repositories.publishing import SqlPublishing
 from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.publishers.simulator import SIMULATED_REFUSAL_WHILE_RETRYING, SimulatorPublisher
 from fanal.adapters.security.passwords import Argon2PasswordHasher
+from fanal.application.auth.ports import AccessClaims
 from fanal.application.jobs.dispatch import DispatchReport, dispatch_due_jobs
 from fanal.application.jobs.services import DispatchServices
+from fanal.application.posts.move_post import move_post
+from fanal.application.posts.ports import PostServices
 from fanal.application.publishing.ports import (
     PublishedPost,
     Publisher,
@@ -1167,3 +1173,282 @@ def test_searches_the_accounts_to_mention(client: TestClient, db: Session) -> No
     assert response.json() == {
         "items": [{"name": "Atelier des Verriers", "handle": "@atelierverriers", "network": "x"}]
     }
+
+
+PLANNED = START + timedelta(days=1)
+"""Planned date of the scheduled posts that move."""
+
+NEW_DATE = START + timedelta(days=3, hours=2)
+"""Date that they move to."""
+
+
+def schedule_on(client: TestClient, member: Member, *account_ids: uuid.UUID, **values: Any) -> str:
+    """Schedule a post of a member for `PLANNED` on these accounts, and return its id."""
+    created = client.post(
+        "/posts",
+        json={
+            "body": "Nos suspensions arrivent jeudi.",
+            "scheduled_at": utc_text(PLANNED),
+            "account_ids": [str(account_id) for account_id in account_ids],
+            **values,
+        },
+        headers=member.headers,
+    )
+    post_id: str = created.json()["id"]
+    response = client.post(f"/posts/{post_id}/schedule", headers=member.headers)
+    assert response.status_code == HTTPStatus.OK, response.json()
+    return post_id
+
+
+def move_body(*, to: datetime = NEW_DATE, seen: datetime = PLANNED) -> dict[str, str]:
+    """Return the body of a move."""
+    return {"scheduled_at": utc_text(to), "seen_scheduled_at": utc_text(seen)}
+
+
+def dates_of(db: Session) -> tuple[set[datetime | None], set[datetime]]:
+    """Return the planned dates of the posts and the due times of the queued jobs."""
+    db.expire_all()
+    queued = select(Job.run_at).where(Job.status == JobStatus.QUEUED)
+    return set(db.scalars(select(Post.scheduled_at))), set(db.scalars(queued))
+
+
+def test_moves_a_scheduled_post_with_the_job_of_each_account(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    ines = sign_up(client, db, email="ines@atelier-morel.fr", workspace="Atelier Morel")
+    facebook = add_facebook(db, camille)
+    post_id = schedule_on(client, camille, camille.account_id, facebook)
+    publisher = RefusingPublisher(refusing=set())
+
+    hidden = client.post(f"/posts/{post_id}/move", json=move_body(), headers=ines.headers)
+    before = dates_of(db)
+    moved = client.post(f"/posts/{post_id}/move", json=move_body(), headers=camille.headers)
+    after = dates_of(db)
+    at_the_former_date = anyio.run(
+        lambda: dispatch_once(engine=posts_engine, publisher=publisher, now=PLANNED)
+    )
+    at_the_new_date = anyio.run(
+        lambda: dispatch_once(engine=posts_engine, publisher=publisher, now=NEW_DATE)
+    )
+    later = anyio.run(
+        lambda: dispatch_once(
+            engine=posts_engine, publisher=publisher, now=NEW_DATE + timedelta(days=1)
+        )
+    )
+
+    assert_problem(hidden, status=HTTPStatus.NOT_FOUND, code="post-not-found")
+    assert before == ({PLANNED}, {PLANNED})
+    assert moved.status_code == HTTPStatus.OK
+    body = moved.json()
+    assert (body["status"], body["scheduled_at"]) == ("scheduled", utc_text(NEW_DATE))
+    assert after == ({NEW_DATE}, {NEW_DATE})
+    assert at_the_former_date == DispatchReport()
+    assert at_the_new_date == DispatchReport(done=2)
+    assert later == DispatchReport()
+    assert sorted(request.network for request in publisher.requests) == [
+        Network.FACEBOOK,
+        Network.X,
+    ]
+
+
+@dataclass
+class SignallingPublisher:
+    """Connector that tells when it is called, then keeps its job for `HOLD_SECONDS`."""
+
+    called: threading.Event = field(default_factory=threading.Event)
+    requests: list[PublishRequest] = field(default_factory=list)
+
+    async def publish(self, request: PublishRequest) -> PublishedPost:
+        self.requests.append(request)
+        self.called.set()
+        await anyio.sleep(HOLD_SECONDS)
+        return PublishedPost(external_id=f"slow-{request.idempotency_key}")
+
+
+def test_refuses_a_move_while_the_dispatcher_publishes(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    post_id = schedule_on(client, camille, camille.account_id)
+    publisher = SignallingPublisher()
+    dispatcher = threading.Thread(
+        target=lambda: anyio.run(
+            lambda: dispatch_once(engine=posts_engine, publisher=publisher, now=PLANNED)
+        )
+    )
+
+    dispatcher.start()
+    assert publisher.called.wait(timeout=10)
+    refused = client.post(f"/posts/{post_id}/move", json=move_body(), headers=camille.headers)
+    dispatcher.join(timeout=10)
+
+    assert_problem(refused, status=HTTPStatus.CONFLICT, code="post-already-sent")
+    assert dates_of(db) == ({PLANNED}, set())
+    assert db.scalars(select(Post.status)).one() is PostStatus.PUBLISHED
+    assert len(publisher.requests) == 1
+
+
+def test_refuses_a_move_once_the_dispatcher_took_one_job(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    facebook = add_facebook(db, camille)
+    post_id = schedule_on(client, camille, camille.account_id, facebook)
+    publisher = RefusingPublisher(refusing=set())
+
+    # The dispatcher locks a job before its post: the move comes between the two.
+    with Session(posts_engine) as dispatcher:
+        dispatcher.scalars(select(Job).limit(1).with_for_update()).one()
+        refused = client.post(f"/posts/{post_id}/move", json=move_body(), headers=camille.headers)
+    dates = dates_of(db)
+    report = anyio.run(lambda: dispatch_once(engine=posts_engine, publisher=publisher, now=PLANNED))
+
+    assert_problem(refused, status=HTTPStatus.CONFLICT, code="post-already-sent")
+    assert dates == ({PLANNED}, {PLANNED})
+    assert report == DispatchReport(done=2)
+    assert len(publisher.requests) == 2
+
+
+@dataclass(frozen=True)
+class CommitAfter:
+    """Unit of work that does something else just before it commits."""
+
+    commit_now: Callable[[], Awaitable[None]]
+    before: Callable[[], Awaitable[None]]
+
+    async def commit(self) -> None:
+        await self.before()
+        await self.commit_now()
+
+
+async def move_with(
+    *,
+    engine: Engine,
+    user_id: uuid.UUID,
+    post_id: str,
+    before_commit: Callable[[], Awaitable[None]],
+) -> None:
+    """Move a post in its own connection, doing something else just before the commit."""
+    async_engine = create_database_engine(engine.url.render_as_string(hide_password=False))
+    try:
+        async with create_session_factory(async_engine)() as session:
+            await move_post(
+                caller=AccessClaims(user_id=user_id, session_id=uuid.uuid4()),
+                post_id=uuid.UUID(post_id),
+                scheduled_at=NEW_DATE,
+                seen_scheduled_at=PLANNED,
+                services=PostServices(
+                    posts=SqlPostRepository(session),
+                    members=SqlAccountRepository(session),
+                    jobs=SqlJobs(session),
+                    clock=FixedClock(),
+                    unit_of_work=CommitAfter(commit_now=session.commit, before=before_commit),
+                ),
+            )
+    finally:
+        await async_engine.dispose()
+
+
+def test_leaves_nothing_to_a_dispatcher_that_runs_during_a_move(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    post_id = schedule_on(client, camille, camille.account_id)
+    user_id = db.scalars(select(User.id)).one()
+    publisher = RefusingPublisher(refusing=set())
+    reports: list[DispatchReport] = []
+
+    async def dispatch_at_the_former_date() -> None:
+        reports.append(await dispatch_once(engine=posts_engine, publisher=publisher, now=PLANNED))
+
+    anyio.run(
+        lambda: move_with(
+            engine=posts_engine,
+            user_id=user_id,
+            post_id=post_id,
+            before_commit=dispatch_at_the_former_date,
+        )
+    )
+
+    assert reports == [DispatchReport()]
+    assert publisher.requests == []
+    assert dates_of(db) == ({NEW_DATE}, {NEW_DATE})
+
+
+def test_keeps_the_former_date_when_a_step_fails(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    post_id = schedule_on(client, camille, camille.account_id, add_facebook(db, camille))
+    user_id = db.scalars(select(User.id)).one()
+
+    async def fail() -> None:
+        raise ConnectionError("The connection to the database is lost.")
+
+    with pytest.raises(ConnectionError):
+        anyio.run(
+            lambda: move_with(
+                engine=posts_engine, user_id=user_id, post_id=post_id, before_commit=fail
+            )
+        )
+
+    assert dates_of(db) == ({PLANNED}, {PLANNED})
+
+
+def test_repeats_a_moved_daily_post_at_its_new_time(
+    client: TestClient, db: Session, posts_engine: Engine
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    post_id = schedule_on(client, camille, camille.account_id, repeat_rule="daily")
+
+    moved = client.post(f"/posts/{post_id}/move", json=move_body(), headers=camille.headers)
+    report = anyio.run(
+        lambda: dispatch_once(engine=posts_engine, publisher=SimulatorPublisher(), now=NEW_DATE)
+    )
+
+    assert moved.json()["repeat_rule"] == "daily"
+    assert report == DispatchReport(done=1)
+    next_date = NEW_DATE + timedelta(days=1)
+    assert [post.scheduled_at for post in posts_by_date(db)] == [NEW_DATE, next_date]
+    assert dates_of(db)[1] == {next_date}
+
+
+def test_ends_the_cancellation_of_an_approval_even_once_moved_back(
+    client: TestClient, db: Session
+) -> None:
+    camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
+    hugo = join_with_review(client, db, admin=camille)
+    clock = client.app.state.resources.clock  # type: ignore[attr-defined]
+    post_id = client.post(
+        "/posts",
+        json={
+            "body": "Nos suspensions arrivent jeudi.",
+            "scheduled_at": utc_text(PLANNED),
+            "account_ids": [str(camille.account_id)],
+        },
+        headers=hugo.headers,
+    ).json()["id"]
+    client.post(f"/posts/{post_id}/submit", headers=hugo.headers)
+    clock.advance(timedelta(minutes=1))
+    client.post(f"/posts/{post_id}/approve", headers=camille.headers)
+
+    def can_cancel() -> bool:
+        history = client.get(f"/posts/{post_id}/history", headers=camille.headers).json()
+        return bool(history["can_cancel_decision"])
+
+    once_approved = can_cancel()
+    refused = client.post(f"/posts/{post_id}/move", json=move_body(), headers=hugo.headers)
+    clock.advance(timedelta(minutes=1))
+    client.post(f"/posts/{post_id}/move", json=move_body(), headers=camille.headers)
+    once_moved = can_cancel()
+    clock.advance(timedelta(minutes=1))
+    back = client.post(
+        f"/posts/{post_id}/move",
+        json=move_body(to=PLANNED, seen=NEW_DATE),
+        headers=camille.headers,
+    )
+
+    assert_problem(refused, status=HTTPStatus.FORBIDDEN, code="post-move-review-required")
+    assert back.json()["scheduled_at"] == utc_text(PLANNED)
+    assert (once_approved, once_moved, can_cancel()) == (True, False, False)

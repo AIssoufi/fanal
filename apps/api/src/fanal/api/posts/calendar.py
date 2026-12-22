@@ -7,9 +7,9 @@ from fastapi import APIRouter, Query
 from pydantic import AwareDatetime
 
 from fanal.api.auth.dependencies import Caller
-from fanal.api.media.dependencies import Storage
 from fanal.api.posts.dependencies import Services
-from fanal.api.posts.router import SIGNED_IN_DESCRIPTION, post_response
+from fanal.api.posts.responses import Presenter
+from fanal.api.posts.router import SIGNED_IN_DESCRIPTION
 from fanal.api.posts.schemas import PostListResponse
 from fanal.api.problems import problem_responses
 from fanal.application.posts.list_calendar import CALENDAR_MAX_SPAN, list_calendar
@@ -50,7 +50,7 @@ router = APIRouter(prefix="/calendar", tags=["posts"])
 async def get_calendar(
     caller: Caller,
     services: Services,
-    storage: Storage,
+    presenter: Presenter,
     start: Annotated[
         AwareDatetime,
         Query(
@@ -85,4 +85,4 @@ async def get_calendar(
         networks=frozenset(networks),
         services=services,
     )
-    return PostListResponse(items=[post_response(post, storage) for post in posts])
+    return PostListResponse(items=await presenter.many(posts))
