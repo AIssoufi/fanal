@@ -25,9 +25,9 @@ button{font:inherit}
 </div>
 <div role="group" aria-label="Jours de la semaine" style="display:grid;grid-template-columns:repeat(7, minmax(0, 1fr));gap:4px">
 <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
-<button type="button" onClick="{{d.pick}}" aria-pressed="{{d.on}}" aria-label="{{d.label}}" style="height:64px;border:0;border-radius:12px;background:{{d.bg}};color:{{d.color}};cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0">
-<span style="font-size:11px;font-weight:600">{{d.wd}}</span>
-<span style="font-size:16px;font-weight:700">{{d.num}}</span>
+<button type="button" onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="position:relative;height:64px;border:0;border-radius:12px;background:{{d.bg}};color:{{d.color}};cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0">
+<span aria-hidden="true" style="font-size:11px;font-weight:600">{{d.wd}}</span>
+<span aria-hidden="true" style="font-size:16px;font-weight:700">{{d.num}}</span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">{{d.label}}</span>
 <span aria-hidden="true" style="width:5px;height:5px;border-radius:50%;background:{{d.dot}}"></span>
 </button>
 </sc-for>
@@ -71,7 +71,7 @@ class Component extends DCLogic {
     const days = NUMS.map((n, i) => {
       const on = n === sel, today = n === 3;
       return {
-        wd: WD[i], num: String(n), on, label: LONG[i],
+        wd: WD[i], num: String(n), on, label: LONG[i] + (EV[n] ? ", " + EV[n].length + (EV[n].length > 1 ? " publications" : " publication") : ""),
         bg: on ? "#0F6B60" : (today ? "#E8F2EF" : "transparent"),
         color: on ? "#FFFFFF" : "#15181C",
         dot: EV[n] ? (on ? "#FFFFFF" : "#0F6B60") : "transparent",

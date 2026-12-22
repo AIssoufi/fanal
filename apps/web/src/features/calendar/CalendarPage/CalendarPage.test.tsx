@@ -365,7 +365,7 @@ describe('CalendarPage', () => {
       expect(within(main).queryByRole('button', { name: 'Aujourd’hui' })).toBeNull();
       expect(within(main).queryByRole('button', { name: 'X' })).toBeNull();
       expect(within(main).queryByText('À venir')).toBeNull();
-      const today = screen.getByRole('button', { name: 'jeudi 3 décembre' });
+      const today = screen.getByRole('button', { name: /^jeudi 3 décembre/u });
       expect(today).toHaveAttribute('aria-pressed', 'true');
       expect(today).toHaveAttribute('aria-current', 'date');
       await waitFor(() => {
@@ -398,7 +398,7 @@ describe('CalendarPage', () => {
       expect(
         screen.getByRole('heading', { level: 2, name: 'Aujourd’hui, jeudi 3 décembre' }),
       ).toHaveFocus();
-      await user.click(screen.getByRole('button', { name: 'lundi 7 décembre' }));
+      await user.click(screen.getByRole('button', { name: /^lundi 7 décembre/u }));
       expect(panelEntries('Lundi 7 décembre')).toHaveLength(1);
     });
 
@@ -419,11 +419,11 @@ describe('CalendarPage', () => {
         expect(panelEntries('Aujourd’hui, jeudi 3 décembre')).toHaveLength(2);
       });
 
-      await user.click(screen.getByRole('button', { name: 'samedi 5 décembre' }));
+      await user.click(screen.getByRole('button', { name: /^samedi 5 décembre/u }));
 
       expect(history.location.href).toBe('/calendrier?jour=2026-12-05');
       expect(history.length).toBe(1);
-      expect(screen.getByRole('button', { name: 'samedi 5 décembre' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: /^samedi 5 décembre/u })).toHaveAttribute(
         'aria-pressed',
         'true',
       );
@@ -432,7 +432,7 @@ describe('CalendarPage', () => {
         '10:00Ouverture du week-endÉchec · Facebook, X',
       ]);
 
-      await user.click(screen.getByRole('button', { name: 'lundi 7 décembre' }));
+      await user.click(screen.getByRole('button', { name: /^lundi 7 décembre/u }));
 
       expect(
         screen.getByRole('heading', { level: 2, name: 'Lundi 7 décembre' }),
@@ -452,7 +452,7 @@ describe('CalendarPage', () => {
         media?.setMatching([TABLET_ONLY_MEDIA]);
       });
 
-      expect(screen.getByRole('button', { name: 'mardi 8 décembre' })).toHaveTextContent(
+      expect(screen.getByRole('button', { name: /^mardi 8 décembre/u })).toHaveTextContent(
         'Fil : 5 étapes du verre soufflé',
       );
       expect(screen.queryByRole('button', { name: 'X' })).toBeNull();

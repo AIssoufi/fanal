@@ -55,6 +55,9 @@ export const CALENDAR_TEXTS = {
   nothingThatDay: 'Rien de prévu ce jour-là.',
   /** The week of a phone (MobileCalendar mockup). */
   weekDays: 'Jours de la semaine',
+  /** « jeudi 3 décembre, 2 publications », the name of a day of the week for screen readers. */
+  onePost: 'publication',
+  severalPosts: 'publications',
   /** The day chosen on a phone, without a post, above « Programmer une publication ». */
   nothingPlanned: 'Rien de prévu ce jour-là',
   schedulePost: 'Programmer une publication',

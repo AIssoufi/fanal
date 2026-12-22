@@ -89,7 +89,9 @@ export function PhoneCalendar() {
   const entriesByDay = groupEntriesByDay(entries);
   // The strip draws the days of its week only: the days of a week still on screen while the next
   // one loads get no dot.
-  const daysWithPosts = new Set(entriesByDay.keys());
+  const postCounts = new Map(
+    [...entriesByDay].map(([date, { length }]) => [date, length] as const),
+  );
   const dayEntries = entriesByDay.get(day) ?? [];
   const savingIds = new Set(pendingMoves.map(({ post }) => post.id));
   const {
@@ -177,7 +179,7 @@ export function PhoneCalendar() {
           days={days}
           today={today}
           selected={day}
-          daysWithPosts={daysWithPosts}
+          postCounts={postCounts}
           onSelect={selectDay}
           heldDate={held?.origin.date}
           dropDay={dropDay}

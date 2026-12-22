@@ -1,4 +1,4 @@
-import { CalendarEvent, type EventMoveState, Icon } from '@fanal/ui';
+import { CalendarEvent, type EventMoveState, Icon, visuallyHidden } from '@fanal/ui';
 
 import { DRAG_TEXTS } from '../../constants/drag';
 import { CALENDAR_TEXTS, WEEKDAY_HEADS } from '../../constants/texts';
@@ -158,7 +158,6 @@ function TabletDay({
     <li data-drop-day={day.date} className={cellClassName}>
       <button
         type="button"
-        aria-label={formatDayLabel(day.date)}
         aria-pressed={isSelected}
         aria-current={isToday ? 'date' : undefined}
         className={styles.day}
@@ -166,7 +165,10 @@ function TabletDay({
           onSelect?.(day.date);
         }}
       >
-        <span className={numberClassName}>{day.dayNumber}</span>
+        <span aria-hidden="true" className={numberClassName}>
+          {day.dayNumber}
+        </span>
+        <span className={visuallyHidden}>{formatDayLabel(day.date)}</span>
         {dropDay?.kind === 'open' && (
           <span aria-hidden="true" className={styles.preview}>
             {dropDay.time}

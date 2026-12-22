@@ -162,8 +162,9 @@ hiding parts with CSS.
 - **Header**: the title, the arrows of the months and « Nouvelle publication », without
   « Planification », « Aujourd’hui » nor the switch to the week view (`CalendarHeader`,
   `isCompact`).
-- **Month** (`TabletMonth`): each day of the month is a button, named by the day in full and
-  pressed when chosen, with its number and the short form of its posts; the days of the weeks
+- **Month** (`TabletMonth`): each day of the month is a button, pressed when chosen, with its number
+  and the short form of its posts; its name says the day in full, then each post with its time, its
+  state and its title, « jeudi 3 décembre 12:00 · Programmée Portrait de verrier ». The days of the weeks
   around the month cannot be chosen and are hidden from screen readers. Choosing a day writes it
   in `?jour=` in place of the day before in the history.
 - **Day chosen** (`DayPanel`): under the month, « Aujourd’hui, jeudi 3 décembre » or « Samedi 5
@@ -179,8 +180,9 @@ chosen by `CalendarRoute`); `?vue=semaine` keeps the week view.
 
 - **Header**: the month of the day chosen, « Décembre 2026 », with the arrows « Semaine
   précédente » and « Semaine suivante », which go to the Monday of the week before or after.
-- **Week** (`WeekStrip`): a group, « Jours de la semaine », of seven buttons, each named by its
-  day in full, with its short weekday, its number and a dot when it has posts; today on the light
+- **Week** (`WeekStrip`): a group, « Jours de la semaine », of seven buttons, each with its
+  short weekday, its number and a dot when it has posts, and named by its day in full and the number
+  of its posts, « jeudi 3 décembre, 2 publications », the day alone without any; today on the light
   accent and the current date, the day chosen on the accent and pressed. Choosing a day writes it
   in `?jour=` in place of the day before in the history.
 - **Day chosen**: « Aujourd’hui, jeudi 3 décembre » or « Vendredi 4 décembre », then its posts as on

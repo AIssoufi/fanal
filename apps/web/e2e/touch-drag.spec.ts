@@ -54,12 +54,6 @@ const SELECTION_SCRIPT = 'String(getSelection())';
 /** Reads how far the page is scrolled, in pixels. */
 const SCROLL_SCRIPT = 'scrollY';
 
-/**
- * Rule that the days of a tablet and of a phone broke before the drag, since their name leaves out
- * the posts and the short weekday that they show: issue 238.
- */
-const KNOWN_VIOLATION = 'label-content-name-mismatch';
-
 /** A point of the window. */
 interface Point {
   /** From the left, in pixels. */
@@ -127,17 +121,6 @@ class Finger {
 }
 
 /**
- * Runs axe on the page, without {@link KNOWN_VIOLATION}.
- *
- * @param page Page of the browser.
- * @returns One line per violation.
- */
-async function findNewViolations(page: Page): Promise<string[]> {
-  const violations = await findAxeViolations(page);
-  return violations.filter((violation) => !violation.startsWith(KNOWN_VIOLATION));
-}
-
-/**
  * Finds the link of the post; the lines of the month of a tablet have none.
  *
  * @param page Page of the browser.
@@ -181,11 +164,14 @@ test('drags a post with a finger on a tablet and a phone', async ({ page, reques
   await test.step('tablet: drops it on a day of the month, and keeps the day chosen', async () => {
     await page.goto(`/calendrier?jour=${DAYS.start}`);
     await expect(getPost(page)).toBeVisible();
+    await expect(
+      page.locator(`[data-drop-day="${DAYS.start}"]`).getByRole('button'),
+    ).toHaveAccessibleName(/^\S+ 10 \S+ 12:00 · Programmée Portrait au doigt\.$/u);
     await holdPost({ page, finger });
     await finger.slideTo(await getMiddle(target));
     await expect(target.getByText('12:00')).toBeVisible();
     expect(await page.evaluate<string>(SELECTION_SCRIPT)).toBe('');
-    expect(await findNewViolations(page)).toEqual([]);
+    expect(await findAxeViolations(page)).toEqual([]);
     await finger.release();
 
     await expect(
@@ -213,11 +199,12 @@ test('drags a post with a finger on a tablet and a phone', async ({ page, reques
     await page.setViewportSize(PHONE_VIEWPORT);
     await page.goto(`/calendrier?jour=${DAYS.target}`);
     await expect(getPost(page)).toBeVisible();
+    await expect(target).toHaveAccessibleName(/^\S+ 18 \S+, 1 publication$/u);
     const other = page.locator(`[data-drop-day]:not([data-drop-day="${DAYS.target}"])`).first();
     await holdPost({ page, finger });
     await finger.slideTo(await getMiddle(other));
     await expect(other).toBeInViewport({ ratio: 1 });
-    expect(await findNewViolations(page)).toEqual([]);
+    expect(await findAxeViolations(page)).toEqual([]);
     await finger.release();
 
     await expect(page.getByText(/^Publication déplacée au .* à 12\sh\s00\.$/u)).toBeVisible();

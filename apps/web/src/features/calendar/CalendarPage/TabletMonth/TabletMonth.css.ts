@@ -63,8 +63,12 @@ export const otherMonthCell = style({
   background: vars.color.surfaceMuted,
 });
 
-/** A day of the month, a button that chooses it: its number above its posts. */
+/**
+ * A day of the month, a button that chooses it: its number above its posts. The hidden text of its
+ * date stays inside it.
+ */
 export const day = style({
+  position: 'relative',
   display: 'flex',
   flex: 1,
   flexDirection: 'column',

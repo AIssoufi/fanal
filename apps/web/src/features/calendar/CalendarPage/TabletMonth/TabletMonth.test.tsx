@@ -46,17 +46,20 @@ describe('TabletMonth', () => {
     expect(within(grid).getAllByRole('listitem')).toHaveLength(31);
     const days = within(grid).getAllByRole('button');
     expect(days).toHaveLength(31);
-    expect(days[0]).toHaveAccessibleName('mardi 1er décembre');
-    const today = within(grid).getByRole('button', { name: 'jeudi 3 décembre' });
+    expect(days[0]).toHaveAccessibleName(/^mardi 1er décembre/u);
+    const today = within(grid).getByRole('button', { name: /^jeudi 3 décembre/u });
     expect(today).toHaveAttribute('aria-current', 'date');
     expect(today).toHaveAttribute('aria-pressed', 'false');
     expect(today).toHaveTextContent('12:00');
     expect(today).toHaveTextContent('Portrait de verrier');
     expect(today).toHaveTextContent('Soufflage en direct');
-    const chosen = within(grid).getByRole('button', { name: 'samedi 5 décembre' });
+    const chosen = within(grid).getByRole('button', { name: /^samedi 5 décembre/u });
     expect(chosen).toHaveAttribute('aria-pressed', 'true');
     expect(chosen).not.toHaveAttribute('aria-current');
-    expect(chosen).toHaveTextContent(/^5$/);
+    expect(chosen).toHaveAccessibleName('samedi 5 décembre');
+    expect(today).toHaveAccessibleName(
+      /^jeudi 3 décembre\s*12:00\s*· Programmée\s*Portrait de verrier.*Soufflage en direct$/u,
+    );
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
@@ -111,7 +114,7 @@ describe('TabletMonth', () => {
     const onSelect = vi.fn();
     render(<TabletMonth days={DECEMBER} selected="2026-12-03" onSelect={onSelect} />);
 
-    await user.click(screen.getByRole('button', { name: 'jeudi 10 décembre' }));
+    await user.click(screen.getByRole('button', { name: /^jeudi 10 décembre/u }));
 
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('2026-12-10');
   });
@@ -134,8 +137,8 @@ describe('TabletMonth', () => {
     expect(grid).toHaveAttribute('aria-busy', 'false');
 
     rerender(<TabletMonth days={DECEMBER} />);
-    await user.click(screen.getByRole('button', { name: 'jeudi 3 décembre' }));
-    expect(screen.getByRole('button', { name: 'jeudi 3 décembre' })).toHaveAttribute(
+    await user.click(screen.getByRole('button', { name: /^jeudi 3 décembre/u }));
+    expect(screen.getByRole('button', { name: /^jeudi 3 décembre/u })).toHaveAttribute(
       'aria-pressed',
       'false',
     );

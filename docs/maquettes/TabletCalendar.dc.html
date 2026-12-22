@@ -33,10 +33,10 @@ button{font:inherit}
 </div>
 <div style="display:grid;grid-template-columns:repeat(7, minmax(0, 1fr))">
 <sc-for list="{{cells}}" as="c" hint-placeholder-count="35">
-<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" aria-label="{{c.label}}" style="min-height:104px;box-sizing:border-box;padding:8px;border:0;border-right:1px solid #EEEFEC;border-bottom:1px solid #EEEFEC;background:{{c.bg}};text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;color:#15181C;outline-offset:-2px">
-<span style="align-self:flex-start;min-width:26px;height:26px;padding:0 8px;box-sizing:border-box;border-radius:999px;background:{{c.numBg}};color:{{c.numColor}};font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center">{{c.num}}</span>
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="position:relative;min-height:104px;box-sizing:border-box;padding:8px;border:0;border-right:1px solid #EEEFEC;border-bottom:1px solid #EEEFEC;background:{{c.bg}};text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;color:#15181C;outline-offset:-2px">
+<span aria-hidden="true" style="align-self:flex-start;min-width:26px;height:26px;padding:0 8px;box-sizing:border-box;border-radius:999px;background:{{c.numBg}};color:{{c.numColor}};font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center">{{c.num}}</span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">{{c.label}}</span>
 <sc-for list="{{c.events}}" as="e" hint-placeholder-count="1">
-<span style="display:block;padding:4px 4px;border-radius:5px;background:{{e.bg}};border:1px {{e.style}} {{e.border}};font-size:11px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{e.time}} {{e.title}}</span>
+<span style="display:block;padding:4px 4px;border-radius:5px;background:{{e.bg}};border:1px {{e.style}} {{e.border}};font-size:11px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{e.time}}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"> · {{e.status}}</span> {{e.title}}</span>
 </sc-for>
 </button>
 </sc-for>
@@ -75,7 +75,7 @@ class Component extends DCLogic {
     for (let i = 0; i < 35; i++) {
       const n = i, inM = n >= 1 && n <= 31, num = inM ? n : (n < 1 ? 30 : n - 31), on = inM && n === sel, today = n === 3;
       cells.push({
-        num: String(num), on, label: inM ? num + " décembre" : "Hors du mois",
+        num: String(num), on, label: inM ? new Date(2026, 11, num).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(" 1 ", " 1er ") : "Hors du mois",
         bg: on ? "#E8F2EF" : (inM ? "#FFFFFF" : "#FAFAF8"),
         numBg: today ? "#0F6B60" : "transparent", numColor: today ? "#FFFFFF" : (inM ? "#15181C" : "#5B6168"),
         events: inM ? EV.filter((e) => e[0] === n).map(toE) : [],

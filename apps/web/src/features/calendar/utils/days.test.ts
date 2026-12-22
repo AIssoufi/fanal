@@ -5,6 +5,7 @@ import {
   capitalizeFirst,
   formatDayAndMonth,
   formatDayLabel,
+  formatDayWithPosts,
   formatShortWeekday,
   getPeriod,
   getToday,
@@ -81,6 +82,20 @@ describe('formatDayLabel', () => {
     ['nope', ''],
   ])('writes %j as %j', (date, expected) => {
     expect(formatDayLabel(date)).toBe(expected);
+  });
+});
+
+describe('formatDayWithPosts', () => {
+  it.each([
+    ['2026-12-10', undefined, 'jeudi 10 décembre'],
+    ['2026-12-10', 0, 'jeudi 10 décembre'],
+    ['2026-12-01', 1, 'mardi 1er décembre, 1 publication'],
+    ['2026-12-03', 2, 'jeudi 3 décembre, 2 publications'],
+    ['2026-12-03', -1, 'jeudi 3 décembre'],
+    ['2026-12-03', Number.NaN, 'jeudi 3 décembre'],
+    ['nope', 2, ''],
+  ])('writes %j with %j posts as %j', (date, postCount, expected) => {
+    expect(formatDayWithPosts({ date, postCount })).toBe(expected);
   });
 });
 

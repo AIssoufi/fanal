@@ -160,3 +160,5 @@ Les dates et le titre sont des exemples. Une date dans une phrase s’écrit « 
 | Calendrier | Retour sur la place d’origine | « jeudi 3 décembre, place d’origine » | En y revenant, pas au début du déplacement |
 | Calendrier | Déplacement abandonné | « Déplacement abandonné. » | Échap, dépôt hors des cibles ou sur la place d’origine |
 | Calendrier | Résultat | le texte du message affiché | Une seule annonce |
+| Calendrier, mois sur tablette | Nom d’un jour | « jeudi 3 décembre 12:00 · Programmée Portrait de verrier » | La date, puis chaque publication ; la date seule sans publication ; rien hors du mois |
+| Calendrier, semaine sur téléphone | Nom d’un jour | « mardi 1er décembre, 1 publication », « jeudi 3 décembre, 2 publications » | La date seule sans publication |

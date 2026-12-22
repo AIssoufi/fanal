@@ -15,9 +15,10 @@ export const strip = style({
 
 /**
  * A day, a button that chooses it: its weekday, its number and a dot when it has posts; today on
- * the light accent, the day chosen on the accent.
+ * the light accent, the day chosen on the accent. The hidden text of its name stays inside it.
  */
 export const day = style({
+  position: 'relative',
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
