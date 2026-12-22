@@ -142,7 +142,7 @@ Jamais de Danger sans confirmation, jamais deux boutons de danger côte à côte
 
 ### Retours
 
-- Notification en bas à droite sur ordinateur, en haut sur téléphone ; elle disparaît après 5 secondes, sauf si elle porte une action (« Réessayer »).
+- Notification en bas à droite sur ordinateur, en haut sur téléphone ; elle disparaît après 5 secondes, sauf si elle porte « Réessayer » ou « Fermer » ; « Annuler » ne la retient pas.
 - Chargement : squelettes en `surface-sunken`, qui pulsent ; la marque de chargement tourne. Les deux s’arrêtent quand l’utilisateur demande moins d’animations.
 - Un texte coupé sur plusieurs lignes finit par des points de suspension (utilitaire `lineClamp` du kit).
 
