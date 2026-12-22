@@ -22,7 +22,7 @@ Lecture des maquettes : voir `docs/maquettes/README.md`.
 
 ## Pile technique
 
-- Node LTS (22), pnpm 9 (workspaces), TypeScript strict.
+- Node LTS (26), pnpm 9 (workspaces), TypeScript strict.
 - Front : React 19, Vite, TanStack Router, TanStack Query, React Hook Form + Zod, vanilla-extract, Zustand, MSW, Vitest, Testing Library, Playwright, axe.
 - Storybook 11 dans `packages/ui` (ADR 0007 : Storybook 8 n'accepte pas Vite 8).
 - API : Python 3.13, uv, FastAPI, Pydantic v2, SQLAlchemy 2 (async, psycopg 3), Alembic, pytest, Ruff, mypy.
@@ -49,7 +49,8 @@ docs/                maquettes, design system, architecture, ADR
 ## Commandes (à tenir à jour ici ; détail dans `docs/commands.md`)
 
 ```
-nvm use && corepack enable   # Node 22 (>= 22.22.2, exigé par jsdom) et pnpm 9.15
+nvm install && nvm use   # Node 26
+npm install --global "$(node -p 'require("./package.json").packageManager')"   # pnpm 9.15
 pnpm install
 pnpm dev              # scripts dev de tous les paquets en parallèle : web (5173), storybook (6006)
 pnpm test             # vitest sur tous les paquets (vitest.config.ts racine, projets)

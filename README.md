@@ -91,7 +91,8 @@ The hosting row is where Fanal runs: see [Deployment](docs/deployment.md).
 ## Quick start
 
 ```bash
-nvm use && corepack enable   # Node 22 and pnpm 9
+nvm install && nvm use       # Node 26
+npm install --global "$(node -p 'require("./package.json").packageManager')"   # pnpm 9
 pnpm install
 pnpm dev                     # web app on http://localhost:5173, Storybook on :6006
 pnpm api:dev                 # API on http://localhost:8000, Swagger on /docs (needs uv)

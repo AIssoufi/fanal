@@ -60,7 +60,8 @@ jobs:
       # Trusted publishing of npm (OIDC) and the provenance attestations.
       id-token: write
     env:
-      # npm 11.15 or later stages a package (npm stage publish). Node 22 comes with npm 10.
+      # npm 11.15 or later stages a package (npm stage publish). The npm that comes with Node 26
+      # changes with each version of Node, so the job pins its own.
       NPM_VERSION: 12.2.3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

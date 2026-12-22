@@ -80,7 +80,7 @@ The `npm` job of `.github/workflows/release-please.yml` runs after release-pleas
 
 npm authenticates only through the trusted publishing of each package: the job holds `id-token: write`, and npm exchanges the OIDC token of GitHub for a short-lived token of npm, with no secret. The job reads no npm token (#196). npm only trusts a workflow for a package that already exists, so the first versions of `@fanal/tokens` and `@fanal/ui` (0.2.0) were staged with a token instead: `NPM_TOKEN`, a granular token that could only stage. It served that once, then was revoked and the secret deleted on 16 December 2026. The job therefore cannot publish the first version of a new package: npm refuses it, and `pnpm packages:publish` says so.
 
-The job installs npm 12.2.3: Node 22 comes with npm 10, and staging needs npm 11.15 or later. It uses no cache, so what it publishes comes from the lockfile alone.
+The job installs npm 12.2.3: staging needs npm 11.15 or later, and the npm that comes with Node 26 (11.21.3 with Node 26.15.1) changes with each version of Node, so the job pins its own. It uses no cache, so what it publishes comes from the lockfile alone.
 
 ### First publication
 

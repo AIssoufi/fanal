@@ -4,8 +4,8 @@
 
 | Tool    | Version                                | Install                                |
 | ------- | -------------------------------------- | -------------------------------------- |
-| Node.js | 22, at least 22.22.2 (`.nvmrc`)        | `nvm install && nvm use`               |
-| pnpm    | 9 (`packageManager` in `package.json`) | `corepack enable`                      |
+| Node.js | 26 (`.nvmrc`)                          | `nvm install && nvm use`               |
+| pnpm    | 9 (`packageManager` in `package.json`) | `npm install --global`, see below      |
 | uv      | 0.13 or later                          | `brew install uv`                      |
 | Python  | 3.13 (`apps/api/.python-version`)      | downloaded by uv on first run          |
 | Docker  | with Compose                           | Docker Desktop, for the local database |
@@ -15,10 +15,13 @@
 ```bash
 git clone git@github.com:AIssoufi/fanal.git
 cd fanal
-nvm use && corepack enable
+nvm install && nvm use
+npm install --global "$(node -p 'require("./package.json").packageManager')"
 pnpm install
 (cd apps/api && uv sync)
 ```
+
+npm installs pnpm at the version that `packageManager` names, once for each version of Node that nvm installs.
 
 `uv run` also installs the API dependencies on its first call, so the last line is optional.
 
