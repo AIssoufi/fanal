@@ -27,6 +27,14 @@ class DemoWorkspace(Protocol):
         ...
 
 
+class Heartbeat(Protocol):
+    """Signal that a scheduled job succeeded, whose absence raises an alert."""
+
+    async def beat(self) -> None:
+        """Send the signal. Never raises: a signal that is lost does not undo the job."""
+        ...
+
+
 @dataclass(frozen=True)
 class DemoServices:
     """Everything that the reset of the demo depends on."""
@@ -34,3 +42,4 @@ class DemoServices:
     demo: DemoWorkspace
     clock: Clock
     unit_of_work: UnitOfWork
+    heartbeat: Heartbeat

@@ -80,7 +80,12 @@ StatsDependencies = Annotated[StatsServices, Depends(get_stats_services)]
 def get_demo_services(session: DatabaseSession, resources: Resources) -> DemoServices:
     """Return the dependencies of the reset of the demo, on the database session of the
     request."""
-    return DemoServices(demo=SqlDemoWorkspace(session), clock=resources.clock, unit_of_work=session)
+    return DemoServices(
+        demo=SqlDemoWorkspace(session),
+        clock=resources.clock,
+        unit_of_work=session,
+        heartbeat=resources.demo_heartbeat,
+    )
 
 
 DemoDependencies = Annotated[DemoServices, Depends(get_demo_services)]

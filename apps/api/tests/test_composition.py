@@ -1,6 +1,6 @@
 """Tests of what the API and the command line build from the settings: the Simulator, the
-delivery of the e-mails, the alarm of the dispatcher, the callers of the `/internal` routes and
-the storage of the media."""
+delivery of the e-mails, the alarm of the dispatcher, the heartbeat of the reset of the demo, the
+callers of the `/internal` routes and the storage of the media."""
 
 import uuid
 from typing import Any
@@ -12,11 +12,14 @@ from fanal.adapters.alarm.silent import SilentAlarm
 from fanal.adapters.clock import SystemClock
 from fanal.adapters.email.demo_filter import DemoAddressFilter
 from fanal.adapters.email.logging_sender import LoggingEmailSender
+from fanal.adapters.heartbeat.better_stack import BetterStackHeartbeat
+from fanal.adapters.heartbeat.silent import SilentHeartbeat
 from fanal.adapters.oauth.google import GoogleOpenIdAccounts
 from fanal.adapters.security.internal_callers import SchedulerTokens
 from fanal.adapters.storage.r2 import R2MediaStorage
 from fanal.application.publishing.ports import PublishError, PublishRequest
 from fanal.composition import (
+    demo_heartbeat_of,
     dispatch_alarm_of,
     dispatch_url_of,
     email_sender_of,
@@ -82,6 +85,18 @@ def test_wakes_nothing_without_a_queue_of_cloud_tasks() -> None:
     assert isinstance(
         dispatch_alarm_of(settings=settings_with(**scheduler), clock=clock), SilentAlarm
     )
+
+
+async def test_signals_the_reset_of_the_demo_only_with_an_address() -> None:
+    silent = demo_heartbeat_of(settings_with())
+    watched = demo_heartbeat_of(
+        settings_with(demo_reset_heartbeat_url="https://uptime.example.com/heartbeat/test")
+    )
+
+    await silent.beat()
+
+    assert isinstance(silent, SilentHeartbeat)
+    assert isinstance(watched, BetterStackHeartbeat)
 
 
 RUN_APP_DISPATCH_URL = "https://fanal-api-973626744826.europe-west1.run.app/internal/dispatch"

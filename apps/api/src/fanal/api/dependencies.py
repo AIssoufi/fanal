@@ -11,11 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fanal.adapters.alarm.silent import SilentAlarm
 from fanal.adapters.database.due_times import take_committed_due_times
+from fanal.adapters.heartbeat.silent import SilentHeartbeat
 from fanal.adapters.security.internal_callers import InternalCallers
 from fanal.adapters.storage.local import LocalMediaFiles
 from fanal.api.problems import ProblemError
 from fanal.application.accounts.ports import TokenCipher
 from fanal.application.auth.ports import AccessTokens, Clock, GoogleAccounts, PasswordHasher
+from fanal.application.demo.ports import Heartbeat
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.ports import DispatchAlarm
 from fanal.application.media.ports import MediaStorage
@@ -57,6 +59,9 @@ class AppResources:
     dispatch_alarm: DispatchAlarm = field(default_factory=SilentAlarm)
     """Wakes the dispatcher at the time of the jobs that a request commits: Cloud Tasks in
     production, nothing elsewhere."""
+    demo_heartbeat: Heartbeat = field(default_factory=SilentHeartbeat)
+    """Signals each reset of the demo that succeeds: Better Stack in production, nothing
+    elsewhere."""
     media_storage: MediaStorage | None = None
     """Storage of the media files online, R2 once its settings are set; none on a developer's
     machine, in the tests and in the CI, where `media_files` keeps them."""

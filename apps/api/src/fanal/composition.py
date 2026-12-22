@@ -1,6 +1,7 @@
 """What the API and the command line build alike from the settings: the Simulator, the
-delivery of the e-mails, the alarm of the dispatcher, the check of the callers of the
-`/internal` routes, the storage of the media online, and the sign-in with Google."""
+delivery of the e-mails, the alarm of the dispatcher, the heartbeat of the reset of the demo, the
+check of the callers of the `/internal` routes, the storage of the media online, and the sign-in
+with Google."""
 
 from datetime import timedelta
 
@@ -9,6 +10,8 @@ from fanal.adapters.alarm.silent import SilentAlarm
 from fanal.adapters.email.demo_filter import DemoAddressFilter
 from fanal.adapters.email.logging_sender import LoggingEmailSender
 from fanal.adapters.email.resend_sender import ResendEmailSender
+from fanal.adapters.heartbeat.better_stack import BetterStackHeartbeat
+from fanal.adapters.heartbeat.silent import SilentHeartbeat
 from fanal.adapters.oauth.google import GoogleOpenIdAccounts
 from fanal.adapters.publishers.simulator import SimulatorPublisher
 from fanal.adapters.security.google_keys import GoogleSigningKeys
@@ -16,6 +19,7 @@ from fanal.adapters.security.internal_callers import InternalCallers, SchedulerT
 from fanal.adapters.storage.presigned_urls import AccessKeys
 from fanal.adapters.storage.r2 import R2MediaStorage
 from fanal.application.auth.ports import Clock
+from fanal.application.demo.ports import Heartbeat
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.ports import DispatchAlarm
 from fanal.settings import Settings
@@ -64,6 +68,15 @@ def dispatch_alarm_of(*, settings: Settings, clock: Clock) -> DispatchAlarm:
         audience=audience,
         clock=clock,
     )
+
+
+def demo_heartbeat_of(settings: Settings) -> Heartbeat:
+    """Return the heartbeat of the reset of the demo: that of Better Stack once
+    `DEMO_RESET_HEARTBEAT_URL` is set, nothing without it."""
+    url = settings.demo_reset_heartbeat_url
+    if url is None:
+        return SilentHeartbeat()
+    return BetterStackHeartbeat(url=url.get_secret_value())
 
 
 def scheduler_tokens_of(settings: Settings) -> SchedulerTokens | None:

@@ -47,6 +47,7 @@ def test_replaces_the_demo_for_the_holder_of_the_secret(
     assert response.json() == {"members": 4, "accounts": 5, "posts": 30}
     assert doubles.demo.replaced_at == [NIGHT]
     assert doubles.unit_of_work.commits == 1
+    assert doubles.heartbeat.commits_before == [1]
 
 
 @pytest.mark.parametrize(
@@ -59,6 +60,7 @@ def test_refuses_any_other_caller(
 
     assert_problem(response, status=HTTPStatus.UNAUTHORIZED, code="invalid-internal-token")
     assert doubles.demo.replaced_at == []
+    assert doubles.heartbeat.commits_before == []
 
 
 def test_is_left_out_of_the_api_document(demo_client: TestClient) -> None:

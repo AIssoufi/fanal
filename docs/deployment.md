@@ -38,31 +38,32 @@ The preview of the web app answers the API with the mocks of `apps/web/src/mocks
 
 `infra/deploy-api.sh` gives the Cloud Run service all its settings at each deployment, so the script is their only source:
 
-| Variable                    | Value                                                                        | From                                                       |
-| --------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `DATABASE_URL`              | Address of the `main` branch of Neon, `postgresql+psycopg://…`               | Secret Manager                                             |
-| `JWT_SECRET`                | Signing key of the access tokens                                             | Secret Manager                                             |
-| `TOKEN_ENCRYPTION_KEY`      | Key of the tokens of the networks                                            | Secret Manager                                             |
-| `RESEND_API_KEY`            | Key of the Resend API                                                        | Secret Manager                                             |
-| `SENTRY_DSN`                | DSN of the Sentry project `fanal-api`                                        | GitHub variable `SENTRY_DSN_API`                           |
-| `SENTRY_ENVIRONMENT`        | `production`                                                                 | The script                                                 |
-| `WEB_APP_URL`               | `https://fanal.issoufi.fr`                                                   | The script                                                 |
-| `CORS_ORIGINS`              | `https://fanal.issoufi.fr`                                                   | The script                                                 |
-| `SCHEDULER_AUDIENCE`        | `https://api.fanal.issoufi.fr`                                               | The script                                                 |
-| `SCHEDULER_SERVICE_ACCOUNT` | `fanal-scheduler@<project>.iam.gserviceaccount.com`                          | The script                                                 |
-| `CLOUD_TASKS_QUEUE`         | `projects/<project>/locations/europe-west1/queues/fanal-dispatch`            | The script                                                 |
-| `DISPATCH_URL`              | `<address of the service on Cloud Run>/internal/dispatch`                    | The script, from Cloud Run                                 |
-| `R2_ENDPOINT`               | `https://<account id>.r2.cloudflarestorage.com`                              | The script, from the GitHub secret `CLOUDFLARE_ACCOUNT_ID` |
-| `R2_BUCKET`                 | `fanal-media`                                                                | The script                                                 |
-| `R2_ACCESS_KEY_ID`          | Key of the API token of R2, limited to the bucket                            | GitHub variable `R2_ACCESS_KEY_ID`                         |
-| `R2_SECRET_ACCESS_KEY`      | Its secret                                                                   | Secret Manager                                             |
-| `R2_PUBLIC_URL`             | `https://media.fanal.issoufi.fr`, the custom domain of the bucket            | The script                                                 |
-| `GOOGLE_CLIENT_ID`          | Id of the OAuth client of Google, `<number>-<id>.apps.googleusercontent.com` | GitHub variable `GOOGLE_CLIENT_ID`                         |
-| `GOOGLE_CLIENT_SECRET`      | Its secret                                                                   | Secret Manager                                             |
+| Variable                    | Value                                                                                | From                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `DATABASE_URL`              | Address of the `main` branch of Neon, `postgresql+psycopg://…`                       | Secret Manager                                             |
+| `JWT_SECRET`                | Signing key of the access tokens                                                     | Secret Manager                                             |
+| `TOKEN_ENCRYPTION_KEY`      | Key of the tokens of the networks                                                    | Secret Manager                                             |
+| `RESEND_API_KEY`            | Key of the Resend API                                                                | Secret Manager                                             |
+| `SENTRY_DSN`                | DSN of the Sentry project `fanal-api`                                                | GitHub variable `SENTRY_DSN_API`                           |
+| `DEMO_RESET_HEARTBEAT_URL`  | Secret address of the heartbeat of the reset of the demo ([Monitoring](#monitoring)) | GitHub secret `DEMO_RESET_HEARTBEAT_URL`                   |
+| `SENTRY_ENVIRONMENT`        | `production`                                                                         | The script                                                 |
+| `WEB_APP_URL`               | `https://fanal.issoufi.fr`                                                           | The script                                                 |
+| `CORS_ORIGINS`              | `https://fanal.issoufi.fr`                                                           | The script                                                 |
+| `SCHEDULER_AUDIENCE`        | `https://api.fanal.issoufi.fr`                                                       | The script                                                 |
+| `SCHEDULER_SERVICE_ACCOUNT` | `fanal-scheduler@<project>.iam.gserviceaccount.com`                                  | The script                                                 |
+| `CLOUD_TASKS_QUEUE`         | `projects/<project>/locations/europe-west1/queues/fanal-dispatch`                    | The script                                                 |
+| `DISPATCH_URL`              | `<address of the service on Cloud Run>/internal/dispatch`                            | The script, from Cloud Run                                 |
+| `R2_ENDPOINT`               | `https://<account id>.r2.cloudflarestorage.com`                                      | The script, from the GitHub secret `CLOUDFLARE_ACCOUNT_ID` |
+| `R2_BUCKET`                 | `fanal-media`                                                                        | The script                                                 |
+| `R2_ACCESS_KEY_ID`          | Key of the API token of R2, limited to the bucket                                    | GitHub variable `R2_ACCESS_KEY_ID`                         |
+| `R2_SECRET_ACCESS_KEY`      | Its secret                                                                           | Secret Manager                                             |
+| `R2_PUBLIC_URL`             | `https://media.fanal.issoufi.fr`, the custom domain of the bucket                    | The script                                                 |
+| `GOOGLE_CLIENT_ID`          | Id of the OAuth client of Google, `<number>-<id>.apps.googleusercontent.com`         | GitHub variable `GOOGLE_CLIENT_ID`                         |
+| `GOOGLE_CLIENT_SECRET`      | Its secret                                                                           | Secret Manager                                             |
 
 `INTERNAL_SECRET` stays unset: only Cloud Scheduler and Cloud Tasks call the `/internal` routes. The web app gets its settings when it is built, in the Pages job: `VITE_API_URL=https://api.fanal.issoufi.fr`, `VITE_SENTRY_ENVIRONMENT=production` and `VITE_SENTRY_DSN` from the GitHub variable `SENTRY_DSN_WEB`.
 
-A DSN of Sentry is no secret, since the one of the web app is written in its JavaScript: both are GitHub variables, in plain text, rather than secrets of Secret Manager, whose free tier holds 6 versions per billing account. So are the key of the API token of R2 and the id of the OAuth client of Google, which open nothing without their secrets: `R2_ACCESS_KEY_ID` and `GOOGLE_CLIENT_ID`. The other values of GitHub are secrets: `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `NEON_API_KEY` and `NEON_PROJECT_ID`, for the branches of the pull requests ([docs/online-accounts.md](online-accounts.md)).
+A DSN of Sentry is no secret, since the one of the web app is written in its JavaScript: both are GitHub variables, in plain text, rather than secrets of Secret Manager, whose free tier holds 6 versions per billing account. So are the key of the API token of R2 and the id of the OAuth client of Google, which open nothing without their secrets: `R2_ACCESS_KEY_ID` and `GOOGLE_CLIENT_ID`. The other values of GitHub are secrets: `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DEMO_RESET_HEARTBEAT_URL`, and `NEON_API_KEY` and `NEON_PROJECT_ID`, for the branches of the pull requests ([docs/online-accounts.md](online-accounts.md)).
 
 ## First deployment
 
@@ -172,6 +173,33 @@ Sentry receives the errors of the web app and of the API, each in its own projec
 - The web app loads the Sentry SDK only when a DSN is set, in its own file of about 31 kB compressed: without a DSN, the app downloads none of it.
 - An error that breaks a page reaches Sentry tagged with the `reference` that the server error page shows to the user, so the support finds it from what the user reads out.
 - The API files its errors under the release `fanal-api@<version>`. A DSN that Sentry rejects is logged, and the API or the app runs without Sentry rather than not at all.
+
+## Monitoring
+
+[Better Stack](https://betterstack.com/uptime), on its free plan, watches production from outside and sends an e-mail to the owner of the account when something stops, then another one when it works again:
+
+| Check                                            | Watches                                                                                                                                 | How often                         | Alert                                                      |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------- |
+| Monitor « Fanal, application web »               | `https://fanal.issoufi.fr` answers with `<title>Fanal</title>` within 30 seconds. The text matters: Pages serves a page for any address | Every 3 minutes                   | At the first failed check                                  |
+| Monitor « Fanal, API »                           | `https://api.fanal.issoufi.fr/health` answers 200 within 60 seconds                                                                     | Every 3 minutes                   | When it still fails 3 minutes after the first failed check |
+| Heartbeat « Fanal, réinitialisation de la démo » | The API requests its address after each reset of the demo, once the new demo is committed                                               | Once a night, at 3:00, Paris time | When no request came for 26 hours: 24, plus 2 of grace     |
+
+- **The database stays asleep**: `/health` is the only page of the API to watch. Neither it nor the start of the API queries the database, which a test checks. Neon stays awake 5 minutes after each query, so a check every 3 minutes on a page that reads the database would keep it awake for good and use up its free hours before the end of the month ([Free tier limits](#free-tier-limits)). The web app is a set of static files, and the checks do not run its JavaScript, so they never call the API. The price: an outage of the database alone raises no alert from the monitors. The errors of the API in Sentry tell it, and so does the heartbeat, the next night.
+- **A sleeping server raises no alert**: Cloud Run keeps no instance while idle, so a first answer may take several seconds. The monitor of the API waits 60 seconds for it, then checks again for 3 minutes before the alert.
+- **A failed reset and a reset that never ran raise the same alert**: both are a missing request. The API waits 5 seconds at most for Better Stack, and a request that fails is logged without failing the reset (`adapters/heartbeat/better_stack.py`).
+- **The address of the heartbeat is a secret**, since whoever knows it can hide a failed reset. It stays in the GitHub secret `DEMO_RESET_HEARTBEAT_URL`, which the deployment gives to Cloud Run as a plain variable, Secret Manager being full. The API keeps it out of its logs and of Sentry.
+- **Time zone of the heartbeat**: `Europe/Paris`, as the one of the job. Without it, the night the clocks go back, when 25 hours part two resets, would take one of the two hours of grace.
+- **Limits of the free plan**: 10 monitors and 10 heartbeats, shared with the other projects of the account, and one check every 3 minutes at most. The checks are set by hand in Better Stack: no script of `infra/` creates them.
+
+### When an alert comes
+
+| Alert             | Look at                                                                                                                                                                                                    | Then                                                                                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web app           | The address in a browser, the last run of the Deploy workflow, the deployments of `fanal-web` in Cloudflare Pages, and the [status of Cloudflare](https://www.cloudflarestatus.com)                        | A bad deployment: roll back to the one before in Pages, then fix `main`                                                                               |
+| API               | `curl -i https://api.fanal.issoufi.fr/health`, the last run of the Deploy workflow, the [logs](#logs) of `fanal-api` from ERROR up, and the [status of Google Cloud](https://status.cloud.google.com)      | A bad deployment: send the traffic back to the revision before in Cloud Run (the migrations keep it working), then fix `main`                         |
+| Reset of the demo | The last run of `fanal-demo-reset` in Cloud Scheduler, then the logs of `fanal-api` around 3:00: an error of `POST /internal/demo-reset`, or « The heartbeat could not be sent » after a reset that worked | Once fixed, run the job again: `gcloud scheduler jobs run fanal-demo-reset --project <project> --location europe-west1`. Its request closes the alert |
+
+An alert closes by itself once the check passes again. Pause a check in Better Stack before a planned stop, and resume it afterwards.
 
 ## Logs
 

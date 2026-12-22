@@ -25,6 +25,8 @@ Environment:
   SCHEDULER_SERVICE_ACCOUNT  Account that Cloud Scheduler and Cloud Tasks call as (default:
                              fanal-scheduler@<project>)
   SENTRY_DSN                 DSN of the Sentry project of the API (default: none, no tracking)
+  DEMO_RESET_HEARTBEAT_URL   Secret address of the heartbeat of Better Stack that watches the
+                             nightly reset of the demo (default: none, no signal)
   CLOUDFLARE_ACCOUNT_ID      Cloudflare account of the bucket of the media, whose S3 API the
                              upload addresses lead to (required, except with --dry-run)
   R2_BUCKET                  Bucket of R2 that holds the media (default: fanal-media)
@@ -110,6 +112,12 @@ if [ "$DRY_RUN" = true ] || exists gcloud run services describe "$SERVICE" \
 fi
 if [ -n "${SENTRY_DSN:-}" ]; then
   environment="${environment};SENTRY_DSN=${SENTRY_DSN}"
+fi
+if [ -n "${DEMO_RESET_HEARTBEAT_URL:-}" ]; then
+  # Whoever knows this address can silence the alert: --dry-run never prints it.
+  heartbeat_url="$DEMO_RESET_HEARTBEAT_URL"
+  if [ "$DRY_RUN" = true ]; then heartbeat_url="hidden"; fi
+  environment="${environment};DEMO_RESET_HEARTBEAT_URL=${heartbeat_url}"
 fi
 readonly ENVIRONMENT="$environment"
 

@@ -46,6 +46,7 @@ In GitHub (Settings, Secrets and variables, Actions):
 | NEON_API_KEY, NEON_PROJECT_ID                         | Neon                                                                                                                        |
 | CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID           | Cloudflare                                                                                                                  |
 | SENTRY_AUTH_TOKEN                                     | Sentry (upload of the source maps)                                                                                          |
+| DEMO_RESET_HEARTBEAT_URL                              | Better Stack, address of the heartbeat of the reset of the demo                                                             |
 | RELEASE_PLEASE_TOKEN                                  | GitHub: a fine-grained token limited to the `fanal` repository, with Contents and Pull requests in write (see `docs/ci.md`) |
 
 No npm secret: the release workflow publishes through the trusted publishing of npm (OIDC). `NPM_TOKEN` held the « stage only » token of step 13 for the first versions alone, and was deleted on 16 December 2026.
@@ -76,3 +77,4 @@ The free tier of Secret Manager counts 6 secret versions per billing account: th
 
 12. **Google OAuth**: a consent screen and a "Web application" OAuth client in the `fanal-demo` project, with the redirect URIs `https://api.fanal.issoufi.fr/auth/google/callback` and `http://localhost:8000/auth/google/callback`; steps in `docs/deployment.md` ("Sign-in with Google").
 13. **npm** (#136): a free account on npmjs.com with two-factor authentication, then a `fanal` organization (free plan, public packages, no member invited) for the `@fanal` scope. Both created on 16 December 2026. The release workflow publishes only through the trusted publishing of npm (OIDC), with no secret, once each package trusts it (`npm trust github`). Since npm only trusts a workflow for a package that exists, the first version of each package (0.2.0) was staged with a temporary granular token, `fanal-first-stage`, that could only stage (« Read and write (stage only) » on `@fanal`, 7 days, no bypass of the 2FA). Stored as the `NPM_TOKEN` secret, it served that once, then was revoked and the secret deleted on 16 December 2026 (#196). Steps in `docs/ci.md` ("First publication").
+14. **Better Stack** (#262): the free plan, two monitors and a heartbeat with alerts by e-mail only, as `docs/deployment.md` describes them ("Monitoring"). Created on 22 December 2026.

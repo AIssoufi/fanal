@@ -44,7 +44,14 @@ SIMULATOR_MAX_LATENCY_MS = 60_000
 class Settings(BaseSettings):
     """Settings of the API. A missing variable takes its default: the API starts without any."""
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        # An error of the settings ends in the logs: it names the setting, never its value, which
+        # may be a secret.
+        hide_input_in_errors=True,
+    )
 
     database_url: str | None = Field(
         default=None,
@@ -241,6 +248,14 @@ class Settings(BaseSettings):
         ),
     )
 
+    demo_reset_heartbeat_url: SecretStr | None = Field(
+        default=None,
+        description=(
+            "Secret address of the heartbeat of Better Stack that the API requests after each "
+            "reset of the demo. Without it, as on a developer's machine, nothing is signalled."
+        ),
+    )
+
     @field_validator(
         "database_url",
         "sentry_dsn",
@@ -250,6 +265,7 @@ class Settings(BaseSettings):
         "scheduler_audience",
         "scheduler_service_account",
         "resend_api_key",
+        "demo_reset_heartbeat_url",
         "cloud_tasks_queue",
         "dispatch_url",
         "r2_endpoint",
@@ -312,6 +328,21 @@ class Settings(BaseSettings):
         if not address.startswith(HTTPS_PREFIX):
             raise ValueError(f"The address must start with {HTTPS_PREFIX}.")
         return address
+
+    @field_validator("demo_reset_heartbeat_url")
+    @classmethod
+    def check_heartbeat(cls, value: SecretStr | None) -> SecretStr | None:
+        """Refuse an address of the heartbeat that is not HTTPS, and drop the blanks around it.
+
+        Raises:
+            ValueError: When the address does not start with `https://`.
+        """
+        if value is None:
+            return None
+        address = value.get_secret_value().strip()
+        if not address.startswith(HTTPS_PREFIX):
+            raise ValueError(f"The address of the heartbeat must start with {HTTPS_PREFIX}.")
+        return SecretStr(address)
 
     @model_validator(mode="after")
     def check_r2(self) -> Self:
