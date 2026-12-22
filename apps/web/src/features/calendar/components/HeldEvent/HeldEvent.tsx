@@ -1,4 +1,5 @@
 import { CalendarEvent, Icon } from '@fanal/ui';
+import type { Ref } from 'react';
 
 import type { CalendarEntry } from '../../types';
 import { HeldLayer, type HeldLayerProps } from '../HeldLayer/HeldLayer';
@@ -19,10 +20,12 @@ export interface HeldEventProps extends Pick<HeldLayerProps, 'isRefused' | 'laye
    */
   compact?: boolean;
   /**
-   * Why the place refuses the post, written under the card, which hides the place itself in the
-   * week; nothing is written without it, or over a place that takes the post.
+   * Why the place refuses the post, written by the card, which hides the place itself in the week;
+   * nothing is written without it, or over a place that takes the post.
    */
   refusal?: string;
+  /** Ref of that reason, which the drag places below the card, or above it. */
+  refusalRef?: Ref<HTMLSpanElement>;
 }
 
 /**
@@ -36,6 +39,7 @@ export function HeldEvent({
   compact = false,
   isRefused = false,
   refusal,
+  refusalRef,
   layerRef,
   cardRef,
 }: HeldEventProps) {
@@ -62,7 +66,7 @@ export function HeldEvent({
         className={styles.event}
       />
       {hasRefusal && (
-        <span className={styles.refusal}>
+        <span ref={refusalRef} className={styles.refusal}>
           <Icon name="alert" className={styles.refusalIcon} />
           {refusal}
         </span>

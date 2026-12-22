@@ -304,7 +304,8 @@ motion are those of the month: both views share `hooks/usePostDrag/`.
   the time, by steps of 15 minutes from 08:00 to 19:00. The card and a chip in the hours column show
   it. A dashed outline at the size of a post marks the slot; a taken slot is accepted.
 - **Past slots** are washed. Aimed at, they turn to the danger tint, and « Heure passée » shows under
-  the card, which covers the slot; a drop there moves nothing and says why in a toast.
+  the card, which covers the slot, or above it near the bottom of the window, and stays 8 px away from
+  the right edge (`placeRefusal`); a drop there moves nothing and says why in a toast.
 - **« Avant 8 h » and « Après 19 h »** take a drop only when the week already shows them, and the rows
   stay as they are during the drag (`WeekGrid/hooks/useSteadyOffHours/`). The drop opens « Déplacer
   la publication » on the day aimed at with the time of the post, the focus on « Heure ». A row that

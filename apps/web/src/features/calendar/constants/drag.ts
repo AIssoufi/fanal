@@ -28,6 +28,12 @@ export const COMPACT_CARD_GAP_PX = 64;
 /** Smallest distance between that card and the edges of the screen, in pixels. */
 export const COMPACT_CARD_MARGIN_PX = 8;
 
+/** Distance between a card held and the reason of a refusal, in pixels: `space-1`. */
+export const REFUSAL_GAP_PX = 4;
+
+/** Smallest distance between that reason and the edges of the window, in pixels: `space-2`. */
+export const REFUSAL_MARGIN_PX = 8;
+
 /** Distance from the edge of the window, or of a wide grid, under which it scrolls, in pixels. */
 export const SCROLL_EDGE_PX = 48;
 

@@ -2,6 +2,8 @@ import {
   COMPACT_CARD_GAP_PX,
   COMPACT_CARD_MARGIN_PX,
   COMPACT_CARD_WIDTH_PX,
+  REFUSAL_GAP_PX,
+  REFUSAL_MARGIN_PX,
 } from '../../constants/drag';
 import type { ArrowDirection } from '../../types';
 import { readSlotTime } from '../../utils/weekDrag';
@@ -108,5 +110,34 @@ export function placeCompactCard({
   return {
     x: Math.max(left, COMPACT_CARD_MARGIN_PX),
     y: isFingerCovered ? point.y + COMPACT_CARD_GAP_PX : top,
+  };
+}
+
+/** Parameters of {@link placeRefusal}. */
+export interface PlaceRefusalParams {
+  /** The card held, in the window. */
+  card: Pick<DOMRect, 'left' | 'top' | 'bottom'>;
+  /** Size of the label, in pixels. */
+  label: { width: number; height: number };
+  /** Size of the window without its scroll bars, in pixels. */
+  viewport: { width: number; height: number };
+}
+
+/**
+ * Places the reason of a refusal by the card held, from the decision on #233: 4 px below it, or 4 px
+ * above it when the label would end less than 8 px from the bottom of the window. It starts at the
+ * left edge of the card, or just enough before it to stay 8 px away from the right edge.
+ *
+ * @param params The card, the label and the window.
+ * @returns The top left corner of the label, from that of the card.
+ */
+export function placeRefusal({ card, label, viewport }: PlaceRefusalParams): DragPoint {
+  const farthestLeft = viewport.width - REFUSAL_MARGIN_PX - label.width;
+  const farthestBottom = viewport.height - REFUSAL_MARGIN_PX;
+  const topBelow = card.bottom + REFUSAL_GAP_PX;
+  const isTooLow = topBelow + label.height > farthestBottom;
+  return {
+    x: Math.min(0, farthestLeft - card.left),
+    y: isTooLow ? -REFUSAL_GAP_PX - label.height : topBelow - card.top,
   };
 }

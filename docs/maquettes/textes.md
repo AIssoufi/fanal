@@ -111,7 +111,7 @@ Les dates et le titre sont des exemples. Une date dans une phrase s’écrit « 
 | Mois | Place laissée | « 09:30 · Déplacement » | |
 | Mois | Jour passé, visé | « Jour passé » | |
 | Mois | Jour d’un autre mois, visé | « Autre mois » | |
-| Semaine | Créneau passé, visé | « Heure passée » | |
+| Semaine | Créneau passé, visé | « Heure passée » | Sous la carte tenue, ou au-dessus en bas de la fenêtre ; aussi pour « Avant 8 h » et « Après 19 h » passés |
 | Mois, semaine | Publication en cours d’enregistrement | « Enregistrement… » | Après 300 ms |
 | Tous les écrans | Carte compacte tenue | « Samedi 5 décembre à 12 h 00 » | Sous le titre ; la date d’origine hors de toute cible |
 | Tous les écrans | Carte compacte tenue, cible refusée | « Mercredi 2 décembre, jour passé » | Sous le titre, après l’icône ; de même « autre mois » et « heure passée » |
