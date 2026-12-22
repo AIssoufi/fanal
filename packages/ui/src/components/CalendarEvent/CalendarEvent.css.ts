@@ -117,11 +117,17 @@ export const movable = style({
   },
 });
 
-/** Grip of an event, in its corner, shown under a mouse or with the keyboard focus around it. */
+/**
+ * Grip of an event, in its corner, shown under a mouse or with the keyboard focus around it. Its
+ * background, that of the event, keeps it readable over a time and a state as wide as the event.
+ */
 export const grip = style({
   position: 'absolute',
   top: vars.space[2],
   right: vars.space[2],
+  boxSizing: 'content-box',
+  paddingLeft: vars.space[1],
+  background: 'inherit',
   color: vars.color.inkMuted,
   opacity: 0,
   transition: `opacity ${vars.motion.fast} ${vars.motion.ease}`,
@@ -169,8 +175,17 @@ export const savingMeta = style({
   gap: vars.space[1],
 });
 
+/** Text of an event being saved, cut with an ellipsis in a narrow day rather than out of the event. */
+export const savingText = style({
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
+
 /** Loading mark of an event being saved, 12 px. */
 export const savingMark = style({
+  flexShrink: 0,
   width: vars.space[3],
   height: vars.space[3],
   color: vars.color.accent,

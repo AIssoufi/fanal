@@ -98,7 +98,7 @@ export function CalendarEvent({
       {isSaving && (
         <span className={joinClassNames([metaClassName, styles.savingMeta])}>
           <Spinner className={styles.savingMark} />
-          {EVENT_SAVING_LABEL}
+          <span className={styles.savingText}>{EVENT_SAVING_LABEL}</span>
         </span>
       )}
       {!isSaving && compact && (
