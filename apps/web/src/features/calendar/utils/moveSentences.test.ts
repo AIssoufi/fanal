@@ -121,6 +121,10 @@ describe('describeMove', () => {
       { ...post, repeat_rule: 'daily' },
       'Publication quotidienne déplacée au samedi 5 décembre à 12 h 00. Les suivantes partiront chaque jour à cette heure.',
     ],
+    [
+      { ...post, status: 'pending_review', repeat_rule: 'daily' },
+      'Publication quotidienne déplacée au samedi 5 décembre à 12 h 00. Elle reste à valider.',
+    ],
   ] as const)('writes the toast of %j', (moved, expected) => {
     expect(plain(describeMove({ post: moved, timeZone: PARIS, now: NOW }))).toBe(expected);
   });

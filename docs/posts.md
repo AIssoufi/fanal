@@ -256,8 +256,10 @@ detail at the top of the page, as a post of the phone calendar does.
   It fails at once while offline instead of waiting for the network. A failure keeps the dialog
   open with what was typed and « Réessayer ». Once saved, every list of posts is read again.
 - **Toasts**, one at a time (`group` of `showToast`): the new date with « Annuler », which moves the
-  post back unless its former date has passed; or, with « Fermer », that the post changed or went
-  out meanwhile, and the calendar is read again.
+  post back unless its former date has passed; or, with « Fermer », why the post cannot move any more
+  (changed or deleted, gone out, failed, or no longer the user's to move), and the calendar is read
+  again. A refused « Annuler » gives the same reasons, but says of a post changed or deleted that the
+  undo was not saved.
 - **After a move**: the week goes to that of the new date with the detail open and the focus on
   « Déplacer » (`hooks/useFocusMovedPost/`), and follows « Annuler » back while it still details the
   post. A tablet and a phone keep their day; when the post left it, the focus goes to its title.

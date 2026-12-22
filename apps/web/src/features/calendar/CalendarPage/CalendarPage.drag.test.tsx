@@ -210,14 +210,16 @@ describe('CalendarPage, dragging a post', () => {
   });
 
   it.each([
-    ['post-changed', /^Cette publication a changé entre-temps/u],
-    ['post-already-sent', /^Trop tard pour déplacer/u],
-  ])('puts the post back when the API answers %s', async (code, message) => {
+    ['post-changed', 409, /^Cette publication a changé entre-temps/u],
+    ['post-already-sent', 409, /^Trop tard pour déplacer/u],
+    ['post-move-failed-post', 409, /^Cette publication est en échec\s: sa date n’a pas changé/u],
+    ['post-move-admin-only', 403, /^Cette publication est en cours de validation/u],
+  ])('puts the post back when the API answers %s', async (code, status, message) => {
     server.use(
       http.post(MOVE_ROUTE, () =>
         HttpResponse.json(
-          { type: `https://fanal.issoufi.fr/problems/${code}`, status: 409 },
-          { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+          { type: `https://fanal.issoufi.fr/problems/${code}`, status },
+          { status, headers: { 'Content-Type': 'application/problem+json' } },
         ),
       ),
     );

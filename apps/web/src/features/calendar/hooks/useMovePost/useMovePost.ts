@@ -9,7 +9,13 @@ import { useToast } from '../../../../hooks/useToast/useToast';
 import { useUserTimeZone } from '../../../../hooks/useUserTimeZone/useUserTimeZone';
 import { toZonedDateTime } from '../../../../utils/timeZones';
 import { MOVE_TOAST_GROUP, MOVE_TOASTS } from '../../constants/moveTexts';
-import { getMoveFailure, isAhead, type MoveFailure } from '../../utils/move';
+import {
+  getMoveFailure,
+  getRefusalToast,
+  isAhead,
+  isMoveRefusal,
+  type MoveFailure,
+} from '../../utils/move';
 import { describeMove, describeUndoneMove } from '../../utils/moveSentences';
 
 /** Parameters of the move of a post. */
@@ -46,9 +52,8 @@ type SentMove = Omit<Extract<MoveOutcome, { kind: 'moved' }>, 'toastId'> | Faile
 /** What {@link useMovePost} gives the calendar. */
 export interface UseMovePostResult {
   /**
-   * Moves a post. A move saved, and a post changed or gone out meanwhile, show their toast; a
-   * date that has passed and a request that failed are left to the caller, who keeps what the
-   * user typed.
+   * Moves a post. A move saved, and a move refused for good, show their toast; a date that has
+   * passed and a request that failed are left to the caller, who keeps what the user typed.
    */
   move: (params: MoveParams) => Promise<MoveOutcome>;
   /** Whether a move is being saved. */
@@ -59,8 +64,8 @@ export interface UseMovePostResult {
  * Moves a post of the calendar to another date (`POST /posts/{post_id}/move`), with the toasts of
  * the design package of 22 December 2026: the new date with « Annuler », which puts the former one
  * back, or why nothing moved. One such toast shows at a time. The calendars already read show the
- * post at its new date at once, then every list of posts is read again, as after a refusal that
- * tells that the post changed.
+ * post at its new date at once, then every list of posts is read again, as after a refusal for
+ * good: the post, or the right to move it, changed.
  *
  * A move fails at once while offline, rather than leaving later: its date may have passed by then.
  *
@@ -91,8 +96,7 @@ export function useMovePost(): UseMovePostResult {
       return { kind: 'moved', post: moved };
     } catch (error) {
       const kind = getMoveFailure(error);
-      const isPostChanged = kind === 'changed' || kind === 'sent';
-      if (isPostChanged) {
+      if (isMoveRefusal(kind)) {
         void queryClient.invalidateQueries({ queryKey: [POSTS_QUERY_KEY] });
       }
       return { kind };
@@ -113,20 +117,6 @@ export function useMovePost(): UseMovePostResult {
       // The toast goes away with its action: there is nothing else to do.
       onAction: () => undefined,
     });
-  }
-
-  /**
-   * Tells that the post changed or went out meanwhile; says nothing of the other failures.
-   *
-   * @param failure Why the move failed.
-   */
-  function showRefusal(failure: MoveFailure) {
-    if (failure === 'changed') {
-      showFinalError(MOVE_TOASTS.changed);
-    }
-    if (failure === 'sent') {
-      showFinalError(MOVE_TOASTS.alreadySent);
-    }
   }
 
   /**
@@ -180,7 +170,7 @@ export function useMovePost(): UseMovePostResult {
       });
       return;
     }
-    showRefusal(outcome.kind);
+    showFinalError(getRefusalToast({ refusal: outcome.kind, isUndo: true }));
   }
 
   /**
@@ -192,7 +182,9 @@ export function useMovePost(): UseMovePostResult {
   async function move({ post, scheduledAt }: MoveParams): Promise<MoveOutcome> {
     const outcome = await send({ post, scheduledAt });
     if (outcome.kind !== 'moved') {
-      showRefusal(outcome.kind);
+      if (isMoveRefusal(outcome.kind)) {
+        showFinalError(getRefusalToast({ refusal: outcome.kind }));
+      }
       return outcome;
     }
     const moved = outcome.post;

@@ -170,8 +170,9 @@ function formatPostMoment({ post, timeZone, now }: DescribeMoveParams): string {
 }
 
 /**
- * Writes the toast of a move: the new date, then that a daily series follows, or that the post
- * still waits for its review.
+ * Writes the toast of a move: the new date, then that the post still waits for its review, or that
+ * a daily series follows. Nothing goes out before the review, so a daily post to review says only
+ * the first.
  *
  * @param params The post moved, the time zone and the time it is.
  * @returns « Publication déplacée au samedi 5 décembre à 12 h 00. », and what follows.
@@ -179,11 +180,12 @@ function formatPostMoment({ post, timeZone, now }: DescribeMoveParams): string {
 export function describeMove(params: DescribeMoveParams): string {
   const moment = formatPostMoment(params);
   const { status, repeat_rule: repeatRule } = params.post;
-  if (repeatRule !== null) {
-    return `${MOVE_TOASTS.movedDaily} ${moment}. ${MOVE_TOASTS.nextOnes}`;
+  const isDaily = repeatRule !== null;
+  const moved = `${isDaily ? MOVE_TOASTS.movedDaily : MOVE_TOASTS.moved} ${moment}.`;
+  if (status === 'pending_review') {
+    return `${moved} ${MOVE_TOASTS.stillToReview}`;
   }
-  const moved = `${MOVE_TOASTS.moved} ${moment}.`;
-  return status === 'pending_review' ? `${moved} ${MOVE_TOASTS.stillToReview}` : moved;
+  return isDaily ? `${moved} ${MOVE_TOASTS.nextOnes}` : moved;
 }
 
 /**

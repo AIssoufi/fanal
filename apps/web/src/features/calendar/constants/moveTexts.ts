@@ -25,7 +25,7 @@ export const MOVE_TEXTS = {
     'Une publication déjà validée ne se déplace pas. Annulez sa programmation pour changer la date, puis soumettez-la de nouveau.',
 } as const;
 
-/** Toasts of a move, from the same file. */
+/** Toasts of a move, from the same file, completed by the decision of the designer on issue 218. */
 export const MOVE_TOASTS = {
   moved: 'Publication déplacée au',
   movedDaily: 'Publication quotidienne déplacée au',
@@ -37,6 +37,10 @@ export const MOVE_TOASTS = {
   failed: 'Impossible de déplacer la publication.',
   retry: 'Réessayer',
   changed: `Cette publication a changé entre-temps${NO_BREAK_SPACE}: votre déplacement n’a pas été enregistré.`,
+  /** In place of `changed`, when « Annuler » is what the change stopped: the move was saved. */
+  undoChanged: `Cette publication a changé entre-temps${NO_BREAK_SPACE}: l’annulation n’a pas été enregistrée.`,
+  failedPost: `Cette publication est en échec${NO_BREAK_SPACE}: sa date n’a pas changé. Ouvrez-la pour la réessayer ou la modifier.`,
+  roleNotAllowed: `Vous avez désormais un accès en lecture${NO_BREAK_SPACE}: la date n’a pas changé. Demandez l’accès rédacteur à un administrateur.`,
   alreadySent: `Trop tard pour déplacer${NO_BREAK_SPACE}: la publication est en cours d’envoi ou déjà partie.`,
   close: 'Fermer',
 } as const;
