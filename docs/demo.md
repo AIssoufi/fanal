@@ -51,6 +51,8 @@ The route runs the seed of `pnpm api:seed` as of the time of the call, in the tr
 - a visitor signed in to the demo is signed out, since their sessions go with the demo users;
 - the answer counts what the new workspace holds: `{"members": 4, "accounts": 5, "posts": 30}`.
 
+In production, the API then signals the reset to a heartbeat, whose silence sends an alert: a reset that fails, or that does not run, is noticed the same night ([Deployment](deployment.md#monitoring)).
+
 On a developer's machine, `pnpm api:seed` does the same, or `curl -X POST -H "Authorization: Bearer $INTERNAL_SECRET" http://localhost:8000/internal/demo-reset`.
 
 ## No real delivery
@@ -64,9 +66,10 @@ Nothing leaves Fanal from the demo workspace:
 
 | File                                                        | Role                                                                       |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `apps/api/src/fanal/application/demo/reset_demo.py`         | Use case: replaces the demo as of now, then commits                        |
-| `apps/api/src/fanal/application/demo/ports.py`              | `DemoWorkspace`, `DemoServices` and `DemoSummary`                          |
+| `apps/api/src/fanal/application/demo/reset_demo.py`         | Use case: replaces the demo as of now, commits, then signals it            |
+| `apps/api/src/fanal/application/demo/ports.py`              | `DemoWorkspace`, `Heartbeat`, `DemoServices` and `DemoSummary`             |
 | `apps/api/src/fanal/adapters/database/repositories/demo.py` | `SqlDemoWorkspace`: runs `seed_demo` on the async session, with `run_sync` |
+| `apps/api/src/fanal/adapters/heartbeat/`                    | Signals the reset to Better Stack, or nothing without its address          |
 | `apps/api/src/fanal/api/internal/router.py`                 | `POST /internal/demo-reset`                                                |
 | `apps/api/src/fanal/domain/demo.py`                         | The shared account: its address, its name, `is_demo_visitor`               |
 | `apps/api/src/fanal/application/auth/demo_session.py`       | Use case: opens a session of the shared account                            |
