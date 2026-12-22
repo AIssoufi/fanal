@@ -12,6 +12,7 @@ import {
   LONG_PRESS_SLOP_PX,
   TOUCH_CLICK_WAIT_MS,
 } from '../../constants/drag';
+import { touchHold } from '../../styles/touchHold.css';
 import {
   getEdgeScroll,
   getSideScroll,
@@ -157,6 +158,7 @@ export function usePointerDrag<Item>(
         frame = requestAnimationFrame(scrollNearEdge);
       }
       if (isHeld && isTouch) {
+        document.documentElement.classList.add(touchHold);
         vibrateOnLift();
       }
     };
@@ -268,6 +270,7 @@ export function usePointerDrag<Item>(
     gesture.signal.addEventListener('abort', () => {
       clearTimeout(longPressTimer);
       cancelAnimationFrame(frame);
+      document.documentElement.classList.remove(touchHold);
     });
   }, []);
 }

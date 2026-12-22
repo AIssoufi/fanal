@@ -55,9 +55,6 @@ export const title = style({
   fontWeight: FONT_WEIGHT.semibold,
 });
 
-/** Texts of the place that a post held leaves, muted. */
-export const leftText = style({ color: vars.color.inkMuted });
-
 /** Line of a post being saved: its mark, then « Enregistrement… ». */
 export const savingLine = style({
   display: 'flex',
@@ -81,3 +78,6 @@ export const metaRecipe = recipe({
   },
   variants: { status: STATE_COLORS },
 });
+
+/** Texts of the place that a post held leaves, muted; last, to win over the color of the state. */
+export const leftText = style({ color: vars.color.inkMuted });

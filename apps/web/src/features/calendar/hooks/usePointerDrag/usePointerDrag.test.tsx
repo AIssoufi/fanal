@@ -1,6 +1,7 @@
-import { createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { touchHold } from '../../styles/touchHold.css';
 import { usePointerDrag, type UsePointerDragParams } from './usePointerDrag';
 
 /** A mouse whose primary button is down. */
@@ -315,6 +316,23 @@ describe('usePointerDrag, with a finger', () => {
 
     expect(onDrop).toHaveBeenCalledExactlyOnceWith({ x: 160, y: 100 });
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['is dropped', () => fireEvent.pointerUp(window, { ...FINGER, buttons: 0 })],
+    ['is taken by the system', () => fireEvent.pointerCancel(window, FINGER)],
+    ['loses its item', cleanup],
+  ])('selects no text of the page while the item is held, until it %s', (_name, end) => {
+    const { item } = renderItem();
+    const page = document.documentElement;
+
+    touch(item);
+    expect(page).not.toHaveClass(touchHold);
+    vi.advanceTimersByTime(400);
+    expect(page).toHaveClass(touchHold);
+    end();
+
+    expect(page).not.toHaveClass(touchHold);
   });
 
   it('allows 8 px of movement during the press', () => {
