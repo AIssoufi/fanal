@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { passwordChangeSchema, passwordChoiceSchema, profileSchema } from './schemas';
+import { PASSWORD_MAX_LENGTH } from '../auth/constants/rules';
+import {
+  accountDeletionSchema,
+  passwordChangeSchema,
+  passwordChoiceSchema,
+  profileSchema,
+} from './schemas';
 
 /** Valid values of the "Informations" card. */
 const VALID_PROFILE = {
@@ -161,5 +167,28 @@ describe('passwordChoiceSchema', () => {
         }),
       ),
     ).toEqual({ newPassword: 'Raccourcissez le mot de passe\u00a0: 256 caractères au plus.' });
+  });
+});
+
+describe('accountDeletionSchema', () => {
+  it.each([
+    { name: 'a password', password: 'Lanterne2026' },
+    { name: 'a password with blanks around, kept as typed', password: ' Lanterne 2026 ' },
+    { name: 'the longest password', password: 'a'.repeat(PASSWORD_MAX_LENGTH) },
+  ])('takes $name', ({ password }) => {
+    expect(accountDeletionSchema.parse({ password })).toEqual({ password });
+  });
+
+  it.each([
+    { name: 'an empty field', password: '', message: 'Saisissez votre mot de passe.' },
+    {
+      name: 'a password too long for the API',
+      password: 'a'.repeat(PASSWORD_MAX_LENGTH + 1),
+      message: 'Raccourcissez le mot de passe\u00a0: 256 caractères au plus.',
+    },
+  ])('refuses $name', ({ password, message }) => {
+    expect(messagesOf(accountDeletionSchema.safeParse({ password }))).toEqual({
+      password: message,
+    });
   });
 });

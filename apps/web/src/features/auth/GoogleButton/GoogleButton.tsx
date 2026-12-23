@@ -14,6 +14,14 @@ export interface GoogleButtonProps {
    * @default false
    */
   isStarting?: boolean;
+  /**
+   * Whether the button is inactive, as while the deletion that it proves is on its way.
+   *
+   * @default false
+   */
+  disabled?: boolean;
+  /** Id of the message that explains the button, such as why the last try failed. */
+  'aria-describedby'?: string;
   /** Starts the sign-in; a click while it starts does nothing. */
   onClick?: () => void;
   /**
@@ -34,10 +42,12 @@ export interface GoogleButtonProps {
  * « Continuer avec Google » of the Login mockup: the secondary button of the kit with the « G » of
  * Google in its circle before the label. The sign-in page shows it above the form, and the
  * session expired dialog of an account without a password in place of « Se reconnecter », as the
- * decision of 9 December 2026 on #147 asks.
+ * decision of 9 December 2026 on #147 asks. The deletion of an account confirms the user with it.
  */
 export function GoogleButton({
   isStarting = false,
+  disabled = false,
+  'aria-describedby': describedBy,
   onClick,
   type = 'button',
   form,
@@ -50,6 +60,8 @@ export function GoogleButton({
       type={type}
       form={form}
       isLoading={isStarting}
+      disabled={disabled}
+      aria-describedby={describedBy}
       className={className}
       onClick={onClick}
     >

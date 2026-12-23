@@ -57,6 +57,29 @@ describe('GoogleButton', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it('does nothing while it is disabled', async () => {
+    const onClick = vi.fn();
+    render(<GoogleButton disabled onClick={onClick} />);
+
+    const button = screen.getByRole('button', { name: 'Continuer avec Google' });
+    expect(button).toBeDisabled();
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('is described by the message that it names', () => {
+    render(
+      <>
+        <GoogleButton aria-describedby="refusal" />
+        <p id="refusal">Connexion avec Google annulée.</p>
+      </>,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Continuer avec Google' }),
+    ).toHaveAccessibleDescription('Connexion avec Google annulée.');
+  });
+
   it('hands its button to a reference, and takes the class it is given', () => {
     const ref = createRef<HTMLButtonElement>();
     render(<GoogleButton ref={ref} className="wide" />);
