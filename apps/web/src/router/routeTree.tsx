@@ -32,6 +32,7 @@ import type { RouterContext } from './types';
 import { parseAccountsSearch } from './utils/accounts';
 import { parseCalendarSearch } from './utils/calendar';
 import { parseLinkTokenSearch } from './utils/linkToken';
+import { parseProfileSearch } from './utils/profile';
 import { parseLoginSearch } from './utils/returnPath';
 import { parseReviewSearch } from './utils/review';
 import { requireSession } from './utils/session';
@@ -241,13 +242,15 @@ const statsRoute = createRoute({
 });
 
 /**
- * Profile of the signed-in user (ticket T08c), read before the page shows. The loader never
+ * Profile of the signed-in user (ticket T08c), read before the page shows; `suppression` brings
+ * the outcome of the proof with Google of a user who deletes their account. The loader never
  * fails: the page reads the cache, and its query takes a failed read to the server error page,
  * whose "Réessayer" reads again, which a failed loader would not.
  */
 const profileRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/profil',
+  validateSearch: parseProfileSearch,
   loader: ({ context }) => context.queryClient.query(profileQueryOptions()).catch(() => undefined),
   component: ProfilePage,
 });
