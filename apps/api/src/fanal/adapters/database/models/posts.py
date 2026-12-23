@@ -36,6 +36,7 @@ from fanal.domain.posts import (
     ReviewDecision,
     TargetStatus,
 )
+from fanal.domain.users import TIME_ZONE_MAX_LENGTH
 
 POSITIVE_POSITION_CHECK = "position >= 1"
 """Positions count from 1, in the order shown."""
@@ -67,6 +68,9 @@ class Post(IdMixin, TimestampsMixin, Base):
     )
     scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     repeat_rule: Mapped[RepeatRule | None] = mapped_column(text_enum(RepeatRule, "repeat_rule"))
+    time_zone: Mapped[str | None] = mapped_column(String(TIME_ZONE_MAX_LENGTH))
+    """Time zone that a post which repeats keeps its time of the day in once its author deleted
+    their account. While they have one, their own time zone decides."""
 
 
 class ThreadItem(IdMixin, WorkspaceMixin, Base):

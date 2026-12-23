@@ -1,14 +1,20 @@
 """Tests of the storage of the media on R2: the addresses where the browser sends the files, and
-those where anyone reads them."""
+those where anyone reads them, and the requests that delete them, on a fake transport."""
 
 from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
+import httpx
 import pytest
 
 from fanal.adapters.storage.constants import UPLOAD_LIFETIME
 from fanal.adapters.storage.presigned_urls import AccessKeys
-from fanal.adapters.storage.r2 import R2MediaStorage, host_of
+from fanal.adapters.storage.r2 import (
+    MAX_ERROR_LENGTH,
+    MediaDeletionError,
+    R2MediaStorage,
+    host_of,
+)
 from tests.application.auth.fakes import START
 
 ENDPOINT = "https://account.r2.cloudflarestorage.com"
@@ -124,3 +130,70 @@ def test_refuses_a_bucket_without_a_name(bucket: str) -> None:
 )
 def test_reads_the_host_of_an_address(address: str, expected: str) -> None:
     assert host_of(address) == expected
+
+
+def storage_answering(
+    status_code: int, body: str = ""
+) -> tuple[R2MediaStorage, list[httpx.Request]]:
+    """Return a storage whose fake R2 answers each request with a status and a body, and the
+    list of the requests it receives."""
+    requests: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(status_code, text=body)
+
+    storage = R2MediaStorage(
+        endpoint=ENDPOINT,
+        bucket="fanal-media",
+        keys=KEYS,
+        public_url=PUBLIC_URL,
+        transport=httpx.MockTransport(answer),
+    )
+    return storage, requests
+
+
+@pytest.mark.anyio
+async def test_deletes_a_file_with_a_signed_request() -> None:
+    storage, requests = storage_answering(204)
+
+    await storage.delete(key=KEY, now=START)
+
+    [request] = requests
+    query = parse_qs(request.url.query.decode())
+    assert request.method == "DELETE"
+    assert f"{request.url.scheme}://{request.url.host}" == ENDPOINT
+    assert request.url.path == f"/fanal-media/{KEY}"
+    assert query["X-Amz-SignedHeaders"] == ["host"]
+    assert query["X-Amz-Expires"] == ["60"]
+    assert "test-secret" not in str(request.url)
+
+
+@pytest.mark.anyio
+async def test_takes_a_file_already_gone_for_deleted() -> None:
+    storage, requests = storage_answering(404, "<Error><Code>NoSuchKey</Code></Error>")
+
+    await storage.delete(key=KEY, now=START)
+
+    assert len(requests) == 1
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("status_code", "body"),
+    [
+        (403, "<Error><Code>AccessDenied</Code></Error>"),
+        (404, "<Error><Code>NoSuchBucket</Code></Error>"),
+        (500, ""),
+        (503, "x" * 5000),
+    ],
+)
+async def test_tells_why_r2_did_not_delete_a_file(status_code: int, body: str) -> None:
+    storage, _ = storage_answering(status_code, body)
+
+    with pytest.raises(MediaDeletionError) as raised:
+        await storage.delete(key=KEY, now=START)
+
+    message = str(raised.value)
+    assert message == f"R2 answered {status_code}: {body[:MAX_ERROR_LENGTH]}"
+    assert "X-Amz-Signature" not in message

@@ -7,7 +7,7 @@ Fanal is a technical demo: a visitor tries it on the Maison Lumen workspace, wit
 `POST /auth/demo` opens a session of the shared demo account, Visiteur Démo (`demo@maisonlumen.fr`), without a password. The button « Essayer la démo » of the sign-in page calls it ([Web app](#web-app)). The account is an editor of Maison Lumen whose posts need no review: a visitor writes, schedules and publishes, but sees neither the posts to review nor the team settings, which only an admin reaches.
 
 - **One account for every visitor**: each call opens a session of its own, which ends with the browser or after 12 hours without activity, like a sign-in without « Rester connecté ». The reset of the night closes them all.
-- **Locked**: nobody may lock the other visitors out. A change of the address or of the password answers 403 `demo-account-locked`, and a password reset request for its address sends nothing. Its name and time zone still change, until the next reset.
+- **Locked**: nobody may lock the other visitors out. A change of the address or of the password, or the deletion of the account, answers 403 `demo-account-locked`, and a password reset request for its address sends nothing. Its name and time zone still change, until the next reset.
 - **Rotation**: a replaced refresh token that comes back closes only its own session, not those of the other visitors ([Authentication](authentication.md#tokens-and-sessions)).
 - **Limit**: an IP address may open 10 demo sessions an hour, then 429. Each session keeps a refresh token in the database until the reset.
 - **Missing demo**: before the first seed, the route answers 503 `demo-unavailable`.

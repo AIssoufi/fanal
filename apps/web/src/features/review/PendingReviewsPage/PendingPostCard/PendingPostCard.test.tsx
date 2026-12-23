@@ -73,7 +73,17 @@ describe('PendingPostCard', () => {
     expect(screen.getByRole('link', { name: 'Relire' })).toBeInTheDocument();
   });
 
-  it('names a post without title by its text, and leaves out a line it cannot write', async () => {
+  it('names an author who deleted their account, without initials', async () => {
+    const post = POST && { ...POST, author: null };
+    const { container } = await renderWithRouter({
+      ui: <PendingPostCard post={post} now={NOW} />,
+    });
+
+    expect(container.querySelector('p')).toHaveTextContent(/^Un ancien membre · prévue le /u);
+    expect(screen.queryByText('HM')).toBeNull();
+  });
+
+  it('names a post without title by its text, and leaves out what its line lacks', async () => {
     const post = POST && { ...POST, title: null, author: null, scheduled_at: null, targets: [] };
     const { container } = await renderWithRouter({
       ui: <PendingPostCard post={post} now={NOW} />,
@@ -82,7 +92,7 @@ describe('PendingPostCard', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       /^Nos nouvelles suspensions en verre soufflé/u,
     );
-    expect(container.querySelector('p')).toBeNull();
+    expect(container.querySelector('p')).toHaveTextContent(/^(Un ancien membre)+$/u);
   });
 
   it('reads the day on the clock of the user, at the current time by default', async () => {

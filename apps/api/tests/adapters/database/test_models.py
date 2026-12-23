@@ -20,6 +20,7 @@ TABLES = {
     "invitations",
     "refresh_tokens",
     "password_resets",
+    "account_deletion_proofs",
     "auth_attempts",
     "social_accounts",
     "account_connections",
@@ -40,6 +41,7 @@ TABLES_WITHOUT_WORKSPACE = {
     "users",
     "refresh_tokens",
     "password_resets",
+    "account_deletion_proofs",
     "auth_attempts",
 }
 """Tables above the workspaces: a user may belong to several, and their sessions, password reset

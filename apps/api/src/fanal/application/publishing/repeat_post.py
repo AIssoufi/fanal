@@ -14,10 +14,11 @@ logger = logging.getLogger(__name__)
 async def schedule_next_post(*, post_id: uuid.UUID, services: DispatchServices) -> None:
     """Schedule the next post of a post just published, when it repeats each day.
 
-    The next post copies it, at the same time of the day in the time zone of its author, on the
-    first day still to come, and queues one `publish_target` job per account, due then. It runs
-    in the transaction that publishes the post, which happens once: a post is never repeated
-    twice. A post that does not repeat is left as it is.
+    The next post copies it, on the first day still to come, at the same time of the day in the
+    time zone of its author, or in the one they had when they deleted their account. It queues one
+    `publish_target` job per account, due then. It runs in the transaction that publishes the
+    post, which happens once: a post is never repeated twice. A post that does not repeat is left
+    as it is.
     """
     repetition = await services.publishing.find_repetition(post_id)
     if repetition is None:
@@ -27,7 +28,10 @@ async def schedule_next_post(*, post_id: uuid.UUID, services: DispatchServices) 
         scheduled_at=repetition.scheduled_at, now=now, time_zone=zone_of(repetition.time_zone)
     )
     next_post = await services.publishing.save_repetition(
-        post_id=post_id, scheduled_at=scheduled_at, now=now
+        post_id=post_id,
+        scheduled_at=scheduled_at,
+        time_zone=repetition.time_zone,
+        now=now,
     )
     for account_id in next_post.account_ids:
         await services.jobs.enqueue(

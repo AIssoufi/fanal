@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../../api/ApiError';
 import { PROBLEM_TYPE_BASE } from '../../../api/constants';
 import {
+  formatRetryWait,
   formatTooManyAttempts,
   getGoogleSignupEnd,
   getGoogleSignupErrors,
@@ -36,6 +37,19 @@ function problemError({ status, code, errors, retryAfterSeconds }: ProblemErrorP
   const type = code === undefined ? undefined : `${PROBLEM_TYPE_BASE}${code}`;
   return new ApiError({ status, problem: { type, status, errors }, retryAfterSeconds });
 }
+
+describe('formatRetryWait', () => {
+  it.each([
+    { seconds: 700, sentence: 'Réessayez dans 12 minutes.' },
+    { seconds: 60, sentence: 'Réessayez dans 1 minute.' },
+    { seconds: 0, sentence: 'Réessayez dans 1 minute.' },
+    { seconds: undefined, sentence: 'Réessayez dans quelques minutes.' },
+    { seconds: -5, sentence: 'Réessayez dans quelques minutes.' },
+    { seconds: Number.NaN, sentence: 'Réessayez dans quelques minutes.' },
+  ])('says "$sentence" for $seconds seconds', ({ seconds, sentence }) => {
+    expect(formatRetryWait(seconds)).toBe(sentence);
+  });
+});
 
 describe('formatTooManyAttempts', () => {
   it.each([

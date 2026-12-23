@@ -116,8 +116,14 @@ describe('PostDetail', () => {
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
-  it('leaves out « Modifier », « Dupliquer », the missing author, text and networks', async () => {
-    await renderDetail({ entry: { ...PORTRAIT, networks: [] }, author: ' ', text: '  ' });
+  it.each([undefined, '', ' '])('names an author %j « un ancien membre »', async (author) => {
+    await renderDetail({ entry: PORTRAIT, author });
+
+    expect(screen.getByText('Par un ancien membre')).toBeInTheDocument();
+  });
+
+  it('leaves out « Modifier », « Dupliquer », the missing text and networks', async () => {
+    await renderDetail({ entry: { ...PORTRAIT, networks: [] }, text: '  ' });
 
     const detail = screen.getByRole('complementary', { name: 'Portrait de verrier' });
     expect(within(detail).queryByRole('link')).toBeNull();
@@ -127,7 +133,6 @@ describe('PostDetail', () => {
         .map((button) => button.textContent),
     ).toEqual(['Voir l’aperçu']);
     expect(within(detail).queryByRole('list')).toBeNull();
-    expect(within(detail).queryByText(/^Par/u)).toBeNull();
     expect(detail.querySelectorAll('p')).toHaveLength(1);
   });
 

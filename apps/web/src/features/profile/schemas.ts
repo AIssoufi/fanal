@@ -9,6 +9,7 @@ import {
   findNewPasswordIssue,
   stripBlanks,
 } from '../auth/utils/rules';
+import { DELETION_PASSWORD_ISSUE_MESSAGES } from './constants/deletion';
 import {
   CURRENT_PASSWORD_ISSUE_MESSAGES,
   PROFILE_NAME_ISSUE_MESSAGES,
@@ -64,3 +65,11 @@ export const passwordChoiceSchema = passwordChangeSchema.extend({
  */
 export type PasswordChangeFormOutput =
   z.output<typeof passwordChangeSchema> | z.output<typeof passwordChoiceSchema>;
+
+/** Confirmation of the deletion of the account by its password, typed. */
+export const accountDeletionSchema = z.object({
+  password: checkedText({
+    findIssue: findLoginPasswordIssue,
+    messages: DELETION_PASSWORD_ISSUE_MESSAGES,
+  }),
+});

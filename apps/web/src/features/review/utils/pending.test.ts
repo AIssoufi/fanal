@@ -77,18 +77,22 @@ describe('formatPendingLine', () => {
     );
   });
 
-  it('leaves out what the post lacks', () => {
+  it('names an author who deleted their account « Un ancien membre »', () => {
     const anonymous = { ...SUSPENSIONS, author: null };
     const blank = { ...SUSPENSIONS, author: { ...MONTAGE.author, name: '  ' } } as PostResponse;
+
+    expect(formatPendingLine({ post: anonymous, timeZone: PARIS, now: NOW })).toBe(
+      'Un ancien membre · prévue le 10 déc. sur 3 comptes',
+    );
+    expect(formatPendingLine({ post: blank, timeZone: PARIS, now: NOW })).toBe(
+      'Un ancien membre · prévue le 10 déc. sur 3 comptes',
+    );
+  });
+
+  it('leaves out what the post lacks', () => {
     const undated = { ...SUSPENSIONS, scheduled_at: null };
     const nowhere = { ...SUSPENSIONS, targets: [] };
 
-    expect(formatPendingLine({ post: anonymous, timeZone: PARIS, now: NOW })).toBe(
-      'prévue le 10 déc. sur 3 comptes',
-    );
-    expect(formatPendingLine({ post: blank, timeZone: PARIS, now: NOW })).toBe(
-      'prévue le 10 déc. sur 3 comptes',
-    );
     expect(formatPendingLine({ post: undated, timeZone: PARIS, now: NOW })).toBe(
       'Hugo Martin · 3 comptes',
     );
@@ -115,14 +119,18 @@ describe('formatCompactPendingLine', () => {
     );
   });
 
-  it('leaves out what the post lacks, and writes nothing without a post', () => {
+  it('names an author who deleted their account « Un ancien membre »', () => {
     const anonymous = { ...SUSPENSIONS, author: null };
+
+    expect(formatCompactPendingLine({ post: anonymous, timeZone: PARIS, now: NOW })).toBe(
+      'Un ancien membre · 10 déc. · 3 comptes',
+    );
+  });
+
+  it('leaves out what the post lacks, and writes nothing without a post', () => {
     const undated = { ...SUSPENSIONS, scheduled_at: null };
     const nowhere = { ...SUSPENSIONS, targets: [] };
 
-    expect(formatCompactPendingLine({ post: anonymous, timeZone: PARIS, now: NOW })).toBe(
-      '10 déc. · 3 comptes',
-    );
     expect(formatCompactPendingLine({ post: undated, timeZone: PARIS, now: NOW })).toBe(
       'Hugo Martin · 3 comptes',
     );

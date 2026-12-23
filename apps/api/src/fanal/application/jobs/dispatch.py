@@ -11,6 +11,8 @@ from fanal.application.emails.messages import SEND_EMAIL_JOB
 from fanal.application.emails.send_email_job import send_email_job
 from fanal.application.jobs.ports import JobOutcome, StoredJob
 from fanal.application.jobs.services import DispatchServices
+from fanal.application.media.delete_media_files_job import delete_media_files_job
+from fanal.application.media.files import DELETE_MEDIA_FILES_JOB
 from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB
 from fanal.application.publishing.publish_target_job import publish_target_job
 
@@ -29,6 +31,7 @@ class JobRunner(Protocol):
 JOB_RUNNERS: Mapping[str, JobRunner] = {
     PUBLISH_TARGET_JOB: publish_target_job,
     SEND_EMAIL_JOB: send_email_job,
+    DELETE_MEDIA_FILES_JOB: delete_media_files_job,
 }
 """What runs each kind of job that the dispatcher takes."""
 

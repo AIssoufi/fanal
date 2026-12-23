@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import type { Network } from '../api/types';
 import type {
+  ACCOUNT_DELETION_OUTCOMES,
   CALENDAR_VIEWS,
   CONNECTION_FAILURES,
   GOOGLE_SIGN_IN_FAILURES,
@@ -54,6 +55,18 @@ export interface StatsSearch {
 export interface ReviewSearch {
   /** Id of the post to review; the list of the posts to review when missing. */
   publication?: string;
+}
+
+/**
+ * Outcome of the proof with Google of a user who deletes their account, in `?suppression=` of the
+ * profile.
+ */
+export type AccountDeletionOutcome = (typeof ACCOUNT_DELETION_OUTCOMES)[number];
+
+/** Search parameters of the profile, where Google sends the browser back. */
+export interface ProfileSearch {
+  /** Outcome of the proof with Google that the deletion of the account asks for. */
+  suppression?: AccountDeletionOutcome;
 }
 
 /** Context that every route receives, for its loaders. */

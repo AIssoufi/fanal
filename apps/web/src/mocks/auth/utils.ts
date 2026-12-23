@@ -43,6 +43,7 @@ export function createMockAuthState(): MockAuthState {
     resetLinks: new Map([[DEMO_RESET_TOKEN, { accountId: DEMO_ACCOUNT.id, status: 'active' }]]),
     cookie: undefined,
     googleSignUp: { ...MOCK_GOOGLE_SIGN_UP },
+    deletionProof: undefined,
     tokenCount: 0,
   };
 }

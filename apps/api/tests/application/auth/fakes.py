@@ -362,6 +362,28 @@ class InMemoryPasswordResets:
 
 
 @dataclass
+class InMemoryDeletionProofs:
+    """Proofs of the users who are about to delete their account, by the hash of their token."""
+
+    proofs: dict[str, tuple[uuid.UUID, datetime]] = field(default_factory=dict)
+
+    def add_proof(self, *, user_id: uuid.UUID, token: str, expires_at: datetime) -> None:
+        """Store a proof of a user, as the end of the way to Google would."""
+        self.proofs[hash_token(token)] = (user_id, expires_at)
+
+    async def replace(self, *, user_id: uuid.UUID, token_hash: str, expires_at: datetime) -> None:
+        self.proofs = {key: proof for key, proof in self.proofs.items() if proof[0] != user_id}
+        self.proofs[token_hash] = (user_id, expires_at)
+
+    async def take(self, *, user_id: uuid.UUID, token_hash: str) -> datetime | None:
+        owner, expires_at = self.proofs.get(token_hash, (None, None))
+        if owner != user_id:
+            return None
+        del self.proofs[token_hash]
+        return expires_at
+
+
+@dataclass
 class FakeJob:
     """Job of `InMemoryJobs`."""
 
@@ -453,9 +475,13 @@ class InMemoryJobs:
         job = self.by_id(job_id)
         job.status, job.attempts, job.payload = JobStatus.DONE, job.attempts + 1, payload
 
-    async def mark_failed(self, *, job_id: uuid.UUID, error: str) -> None:
+    async def mark_failed(
+        self, *, job_id: uuid.UUID, error: str, payload: JobPayload | None = None
+    ) -> None:
         job = self.by_id(job_id)
         job.status, job.attempts, job.last_error = JobStatus.FAILED, job.attempts + 1, error
+        if payload is not None:
+            job.payload = payload
 
     async def retry(self, *, job_id: uuid.UUID, run_at: datetime, error: str) -> None:
         job = self.by_id(job_id)
@@ -473,6 +499,31 @@ class InMemoryJobs:
     def by_id(self, job_id: uuid.UUID) -> FakeJob:
         """Return the job of an id."""
         return next(job for job in self.jobs if job.id == job_id)
+
+
+@dataclass
+class InMemoryWaitingEmails:
+    """Queued e-mails of `InMemoryJobs`, as the deletion of an account settles them."""
+
+    queue: InMemoryJobs
+
+    async def hold_about(
+        self, *, user_id: uuid.UUID, email: str, workspace_ids: Collection[uuid.UUID]
+    ) -> dict[uuid.UUID, JobPayload]:
+        values = {str(user_id), email}
+        return {
+            job.id: dict(job.payload)
+            for job in self.queue.jobs
+            if job.kind == "send_email"
+            and job.status is JobStatus.QUEUED
+            and (job.workspace_id in workspace_ids or values & set(map(str, job.payload.values())))
+        }
+
+    async def drop(self, job_id: uuid.UUID) -> None:
+        self.queue.jobs = [job for job in self.queue.jobs if job.id != job_id]
+
+    async def rewrite(self, *, job_id: uuid.UUID, payload: JobPayload) -> None:
+        self.queue.by_id(job_id).payload = payload
 
 
 @dataclass
@@ -527,6 +578,7 @@ class FakeServices:
         default_factory=lambda: ATTEMPT_LIMITS
     )
     password_resets: InMemoryPasswordResets = field(init=False)
+    deletion_proofs: InMemoryDeletionProofs = field(default_factory=InMemoryDeletionProofs)
 
     def __post_init__(self) -> None:
         self.password_resets = InMemoryPasswordResets(accounts=self.accounts)
@@ -538,6 +590,7 @@ class FakeServices:
             accounts=self.accounts,
             sessions=self.sessions,
             password_resets=self.password_resets,
+            deletion_proofs=self.deletion_proofs,
             attempts=self.attempts,
             jobs=self.jobs,
             passwords=self.passwords,

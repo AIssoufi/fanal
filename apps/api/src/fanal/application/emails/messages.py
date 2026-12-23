@@ -1,8 +1,12 @@
 """E-mails of Fanal: the jobs that ask for them, and their texts, in French like the interface.
 
 A use case adds a `send_email` job whose payload names a template and holds its values. The
-dispatcher writes the message from it when the job is due, then keeps only the template: a
-payload may hold a secret, such as the token of a password reset link.
+dispatcher writes the message from it when the job is due, then keeps only the template, whether
+the e-mail left or failed for good: a payload may hold a secret, such as the token of a password
+reset link.
+
+A payload also holds the ids of the accounts it is about, its recipient and the person it names,
+so that the e-mail follows the deletion of an account (`former_members.py`).
 """
 
 import uuid
@@ -31,6 +35,14 @@ SEND_EMAIL_JOB = "send_email"
 
 TEMPLATE_KEY = "template"
 """Member of a payload that names its template, the only one kept once the e-mail is sent."""
+
+RECIPIENT_KEY = "recipient_id"
+"""Member of a payload that holds the id of the account it is sent to; an invitation has none,
+since its guest may have no account."""
+
+PERSON_KEY = "person_id"
+"""Member of a payload that holds the id of the account of the person that the e-mail names,
+such as the admin who approved a post."""
 
 RESET_LINK_PATH = "/mot-de-passe-oublie"
 """Page of the web app where a password reset link leads."""
@@ -97,30 +109,42 @@ class InvalidEmailPayloadError(ValueError):
     """The payload of a `send_email` job names no known template, or lacks one of its values."""
 
 
-def password_reset_payload(*, to: str, name: str, token: str) -> JobPayload:
+def password_reset_payload(
+    *, to: str, recipient_id: uuid.UUID, name: str, token: str
+) -> JobPayload:
     """Return the payload of the job that sends a password reset link.
 
     Args:
         to: Address of the user.
+        recipient_id: Account of the user, without which the e-mail does not leave.
         name: Name of the user, to greet them.
         token: Token of the link, in clear.
     """
     return {
         TEMPLATE_KEY: EmailTemplate.PASSWORD_RESET.value,
         "to": to,
+        RECIPIENT_KEY: str(recipient_id),
         "name": name,
         "token": token,
     }
 
 
 def invitation_payload(
-    *, to: str, inviter: str, workspace: str, role: Role, token: str, requires_review: bool = False
+    *,
+    to: str,
+    inviter: str,
+    inviter_id: uuid.UUID,
+    workspace: str,
+    role: Role,
+    token: str,
+    requires_review: bool = False,
 ) -> JobPayload:
     """Return the payload of the job that sends the link of an invitation.
 
     Args:
         to: Address of the guest.
         inviter: Name of the admin who invites them.
+        inviter_id: Account of that admin.
         workspace: Name of the workspace they are invited to.
         role: Role that they get there.
         token: Token of the link, in clear.
@@ -130,6 +154,7 @@ def invitation_payload(
         TEMPLATE_KEY: EmailTemplate.INVITATION.value,
         "to": to,
         "inviter": inviter,
+        PERSON_KEY: str(inviter_id),
         "workspace": workspace,
         "role": role.value,
         "token": token,
@@ -138,44 +163,66 @@ def invitation_payload(
 
 
 def access_request_payload(
-    *, to: str, admin: str, requester: str, requester_email: str, workspace: str
+    *,
+    to: str,
+    recipient_id: uuid.UUID,
+    admin: str,
+    requester: str,
+    requester_id: uuid.UUID,
+    requester_email: str,
+    workspace: str,
 ) -> JobPayload:
     """Return the payload of the job that sends a request of the editor role to an admin.
 
     Args:
         to: Address of the admin.
+        recipient_id: Account of the admin, without which the e-mail does not leave.
         admin: Name of the admin, to greet them.
         requester: Name of the viewer who asks.
+        requester_id: Account of the viewer, without which the request does not leave.
         requester_email: Address of the viewer, so that the admin knows who asks.
         workspace: Name of their workspace.
     """
     return {
         TEMPLATE_KEY: EmailTemplate.ACCESS_REQUEST.value,
         "to": to,
+        RECIPIENT_KEY: str(recipient_id),
         "admin": admin,
         "requester": requester,
+        PERSON_KEY: str(requester_id),
         "requester_email": requester_email,
         "workspace": workspace,
     }
 
 
 def role_changed_payload(
-    *, to: str, name: str, admin: str, workspace: str, role: Role
+    *,
+    to: str,
+    recipient_id: uuid.UUID,
+    name: str,
+    admin: str,
+    admin_id: uuid.UUID,
+    workspace: str,
+    role: Role,
 ) -> JobPayload:
     """Return the payload of the job that tells a member that an admin changed their role.
 
     Args:
         to: Address of the member.
+        recipient_id: Account of the member, without which the e-mail does not leave.
         name: Name of the member, to greet them.
         admin: Name of the admin who changed the role.
+        admin_id: Account of that admin.
         workspace: Name of the workspace.
         role: New role of the member.
     """
     return {
         TEMPLATE_KEY: EmailTemplate.ROLE_CHANGED.value,
         "to": to,
+        RECIPIENT_KEY: str(recipient_id),
         "name": name,
         "admin": admin,
+        PERSON_KEY: str(admin_id),
         "workspace": workspace,
         "role": role.value,
     }
@@ -184,8 +231,10 @@ def role_changed_payload(
 def post_approved_payload(
     *,
     to: str,
+    recipient_id: uuid.UUID,
     name: str,
     reviewer: str,
+    reviewer_id: uuid.UUID,
     workspace: str,
     post_id: uuid.UUID,
     post_name: str,
@@ -195,8 +244,10 @@ def post_approved_payload(
 
     Args:
         to: Address of the member who submitted the post.
+        recipient_id: Account of the member, without which the e-mail does not leave.
         name: Name of that member, to greet them.
         reviewer: Name of the admin who approved it.
+        reviewer_id: Account of that admin.
         workspace: Name of the workspace, which the reason of the e-mail names.
         post_id: Id of the post, for the link to its page.
         post_name: How the e-mail names the post, from `name_post`.
@@ -205,8 +256,10 @@ def post_approved_payload(
     payload: JobPayload = {
         TEMPLATE_KEY: EmailTemplate.POST_APPROVED.value,
         "to": to,
+        RECIPIENT_KEY: str(recipient_id),
         "name": name,
         "reviewer": reviewer,
+        PERSON_KEY: str(reviewer_id),
         "workspace": workspace,
         "post_id": str(post_id),
         "post_name": post_name,
@@ -232,8 +285,10 @@ def decision_email_matching(*, decision: ReviewDecision, post_id: uuid.UUID) -> 
 def changes_requested_payload(
     *,
     to: str,
+    recipient_id: uuid.UUID,
     name: str,
     reviewer: str,
+    reviewer_id: uuid.UUID,
     workspace: str,
     post_id: uuid.UUID,
     post_name: str,
@@ -243,8 +298,10 @@ def changes_requested_payload(
 
     Args:
         to: Address of the member who submitted the post.
+        recipient_id: Account of the member, without which the e-mail does not leave.
         name: Name of that member, to greet them.
         reviewer: Name of the admin who asked for changes.
+        reviewer_id: Account of that admin.
         workspace: Name of the workspace, which the reason of the e-mail names.
         post_id: Id of the post, for the link to its page.
         post_name: How the e-mail names the post, from `name_post`.
@@ -253,8 +310,10 @@ def changes_requested_payload(
     return {
         TEMPLATE_KEY: EmailTemplate.CHANGES_REQUESTED.value,
         "to": to,
+        RECIPIENT_KEY: str(recipient_id),
         "name": name,
         "reviewer": reviewer,
+        PERSON_KEY: str(reviewer_id),
         "workspace": workspace,
         "post_id": str(post_id),
         "post_name": post_name,
@@ -265,6 +324,7 @@ def changes_requested_payload(
 def publish_failed_payload(
     *,
     to: str,
+    recipient_id: uuid.UUID,
     name: str,
     workspace: str,
     post_id: uuid.UUID,
@@ -275,6 +335,7 @@ def publish_failed_payload(
 
     Args:
         to: Address of the author.
+        recipient_id: Account of the author, without which the e-mail does not leave.
         name: Name of the author, to greet them.
         workspace: Name of the workspace, which the reason of the e-mail names.
         post_id: Id of the post, for the link to its page.
@@ -284,6 +345,7 @@ def publish_failed_payload(
     return {
         TEMPLATE_KEY: EmailTemplate.PUBLISH_FAILED.value,
         "to": to,
+        RECIPIENT_KEY: str(recipient_id),
         "name": name,
         "workspace": workspace,
         "post_id": str(post_id),
@@ -350,6 +412,49 @@ def read_text(payload: JobPayload, key: str) -> str:
     if not isinstance(value, str):
         raise InvalidEmailPayloadError(f"The payload lacks a text {key!r}.")
     return value
+
+
+def is_former_member(payload: JobPayload, key: str) -> bool:
+    """Return whether the person that a payload names under a key deleted their account since:
+    `forget_person` leaves their name empty."""
+    return key in payload and payload[key] is None
+
+
+def read_person(payload: JobPayload, key: str) -> str:
+    """Return the name of the person that an e-mail names, or "Un ancien membre" once they
+    deleted their account, as at the start of a sentence.
+
+    Raises:
+        InvalidEmailPayloadError: When the value is missing, or is not a text.
+    """
+    if is_former_member(payload, key):
+        return texts.FORMER_MEMBER
+    return read_text(payload, key)
+
+
+@dataclass(frozen=True)
+class InvitationTexts:
+    """Texts of an invitation that depend on who invites, before their values are filled in."""
+
+    subject: str
+    sentences: str
+    reason: str
+
+
+NAMED_INVITATION = InvitationTexts(
+    subject=texts.INVITATION_SUBJECT,
+    sentences=texts.INVITATION_SENTENCES,
+    reason=texts.INVITATION_REASON,
+)
+"""Texts of an invitation, which name the admin who invites."""
+
+FORMER_MEMBER_INVITATION = InvitationTexts(
+    subject=texts.INVITATION_SUBJECT_FORMER_MEMBER,
+    sentences=texts.INVITATION_SENTENCES_FORMER_MEMBER,
+    reason=texts.INVITATION_REASON_FORMER_MEMBER,
+)
+"""Texts of an invitation whose admin deleted their account since, which name the workspace
+alone."""
 
 
 def approval_quote(payload: JobPayload) -> EmailQuote | None:
@@ -446,18 +551,20 @@ def write_password_reset(*, payload: JobPayload, web_app_url: str) -> EmailMessa
 
 def write_invitation(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
     """Return the e-mail that invites a person to join a workspace, which tells an editor whose
-    posts go through a review that an admin reads them first.
+    posts go through a review that an admin reads them first. It names the workspace alone once
+    the admin who invites deleted their account.
 
     Raises:
         InvalidEmailPayloadError: When a value is missing.
     """
-    inviter = read_text(payload, "inviter")
+    has_left = is_former_member(payload, "inviter")
+    invitation = FORMER_MEMBER_INVITATION if has_left else NAMED_INVITATION
     workspace = read_text(payload, "workspace")
     role = read_role(payload)
     link = invitation_link(web_app_url=web_app_url, token=read_text(payload, "token"))
-    sentences = texts.INVITATION_SENTENCES.format(
-        inviter=inviter,
-        workspace=workspace,
+    names = {"workspace": workspace, "inviter": read_person(payload, "inviter")}
+    sentences = invitation.sentences.format(
+        **names,
         role=texts.ROLE_NAMES[role],
         abilities=texts.INVITATION_ABILITIES[role],
     )
@@ -469,11 +576,11 @@ def write_invitation(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
         sentences=sentences,
         button=EmailButton(label=texts.INVITATION_BUTTON, link=link),
         note=texts.INVITATION_NOTE,
-        reason=texts.INVITATION_REASON.format(inviter=inviter),
+        reason=invitation.reason.format(**names),
     )
     return compose(
         to=read_text(payload, "to"),
-        subject=texts.INVITATION_SUBJECT.format(inviter=inviter),
+        subject=invitation.subject.format(**names),
         content=content,
         web_app_url=web_app_url,
     )
@@ -522,7 +629,7 @@ def write_role_changed(*, payload: JobPayload, web_app_url: str) -> EmailMessage
         greeting=greet(read_text(payload, "name")),
         title=texts.ROLE_CHANGED_TITLE.format(role=texts.ROLE_NAMES[role]),
         sentences=texts.ROLE_CHANGED_SENTENCES.format(
-            admin=read_text(payload, "admin"),
+            admin=read_person(payload, "admin"),
             workspace=workspace,
             abilities=texts.ROLE_CHANGED_ABILITIES[role],
         ),
@@ -575,7 +682,7 @@ def write_post_approved(*, payload: JobPayload, web_app_url: str) -> EmailMessag
         greeting=greet(read_text(payload, "name")),
         title=texts.POST_APPROVED_TITLE,
         sentences=texts.POST_APPROVED_SENTENCES.format(
-            reviewer=read_text(payload, "reviewer"), post=quote_post(payload)
+            reviewer=read_person(payload, "reviewer"), post=quote_post(payload)
         ),
         quote=approval_quote(payload),
         button=EmailButton(label=texts.POST_APPROVED_BUTTON, link=link),
@@ -601,7 +708,7 @@ def write_changes_requested(*, payload: JobPayload, web_app_url: str) -> EmailMe
         greeting=greet(read_text(payload, "name")),
         title=texts.CHANGES_REQUESTED_TITLE,
         sentences=texts.CHANGES_REQUESTED_SENTENCES.format(
-            reviewer=read_text(payload, "reviewer"), post=quote_post(payload)
+            reviewer=read_person(payload, "reviewer"), post=quote_post(payload)
         ),
         quote=EmailQuote(text=read_text(payload, "comment")),
         after=texts.CHANGES_REQUESTED_AFTER,
@@ -645,6 +752,6 @@ def write_email(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
 
 
 def sent_payload(payload: JobPayload) -> JobPayload:
-    """Return what a `send_email` job keeps once sent: its template, without the address, the
-    name nor any token."""
+    """Return what a `send_email` job keeps once it is over, sent or failed for good: its
+    template, without the address, the names nor any token."""
     return {TEMPLATE_KEY: payload.get(TEMPLATE_KEY)}

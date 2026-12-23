@@ -222,7 +222,7 @@ describe('useReviewDecision', () => {
           problem: MOCK_POST_PROBLEMS.invalidRequest,
           errors: [{ field: 'scheduled_at', code: 'past_date' }],
         }),
-      'Sa date prévue est passée. Demandez des modifications pour que l’auteur choisisse une nouvelle date.',
+      'Sa date prévue est passée. Demandez des modifications pour choisir une nouvelle date.',
     ],
     [
       'not ready to go out',

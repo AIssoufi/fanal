@@ -40,22 +40,34 @@ function readOwn<Value>({ table, key }: ReadOwnParams<Value>): Value | undefined
 }
 
 /**
- * Tells how long to wait after too many attempts, in whole minutes, from the `Retry-After` of the
- * 429: "Trop de tentatives. Réessayez dans 12 minutes.", or "dans 1 minute" for a minute or less.
+ * Tells how long to wait before a new try, in whole minutes, from the `Retry-After` of a 429:
+ * "Réessayez dans 12 minutes.", or "dans 1 minute" for a minute or less.
+ *
+ * @param retryAfterSeconds Seconds to wait, missing when the API did not tell them.
+ * @returns The sentence, which says "dans quelques minutes" without a usable wait.
+ * @example formatRetryWait(700) // "Réessayez dans 12 minutes."
+ */
+export function formatRetryWait(retryAfterSeconds: number | undefined): string {
+  const hasWait =
+    retryAfterSeconds !== undefined && Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0;
+  if (!hasWait) {
+    return AUTH_MESSAGES.retryInAFewMinutes;
+  }
+  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / SECONDS_PER_MINUTE));
+  const unit = minutes === 1 ? AUTH_MESSAGES.minute : AUTH_MESSAGES.minutes;
+  return `${AUTH_MESSAGES.retryIn} ${String(minutes)} ${unit}.`;
+}
+
+/**
+ * Tells how long to wait after too many attempts, from the `Retry-After` of the 429: "Trop de
+ * tentatives. Réessayez dans 12 minutes."
  *
  * @param retryAfterSeconds Seconds to wait, missing when the API did not tell them.
  * @returns The message, which says "dans quelques minutes" without a usable wait.
  * @example formatTooManyAttempts(700) // "Trop de tentatives. Réessayez dans 12 minutes."
  */
 export function formatTooManyAttempts(retryAfterSeconds: number | undefined): string {
-  const hasWait =
-    retryAfterSeconds !== undefined && Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0;
-  if (!hasWait) {
-    return `${AUTH_MESSAGES.tooManyAttempts} ${AUTH_MESSAGES.retryInAFewMinutes}`;
-  }
-  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / SECONDS_PER_MINUTE));
-  const unit = minutes === 1 ? AUTH_MESSAGES.minute : AUTH_MESSAGES.minutes;
-  return `${AUTH_MESSAGES.tooManyAttempts} ${AUTH_MESSAGES.retryIn} ${String(minutes)} ${unit}.`;
+  return `${AUTH_MESSAGES.tooManyAttempts} ${formatRetryWait(retryAfterSeconds)}`;
 }
 
 /** Parameters of {@link toFieldErrors}. */

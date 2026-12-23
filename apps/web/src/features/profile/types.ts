@@ -1,3 +1,5 @@
+import type { CalloutTone } from '@fanal/ui';
+
 /** Values of the "Informations" card of the profile, as typed. */
 export interface ProfileFormValues {
   /** "Prénom et nom". */
@@ -27,6 +29,45 @@ export type PasswordChangeField = keyof PasswordChangeFormValues;
  * (`wrong_password`).
  */
 export type CurrentPasswordIssue = 'string_too_short' | 'string_too_long' | 'wrong_password';
+
+/** Values of the confirmation of the deletion of the account, as typed. */
+export interface AccountDeletionFormValues {
+  /** "Mot de passe". */
+  password: string;
+}
+
+/**
+ * Rule that the password of the deletion breaks: empty or too long before sending, or refused by
+ * the API (`wrong_password`).
+ */
+export type DeletionPasswordIssue = CurrentPasswordIssue;
+
+/**
+ * Where a refusal of the deletion shows, and what takes the focus: `password` under the field,
+ * which takes it; `google` above the buttons, « Continuer avec Google » taking it; `form` above
+ * the buttons, the focus staying on the button pressed.
+ */
+export type DeletionRefusalPlace = 'password' | 'google' | 'form';
+
+/** Refusal of the deletion of the account, which stays as it was. */
+export interface DeletionRefusal {
+  /** Text of the refusal. */
+  message: string;
+  /** `neutral` for a choice of the user, `danger` for the others. */
+  tone: CalloutTone;
+  /** Where it shows, and what takes the focus. */
+  place: DeletionRefusalPlace;
+  /** Whether it is drawn as the error of a field, without the box of a callout. */
+  isInline?: boolean;
+}
+
+/** What the deletion of an account removes and leaves, line by line. */
+export interface DeletionSummary {
+  /** Lines of « Ce qui est supprimé ». */
+  deleted: string[];
+  /** Lines of « Ce qui reste »; empty when nothing stays, and the heading goes too. */
+  kept: string[];
+}
 
 /** One choice of the menu of the time zones. */
 export interface TimeZoneOption {

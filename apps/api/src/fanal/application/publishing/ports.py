@@ -120,8 +120,8 @@ class Repetition:
 
     scheduled_at: datetime
     time_zone: str | None
-    """Time zone of its author, whose time of the day the post keeps; none once they deleted
-    their account."""
+    """Time zone in which the post keeps its time of the day: that of its author, or the one they
+    had when they deleted their account; none when nothing tells it."""
 
 
 @dataclass(frozen=True)
@@ -140,6 +140,8 @@ class FailureNotice:
     workspace_id: uuid.UUID
     workspace_name: str
     """Name of the workspace of the post, which the reason of the e-mail names."""
+    author_id: uuid.UUID
+    """Account of the author."""
     email: str
     """Address of the author."""
     name: str
@@ -203,9 +205,9 @@ class PublishingRepository(Protocol):
         ...
 
     async def save_repetition(
-        self, *, post_id: uuid.UUID, scheduled_at: datetime, now: datetime
+        self, *, post_id: uuid.UUID, scheduled_at: datetime, time_zone: str | None, now: datetime
     ) -> RepeatedPost:
         """Save the next post of a daily post, written at `now`: its title, text, thread, media,
         author and repetition, scheduled for `scheduled_at`, with a pending target per account
-        of the post."""
+        of the post. It keeps `time_zone` for the day when its author has no account left."""
         ...

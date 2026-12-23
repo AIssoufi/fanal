@@ -48,6 +48,12 @@ export type ProfileUpdateRequest = components['schemas']['ProfileUpdateRequest']
 /** Body that changes the password of the signed-in user, `POST /me/password`. */
 export type PasswordChangeRequest = components['schemas']['PasswordChangeRequest'];
 
+/** What the deletion of the account of the user removes and leaves, `GET /me/deletion`. */
+export type DeletionPreviewResponse = components['schemas']['DeletionPreviewResponse'];
+
+/** Body that deletes the account of the user, `POST /me/deletion`. */
+export type DeletionRequest = components['schemas']['DeletionRequest'];
+
 /** Social network of an account, in the order of the design system. */
 export type Network = components['schemas']['Network'];
 

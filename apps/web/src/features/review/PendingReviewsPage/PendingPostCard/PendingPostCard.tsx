@@ -83,7 +83,9 @@ export function PendingPostCard({
   return (
     <article className={styles.card} aria-labelledby={titleId}>
       <div className={styles.head}>
-        <Avatar name={post.author?.name} size="sm" tone="tint" className={desktopOnly} />
+        {post.author && (
+          <Avatar name={post.author.name} size="sm" tone="tint" className={desktopOnly} />
+        )}
         <div className={styles.text}>
           <Heading id={titleId} className={styles.title}>
             {namePost(post)}

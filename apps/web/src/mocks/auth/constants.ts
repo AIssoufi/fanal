@@ -80,6 +80,16 @@ export const MOCK_PROBLEMS = {
     title: 'Sign-up with Google expired',
   },
   demoAccountLocked: { status: 403, code: 'demo-account-locked', title: 'Shared demo account' },
+  googleProofMissing: {
+    status: 409,
+    code: 'google-proof-missing',
+    title: 'No proof from Google',
+  },
+  googleProofExpired: {
+    status: 409,
+    code: 'google-proof-expired',
+    title: 'Proof from Google expired',
+  },
 } as const;
 
 /**

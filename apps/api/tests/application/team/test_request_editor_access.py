@@ -45,8 +45,10 @@ async def test_sends_the_request_of_ines_to_camille(
     assert job.payload == {
         "template": "access_request",
         "to": "camille@maisonlumen.fr",
+        "recipient_id": str(camille.id),
         "admin": "Camille Roux",
         "requester": "Inès Leroy",
+        "person_id": str(ines.id),
         "requester_email": INES_EMAIL,
         "workspace": "Maison Lumen",
     }

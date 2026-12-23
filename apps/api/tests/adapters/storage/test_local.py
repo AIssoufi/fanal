@@ -211,3 +211,31 @@ async def test_refuses_to_write_under_another_key(files: LocalMediaFiles, tmp_pa
         await files.save(key="../evil.jpg", size=SIZE, chunks=chunks_of([b"abcde"]))
 
     assert not (tmp_path / "evil.jpg").exists()
+
+
+@pytest.mark.anyio
+async def test_deletes_the_file_of_a_key(files: LocalMediaFiles) -> None:
+    await files.save(key=KEY, size=SIZE, chunks=chunks_of([b"abcde"]))
+    path = files.file_path(KEY)
+    assert path is not None
+
+    await files.delete(key=KEY, now=START)
+
+    assert not path.exists()
+
+
+@pytest.mark.anyio
+async def test_deletes_a_missing_file_without_a_failure(files: LocalMediaFiles) -> None:
+    await files.delete(key=KEY, now=START)
+
+
+@pytest.mark.anyio
+async def test_deletes_nothing_outside_of_its_folder(
+    files: LocalMediaFiles, tmp_path: Path
+) -> None:
+    outside = tmp_path / "keep.jpg"
+    outside.write_bytes(b"abcde")
+
+    await files.delete(key="../keep.jpg", now=START)
+
+    assert outside.exists()

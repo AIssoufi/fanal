@@ -1,6 +1,7 @@
 import type { PostEventResponse, PostResponse } from '../../../api/types';
 import { EVENT_TEXTS, REVIEW_TEXTS } from '../constants/texts';
 import type { ReviewVerdict } from '../types';
+import { nameMember, nameMemberInSentence } from '../../../utils/names';
 import { formatEventAt, formatPlannedOn, formatSubmittedAt } from './dates';
 
 /**
@@ -94,8 +95,8 @@ export interface FormatSubmissionLineParams {
 
 /**
  * Writes the line under the title of the Review mockup: who submitted the post and when, then
- * when it goes out. A part it lacks is left out, and so is the name of a member who deleted their
- * account.
+ * when it goes out. A part it lacks is left out; a member who deleted their account is « un ancien
+ * membre ».
  *
  * @param params The submission, the planned date, the time zone and the time of the display.
  * @returns "Soumise par Hugo Martin hier à 17 h 42 · prévue le jeudi 10 décembre à 09 h 30", or
@@ -109,8 +110,7 @@ export function formatSubmissionLine({
 }: FormatSubmissionLineParams): string {
   const submittedAt = formatSubmittedAt({ value: submission?.at, timeZone, now });
   const plannedOn = formatPlannedOn({ value: scheduledAt, timeZone, now });
-  const name = submission?.member?.name.trim() ?? '';
-  const by = name === '' ? REVIEW_TEXTS.submitted : `${REVIEW_TEXTS.submittedBy} ${name}`;
+  const by = `${REVIEW_TEXTS.submittedBy} ${nameMemberInSentence(submission?.member?.name)}`;
   const parts = [
     submittedAt && `${by} ${submittedAt}`,
     plannedOn && `${REVIEW_TEXTS.planned} ${plannedOn}`,
@@ -146,10 +146,9 @@ export interface ToHistoryLineParams {
  * @returns Who, what and when; an unknown kind of event says nothing of what was done.
  */
 export function toHistoryLine({ event, timeZone, now }: ToHistoryLineParams): HistoryLine {
-  const name = event.member?.name.trim() ?? '';
   const isKnownKind = Object.hasOwn(EVENT_TEXTS, event.kind);
   return {
-    who: name === '' ? REVIEW_TEXTS.formerMember : name,
+    who: nameMember(event.member?.name),
     what: isKnownKind ? EVENT_TEXTS[event.kind] : '',
     when: formatEventAt({ value: event.at, timeZone, now }) ?? '',
   };

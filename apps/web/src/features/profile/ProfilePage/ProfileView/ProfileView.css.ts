@@ -46,7 +46,7 @@ export const main = style({
   gap: vars.space[5],
 });
 
-/** Column of the "Mot de passe" and "Session" cards. */
+/** Column of the "Mot de passe", "Session" and "Supprimer mon compte" cards. */
 export const aside = style({
   flex: `${String(ASIDE_COLUMN_GROW)} 1 ${ASIDE_COLUMN_BASIS}`,
   minWidth: 0,

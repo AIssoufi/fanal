@@ -1,6 +1,7 @@
 import { NETWORKS } from '@fanal/ui';
 
 import type { PostResponse, PostTargetResponse } from '../../../api/types';
+import { nameMember } from '../../../utils/names';
 import { PENDING_TEXTS, REVIEW_DATE_TEXTS, REVIEW_TEXTS } from '../constants/texts';
 import { formatPlannedDay } from './dates';
 
@@ -60,11 +61,11 @@ export interface PendingLineParams {
  *
  * @param params The post, the time zone and the time of the display.
  * @returns "Hugo Martin · prévue le 10 déc. sur 3 comptes", "Hugo Martin · prévue le 12 déc. sur
- *   YouTube", or what is known of it.
+ *   YouTube", or what is known of it; « Un ancien membre » once the author deleted their account.
  * @example formatPendingLine({ post, timeZone: 'Europe/Paris', now: Date.now() })
  */
 export function formatPendingLine({ post, timeZone, now }: PendingLineParams): string {
-  const author = post?.author?.name.trim() ?? '';
+  const author = post ? nameMember(post.author?.name) : '';
   const day = formatPlannedDay({ value: post?.scheduled_at, timeZone, now });
   const accounts = formatPendingAccounts(post?.targets ?? []);
   const plannedOn =
@@ -80,11 +81,12 @@ export function formatPendingLine({ post, timeZone, now }: PendingLineParams): s
  * {@link formatPendingLine}, as the TabletHome and MobileHome mockups do.
  *
  * @param params The post, the time zone and the time.
- * @returns « Hugo Martin · 10 déc. · 3 comptes », or what is known of it.
+ * @returns « Hugo Martin · 10 déc. · 3 comptes », or what is known of it; « Un ancien membre » once
+ *   the author deleted their account.
  * @example formatCompactPendingLine({ post, timeZone: 'Europe/Paris', now: Date.now() })
  */
 export function formatCompactPendingLine({ post, timeZone, now }: PendingLineParams): string {
-  const author = post?.author?.name.trim() ?? '';
+  const author = post ? nameMember(post.author?.name) : '';
   const day = formatPlannedDay({ value: post?.scheduled_at, timeZone, now }) ?? '';
   const accounts = formatPendingAccounts(post?.targets ?? []);
   return [author, day, accounts].filter(Boolean).join(' · ');

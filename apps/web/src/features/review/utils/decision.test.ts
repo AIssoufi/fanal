@@ -4,6 +4,7 @@ import { ApiError } from '../../../api/ApiError';
 import { PROBLEM_TYPE_BASE } from '../../../api/constants';
 import type { ProblemIssue } from '../../../api/types';
 import {
+  getCommentHint,
   getCommentLabel,
   getDecisionTexts,
   getMissingCommentText,
@@ -104,24 +105,40 @@ describe('getDecisionTexts', () => {
     });
   });
 
-  it('speaks of the author without a name, and of the planned time without a date', () => {
+  it('speaks of the planned time without a date', () => {
     expect(
-      getDecisionTexts({ verdict: 'approved', firstName: undefined, plannedOn: undefined }).text,
-    ).toBe('Elle partira à l’heure prévue. Un e-mail prévient l’auteur.');
-    expect(
-      getDecisionTexts({ verdict: 'changes_requested', firstName: undefined, plannedOn: '' }).text,
-    ).toMatch(/^L’auteur reçoit votre commentaire\./u);
+      getDecisionTexts({ verdict: 'approved', firstName: 'Hugo', plannedOn: undefined }).text,
+    ).toBe('Elle partira à l’heure prévue. Un e-mail prévient Hugo.');
   });
+
+  it.each([undefined, ''])(
+    'says that no one receives an e-mail for a first name %j',
+    (firstName) => {
+      expect(
+        getDecisionTexts({ verdict: 'approved', firstName, plannedOn: 'le jeudi 10 décembre' })
+          .text,
+      ).toBe('Elle partira le jeudi 10 décembre. Personne ne reçoit d’e-mail.');
+      expect(
+        getDecisionTexts({ verdict: 'changes_requested', firstName, plannedOn: undefined }).text,
+      ).toBe(
+        'La publication revient dans les brouillons de l’espace. Personne ne reçoit d’e-mail.',
+      );
+    },
+  );
 });
 
-describe('getCommentLabel and getMissingCommentText', () => {
+describe('getCommentLabel, getCommentHint and getMissingCommentText', () => {
   it('speak to the member by their first name', () => {
     expect(getCommentLabel('Hugo')).toBe('Commentaire pour Hugo');
+    expect(getCommentHint('Hugo')).toBeUndefined();
     expect(getMissingCommentText('Hugo')).toBe('Expliquez à Hugo ce qu’il faut changer.');
   });
 
-  it('speak of the author without a name', () => {
-    expect(getCommentLabel(undefined)).toBe('Commentaire pour l’auteur');
-    expect(getMissingCommentText(undefined)).toBe('Expliquez à l’auteur ce qu’il faut changer.');
+  it.each([undefined, ''])('name no one for a first name %j', (firstName) => {
+    expect(getCommentLabel(firstName)).toBe('Commentaire');
+    expect(getCommentHint(firstName)).toBe(
+      'La publication revient dans les brouillons de l’espace. Personne ne reçoit d’e-mail.',
+    );
+    expect(getMissingCommentText(firstName)).toBe('Expliquez ce qu’il faut changer.');
   });
 });

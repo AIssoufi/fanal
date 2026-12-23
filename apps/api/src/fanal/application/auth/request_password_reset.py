@@ -61,7 +61,9 @@ async def request_password_reset(*, command: PasswordResetCommand, services: Aut
         )
         await services.jobs.enqueue(
             kind=SEND_EMAIL_JOB,
-            payload=password_reset_payload(to=user.email, name=user.name, token=token),
+            payload=password_reset_payload(
+                to=user.email, recipient_id=user.id, name=user.name, token=token
+            ),
             run_at=now,
         )
     await services.unit_of_work.commit()

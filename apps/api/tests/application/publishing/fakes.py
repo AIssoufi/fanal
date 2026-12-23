@@ -68,6 +68,7 @@ class FakePost:
     time_zone: str | None = "Europe/Paris"
     """Time zone of the author; none once they deleted their account."""
     title: str | None = "Arrivage du jeudi"
+    author_id: uuid.UUID = field(default_factory=uuid.uuid4)
     author_email: str | None = "camille@maisonlumen.fr"
     """Address of the author; none once they deleted their account."""
     author_name: str = "Camille Roux"
@@ -188,6 +189,7 @@ class InMemoryPublishing:
         return FailureNotice(
             workspace_id=WORKSPACE_ID,
             workspace_name=WORKSPACE_NAME,
+            author_id=post.author_id,
             email=post.author_email,
             name=post.author_name,
             title=post.title,
@@ -202,7 +204,7 @@ class InMemoryPublishing:
         return Repetition(scheduled_at=post.scheduled_at, time_zone=post.time_zone)
 
     async def save_repetition(
-        self, *, post_id: uuid.UUID, scheduled_at: datetime, now: datetime
+        self, *, post_id: uuid.UUID, scheduled_at: datetime, time_zone: str | None, now: datetime
     ) -> RepeatedPost:
         post = next(post for post in self.posts if post.id == post_id)
         copy = FakePost(
@@ -213,7 +215,7 @@ class InMemoryPublishing:
             media=post.media,
             scheduled_at=scheduled_at,
             repeat_rule=post.repeat_rule,
-            time_zone=post.time_zone,
+            time_zone=time_zone,
             created_at=now,
             updated_at=now,
         )

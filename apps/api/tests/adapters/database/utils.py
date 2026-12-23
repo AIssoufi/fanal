@@ -5,9 +5,10 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import anyio
 from alembic.config import Config
 from sqlalchemy import Engine, text
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 API_ROOT = Path(__file__).resolve().parents[3]
 """Folder of the API project, which holds `alembic.ini`."""
@@ -66,3 +67,20 @@ async def rolled_back_session(engine: Engine) -> AsyncIterator[AsyncSession]:
             yield session
         await transaction.rollback()
     await async_engine.dispose()
+
+
+async def backend_pid(session: AsyncSession) -> int:
+    """Return the id of the Postgres process that serves a session."""
+    pid = await session.scalar(text("SELECT pg_backend_pid()"))
+    assert isinstance(pid, int)
+    return pid
+
+
+async def wait_until_blocked(*, engine: AsyncEngine, pid: int) -> None:
+    """Wait until a Postgres process waits for the lock of another one; fail after five seconds."""
+    with anyio.fail_after(5):
+        async with engine.connect() as connection:
+            while not await connection.scalar(
+                text("SELECT cardinality(pg_blocking_pids(:pid)) > 0"), {"pid": pid}
+            ):
+                await connection.execute(text("SELECT pg_sleep(0.02)"))

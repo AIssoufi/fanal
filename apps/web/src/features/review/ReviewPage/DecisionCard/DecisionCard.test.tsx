@@ -47,11 +47,14 @@ function RefusedCard({ refusal }: RefusedCardProps) {
 }
 
 describe('DecisionCard', () => {
-  it('renders without props, for the author', async () => {
+  it('renders without props, for a member who deleted their account', async () => {
     await renderWithRouter({ ui: <DecisionCard /> });
 
     expect(screen.getByRole('heading', { level: 2, name: 'Votre décision' })).toBeInTheDocument();
-    expect(commentBox('Commentaire pour l’auteur')).toHaveValue('');
+    expect(commentBox('Commentaire')).toHaveValue('');
+    expect(commentBox('Commentaire')).toHaveAccessibleDescription(
+      'La publication revient dans les brouillons de l’espace. Personne ne reçoit d’e-mail.',
+    );
   });
 
   it('asks for a decision on the post of Hugo, as the mockup', async () => {

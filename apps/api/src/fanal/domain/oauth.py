@@ -21,6 +21,9 @@ SIGN_UP_LIFETIME = timedelta(minutes=30)
 """Time that the step of a sign-up with Google has to create the account once Google verified
 the address: long enough to read the terms, short enough that a forgotten tab expires."""
 
+DELETION_PROOF_LIFETIME = timedelta(minutes=5)
+"""Time that a user has to delete their account once Google proved who they are."""
+
 VERIFIER_BYTES = 64
 """Random bytes of a PKCE verifier: 86 characters once encoded, within the 43 to 128 of RFC
 7636."""

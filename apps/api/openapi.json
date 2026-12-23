@@ -522,7 +522,7 @@
           "auth"
         ],
         "summary": "End a sign-in with Google",
-        "description": "Where Google sends the browser back, with the state of the sign-in and a code, or an error such as `access_denied`. With the cookie of the start and its state, the API exchanges the code, checks the identity token of Google (its signature, issuer, audience, expiry and nonce), then opens a session on the account of the address that Google verified, in its first workspace, as `POST /auth/login` does. The refresh token goes in the `fanal_refresh` cookie, and the browser to the page asked for at the start, or the dashboard of the web app, which then renews the session with `POST /auth/refresh`. Otherwise, the browser goes to the sign-in page: `/connexion?echec=refus` when the user refused, `expire` without the cookie of the start, with another state or after ten minutes, `sans-espace` when the account belongs to no workspace, `indisponible` without the OAuth client of Google, `erreur` otherwise, the address of the shared demo account and another address than the `email` of the start included; `retour` keeps the page asked for. An address without an account opens no session: the API keeps it in the `fanal_google_sign_up` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google/signup`, thirty minutes), with the name that Google gave, and sends the browser to `/inscription/google`, the step of the sign-up of the web app. The cookie of the start serves once.",
+        "description": "Where Google sends the browser back, with the state of the sign-in and a code, or an error such as `access_denied`. With the cookie of the start and its state, the API exchanges the code, checks the identity token of Google (its signature, issuer, audience, expiry and nonce), then opens a session on the account of the address that Google verified, in its first workspace, as `POST /auth/login` does. The refresh token goes in the `fanal_refresh` cookie, and the browser to the page asked for at the start, or the dashboard of the web app, which then renews the session with `POST /auth/refresh`. Otherwise, the browser goes to the sign-in page: `/connexion?echec=refus` when the user refused, `expire` without the cookie of the start, with another state or after ten minutes, `sans-espace` when the account belongs to no workspace, `indisponible` without the OAuth client of Google, `erreur` otherwise, the address of the shared demo account and another address than the `email` of the start included; `retour` keeps the page asked for. An address without an account opens no session: the API keeps it in the `fanal_google_sign_up` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google/signup`, thirty minutes), with the name that Google gave, and sends the browser to `/inscription/google`, the step of the sign-up of the web app. After `POST /me/deletion/google`, the end opens no session and always leads to the profile: `/profil?suppression=confirme` with the `fanal_deletion_proof` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/me/deletion`), whose proof serves once within five minutes, `autre-compte` when Google verified another address than the one of the account, or `refus`, `expire`, `indisponible` and `erreur` as above. The cookie of the start serves once.",
         "operationId": "end_google_sign_in_auth_google_callback_get",
         "parameters": [
           {
@@ -582,7 +582,7 @@
         ],
         "responses": {
           "303": {
-            "description": "To the web app, signed in, to its step of the sign-up, or to its sign-in page."
+            "description": "To the web app, signed in, to its step of the sign-up, to its sign-in page, or to the profile of a user who is about to delete their account."
           },
           "422": {
             "description": "Unprocessable Content",
@@ -905,6 +905,208 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ]
+      }
+    },
+    "/me/deletion": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Read what my deletion removes",
+        "description": "Returns the workspace of the signed-in user and how many other members it has, which the web app needs to say what leaves with the account and what stays, and whether they must hand the role of admin over first. Deletes nothing. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.",
+        "operationId": "get_me_deletion_me_deletion_get",
+        "responses": {
+          "200": {
+            "description": "The workspace of the user, and who else is in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionPreviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Delete my account",
+        "description": "Deletes the account of the signed-in user for good, with their name, their address, their password, their sessions and their place in the team, once they proved who they are: with `password`, or with the `fanal_deletion_proof` cookie that a confirmation with Google left. A workspace that has other members keeps their posts, without an author, and the scheduled ones leave as planned. A workspace that has nobody else is deleted with its posts, its media and its accounts. Every refusal deletes nothing: 422 `wrong_password` on `password`, which counts as a failed sign-in (429 after too many); 409 `google-proof-missing` or `google-proof-expired`; 409 `last-admin` for the only admin of a workspace with other members; 403 `demo-account-locked` for the shared demo account. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.",
+        "operationId": "post_me_deletion_me_deletion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The account is deleted."
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ]
+      }
+    },
+    "/me/deletion/google": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Prove who I am with Google",
+        "description": "Starts the proof of a user who deletes their account without typing a password: the API keeps it in the `fanal_google_sign_in` cookie, as `POST /auth/google` does, and answers the page of Google, which offers the address of the account first. Google sends the browser back to `GET /auth/google/callback`, which opens no session: it leads to `/profil?suppression=confirme` with the proof in the `fanal_deletion_proof` cookie, valid for five minutes and once, or to the same page with the reason of the refusal. Deletes nothing. The shared demo account answers 403 `demo-account-locked`; without the OAuth client of Google, 503 `google-sign-in-unavailable`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.",
+        "operationId": "post_me_deletion_google_me_deletion_google_post",
+        "responses": {
+          "200": {
+            "description": "The page of Google.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleAuthorizationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4438,6 +4640,73 @@
         ],
         "title": "ChartBarResponse",
         "description": "One bar of the chart of the interactions: a day, or a week cut to the period."
+      },
+      "DeletionPreviewResponse": {
+        "properties": {
+          "workspace_name": {
+            "type": "string",
+            "title": "Workspace Name",
+            "description": "Workspace of the user.",
+            "examples": [
+              "Maison Lumen"
+            ]
+          },
+          "other_members": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Other Members",
+            "description": "Members of the workspace besides the user; an invitation without an answer is not one. With none, the workspace is deleted with the account: its posts, its media and its accounts.",
+            "examples": [
+              2
+            ]
+          },
+          "is_only_admin": {
+            "type": "boolean",
+            "title": "Is Only Admin",
+            "description": "Whether the user is the only admin of a workspace that has other members: the deletion is refused until another member is an admin.",
+            "examples": [
+              false
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "workspace_name",
+          "other_members",
+          "is_only_admin"
+        ],
+        "title": "DeletionPreviewResponse",
+        "description": "What the dialog \"Supprimer votre compte ?\" needs to say what leaves and what stays."
+      },
+      "DeletionRequest": {
+        "properties": {
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password",
+            "description": "Password of the account. Null, or left out, after a confirmation with Google, whose proof is in the `fanal_deletion_proof` cookie.",
+            "examples": [
+              "Lanterne2026"
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DeletionRequest",
+        "description": "Dialog \"Supprimer votre compte ?\": one of the two proofs is enough.",
+        "examples": [
+          {
+            "password": "Lanterne2026"
+          },
+          {}
+        ]
       },
       "GoogleAuthorizationResponse": {
         "properties": {

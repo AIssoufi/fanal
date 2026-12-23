@@ -1,6 +1,7 @@
 """Doubles of the dispatcher: an e-mail sender and an alarm that record, and the services of
 the dispatcher built on in-memory doubles, with helpers to queue e-mails and posts."""
 
+import uuid
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -44,6 +45,29 @@ class RecordingSender:
 
 
 @dataclass
+class InMemoryEmailAccounts:
+    """Accounts that all exist, but those a test deletes."""
+
+    deleted: set[uuid.UUID] = field(default_factory=set)
+
+    async def hold_existing(self, user_ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
+        return set(user_ids) - self.deleted
+
+
+@dataclass
+class RecordingMediaFiles:
+    """Storage that keeps the keys of the files it deletes, and fails for those it is told."""
+
+    deleted: list[str] = field(default_factory=list)
+    failing: set[str] = field(default_factory=set)
+
+    async def delete(self, *, key: str, now: datetime) -> None:
+        if key in self.failing:
+            raise ConnectionError(f"No answer for {key}")
+        self.deleted.append(key)
+
+
+@dataclass
 class RecordingAlarm:
     """Alarm that keeps the due times it is asked to wake for, call by call."""
 
@@ -66,6 +90,8 @@ class Doubles:
     publishing: InMemoryPublishing = field(default_factory=InMemoryPublishing)
     publisher: RecordingPublisher = field(default_factory=RecordingPublisher)
     sender: RecordingSender = field(default_factory=RecordingSender)
+    accounts: InMemoryEmailAccounts = field(default_factory=InMemoryEmailAccounts)
+    media_files: RecordingMediaFiles = field(default_factory=RecordingMediaFiles)
     clock: FixedClock = field(default_factory=FixedClock)
     unit_of_work: CountingUnitOfWork = field(default_factory=CountingUnitOfWork)
 
@@ -76,6 +102,8 @@ class Doubles:
             publishing=self.publishing,
             publisher=self.publisher,
             sender=self.sender,
+            accounts=self.accounts,
+            media_files=self.media_files,
             clock=self.clock,
             unit_of_work=self.unit_of_work,
             web_app_url=WEB_APP_URL,
@@ -83,7 +111,9 @@ class Doubles:
 
     async def add_email(self, to: str, *, due_in: timedelta = timedelta(0)) -> None:
         """Queue a password reset e-mail to an address, due `due_in` after the start."""
-        payload = password_reset_payload(to=to, name="Camille Roux", token=f"token-of-{to}")
+        payload = password_reset_payload(
+            to=to, recipient_id=uuid.uuid4(), name="Camille Roux", token=f"token-of-{to}"
+        )
         await self.jobs.enqueue(kind="send_email", payload=payload, run_at=START + due_in)
 
     async def schedule(

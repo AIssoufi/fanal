@@ -78,6 +78,21 @@ export const GOOGLE_SIGN_IN_FAILURES = [
   'erreur',
 ] as const;
 
+/**
+ * Outcomes of the proof with Google of a user who deletes their account, which the API writes in
+ * `?suppression=` of the profile: the proof is made, the user left the page of Google, it took
+ * too long, they chose another Google account, another failure, or the API has no client of
+ * Google. Nothing is deleted, whatever the outcome.
+ */
+export const ACCOUNT_DELETION_OUTCOMES = [
+  'confirme',
+  'refus',
+  'expire',
+  'autre-compte',
+  'erreur',
+  'indisponible',
+] as const;
+
 /** Address of the dashboard, where the app goes once signed in when no other page waits. */
 export const DASHBOARD_PATH = '/';
 

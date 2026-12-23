@@ -4,10 +4,11 @@ The work that waits for its time, publishing a scheduled post on each of its acc
 
 ## Jobs
 
-| Kind             | Added by                                                                                                                                                                                                                                                       | Runs                                                     |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `publish_target` | `POST /posts/{id}/schedule`, `/publish-now` and `/approve`, one per account, due at the post's date; `/retry`, one per failed account, due at once                                                                                                             | Publishes the post on one account, through its connector |
-| `send_email`     | A password reset request ([Authentication](authentication.md#password-reset)), an invitation, an access request or a changed role ([Team](team.md)), a post that fails ([Failed posts](#failed-posts)), or the decision of a review ([Posts](post-reviews.md)) | Sends the e-mail                                         |
+| Kind                 | Added by                                                                                                                                                                                                                                                       | Runs                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `publish_target`     | `POST /posts/{id}/schedule`, `/publish-now` and `/approve`, one per account, due at the post's date; `/retry`, one per failed account, due at once                                                                                                             | Publishes the post on one account, through its connector |
+| `send_email`         | A password reset request ([Authentication](authentication.md#password-reset)), an invitation, an access request or a changed role ([Team](team.md)), a post that fails ([Failed posts](#failed-posts)), or the decision of a review ([Posts](post-reviews.md)) | Sends the e-mail                                         |
+| `delete_media_files` | The deletion of an account whose workspace has nobody else ([Account deletion](account-deletion.md))                                                                                                                                                           | Deletes files of media from the storage                  |
 
 A `publish_target` job names its post and its account (`{"post_id": …, "account_id": …}`) and belongs to the workspace of the post, so that it leaves with the workspace. The demo seed queues the targets of its scheduled posts the same way ([Database](database.md#demo-data)).
 
@@ -52,8 +53,12 @@ A post whose `repeat_rule` is `daily` comes back each day at the same time, as t
 
 - **When**: once the post is published, in the transaction that publishes it, which happens once: two dispatchers never repeat it twice. A post that failed does not come back until it goes out.
 - **What**: a new scheduled post, with the title, the text, the thread, the media, the author and the repetition of the first one, a pending target per account, and its `publish_target` jobs. The published post stays as it was, and the new one carries the repetition on. A scheduled post cannot be deleted, and only its date changes, through `POST /posts/{id}/move`, which moves the rest of the series with it. The series stops once `POST /posts/{id}/unschedule` (« Annuler la programmation ») sends the next post back to the drafts, where its repetition can be cleared or the draft deleted.
-- **Date**: the same time of the day in the time zone of the author (`Europe/Paris` once they deleted their account, `fanal/domain/posts.py`), which stays across the changes of daylight saving time: 10 a.m. in Paris stays 10 a.m. in summer. It falls on the first day still to come, so a post published days late skips the days gone rather than piling them up.
+- **Date**: the same time of the day in the time zone of the author, or in the one they had when they deleted their account (`posts.time_zone`), which stays across the changes of daylight saving time: 10 a.m. in Paris stays 10 a.m. in summer. It falls on the first day still to come, so a post published days late skips the days gone rather than piling them up.
 - **Review**: the next post goes out without a new review, since its content is the one approved.
+
+## Deleting files
+
+A `delete_media_files` job holds the keys of 50 files at most (`{"keys": [...]}`) and belongs to no workspace, since the one of the files is gone. The dispatcher deletes them from the storage (`application/media/delete_media_files_job.py`); a file already gone counts as deleted. A failure tries the whole job again, as for any other; once it failed for good, it keeps its keys, so that the files can still be found. No route queues it again; once its cause is gone, this does: `UPDATE jobs SET status = 'queued', attempts = 0, run_at = now() WHERE kind = 'delete_media_files' AND status = 'failed'`. Each deletion is queued twice, at once and an hour later, for a file whose sending was under way.
 
 ## Simulator
 

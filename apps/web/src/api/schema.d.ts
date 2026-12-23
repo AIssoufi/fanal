@@ -213,7 +213,7 @@ export interface paths {
         };
         /**
          * End a sign-in with Google
-         * @description Where Google sends the browser back, with the state of the sign-in and a code, or an error such as `access_denied`. With the cookie of the start and its state, the API exchanges the code, checks the identity token of Google (its signature, issuer, audience, expiry and nonce), then opens a session on the account of the address that Google verified, in its first workspace, as `POST /auth/login` does. The refresh token goes in the `fanal_refresh` cookie, and the browser to the page asked for at the start, or the dashboard of the web app, which then renews the session with `POST /auth/refresh`. Otherwise, the browser goes to the sign-in page: `/connexion?echec=refus` when the user refused, `expire` without the cookie of the start, with another state or after ten minutes, `sans-espace` when the account belongs to no workspace, `indisponible` without the OAuth client of Google, `erreur` otherwise, the address of the shared demo account and another address than the `email` of the start included; `retour` keeps the page asked for. An address without an account opens no session: the API keeps it in the `fanal_google_sign_up` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google/signup`, thirty minutes), with the name that Google gave, and sends the browser to `/inscription/google`, the step of the sign-up of the web app. The cookie of the start serves once.
+         * @description Where Google sends the browser back, with the state of the sign-in and a code, or an error such as `access_denied`. With the cookie of the start and its state, the API exchanges the code, checks the identity token of Google (its signature, issuer, audience, expiry and nonce), then opens a session on the account of the address that Google verified, in its first workspace, as `POST /auth/login` does. The refresh token goes in the `fanal_refresh` cookie, and the browser to the page asked for at the start, or the dashboard of the web app, which then renews the session with `POST /auth/refresh`. Otherwise, the browser goes to the sign-in page: `/connexion?echec=refus` when the user refused, `expire` without the cookie of the start, with another state or after ten minutes, `sans-espace` when the account belongs to no workspace, `indisponible` without the OAuth client of Google, `erreur` otherwise, the address of the shared demo account and another address than the `email` of the start included; `retour` keeps the page asked for. An address without an account opens no session: the API keeps it in the `fanal_google_sign_up` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth/google/signup`, thirty minutes), with the name that Google gave, and sends the browser to `/inscription/google`, the step of the sign-up of the web app. After `POST /me/deletion/google`, the end opens no session and always leads to the profile: `/profil?suppression=confirme` with the `fanal_deletion_proof` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/me/deletion`), whose proof serves once within five minutes, `autre-compte` when Google verified another address than the one of the account, or `refus`, `expire`, `indisponible` and `erreur` as above. The cookie of the start serves once.
          */
         get: operations["end_google_sign_in_auth_google_callback_get"];
         put?: never;
@@ -286,6 +286,50 @@ export interface paths {
          * @description Replaces the password of the signed-in user once their current one is checked, then closes every other session of theirs: the session of the access token stays open. A missing current password answers 422 `missing` on `current_password`; a wrong one, 422 `wrong_password`, and counts as a failed sign-in: after 5 for the address, or 20 from an IP address, within 15 minutes, 429. An account without a password, created with Google, chooses its first one the same way, without a current password. The shared demo account keeps its password: 403 `demo-account-locked`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
          */
         post: operations["post_me_password_me_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read what my deletion removes
+         * @description Returns the workspace of the signed-in user and how many other members it has, which the web app needs to say what leaves with the account and what stays, and whether they must hand the role of admin over first. Deletes nothing. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
+         */
+        get: operations["get_me_deletion_me_deletion_get"];
+        put?: never;
+        /**
+         * Delete my account
+         * @description Deletes the account of the signed-in user for good, with their name, their address, their password, their sessions and their place in the team, once they proved who they are: with `password`, or with the `fanal_deletion_proof` cookie that a confirmation with Google left. A workspace that has other members keeps their posts, without an author, and the scheduled ones leave as planned. A workspace that has nobody else is deleted with its posts, its media and its accounts. Every refusal deletes nothing: 422 `wrong_password` on `password`, which counts as a failed sign-in (429 after too many); 409 `google-proof-missing` or `google-proof-expired`; 409 `last-admin` for the only admin of a workspace with other members; 403 `demo-account-locked` for the shared demo account. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
+         */
+        post: operations["post_me_deletion_me_deletion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/deletion/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prove who I am with Google
+         * @description Starts the proof of a user who deletes their account without typing a password: the API keeps it in the `fanal_google_sign_in` cookie, as `POST /auth/google` does, and answers the page of Google, which offers the address of the account first. Google sends the browser back to `GET /auth/google/callback`, which opens no session: it leads to `/profil?suppression=confirme` with the proof in the `fanal_deletion_proof` cookie, valid for five minutes and once, or to the same page with the reason of the refusal. Deletes nothing. The shared demo account answers 403 `demo-account-locked`; without the OAuth client of Google, 503 `google-sign-in-unavailable`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401, after which the web app renews its session once.
+         */
+        post: operations["post_me_deletion_google_me_deletion_google_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1106,6 +1150,46 @@ export interface components {
              * @example 470
              */
             interactions: number;
+        };
+        /**
+         * DeletionPreviewResponse
+         * @description What the dialog "Supprimer votre compte ?" needs to say what leaves and what stays.
+         */
+        DeletionPreviewResponse: {
+            /**
+             * Workspace Name
+             * @description Workspace of the user.
+             * @example Maison Lumen
+             */
+            workspace_name: string;
+            /**
+             * Other Members
+             * @description Members of the workspace besides the user; an invitation without an answer is not one. With none, the workspace is deleted with the account: its posts, its media and its accounts.
+             * @example 2
+             */
+            other_members: number;
+            /**
+             * Is Only Admin
+             * @description Whether the user is the only admin of a workspace that has other members: the deletion is refused until another member is an admin.
+             * @example false
+             */
+            is_only_admin: boolean;
+        };
+        /**
+         * DeletionRequest
+         * @description Dialog "Supprimer votre compte ?": one of the two proofs is enough.
+         * @example {
+         *       "password": "Lanterne2026"
+         *     }
+         * @example {}
+         */
+        DeletionRequest: {
+            /**
+             * Password
+             * @description Password of the account. Null, or left out, after a confirmation with Google, whose proof is in the `fanal_deletion_proof` cookie.
+             * @example Lanterne2026
+             */
+            password?: string | null;
         };
         /**
          * GoogleAuthorizationResponse
@@ -2984,7 +3068,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description To the web app, signed in, to its step of the sign-up, or to its sign-in page. */
+            /** @description To the web app, signed in, to its step of the sign-up, to its sign-in page, or to the profile of a user who is about to delete their account. */
             303: {
                 headers: {
                     [name: string]: unknown;
@@ -3265,6 +3349,176 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_me_deletion_me_deletion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace of the user, and who else is in it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPreviewResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_me_deletion_me_deletion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeletionRequest"];
+            };
+        };
+        responses: {
+            /** @description The account is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_me_deletion_google_me_deletion_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page of Google. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleAuthorizationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

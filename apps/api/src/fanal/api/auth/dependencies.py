@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from fanal.adapters.database.repositories.accounts import SqlAccountRepository
 from fanal.adapters.database.repositories.attempts import SqlAttemptLog
+from fanal.adapters.database.repositories.deletion_proofs import SqlDeletionProofRepository
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.password_resets import SqlPasswordResetRepository
 from fanal.adapters.database.repositories.sessions import SqlSessionRepository
@@ -29,6 +30,7 @@ def get_auth_services(session: DatabaseSession, resources: Resources) -> AuthSer
         accounts=SqlAccountRepository(session),
         sessions=SqlSessionRepository(session),
         password_resets=SqlPasswordResetRepository(session),
+        deletion_proofs=SqlDeletionProofRepository(session),
         attempts=SqlAttemptLog(session),
         jobs=SqlJobs(session),
         passwords=resources.passwords,

@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from fanal.adapters.database.models import Membership, User, Workspace
 from fanal.adapters.database.repositories.accounts import SqlAccountRepository
 from fanal.adapters.database.repositories.attempts import SqlAttemptLog
+from fanal.adapters.database.repositories.deletion_proofs import SqlDeletionProofRepository
 from fanal.adapters.database.repositories.password_resets import SqlPasswordResetRepository
 from fanal.adapters.database.repositories.sessions import SqlSessionRepository
 from fanal.application.auth.errors import EmailTakenError
@@ -351,3 +352,35 @@ async def test_replaces_finds_and_deletes_password_reset_links(session: AsyncSes
 
     assert await links.find("b" * 64) is None
     assert await links.find("c" * 64) is not None
+
+
+async def test_takes_the_proof_of_a_deletion_once(session: AsyncSession) -> None:
+    user = await add_user(session)
+    proofs = SqlDeletionProofRepository(session)
+    expires_at = NOW + timedelta(minutes=5)
+    await proofs.replace(user_id=user.id, token_hash="a" * 64, expires_at=expires_at)
+
+    assert await proofs.take(user_id=user.id, token_hash="a" * 64) == expires_at
+    assert await proofs.take(user_id=user.id, token_hash="a" * 64) is None
+
+
+async def test_keeps_the_last_proof_of_a_deletion_alone(session: AsyncSession) -> None:
+    user = await add_user(session)
+    proofs = SqlDeletionProofRepository(session)
+    expires_at = NOW + timedelta(minutes=5)
+    await proofs.replace(user_id=user.id, token_hash="a" * 64, expires_at=expires_at)
+    await proofs.replace(user_id=user.id, token_hash="b" * 64, expires_at=expires_at)
+
+    assert await proofs.take(user_id=user.id, token_hash="a" * 64) is None
+    assert await proofs.take(user_id=user.id, token_hash="b" * 64) == expires_at
+
+
+async def test_never_takes_the_proof_of_another_user(session: AsyncSession) -> None:
+    user = await add_user(session)
+    other = await add_user(session, email="hugo@maisonlumen.fr")
+    proofs = SqlDeletionProofRepository(session)
+    expires_at = NOW + timedelta(minutes=5)
+    await proofs.replace(user_id=user.id, token_hash="a" * 64, expires_at=expires_at)
+
+    assert await proofs.take(user_id=other.id, token_hash="a" * 64) is None
+    assert await proofs.take(user_id=user.id, token_hash="a" * 64) == expires_at

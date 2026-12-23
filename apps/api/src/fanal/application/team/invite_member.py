@@ -80,6 +80,7 @@ async def invite_member(
         payload=invitation_payload(
             to=email,
             inviter=admin.name,
+            inviter_id=admin.user_id,
             workspace=admin.workspace_name,
             role=command.role,
             token=token,

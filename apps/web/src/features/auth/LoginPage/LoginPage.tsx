@@ -8,10 +8,12 @@ import { AuthLink } from '../AuthLink/AuthLink';
 import { CheckboxField } from '../../../components/CheckboxField/CheckboxField';
 import { AFTER_LOGIN_PATH } from '../constants/forms';
 import { FormAlert } from '../FormAlert/FormAlert';
+import { AccountDeletedMessage } from './AccountDeletedMessage/AccountDeletedMessage';
 import { BrandPanel } from './BrandPanel/BrandPanel';
 import { LOGIN_TEXTS } from './constants';
 import { DemoBox } from './DemoBox/DemoBox';
 import { GoogleSignIn } from './GoogleSignIn/GoogleSignIn';
+import { useAccountDeletedNotice } from './hooks/useAccountDeletedNotice/useAccountDeletedNotice';
 import { useLoginForm } from '../hooks/useLoginForm/useLoginForm';
 import * as styles from './LoginPage.css';
 import { PasswordInput } from '../PasswordInput/PasswordInput';
@@ -25,7 +27,8 @@ import { PasswordInput } from '../PasswordInput/PasswordInput';
  * asked for without a session left there, or else the dashboard. The sign-in with Google takes
  * the box and the page of `retour` with it, and tells under its button why it failed when the API
  * sends the browser back with `echec`. "Essayer la démo" always opens the dashboard: the page of
- * `retour` belongs to another account.
+ * `retour` belongs to another account. Right after the deletion of an account, « Compte supprimé »
+ * takes the place of the welcome, once.
  */
 export function LoginPage() {
   useDocumentTitle(PAGES.login.documentTitle);
@@ -35,6 +38,7 @@ export function LoginPage() {
     onSignedIn: () => navigate({ href: retour ?? AFTER_LOGIN_PATH, replace: true }),
   });
   const { errors, isSubmitting } = form.formState;
+  const isAccountDeleted = useAccountDeletedNotice();
   const openDashboard = () => navigate({ href: AFTER_LOGIN_PATH, replace: true });
 
   return (
@@ -48,8 +52,9 @@ export function LoginPage() {
           </div>
           <div className={styles.heading}>
             <h1 className={styles.title}>{PAGES.login.title}</h1>
-            <p className={styles.subtitle}>{LOGIN_TEXTS.subtitle}</p>
+            {!isAccountDeleted && <p className={styles.subtitle}>{LOGIN_TEXTS.subtitle}</p>}
           </div>
+          {isAccountDeleted && <AccountDeletedMessage />}
           <GoogleSignIn
             getRemember={() => form.getValues('remember')}
             returnPath={retour}

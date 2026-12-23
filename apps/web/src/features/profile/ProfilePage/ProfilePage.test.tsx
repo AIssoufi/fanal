@@ -11,11 +11,16 @@ import { renderApp } from '../../../test/router';
 import {
   openDemoTestSession,
   openGoogleSignUpTestSession,
+  openSignUpTestSession,
   signInWithMocks,
+  TEST_SIGN_UP,
 } from '../../../test/session';
 
 /** Title of the server error page. */
 const SERVER_ERROR_TITLE = 'Fanal ne répond pas pour le moment';
+
+/** Title of the confirmation of a deletion, with its no-break space. */
+const DELETION_TITLE = /^Supprimer votre compte\s\?$/;
 
 describe('ProfilePage', () => {
   it('shows the profile read from the API, in the layout', async () => {
@@ -127,6 +132,65 @@ describe('ProfilePage', () => {
     expect(history.location.pathname).toBe('/connexion');
     expect(sessionStore.getState().session).toBeNull();
   });
+
+  it('deletes the account, says it once on the sign-in page and refuses the next sign-in', async () => {
+    const user = userEvent.setup();
+    const { email, password } = TEST_SIGN_UP;
+    await openSignUpTestSession();
+    const { history } = await renderApp({ path: '/profil' });
+    await user.click(screen.getByRole('button', { name: 'Supprimer mon compte' }));
+    const dialog = within(await screen.findByRole('dialog', { name: DELETION_TITLE }));
+    await user.type(dialog.getByLabelText('Mot de passe'), password);
+    await user.click(dialog.getByRole('button', { name: 'Supprimer définitivement' }));
+
+    expect(await screen.findByText('Compte supprimé')).toBeInTheDocument();
+    expect(history.location.href).toBe('/connexion');
+    await waitFor(() => {
+      expect(sessionStore.getState().session).toBeNull();
+    });
+    await expect(logIn({ email, password, remember: false })).rejects.toMatchObject({
+      status: 401,
+    });
+  });
+
+  it('comes back from Google to the confirmation, and leaves the outcome out of the address', async () => {
+    const user = userEvent.setup();
+    await openGoogleSignUpTestSession();
+    const { history } = await renderApp({ path: '/profil' });
+    await user.click(screen.getByRole('button', { name: 'Supprimer mon compte' }));
+    await user.click(await screen.findByRole('button', { name: 'Continuer avec Google' }));
+
+    expect(await screen.findByText('Identité confirmée')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(history.location.href).toBe('/profil');
+    });
+    await user.click(screen.getByRole('button', { name: 'Garder mon compte' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens the confirmation on a page loaded with a refusal of Google', async () => {
+    await openGoogleSignUpTestSession();
+    const { history } = await renderApp({ path: '/profil?suppression=refus' });
+
+    expect(
+      await screen.findByText('Connexion avec Google annulée. Rien n’est supprimé.'),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(history.location.href).toBe('/profil');
+    });
+  });
+
+  it.each(['/profil', '/profil?suppression=confirme'])(
+    'offers no deletion to the shared account of the demo on %s',
+    async (path) => {
+      await openDemoTestSession();
+      await renderApp({ path });
+
+      expect(await screen.findByText(/il ne se supprime pas et revient à zéro/)).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Supprimer mon compte' })).toBeNull();
+      expect(screen.queryByRole('dialog')).toBeNull();
+    },
+  );
 
   it('shows the server error page when the API fails the read, then the page once it answers', async () => {
     const user = userEvent.setup();

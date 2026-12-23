@@ -21,7 +21,7 @@ Each member gives its `user_id`, `name`, `email`, `role` (`admin`, `editor` or `
 
 `PATCH /members/{user_id}` with `{"role": "editor", "requires_review": true}` changes either field; one left out keeps its value. Only the posts of an editor go through a review (« Faire valider ses publications avant envoi », T16): for an admin or a viewer, the API keeps `requires_review` at `false`, whatever the body asks. A member who becomes an editor again keeps their earlier choice only if the body gives none.
 
-The workspace keeps at least one admin. Demoting the last one, themselves included, answers 409 `last-admin`; the admins are counted under a lock, so two admins who demote each other at the same time cannot both succeed.
+The workspace keeps at least one admin. Demoting the last one, themselves included, answers 409 `last-admin`; the admins are counted under a lock, so two admins who demote each other at the same time cannot both succeed. For the same reason, the only admin of a workspace that has other members cannot delete their account ([Account deletion](account-deletion.md)).
 
 A member whose role changes receives an e-mail through the queue, unless they changed it themselves; a change of the review alone sends none. It tells the new role and what it allows ([E-mails](emails.md)).
 

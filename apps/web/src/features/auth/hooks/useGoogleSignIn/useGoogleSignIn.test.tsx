@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,7 @@ import { DEMO_ACCOUNT } from '../../../../mocks/auth/constants';
 import { mockAuthState } from '../../../../mocks/auth/state';
 import { server } from '../../../../mocks/server';
 import { apiUrl } from '../../../../mocks/utils';
+import { showPage } from '../../../../test/pageShow';
 import { createTestQueryClient } from '../../../../test/query';
 import { renderWithRouter } from '../../../../test/router';
 import { openTestSession } from '../../../../test/session';
@@ -105,19 +106,6 @@ function recordStarts() {
  */
 function isBusy() {
   return screen.getByRole('button', { name: 'Continuer avec Google' }).getAttribute('aria-busy');
-}
-
-/**
- * Sends a `pageshow` event, as the browser does when the page shows again.
- *
- * @param persisted Whether the page comes back from the cache of the browser.
- */
-function showPage(persisted: boolean) {
-  const event = new Event('pageshow');
-  Object.defineProperty(event, 'persisted', { value: persisted });
-  act(() => {
-    window.dispatchEvent(event);
-  });
 }
 
 beforeEach(() => {
@@ -217,10 +205,10 @@ describe('useGoogleSignIn', () => {
       expect(isBusy()).toBe('true');
     });
 
-    showPage(false);
+    showPage({ persisted: false });
     expect(isBusy()).toBe('true');
 
-    showPage(true);
+    showPage({ persisted: true });
     expect(isBusy()).toBe('false');
   });
 

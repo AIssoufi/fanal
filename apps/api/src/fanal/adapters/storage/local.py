@@ -116,6 +116,13 @@ class LocalMediaFiles:
         await part.replace(path)
         return True
 
+    async def delete(self, *, key: str, now: datetime) -> None:
+        """Delete the file of a key, or do nothing without one, `now` left out: only R2 signs its
+        requests. A key that this storage never gives names no file."""
+        path = self.file_path(key)
+        if path is not None:
+            await anyio.Path(path).unlink(missing_ok=True)
+
 
 def mime_type_of(key: str) -> str | None:
     """Return the type of the file of a key, from its extension, or none for an unknown one."""

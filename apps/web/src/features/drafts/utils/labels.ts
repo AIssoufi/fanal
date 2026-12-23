@@ -1,6 +1,7 @@
 import { isNetwork, NETWORKS } from '@fanal/ui';
 
 import type { Network, PostResponse } from '../../../api/types';
+import { nameMemberInSentence } from '../../../utils/names';
 import { DRAFTS_TEXTS } from '../constants/texts';
 
 /**
@@ -101,13 +102,12 @@ export interface FormatChangeParams {
  * Writes when a draft changed and who wrote it, as the Drafts mockup does.
  *
  * @param params How long ago, and the author.
- * @returns "Modifié il y a 2 h par Camille Roux", "Modifié il y a 2 h" once the author deleted
- *   their account, or `undefined` for an unknown date.
+ * @returns "Modifié il y a 2 h par Camille Roux", "Modifié il y a 2 h par un ancien membre" once
+ *   the author deleted their account, or `undefined` for an unknown date.
  */
 export function formatChange({ changedAgo, authorName }: FormatChangeParams): string | undefined {
   if (!changedAgo) {
     return undefined;
   }
-  const author = authorName?.trim();
-  return author ? `Modifié ${changedAgo} par ${author}` : `Modifié ${changedAgo}`;
+  return `Modifié ${changedAgo} par ${nameMemberInSentence(authorName)}`;
 }

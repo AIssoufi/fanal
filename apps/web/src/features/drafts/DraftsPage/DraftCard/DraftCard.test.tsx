@@ -164,9 +164,9 @@ describe('DraftCard', () => {
     expect(within(card).queryByText(/undefined|NaN|Invalid/)).toBeNull();
   });
 
-  it('leaves out the author once they deleted their account', async () => {
+  it('names the author « un ancien membre » once they deleted their account', async () => {
     await renderCard({ draft: { ...mockPost(0), author: null } });
 
-    expect(screen.getByText('Modifié il y a 2 h')).toBeInTheDocument();
+    expect(screen.getByText('Modifié il y a 2 h par un ancien membre')).toBeInTheDocument();
   });
 });

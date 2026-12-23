@@ -4,6 +4,7 @@ sends the browser back; the other keeps an address that Google verified without 
 the step of the sign-up creates it."""
 
 import hmac
+import uuid
 from datetime import UTC, datetime
 
 import jwt
@@ -21,7 +22,8 @@ SEAL_ALGORITHM = "HS256"
 """Signature of the seals."""
 
 SEALED_CLAIMS = ["state", "nonce", "verifier", "persistent", "return_path", "exp"]
-"""Claims that a seal must hold; it holds an `email` only when the sign-in expects one account."""
+"""Claims that a seal must hold; it holds an `email` only when the sign-in expects one account, and
+a `deleting_user_id` only when the user proves who they are before they delete theirs."""
 
 SIGN_UP_SEALED_CLAIMS = ["email", "persistent", "exp"]
 """Claims that a seal of a sign-up must hold; it holds a `name` only when Google gave one."""
@@ -31,6 +33,17 @@ def derive_key(*, secret: str, purpose: bytes) -> str:
     """Return the key of the seals of one purpose, derived from the secret of the API
     (`JWT_SECRET`)."""
     return hmac.new(secret.encode(), purpose, "sha256").hexdigest()
+
+
+def is_uuid(value: object) -> bool:
+    """Tell whether a claim holds the id of a user, as text."""
+    if not isinstance(value, str):
+        return False
+    try:
+        uuid.UUID(value)
+    except ValueError:
+        return False
+    return True
 
 
 class JwtSignInSeal:
@@ -56,6 +69,8 @@ class JwtSignInSeal:
         }
         if pending.email is not None:
             claims["email"] = pending.email
+        if pending.deleting_user_id is not None:
+            claims["deleting_user_id"] = str(pending.deleting_user_id)
         return jwt.encode(claims, self._key, algorithm=SEAL_ALGORITHM)
 
     def unseal(self, value: str, *, now: datetime) -> PendingGoogleSignIn | None:
@@ -72,9 +87,11 @@ class JwtSignInSeal:
             return None
         texts = [claims[name] for name in ("state", "nonce", "verifier", "return_path")]
         email = claims.get("email")
+        deleting_user_id = claims.get("deleting_user_id")
         has_valid_types = (
             all(isinstance(text, str) for text in texts)
             and (email is None or isinstance(email, str))
+            and (deleting_user_id is None or is_uuid(deleting_user_id))
             and isinstance(claims["persistent"], bool)
             and isinstance(claims["exp"], int)
         )
@@ -91,6 +108,7 @@ class JwtSignInSeal:
             return_path=claims["return_path"],
             expires_at=expires_at,
             email=email,
+            deleting_user_id=None if deleting_user_id is None else uuid.UUID(deleting_user_id),
         )
 
 

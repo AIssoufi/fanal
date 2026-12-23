@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getFirstName } from './names';
+import { getFirstName, nameMember, nameMemberInSentence } from './names';
 
 describe('getFirstName', () => {
   it.each([
@@ -17,6 +17,21 @@ describe('getFirstName', () => {
     'gives none for %j',
     (name) => {
       expect(getFirstName(name as string | undefined)).toBeUndefined();
+    },
+  );
+});
+
+describe('nameMember and nameMemberInSentence', () => {
+  it('give the full name, trimmed', () => {
+    expect(nameMember(' Hugo Martin ')).toBe('Hugo Martin');
+    expect(nameMemberInSentence(' Hugo Martin ')).toBe('Hugo Martin');
+  });
+
+  it.each([[undefined], [null], [''], ['   '], [42]])(
+    'call a member without a name, %j, a former member',
+    (name) => {
+      expect(nameMember(name as string | undefined)).toBe('Un ancien membre');
+      expect(nameMemberInSentence(name as string | undefined)).toBe('un ancien membre');
     },
   );
 });

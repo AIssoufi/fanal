@@ -87,7 +87,7 @@ Layered architecture:
 | accounts | GET /accounts, POST /accounts/connect/{network}, GET /accounts/callback/{network}, PATCH /accounts/{id}, POST /accounts/{id}/reconnect, DELETE /accounts/{id}   | Comptes, Connecter, Reconnecter, Paramètres d’un compte |
 | team     | GET /members, PATCH /members/{id}, POST /invitations, GET /invitations/{token}, POST /invitations/{token}/accept, POST /access-requests                         | Comptes et équipe, Inviter un membre, Accès refusé      |
 | stats    | GET /stats?period=7d, 30d or 90d                                                                                                                                | Statistiques, Tableau de bord                           |
-| me       | GET and PATCH /me, POST /me/password                                                                                                                            | Mon profil                                              |
+| me       | GET and PATCH /me, POST /me/password, GET and POST /me/deletion, POST /me/deletion/google                                                                       | Mon profil                                              |
 | internal | POST /internal/dispatch, POST /internal/collect-stats, POST /internal/demo-reset                                                                                | Called by Cloud Scheduler                               |
 
 Errors in the JSON "problem details" format (RFC 9457).
@@ -103,25 +103,26 @@ Errors in the JSON "problem details" format (RFC 9457).
 
 Postgres on Neon (free plan: 1 GB and 100 hours of compute per month per project, 10 branches, sleep after 5 minutes). Preferred to Supabase, whose free plan pauses the project after a week without activity.
 
-| Table               | Role                                                     | Key fields                                                                                                             |
-| ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| workspaces          | Workspace of a brand                                     | id, name                                                                                                               |
-| users               | People who signed up                                     | id, email, password_hash, name, locale, timezone, password_changed_at                                                  |
-| memberships         | Link between a person and a workspace                    | workspace_id, user_id, role (admin, editor, viewer), requires_review                                                   |
-| invitations         | Pending invitations                                      | email, role, token_hash, expires_at                                                                                    |
-| refresh_tokens      | Open sessions                                            | user_id, token_hash, expires_at, revoked_at, replaced_at, persistent, session_id, session_started_at                   |
-| password_resets     | Forgotten-password links, valid for an hour              | user_id, token_hash, expires_at                                                                                        |
-| auth_attempts       | Sign-in and sign-up attempts, counted against the limits | kind, key_hash, attempted_at                                                                                           |
-| social_accounts     | Connected social accounts                                | workspace_id, network, display_name, handle, token_encrypted, expires_at, status, settings                             |
-| account_connections | Connections of accounts under way, ten minutes           | workspace_id, user_id, network, account_id, state_hash, code_verifier_encrypted, redirect_uri, expires_at              |
-| posts               | A post                                                   | workspace_id, author_id, title, body, status, scheduled_at, repeat_rule                                                |
-| thread_items        | Following messages of a thread                           | post_id, position, body                                                                                                |
-| post_targets        | A post on one account                                    | post_id, social_account_id, status, external_id, published_at, last_error, attempts, first_attempt_at, last_attempt_at |
-| media, post_media   | Files and their order                                    | name, r2_key, mime_type, size, alt_text, position                                                                      |
-| submissions         | Submissions of a post to the admins, for its history     | post_id, submitter_id, created_at                                                                                      |
-| reviews             | Review decisions                                         | post_id, reviewer_id, decision, comment                                                                                |
-| jobs                | Queue of jobs                                            | kind, payload, run_at, status, attempts, locked_at, last_error                                                         |
-| stats_daily         | Figures per day and per target                           | post_target_id, day, impressions, interactions                                                                         |
+| Table                   | Role                                                         | Key fields                                                                                                             |
+| ----------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| workspaces              | Workspace of a brand                                         | id, name                                                                                                               |
+| users                   | People who signed up                                         | id, email, password_hash, name, locale, timezone, password_changed_at                                                  |
+| memberships             | Link between a person and a workspace                        | workspace_id, user_id, role (admin, editor, viewer), requires_review                                                   |
+| invitations             | Pending invitations                                          | email, role, token_hash, expires_at                                                                                    |
+| refresh_tokens          | Open sessions                                                | user_id, token_hash, expires_at, revoked_at, replaced_at, persistent, session_id, session_started_at                   |
+| password_resets         | Forgotten-password links, valid for an hour                  | user_id, token_hash, expires_at                                                                                        |
+| account_deletion_proofs | Proofs with Google before a deletion, valid for five minutes | user_id, token_hash, expires_at                                                                                        |
+| auth_attempts           | Sign-in and sign-up attempts, counted against the limits     | kind, key_hash, attempted_at                                                                                           |
+| social_accounts         | Connected social accounts                                    | workspace_id, network, display_name, handle, token_encrypted, expires_at, status, settings                             |
+| account_connections     | Connections of accounts under way, ten minutes               | workspace_id, user_id, network, account_id, state_hash, code_verifier_encrypted, redirect_uri, expires_at              |
+| posts                   | A post                                                       | workspace_id, author_id, title, body, status, scheduled_at, repeat_rule, time_zone                                     |
+| thread_items            | Following messages of a thread                               | post_id, position, body                                                                                                |
+| post_targets            | A post on one account                                        | post_id, social_account_id, status, external_id, published_at, last_error, attempts, first_attempt_at, last_attempt_at |
+| media, post_media       | Files and their order                                        | name, r2_key, mime_type, size, alt_text, position                                                                      |
+| submissions             | Submissions of a post to the admins, for its history         | post_id, submitter_id, created_at                                                                                      |
+| reviews                 | Review decisions                                             | post_id, reviewer_id, decision, comment                                                                                |
+| jobs                    | Queue of jobs                                                | kind, payload, run_at, status, attempts, locked_at, last_error                                                         |
+| stats_daily             | Figures per day and per target                               | post_target_id, day, impressions, interactions                                                                         |
 
 Statuses of a post: draft, pending_review, changes_requested, scheduled, published, failed. Transitions coded and tested in domain.
 

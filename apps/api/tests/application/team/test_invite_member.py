@@ -65,6 +65,7 @@ async def test_invites_lea_and_sends_her_the_link(
         "template": "invitation",
         "to": LEA_EMAIL,
         "inviter": "Camille Roux",
+        "person_id": str(camille.id),
         "workspace": "Maison Lumen",
         "role": "editor",
         "requires_review": True,

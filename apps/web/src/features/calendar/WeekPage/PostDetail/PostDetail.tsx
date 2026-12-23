@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { type Ref, useId } from 'react';
 
 import { NetworkList } from '../../../../components/NetworkList/NetworkList';
+import { nameMemberInSentence } from '../../../../utils/names';
 import { MOVE_TEXTS } from '../../constants/moveTexts';
 import { CALENDAR_TEXTS } from '../../constants/texts';
 import { UNSCHEDULE_TEXTS } from '../../constants/unscheduleTexts';
@@ -15,7 +16,7 @@ import * as styles from './PostDetail.css';
 export interface PostDetailProps {
   /** The post detailed; a week without a post says so. */
   entry?: CalendarEntry;
-  /** Name of its author; none for a post whose author left. */
+  /** Name of its author; « un ancien membre » without it, once they deleted their account. */
   author?: string;
   /** Its text; empty by default. */
   text?: string;
@@ -93,14 +94,15 @@ export function PostDetail({
       </aside>
     );
   }
-  const hasAuthor = author !== undefined && author.trim() !== '';
   const hasText = text.trim() !== '';
   const hasRefusal = moveRefusal !== '';
   return (
     <aside aria-labelledby={titleId} className={styles.detail}>
       <div className={styles.top}>
         <StatusPill status={entry.status} />
-        {hasAuthor && <span className={styles.author}>{`${CALENDAR_TEXTS.by} ${author}`}</span>}
+        <span className={styles.author}>
+          {`${CALENDAR_TEXTS.by} ${nameMemberInSentence(author)}`}
+        </span>
       </div>
       <h2 id={titleId} className={styles.title}>
         {entry.title}

@@ -4,7 +4,17 @@ import { MOCK_PROBLEMS, NO_CONTENT_STATUS } from '../auth/constants';
 import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
 import { isMockDemoVisitor } from '../auth/utils';
+import { MOCK_TEAM_PROBLEMS } from '../team/constants';
+import { mockTeamState } from '../team/state';
+import { joinMockTeam } from '../team/utils';
 import { apiUrl } from '../utils';
+import { MOCK_DELETION_CONFIRMED_PAGE } from './constants';
+import {
+  checkMockIdentity,
+  deleteMockAccount,
+  findDeletionIssues,
+  previewMockDeletion,
+} from './deletion';
 import {
   changeMockPassword,
   findAddressOwner,
@@ -22,6 +32,10 @@ import {
  * its first one without a current password; Visiteur Démo keeps none (403). A missing or unknown
  * token answers 401, after which the app renews its session once. The mocks count no attempts: a
  * wrong current password never answers 429.
+ *
+ * They delete the account too, once its owner gave their password or confirmed with Google. There
+ * is no Google: `POST /me/deletion/google` keeps the proof at once and answers the page where
+ * Google would send the browser back, `/profil?suppression=confirme`.
  */
 export const profileHandlers = [
   http.get(apiUrl('/me'), ({ request }) => {
@@ -70,6 +84,58 @@ export const profileHandlers = [
         errors: [{ field: 'current_password', code: refusal }],
       });
     }
+    return new HttpResponse(null, { status: NO_CONTENT_STATUS });
+  }),
+
+  http.get(apiUrl('/me/deletion'), ({ request }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    const { account } = caller;
+    const members = joinMockTeam({ state: mockTeamState, account, now: Date.now() });
+    return HttpResponse.json(previewMockDeletion({ account, members }));
+  }),
+
+  http.post(apiUrl('/me/deletion/google'), ({ request }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    if (isMockDemoVisitor(caller.account.email)) {
+      return problemResponse({ problem: MOCK_PROBLEMS.demoAccountLocked });
+    }
+    mockAuthState.deletionProof = { accountId: caller.account.id, provenAt: Date.now() };
+    return HttpResponse.json({ authorize_url: MOCK_DELETION_CONFIRMED_PAGE });
+  }),
+
+  http.post(apiUrl('/me/deletion'), async ({ request }) => {
+    const caller = findMockCaller({ state: mockAuthState, request });
+    if (!caller) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    const body = await readJson(request);
+    const errors = findDeletionIssues(body);
+    if (errors.length > 0) {
+      return problemResponse({ problem: MOCK_PROBLEMS.invalidRequest, errors });
+    }
+    const { account } = caller;
+    if (isMockDemoVisitor(account.email)) {
+      return problemResponse({ problem: MOCK_PROBLEMS.demoAccountLocked });
+    }
+    const now = Date.now();
+    const refusal = checkMockIdentity({ state: mockAuthState, account, body, now });
+    if (refusal) {
+      return problemResponse({
+        problem: MOCK_PROBLEMS[refusal.problem],
+        errors: refusal.errors,
+      });
+    }
+    const members = joinMockTeam({ state: mockTeamState, account, now });
+    if (previewMockDeletion({ account, members }).is_only_admin) {
+      return problemResponse({ problem: MOCK_TEAM_PROBLEMS.lastAdmin });
+    }
+    deleteMockAccount({ state: mockAuthState, team: mockTeamState, account });
     return new HttpResponse(null, { status: NO_CONTENT_STATUS });
   }),
 ];

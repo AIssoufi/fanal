@@ -65,8 +65,10 @@ async def approve_post(
             kind=SEND_EMAIL_JOB,
             payload=post_approved_payload(
                 to=submitter.email,
+                recipient_id=submitter.user_id,
                 name=submitter.name,
                 reviewer=reviewer.name,
+                reviewer_id=reviewer.user_id,
                 workspace=reviewer.workspace_name,
                 post_id=post_id,
                 post_name=name_post(title=post.title, body=post.body),

@@ -9,6 +9,7 @@ import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
 import { findAxeViolations } from '../../../test/axe';
 import { renderApp } from '../../../test/router';
+import { accountDeletedStore } from '../store/accountDeletedStore';
 
 /** Bodies that reached `POST /auth/login`, in order. */
 type SentBodies = unknown[];
@@ -58,6 +59,23 @@ describe('LoginPage', () => {
     expect(screen.getByRole('button', { name: 'Continuer avec Google' })).toBeInTheDocument();
     expect(document.title).toBe('Fanal, connexion');
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('tells once, in place of its welcome, that the account was just deleted', async () => {
+    accountDeletedStore.getState().announce();
+    const { container, history, unmount } = await renderApp({ path: '/connexion' });
+
+    const message = screen.getByRole('status');
+    expect(message).toHaveTextContent('Compte supprimé');
+    expect(message).toHaveFocus();
+    expect(screen.queryByText('Content de vous revoir.')).not.toBeInTheDocument();
+    expect(history.location.href).toBe('/connexion');
+    expect(await findAxeViolations(container)).toEqual([]);
+    unmount();
+
+    await renderApp({ path: '/connexion' });
+    expect(screen.getByText('Content de vous revoir.')).toBeInTheDocument();
+    expect(screen.queryByText('Compte supprimé')).not.toBeInTheDocument();
   });
 
   it('links to the password reset and to the sign-up', async () => {

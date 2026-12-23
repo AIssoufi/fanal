@@ -38,7 +38,18 @@ TOKEN = "q3J5mV0sZ8xL1tR7wC2nB6yK4hD9fG0aP5eU8iO3jM"  # noqa: S105 (link of the 
 TOKEN_TO_ESCAPE = "a+b/c="  # noqa: S105 (token of the tests)
 """Token with characters that a query must escape."""
 
-PAYLOAD = password_reset_payload(to="camille@maisonlumen.fr", name="Camille Roux", token=TOKEN)
+CAMILLE_ID = uuid.UUID("3f0e6c1a-7b2d-4e5f-9a8b-1c2d3e4f5a01")
+"""Account of Camille Roux, admin of Maison Lumen."""
+
+HUGO_ID = uuid.UUID("3f0e6c1a-7b2d-4e5f-9a8b-1c2d3e4f5a02")
+"""Account of Hugo Martin, editor of Maison Lumen."""
+
+PAUL_ID = uuid.UUID("3f0e6c1a-7b2d-4e5f-9a8b-1c2d3e4f5a03")
+"""Account of Paul Garnier, viewer of Maison Lumen."""
+
+PAYLOAD = password_reset_payload(
+    to="camille@maisonlumen.fr", recipient_id=CAMILLE_ID, name="Camille Roux", token=TOKEN
+)
 """Payload of the e-mail of a password reset link."""
 
 POST_ID = uuid.UUID("6f1c2b9e-3d4a-4f5b-8c7d-9e0a1b2c3d4e")
@@ -46,6 +57,7 @@ POST_ID = uuid.UUID("6f1c2b9e-3d4a-4f5b-8c7d-9e0a1b2c3d4e")
 
 FAILED_PAYLOAD = publish_failed_payload(
     to="hugo@maisonlumen.fr",
+    recipient_id=HUGO_ID,
     name="Hugo Martin",
     workspace="Maison Lumen",
     post_id=POST_ID,
@@ -320,6 +332,7 @@ def test_names_a_post_by_its_title_or_the_start_of_its_text(
 INVITATION_PAYLOAD = invitation_payload(
     to="lea@maisonlumen.fr",
     inviter="Camille Roux",
+    inviter_id=CAMILLE_ID,
     workspace="Maison Lumen",
     role=Role.EDITOR,
     token=TOKEN,
@@ -445,8 +458,10 @@ def test_keeps_only_the_template_of_an_invitation_once_sent() -> None:
 
 ACCESS_REQUEST_PAYLOAD = access_request_payload(
     to="camille@maisonlumen.fr",
+    recipient_id=CAMILLE_ID,
     admin="Camille Roux",
     requester="Paul Garnier",
+    requester_id=PAUL_ID,
     requester_email="paul@maisonlumen.fr",
     workspace="Maison Lumen",
 )
@@ -514,8 +529,10 @@ def test_keeps_only_the_template_of_a_request_once_sent() -> None:
 
 ROLE_CHANGED_PAYLOAD = role_changed_payload(
     to="paul@maisonlumen.fr",
+    recipient_id=PAUL_ID,
     name="Paul Garnier",
     admin="Camille Roux",
+    admin_id=CAMILLE_ID,
     workspace="Maison Lumen",
     role=Role.EDITOR,
 )
@@ -612,8 +629,10 @@ REVIEWED_POST_ID = uuid.UUID("0b7f8a64-4f1e-4c63-9a55-5d0c1f6e2a10")
 
 POST_APPROVED_PAYLOAD = post_approved_payload(
     to="hugo@maisonlumen.fr",
+    recipient_id=HUGO_ID,
     name="Hugo Martin",
     reviewer="Camille Roux",
+    reviewer_id=CAMILLE_ID,
     workspace="Maison Lumen",
     post_id=REVIEWED_POST_ID,
     post_name="Nouvelles suspensions",
@@ -622,8 +641,10 @@ POST_APPROVED_PAYLOAD = post_approved_payload(
 
 CHANGES_REQUESTED_PAYLOAD = changes_requested_payload(
     to="hugo@maisonlumen.fr",
+    recipient_id=HUGO_ID,
     name="Hugo Martin",
     reviewer="Camille Roux",
+    reviewer_id=CAMILLE_ID,
     workspace="Maison Lumen",
     post_id=REVIEWED_POST_ID,
     post_name="Nouvelles suspensions",
@@ -713,8 +734,10 @@ def test_leaves_the_comment_out_of_the_payload_of_an_approval_without_one() -> N
     assert (
         post_approved_payload(
             to="hugo@maisonlumen.fr",
+            recipient_id=HUGO_ID,
             name="Hugo Martin",
             reviewer="Camille Roux",
+            reviewer_id=CAMILLE_ID,
             workspace="Maison Lumen",
             post_id=REVIEWED_POST_ID,
             post_name="Nouvelles suspensions",
@@ -854,4 +877,89 @@ def test_writes_every_e_mail_as_a_whole_html_document(payload: dict[str, object]
     ]
     assert read_text(message.text).endswith(
         "Confidentialité : http://localhost:5173/confidentialite\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("payload", "key", "expected"),
+    [
+        (ROLE_CHANGED_PAYLOAD, "admin", "Un ancien membre a changé votre rôle dans l’espace"),
+        (POST_APPROVED_PAYLOAD, "reviewer", "Un ancien membre a validé « Nouvelles suspensions »."),
+        (
+            CHANGES_REQUESTED_PAYLOAD,
+            "reviewer",
+            "Un ancien membre demande des modifications sur « Nouvelles suspensions »",
+        ),
+    ],
+    ids=["role", "approval", "changes"],
+)
+def test_names_a_former_member_without_their_name(
+    payload: dict[str, object], key: str, expected: str
+) -> None:
+    message = write_email(payload={**payload, key: None}, web_app_url=WEB_APP_URL)
+
+    assert expected in read_text(message.text)
+    assert any(expected in text for _, text in read_html(message.html).blocks)
+    assert "Camille" not in message.subject + message.text + message.html
+
+
+def test_names_the_workspace_alone_in_the_invitation_of_a_former_member() -> None:
+    message = write_email(payload={**INVITATION_PAYLOAD, "inviter": None}, web_app_url=WEB_APP_URL)
+
+    link = f"https://fanal.issoufi.fr/invitation?jeton={TOKEN}"
+    assert message.to == "lea@maisonlumen.fr"
+    assert message.subject == "Rejoignez Maison Lumen sur Fanal"
+    assert read_text(message.text) == (
+        "Bonjour,\n"
+        "\n"
+        "Rejoignez Maison Lumen sur Fanal\n"
+        "\n"
+        "L’espace Maison Lumen vous invite à le rejoindre sur Fanal, avec le rôle rédacteur : "
+        "vous écrirez et programmerez des publications.\n"
+        "\n"
+        "Accepter l’invitation :\n"
+        f"{link}\n"
+        "\n"
+        "Ce lien reste valable 7 jours et ne sert qu’une fois. Si vous n’attendiez pas cette "
+        "invitation, ignorez cet e-mail.\n"
+        "\n"
+        + footer(
+            "Vous recevez cet e-mail parce que votre adresse a été saisie dans Fanal pour "
+            "rejoindre l’espace Maison Lumen."
+        )
+    )
+    written = message.subject + message.text + message.html
+    assert "Camille" not in written
+    assert "ancien membre" not in written
+
+
+@pytest.mark.parametrize(
+    ("role", "sentence"),
+    [
+        (
+            Role.EDITOR,
+            "avec le rôle rédacteur : vous écrirez et programmerez des publications. Un "
+            "administrateur relira vos publications avant leur envoi.",
+        ),
+        (
+            Role.VIEWER,
+            "avec le rôle lecteur : vous lirez les publications de l’espace, sans en créer. Un "
+            "administrateur relira vos publications avant leur envoi.",
+        ),
+    ],
+)
+def test_keeps_the_role_and_the_review_in_the_invitation_of_a_former_member(
+    role: Role, sentence: str
+) -> None:
+    payload = {
+        **INVITATION_PAYLOAD,
+        "inviter": None,
+        "role": role.value,
+        "requires_review": True,
+    }
+
+    message = write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+    assert f"L’espace Maison Lumen vous invite à le rejoindre sur Fanal, {sentence}" in read_text(
+        message.text
     )
