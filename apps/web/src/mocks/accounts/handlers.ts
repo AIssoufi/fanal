@@ -2,9 +2,10 @@ import { isNetwork } from '@fanal/ui';
 import { http, HttpResponse } from 'msw/http';
 
 import { ACCOUNT_ID_PATTERN } from '../../router/constants';
-import { MOCK_PROBLEMS } from '../auth/constants';
+import { MOCK_DEMO_LOCKS, MOCK_PROBLEMS } from '../auth/constants';
 import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
+import { isMockDemoVisitor } from '../auth/utils';
 import { removeMockAccountFromPosts } from '../posts/disconnection';
 import { mockPostsState } from '../posts/state';
 import { findMockCaller } from '../profile/utils';
@@ -24,6 +25,12 @@ import {
   reconnectMockAccount,
   toAccountResponse,
 } from './utils';
+
+/** Answer to the shared demo account, which changes no connected network, whatever its role. */
+const DEMO_REFUSAL = {
+  problem: MOCK_PROBLEMS.demoAccountLocked,
+  detail: MOCK_DEMO_LOCKS.networks,
+} as const;
 
 /** Parameters of {@link accountsPageOf}. */
 interface AccountsPageOfParams {
@@ -59,7 +66,8 @@ function accountsPageOf({ parameter, accountId }: AccountsPageOfParams): string 
  * it renews for 60 days. `PATCH /accounts/{account_id}` changes the name in Fanal and the
  * settings of an account, with the checks of the API. `DELETE /accounts/{account_id}`
  * disconnects it, and takes it out of the posts not yet published on it. A disconnected account
- * leaves the list, and the routes on one account no longer find it.
+ * leaves the list, and the routes on one account no longer find it. The shared demo account
+ * changes none of them, whatever its role: 403 `demo-account-locked`.
  */
 export const accountHandlers = [
   http.get(apiUrl('/accounts'), ({ request }) => {
@@ -83,6 +91,9 @@ export const accountHandlers = [
     if (typeof network !== 'string' || !isNetwork(network)) {
       return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.invalidRequest });
     }
+    if (isMockDemoVisitor(caller.account.email)) {
+      return problemResponse(DEMO_REFUSAL);
+    }
     const { workspace } = caller.account;
     if (workspace.role !== 'admin') {
       return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.roleNotAllowed });
@@ -102,6 +113,9 @@ export const accountHandlers = [
     const caller = findMockCaller({ state: mockAuthState, request });
     if (!caller) {
       return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    if (isMockDemoVisitor(caller.account.email)) {
+      return problemResponse(DEMO_REFUSAL);
     }
     const { workspace } = caller.account;
     if (workspace.role !== 'admin') {
@@ -140,6 +154,9 @@ export const accountHandlers = [
     if (errors.length > 0) {
       return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.invalidRequest, errors });
     }
+    if (isMockDemoVisitor(caller.account.email)) {
+      return problemResponse(DEMO_REFUSAL);
+    }
     const { workspace } = caller.account;
     if (workspace.role !== 'admin') {
       return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.roleNotAllowed });
@@ -165,6 +182,9 @@ export const accountHandlers = [
     const isAccountId = typeof accountId === 'string' && ACCOUNT_ID_PATTERN.test(accountId);
     if (!isAccountId) {
       return problemResponse({ problem: MOCK_ACCOUNT_PROBLEMS.invalidRequest });
+    }
+    if (isMockDemoVisitor(caller.account.email)) {
+      return problemResponse(DEMO_REFUSAL);
     }
     const { workspace } = caller.account;
     if (workspace.role !== 'admin') {

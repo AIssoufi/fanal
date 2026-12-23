@@ -11,7 +11,7 @@ import {
   TEST_SIGN_UP,
 } from '../../test/session';
 import { PASSWORD_MAX_LENGTH } from '../../features/auth/constants/rules';
-import { DEMO_ACCOUNT } from '../auth/constants';
+import { DEMO_ACCOUNT, MOCK_DEMO_LOCKS } from '../auth/constants';
 import { mockAuthState } from '../auth/state';
 import { mockTeamState } from '../team/state';
 import { MOCK_DELETION_PROOF_LIFETIME_MS } from './constants';
@@ -180,15 +180,19 @@ describe('POST /me/deletion of the mocks', () => {
     expect(listEmails()).toContain(DEMO_ACCOUNT.email);
   });
 
-  it('refuses the shared demo account, whatever the proof', async () => {
-    await openDemoTestSession();
-    const accessToken = readAccessToken();
+  it.each(['/me/deletion', '/me/deletion/google'])(
+    'refuses the shared demo account on %s, whatever the proof',
+    async (route) => {
+      await openDemoTestSession();
+      const accessToken = readAccessToken();
 
-    const { status, body } = await send({ route: '/me/deletion', accessToken, body: {} });
+      const { status, body } = await send({ route, accessToken, body: {} });
 
-    expect(status).toBe(403);
-    expect(body?.type).toContain('demo-account-locked');
-  });
+      expect(status).toBe(403);
+      expect(body?.type).toContain('demo-account-locked');
+      expect(body?.detail).toBe(MOCK_DEMO_LOCKS.deletion);
+    },
+  );
 
   it('asks an account with a password for a proof when it gives none', async () => {
     await openSignUpTestSession();

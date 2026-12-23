@@ -20,6 +20,8 @@ export interface MockProblem {
 export interface ProblemResponseParams {
   /** Problem to answer. */
   problem: MockProblem;
+  /** Sentence of this refusal, which the app shows as it is. None by default. */
+  detail?: string;
   /** Refused values, for a 422. */
   errors?: ProblemIssue[];
 }
@@ -27,13 +29,19 @@ export interface ProblemResponseParams {
 /**
  * Answers a problem as the API does (RFC 9457).
  *
- * @param params The problem and, for a 422, the refused values.
+ * @param params The problem, its sentence if it has one and, for a 422, the refused values.
  * @returns The response.
  */
-export function problemResponse({ problem, errors }: ProblemResponseParams) {
+export function problemResponse({ problem, detail, errors }: ProblemResponseParams) {
   const { status, code, title } = problem;
   return HttpResponse.json(
-    { type: `${PROBLEM_TYPE_BASE}${code}`, title, status, ...(errors && { errors }) },
+    {
+      type: `${PROBLEM_TYPE_BASE}${code}`,
+      title,
+      status,
+      ...(detail !== undefined && { detail }),
+      ...(errors && { errors }),
+    },
     { status, headers: { 'Content-Type': PROBLEM_MEDIA_TYPE } },
   );
 }
