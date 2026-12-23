@@ -52,12 +52,9 @@ export function LoginPage() {
           </div>
           <div className={styles.heading}>
             <h1 className={styles.title}>{PAGES.login.title}</h1>
-            {isAccountDeleted ? (
-              <AccountDeletedMessage />
-            ) : (
-              <p className={styles.subtitle}>{LOGIN_TEXTS.subtitle}</p>
-            )}
+            {!isAccountDeleted && <p className={styles.subtitle}>{LOGIN_TEXTS.subtitle}</p>}
           </div>
+          {isAccountDeleted && <AccountDeletedMessage />}
           <GoogleSignIn
             getRemember={() => form.getValues('remember')}
             returnPath={retour}
