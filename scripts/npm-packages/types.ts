@@ -6,7 +6,10 @@ export interface PackageManifest {
   version?: string;
   /** `true` when npm must refuse to publish the package. */
   private?: boolean;
-  /** SPDX identifier of the license, such as `PolyForm-Noncommercial-1.0.0`. */
+  /**
+   * License of the package: `SEE LICENSE IN LICENSE`, the form of npm for a license without an
+   * SPDX identifier, such as PolyForm Strict.
+   */
   license?: string;
   /** Entry points of the package: a path, or an object of subpaths and conditions. */
   exports?: unknown;

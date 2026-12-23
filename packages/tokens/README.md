@@ -6,6 +6,8 @@ The components built on them are [`@fanal/ui`](https://www.npmjs.com/package/@fa
 
 ## Install
 
+Building something of your own on `@fanal/tokens` needs the agreement of the author: read the [license](#license) first.
+
 ```sh
 npm install @fanal/tokens
 ```
@@ -56,4 +58,12 @@ The package follows [semantic versioning](https://semver.org). Before 1.0, a min
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](https://github.com/AIssoufi/fanal/blob/main/LICENSE): free for any noncommercial purpose, such as personal projects, study, research or the work of a noncommercial organization. Any commercial use needs the agreement of the author, [Adam Issoufi](https://github.com/AIssoufi).
+`@fanal/tokens` is under the [PolyForm Strict License 1.0.0](https://github.com/AIssoufi/fanal/blob/main/LICENSE). In short:
+
+- **You may** read the code, download it and run it, for any noncommercial purpose: to study it or to try it, for example.
+- **You may not** change it, publish it again or sell it, in whole or in part, without the agreement of the author, [Adam Issoufi](https://github.com/AIssoufi).
+- **Building something of your own on it**, such as an app or another package, needs that agreement too.
+
+The Inter and Space Grotesk fonts, which the package installs from Fontsource, are the work of others and keep their own license, the [SIL Open Font License](https://openfontlicense.org).
+
+This summary does not replace the license: its text alone counts. Each version of the package keeps the license it was published with.
