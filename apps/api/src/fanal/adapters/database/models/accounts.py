@@ -147,6 +147,21 @@ class PasswordReset(IdMixin, CreatedAtMixin, Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class AccountDeletionProof(IdMixin, CreatedAtMixin, Base):
+    """Proof with Google that a user is who they are before they delete their account, hashed.
+
+    It serves once: the deletion takes the row, and a new proof replaces those of its user.
+    """
+
+    __tablename__ = "account_deletion_proofs"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(TOKEN_HASH_LENGTH), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class AuthAttempt(IdMixin, Base):
     """Attempt to sign in or to sign up, counted against the limits of `fanal.domain.attempts`.
 

@@ -2,6 +2,7 @@
 Alembic compares with the database."""
 
 from fanal.adapters.database.models.accounts import (
+    AccountDeletionProof,
     AuthAttempt,
     Invitation,
     Membership,
@@ -24,6 +25,7 @@ from fanal.adapters.database.models.social import AccountConnection, SocialAccou
 
 __all__ = [
     "AccountConnection",
+    "AccountDeletionProof",
     "AuthAttempt",
     "Invitation",
     "Job",

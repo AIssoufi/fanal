@@ -1,6 +1,7 @@
 """Tests of the Alembic migrations: they build the schema of the models, and undo it."""
 
 import io
+import json
 from pathlib import Path
 
 import pytest
@@ -111,3 +112,48 @@ def test_undoes_every_migration_and_runs_them_again(make_database: DatabaseFacto
 
     assert tables_after_downgrade == {"alembic_version"}
     assert tables_after_upgrade == {*Base.metadata.tables, "alembic_version"}
+
+
+@pytest.mark.database
+def test_cleans_the_emails_that_failed_before_an_account_could_be_deleted(
+    make_database: DatabaseFactory,
+) -> None:
+    url = make_database("failed_emails")
+    config = alembic_config(url)
+    engine = create_engine(url)
+    insert_job = text(
+        """
+        INSERT INTO jobs (kind, status, payload, last_error)
+        VALUES (:kind, :status, CAST(:payload AS jsonb), :last_error)
+        """
+    )
+    payload = (
+        '{"template": "invitation", "to": "camille@maisonlumen.fr", "inviter_name": "Camille"}'
+    )
+    error = "EmailError: The address <camille@maisonlumen.fr> is refused."
+    jobs = [("send_email", "failed"), ("send_email", "queued"), ("publish_target", "failed")]
+
+    try:
+        command.upgrade(config, "7c1e5a90b3d2")
+        with engine.begin() as connection:
+            for kind, status in jobs:
+                connection.execute(
+                    insert_job,
+                    {"kind": kind, "status": status, "payload": payload, "last_error": error},
+                )
+        command.upgrade(config, "c4a9d2f6e817")
+        with engine.connect() as connection:
+            rows = connection.execute(text("SELECT kind, status, payload, last_error FROM jobs"))
+            stored = {(row.kind, row.status): (row.payload, row.last_error) for row in rows}
+    finally:
+        engine.dispose()
+
+    untouched = (json.loads(payload), error)
+    assert stored == {
+        ("send_email", "failed"): (
+            {"template": "invitation"},
+            "EmailError: The address <[address]> is refused.",
+        ),
+        ("send_email", "queued"): untouched,
+        ("publish_target", "failed"): untouched,
+    }
