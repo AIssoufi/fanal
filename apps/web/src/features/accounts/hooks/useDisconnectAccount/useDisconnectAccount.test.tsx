@@ -32,6 +32,9 @@ function findFacebook(): AccountResponse {
 /** Facebook page of Maison Lumen. */
 const FACEBOOK = findFacebook();
 
+/** Toast of a disconnection that is done. */
+const DONE = 'Compte déconnecté\u00a0: Fanal ne publie plus sur ce compte.';
+
 /** Message of a disconnection that failed. */
 const FAILED = 'Le compte n’a pas pu être déconnecté. Réessayez.';
 
@@ -113,7 +116,7 @@ describe('useDisconnectAccount', () => {
     expect(cachedIds(queryClient)).toHaveLength(4);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ACCOUNTS_QUERY_KEY });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: [POSTS_QUERY_KEY] });
-    expect(toasts).toEqual([{ message: 'Compte déconnecté.' }]);
+    expect(toasts).toEqual([{ message: DONE }]);
     expect(onDisconnected).toHaveBeenCalledOnce();
     expect(result.current.isDisconnecting).toBe(false);
     expect(result.current.error).toBeUndefined();
@@ -167,7 +170,7 @@ describe('useDisconnectAccount', () => {
     await act(() => result.current.disconnect());
 
     expect(cachedIds(queryClient)).not.toContain(FACEBOOK.id);
-    expect(toasts).toHaveLength(1);
+    expect(toasts).toEqual([{ message: DONE }]);
     expect(onDisconnected).toHaveBeenCalledOnce();
     expect(result.current.error).toBeUndefined();
   });
