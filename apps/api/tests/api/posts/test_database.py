@@ -875,42 +875,60 @@ def test_publishes_a_daily_post_through_the_route_then_the_next_day(
 MARCH_13_2027 = datetime(2027, 3, 13, 15, 0, tzinfo=UTC)
 """10 a.m. in New York and 4 p.m. in Paris, the day before New York goes to summer time."""
 
+NEW_YORK_MARCH_14, NEW_YORK_MARCH_15 = (
+    datetime(2027, 3, day, 14, 0, tzinfo=UTC) for day in (14, 15)
+)
+"""10 a.m. in New York on the two next days, in summer time."""
+
+PARIS_MARCH_14, PARIS_MARCH_15 = (datetime(2027, 3, day, 15, 0, tzinfo=UTC) for day in (14, 15))
+"""4 p.m. in Paris on the same days, still in winter time."""
+
 
 @pytest.mark.parametrize(
-    ("time_zone", "has_author", "expected"),
+    ("author_zone", "post_zone", "expected"),
     [
-        ("America/New_York", True, datetime(2027, 3, 14, 14, 0, tzinfo=UTC)),
-        ("Europe/Paris", True, datetime(2027, 3, 14, 15, 0, tzinfo=UTC)),
-        ("America/New_York", False, datetime(2027, 3, 14, 15, 0, tzinfo=UTC)),
+        ("America/New_York", None, [NEW_YORK_MARCH_14, NEW_YORK_MARCH_15]),
+        ("Europe/Paris", None, [PARIS_MARCH_14, PARIS_MARCH_15]),
+        ("America/New_York", "Europe/Paris", [NEW_YORK_MARCH_14, NEW_YORK_MARCH_15]),
+        (None, "America/New_York", [NEW_YORK_MARCH_14, NEW_YORK_MARCH_15]),
+        (None, None, [PARIS_MARCH_14, PARIS_MARCH_15]),
     ],
-    ids=["author in new york", "author in paris", "author gone"],
+    ids=[
+        "author in new york",
+        "author in paris",
+        "author who moved",
+        "author gone from new york",
+        "author gone without a zone",
+    ],
 )
 def test_repeats_a_daily_post_at_the_time_of_its_author(
     client: TestClient,
     db: Session,
     posts_engine: Engine,
-    time_zone: str,
-    has_author: bool,
-    expected: datetime,
+    author_zone: str | None,
+    post_zone: str | None,
+    expected: list[datetime],
 ) -> None:
     camille = sign_up(client, db, email="camille@maisonlumen.fr", workspace="Maison Lumen")
     post_id = publish_now(client, camille, camille.account_id, repeat_rule="daily")
-    author = db.scalars(select(User)).one()
-    author.timezone = time_zone
     post = db.get_one(Post, uuid.UUID(post_id))
     post.scheduled_at = MARCH_13_2027
-    if not has_author:
+    post.time_zone = post_zone
+    if author_zone is None:
         post.author_id = None
+    else:
+        db.scalars(select(User)).one().timezone = author_zone
     db.commit()
 
-    report = anyio.run(
-        lambda: dispatch_once(
-            engine=posts_engine, publisher=SimulatorPublisher(), now=MARCH_13_2027
+    # The next post of the first day is itself repeated on the second one.
+    for now in (MARCH_13_2027, expected[0]):
+        report = anyio.run(
+            partial(dispatch_once, engine=posts_engine, publisher=SimulatorPublisher(), now=now)
         )
-    )
+        assert report == DispatchReport(done=1)
 
-    assert report == DispatchReport(done=1)
-    assert [post.scheduled_at for post in posts_by_date(db)] == [MARCH_13_2027, expected]
+    db.expire_all()
+    assert [post.scheduled_at for post in posts_by_date(db)] == [MARCH_13_2027, *expected]
 
 
 @dataclass

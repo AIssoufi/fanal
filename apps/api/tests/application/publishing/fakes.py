@@ -202,7 +202,7 @@ class InMemoryPublishing:
         return Repetition(scheduled_at=post.scheduled_at, time_zone=post.time_zone)
 
     async def save_repetition(
-        self, *, post_id: uuid.UUID, scheduled_at: datetime, now: datetime
+        self, *, post_id: uuid.UUID, scheduled_at: datetime, time_zone: str | None, now: datetime
     ) -> RepeatedPost:
         post = next(post for post in self.posts if post.id == post_id)
         copy = FakePost(
@@ -213,7 +213,7 @@ class InMemoryPublishing:
             media=post.media,
             scheduled_at=scheduled_at,
             repeat_rule=post.repeat_rule,
-            time_zone=post.time_zone,
+            time_zone=time_zone,
             created_at=now,
             updated_at=now,
         )

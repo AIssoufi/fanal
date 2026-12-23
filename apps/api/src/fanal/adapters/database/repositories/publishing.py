@@ -185,25 +185,29 @@ class SqlPublishing:
         )
 
     async def find_repetition(self, post_id: uuid.UUID) -> Repetition | None:
-        """Return how a daily post repeats, with the time zone of its author, or none for a post
-        that does not repeat or has no date."""
+        """Return how a daily post repeats, or none for a post that does not repeat or has no
+        date. Its time zone is that of its author, or the one that the deletion of their account
+        left on the post."""
         row = (
             await self._session.execute(
-                select(Post.scheduled_at, User.timezone)
+                select(
+                    Post.scheduled_at,
+                    func.coalesce(User.timezone, Post.time_zone).label("time_zone"),
+                )
                 .outerjoin(User, User.id == Post.author_id)
                 .where(Post.id == post_id, Post.repeat_rule == RepeatRule.DAILY)
             )
         ).one_or_none()
         if row is None or row.scheduled_at is None:
             return None
-        return Repetition(scheduled_at=row.scheduled_at, time_zone=row.timezone)
+        return Repetition(scheduled_at=row.scheduled_at, time_zone=row.time_zone)
 
     async def save_repetition(
-        self, *, post_id: uuid.UUID, scheduled_at: datetime, now: datetime
+        self, *, post_id: uuid.UUID, scheduled_at: datetime, time_zone: str | None, now: datetime
     ) -> RepeatedPost:
         """Save the next post of a daily post, written at `now`: its title, text, thread, media,
         author and repetition, scheduled for `scheduled_at`, with a pending target per account
-        of the post."""
+        of the post. It keeps `time_zone` for the day when its author has no account left."""
         post = await self._session.get_one(Post, post_id)
         workspace_id = post.workspace_id
         copy = Post(
@@ -214,6 +218,7 @@ class SqlPublishing:
             status=PostStatus.SCHEDULED,
             scheduled_at=scheduled_at,
             repeat_rule=post.repeat_rule,
+            time_zone=time_zone,
             created_at=now,
             updated_at=now,
         )
