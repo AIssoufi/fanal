@@ -46,6 +46,11 @@ export const googleButton = style({
   width: '100%',
 });
 
+/** Refusal above the buttons; once scrolled into view, it keeps the room of the dialog under it. */
+export const refusal = style({
+  scrollMarginBlock: vars.space[5],
+});
+
 /** Refusal of « Supprimer définitivement » before any proof, drawn as the error of a field. */
 export const inlineRefusal = style({
   ...vars.text.caption,

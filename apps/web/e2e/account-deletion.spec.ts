@@ -20,6 +20,9 @@ const DELETED_LINES = [
   'Ses publications programmées, qui ne partiront pas',
 ];
 
+/** Screen of a small phone, too short for the whole dialog. */
+const SMALL_PHONE = { width: 375, height: 667 };
+
 /** Status of a request that the API refuses to a signed-in user. */
 const FORBIDDEN_STATUS = 403;
 
@@ -73,6 +76,23 @@ test('deletes the account of a member alone in their workspace', async ({
     await expect(password).toBeFocused();
     await expect(password).toHaveValue('');
     expect(await findAxeViolations(page)).toEqual([]);
+  });
+
+  await test.step('shows a failure in full on a phone, where the dialog scrolls', async () => {
+    const desktop = page.viewportSize();
+    await page.setViewportSize(SMALL_PHONE);
+    await page.route('**/me/deletion', (route) => route.abort());
+    await password.fill(DELETED_ACCOUNT.password);
+    await password.press('Enter');
+
+    await expect(dialog.getByRole('alert')).toHaveText(
+      'Le serveur n’a pas répondu. Vérifiez votre connexion, puis réessayez.',
+    );
+    await expect(dialog.getByRole('alert')).toBeInViewport({ ratio: 1 });
+    await page.unroute('**/me/deletion');
+    if (desktop !== null) {
+      await page.setViewportSize(desktop);
+    }
   });
 
   await test.step('deletes the account with the right password', async () => {

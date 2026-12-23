@@ -1,10 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it, vi } from 'vitest';
 
 import { sessionStore } from '../../../../../api/session/store';
 import { ToastProvider } from '../../../../../components/ToastProvider/ToastProvider';
 import { mockAuthState } from '../../../../../mocks/auth/state';
+import { server } from '../../../../../mocks/server';
 import { findAxeViolations } from '../../../../../test/axe';
 import { renderWithRouter } from '../../../../../test/router';
 import {
@@ -148,6 +150,29 @@ describe('DeleteAccountCard', () => {
     });
     expect(mockAuthState.accounts.some(({ email }) => email === TEST_SIGN_UP.email)).toBe(true);
     expect(sessionStore.getState().session).not.toBeNull();
+  });
+
+  it('brings a refusal above the buttons into view, each time it shows', async () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockClear();
+    server.use(http.post('*/me/deletion', () => HttpResponse.error()));
+    await openSignUpTestSession();
+    await renderCard();
+    await pressOpen();
+    const dialog = await findConfirmation();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    await userEvent.type(dialog.getByLabelText('Mot de passe'), `${TEST_SIGN_UP.password}{Enter}`);
+
+    const refusal = await dialog.findByRole('alert');
+    expect(refusal).toHaveTextContent(
+      'Le serveur n’a pas répondu. Vérifiez votre connexion, puis réessayez.',
+    );
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(scrollIntoView.mock.contexts[0]).toContainElement(refusal);
+
+    await userEvent.click(dialog.getByRole('button', { name: 'Supprimer définitivement' }));
+    await waitFor(() => {
+      expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('deletes an account without a password once Google confirmed it', async () => {

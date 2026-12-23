@@ -50,6 +50,7 @@ export function DeleteAccountCard({
     openButtonRef,
     googleButtonRef,
     confirmedRef,
+    refusalRef,
   } = useAccountDeletion({ email, hasPassword, outcome, onOutcomeRead });
 
   return (
@@ -88,6 +89,7 @@ export function DeleteAccountCard({
             onClose={close}
             googleButtonRef={googleButtonRef}
             confirmedRef={confirmedRef}
+            refusalRef={refusalRef}
           />
           {/* After the confirmation: its title keeps the focus when it takes its place. */}
           <OnlyAdminDialog

@@ -50,6 +50,8 @@ export interface ProofFormProps {
   googleButtonRef?: Ref<HTMLButtonElement>;
   /** Ref of « Identité confirmée », which takes the focus back from Google. */
   confirmedRef?: Ref<HTMLParagraphElement>;
+  /** Ref of the refusal, which comes into view when it shows. */
+  refusalRef?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -71,6 +73,7 @@ export function ProofForm({
   onConfirmWithGoogle,
   googleButtonRef,
   confirmedRef,
+  refusalRef,
 }: ProofFormProps) {
   const titleId = useId();
   const refusalId = useId();
@@ -114,7 +117,7 @@ export function ProofForm({
         </>
       )}
       {refusal !== undefined && (
-        <div id={refusalId}>
+        <div ref={refusalRef} id={refusalId} className={styles.refusal}>
           {refusal.isInline === true ? (
             <p role="alert" className={styles.inlineRefusal}>
               {refusal.message}

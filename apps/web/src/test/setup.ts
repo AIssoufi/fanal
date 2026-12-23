@@ -64,3 +64,9 @@ if (!Object.hasOwn(HTMLDialogElement.prototype, 'showModal')) {
     this.dispatchEvent(new Event('close'));
   };
 }
+
+// jsdom lays nothing out and has no `scrollIntoView`: bringing an element into view moves nothing,
+// and a test that cares spies on it.
+if (!Object.hasOwn(Element.prototype, 'scrollIntoView')) {
+  Element.prototype.scrollIntoView = () => undefined;
+}

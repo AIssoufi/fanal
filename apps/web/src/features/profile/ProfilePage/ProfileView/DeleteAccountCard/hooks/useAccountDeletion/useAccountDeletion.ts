@@ -15,6 +15,7 @@ import { ApiError } from '../../../../../../../api/ApiError';
 import { isSessionRefused } from '../../../../../../../api/session/utils';
 import type { DeletionPreviewResponse, DeletionRequest } from '../../../../../../../api/types';
 import { useFocusRequest } from '../../../../../../../hooks/useFocusRequest/useFocusRequest';
+import { useScrollIntoView } from '../../../../../../../hooks/useScrollIntoView/useScrollIntoView';
 import { useToast } from '../../../../../../../hooks/useToast/useToast';
 import type { AccountDeletionOutcome } from '../../../../../../../router/types';
 import { AFTER_LOGOUT_PATH } from '../../../../../../auth/constants/forms';
@@ -80,6 +81,8 @@ export interface AccountDeletion {
   googleButtonRef: RefObject<HTMLButtonElement | null>;
   /** « Identité confirmée », which takes the focus back from Google. */
   confirmedRef: RefObject<HTMLParagraphElement | null>;
+  /** Refusal above the buttons, which comes into view: the dialog scrolls on a phone. */
+  refusalRef: RefObject<HTMLDivElement | null>;
 }
 
 /** What the confirmation shows when it opens. */
@@ -134,6 +137,8 @@ export function useAccountDeletion({
   const [isDeleting, setIsDeleting] = useState(false);
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [refusal, setRefusal] = useState<DeletionRefusal>();
+  // After the focus requests: a refusal of Google shows under the button that takes the focus.
+  const refusalRef = useScrollIntoView<HTMLDivElement>(refusal);
   const lastReadingRef = useRef(0);
   // The state changes on the next render: the ref stops a second sending of the same render.
   const isDeletingRef = useRef(false);
@@ -167,7 +172,8 @@ export function useAccountDeletion({
       form.setError('password', { message: newRefusal.message }, { shouldFocus: true });
       return;
     }
-    setRefusal(newRefusal);
+    // A copy: the same refusal given twice comes into view twice.
+    setRefusal({ ...newRefusal });
     if (newRefusal.place === 'google') {
       setIsConfirmed(false);
       focusGoogleButton();
@@ -321,5 +327,6 @@ export function useAccountDeletion({
     openButtonRef,
     googleButtonRef,
     confirmedRef,
+    refusalRef,
   };
 }
