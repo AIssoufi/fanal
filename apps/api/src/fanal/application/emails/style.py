@@ -48,21 +48,26 @@ COLORS = {
 
 @dataclass(frozen=True)
 class TextStyle:
-    """Size, line height and weight of a type style of the tokens."""
+    """Size, line height, weight and letter spacing of a type style of the tokens."""
 
     font_size: int
     """In px."""
     line_height: int
     """In px."""
     font_weight: int
+    letter_spacing: str | None = None
+    """In em, such as `-0.01em`, or `None` for a token without one."""
 
     @property
     def css(self) -> str:
-        """Return the style as inline CSS declarations."""
-        return (
+        """Return the style as inline CSS declarations, the letter spacing only when it has one."""
+        declarations = (
             f"font-size:{self.font_size}px;line-height:{self.line_height}px;"
             f"font-weight:{self.font_weight}"
         )
+        if self.letter_spacing is None:
+            return declarations
+        return f"{declarations};letter-spacing:{self.letter_spacing}"
 
 
 DISPLAY_MD = TextStyle(font_size=24, line_height=30, font_weight=600)
@@ -71,7 +76,7 @@ DISPLAY_MD = TextStyle(font_size=24, line_height=30, font_weight=600)
 DISPLAY_SM = TextStyle(font_size=20, line_height=26, font_weight=600)
 """Token display-sm: the title of the e-mail under 480 px."""
 
-WORDMARK = TextStyle(font_size=22, line_height=28, font_weight=700)
+WORDMARK = TextStyle(font_size=22, line_height=28, font_weight=700, letter_spacing="-0.01em")
 """Token wordmark: the word Fanal beside the logo."""
 
 BODY_LG = TextStyle(font_size=15, line_height=23, font_weight=400)

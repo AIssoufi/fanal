@@ -114,6 +114,12 @@ def test_falls_back_on_arial_and_helvetica() -> None:
     }
 
 
+def test_spaces_the_letters_of_the_word_fanal_only() -> None:
+    html = render_html(content=FULL, subject="Sujet", web_app_url=WEB_APP_URL)
+
+    assert re.findall(r'letter-spacing:([^;"]+)[^>]*>([^<]*)<', html) == [("-0.01em", "Fanal")]
+
+
 def test_gives_the_button_its_height_and_the_accent_color() -> None:
     html = render_html(content=BARE, subject="Sujet", web_app_url=WEB_APP_URL)
 
