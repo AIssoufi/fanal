@@ -35,15 +35,15 @@ The dialog never tells the other address that Google verified. A password, when 
 
 Everything happens in one transaction (`application/profile/delete_account.py`), which locks the rows in the order of the dispatcher: jobs, posts, accounts.
 
-| What                                                     | Workspace with other members                                      | Workspace with nobody else |
-| -------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------- |
-| Name, address, password, sessions, links and proofs      | Deleted                                                           | Deleted                    |
-| Attempts counted for the address, invitations sent to it | Deleted                                                           | Deleted                    |
-| Posts, submissions and reviews                           | Kept, without an author                                           | Deleted                    |
-| Scheduled posts                                          | Leave at the time planned                                         | Deleted, with their jobs   |
-| Media and connected accounts                             | Kept                                                              | Deleted, files included    |
-| E-mails still in the queue to the user                   | Deleted                                                           | Deleted                    |
-| E-mails still in the queue that name the user            | Say « Un ancien membre »; a request of the editor role is dropped | Deleted                    |
+| What                                                     | Workspace with other members                                                                                | Workspace with nobody else |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Name, address, password, sessions, links and proofs      | Deleted                                                                                                     | Deleted                    |
+| Attempts counted for the address, invitations sent to it | Deleted                                                                                                     | Deleted                    |
+| Posts, submissions and reviews                           | Kept, without an author                                                                                     | Deleted                    |
+| Scheduled posts                                          | Leave at the time planned                                                                                   | Deleted, with their jobs   |
+| Media and connected accounts                             | Kept                                                                                                        | Deleted, files included    |
+| E-mails still in the queue to the user                   | Deleted                                                                                                     | Deleted                    |
+| E-mails still in the queue that name the user            | Say « Un ancien membre », or the workspace alone for an invitation; a request of the editor role is dropped | Deleted                    |
 
 - **Sessions**: the access tokens of the account answer 401 at once, since every route reads the account; its refresh tokens are gone.
 - **Daily posts**: the next post is at the same time of the day in the time zone of its author. The deletion writes that zone on their daily posts (`posts.time_zone`), which the next ones copy, so that a post planned at 9 a.m. in Moroni does not move to 9 a.m. in Paris.

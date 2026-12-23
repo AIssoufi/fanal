@@ -432,16 +432,29 @@ def read_person(payload: JobPayload, key: str) -> str:
     return read_text(payload, key)
 
 
-def invitation_reason(payload: JobPayload) -> str:
-    """Return why a guest gets the e-mail of an invitation, which names the admin who typed
-    their address.
+@dataclass(frozen=True)
+class InvitationTexts:
+    """Texts of an invitation that depend on who invites, before their values are filled in."""
 
-    Raises:
-        InvalidEmailPayloadError: When the name of the admin is missing.
-    """
-    if is_former_member(payload, "inviter"):
-        return texts.INVITATION_REASON_FORMER_MEMBER
-    return texts.INVITATION_REASON.format(inviter=read_text(payload, "inviter"))
+    subject: str
+    sentences: str
+    reason: str
+
+
+NAMED_INVITATION = InvitationTexts(
+    subject=texts.INVITATION_SUBJECT,
+    sentences=texts.INVITATION_SENTENCES,
+    reason=texts.INVITATION_REASON,
+)
+"""Texts of an invitation, which name the admin who invites."""
+
+FORMER_MEMBER_INVITATION = InvitationTexts(
+    subject=texts.INVITATION_SUBJECT_FORMER_MEMBER,
+    sentences=texts.INVITATION_SENTENCES_FORMER_MEMBER,
+    reason=texts.INVITATION_REASON_FORMER_MEMBER,
+)
+"""Texts of an invitation whose admin deleted their account since, which name the workspace
+alone."""
 
 
 def approval_quote(payload: JobPayload) -> EmailQuote | None:
@@ -538,18 +551,20 @@ def write_password_reset(*, payload: JobPayload, web_app_url: str) -> EmailMessa
 
 def write_invitation(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
     """Return the e-mail that invites a person to join a workspace, which tells an editor whose
-    posts go through a review that an admin reads them first.
+    posts go through a review that an admin reads them first. It names the workspace alone once
+    the admin who invites deleted their account.
 
     Raises:
         InvalidEmailPayloadError: When a value is missing.
     """
-    inviter = read_person(payload, "inviter")
+    has_left = is_former_member(payload, "inviter")
+    invitation = FORMER_MEMBER_INVITATION if has_left else NAMED_INVITATION
     workspace = read_text(payload, "workspace")
     role = read_role(payload)
     link = invitation_link(web_app_url=web_app_url, token=read_text(payload, "token"))
-    sentences = texts.INVITATION_SENTENCES.format(
-        inviter=inviter,
-        workspace=workspace,
+    names = {"workspace": workspace, "inviter": read_person(payload, "inviter")}
+    sentences = invitation.sentences.format(
+        **names,
         role=texts.ROLE_NAMES[role],
         abilities=texts.INVITATION_ABILITIES[role],
     )
@@ -561,11 +576,11 @@ def write_invitation(*, payload: JobPayload, web_app_url: str) -> EmailMessage:
         sentences=sentences,
         button=EmailButton(label=texts.INVITATION_BUTTON, link=link),
         note=texts.INVITATION_NOTE,
-        reason=invitation_reason(payload),
+        reason=invitation.reason.format(**names),
     )
     return compose(
         to=read_text(payload, "to"),
-        subject=texts.INVITATION_SUBJECT.format(inviter=inviter),
+        subject=invitation.subject.format(**names),
         content=content,
         web_app_url=web_app_url,
     )

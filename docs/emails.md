@@ -50,7 +50,7 @@ The texts are word for word those of the Emails mockup (`application/emails/text
 Variants:
 
 - **Invitation**: the role tells what it allows, « avec le rôle rédacteur : vous écrirez et programmerez des publications. »; an editor whose posts go through a review also reads « Un administrateur relira vos publications avant leur envoi. » (`requires_review` in the payload). An admin reads « vous inviterez des membres, gérerez les comptes et validerez les publications. », a viewer « vous lirez les publications de l’espace, sans en créer. », as the variants of the Emails mockup write them.
-- **Deleted account**: an e-mail that names a person whose account is gone says « Un ancien membre » in place of their name; one sent to them, or their own request of the editor role, does not leave ([Account deletion](account-deletion.md#what-leaves-and-what-stays)).
+- **Deleted account**: an e-mail that names a person whose account is gone says « Un ancien membre » in place of their name, save an invitation, which names the workspace alone; one sent to them, or their own request of the editor role, does not leave ([Account deletion](account-deletion.md#what-leaves-and-what-stays)).
 - **Changed role**: « Vous êtes maintenant administrateur », « rédacteur » or « lecteur », then what the role allows.
 - **Approved post**: without a comment, the block « Son commentaire » goes.
 - **Failed post**: « sur X », « sur Facebook et X », « sur Facebook, LinkedIn et X », in the subject and the title; « malgré 5 tentatives », the tries of the queue.

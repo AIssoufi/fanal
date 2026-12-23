@@ -24,7 +24,6 @@ from fanal.application.emails.messages import (
     sent_payload,
     write_email,
 )
-from fanal.application.emails.texts import INVITATION_REASON_FORMER_MEMBER
 from fanal.domain.social_accounts import Network
 from fanal.domain.workspaces import Role
 from tests.application.emails.html_reading import read_html
@@ -884,12 +883,6 @@ def test_writes_every_e_mail_as_a_whole_html_document(payload: dict[str, object]
 @pytest.mark.parametrize(
     ("payload", "key", "expected"),
     [
-        (
-            INVITATION_PAYLOAD,
-            "inviter",
-            "Un ancien membre vous invite à rejoindre l’espace Maison Lumen,",
-        ),
-        (INVITATION_PAYLOAD, "inviter", INVITATION_REASON_FORMER_MEMBER),
         (ROLE_CHANGED_PAYLOAD, "admin", "Un ancien membre a changé votre rôle dans l’espace"),
         (POST_APPROVED_PAYLOAD, "reviewer", "Un ancien membre a validé « Nouvelles suspensions »."),
         (
@@ -898,7 +891,7 @@ def test_writes_every_e_mail_as_a_whole_html_document(payload: dict[str, object]
             "Un ancien membre demande des modifications sur « Nouvelles suspensions »",
         ),
     ],
-    ids=["invitation", "reason of an invitation", "role", "approval", "changes"],
+    ids=["role", "approval", "changes"],
 )
 def test_names_a_former_member_without_their_name(
     payload: dict[str, object], key: str, expected: str
@@ -910,7 +903,63 @@ def test_names_a_former_member_without_their_name(
     assert "Camille" not in message.subject + message.text + message.html
 
 
-def test_names_a_former_member_in_the_subject_of_an_invitation() -> None:
+def test_names_the_workspace_alone_in_the_invitation_of_a_former_member() -> None:
     message = write_email(payload={**INVITATION_PAYLOAD, "inviter": None}, web_app_url=WEB_APP_URL)
 
-    assert message.subject == "Un ancien membre vous invite sur Fanal"
+    link = f"https://fanal.issoufi.fr/invitation?jeton={TOKEN}"
+    assert message.to == "lea@maisonlumen.fr"
+    assert message.subject == "Rejoignez Maison Lumen sur Fanal"
+    assert read_text(message.text) == (
+        "Bonjour,\n"
+        "\n"
+        "Rejoignez Maison Lumen sur Fanal\n"
+        "\n"
+        "L’espace Maison Lumen vous invite à le rejoindre sur Fanal, avec le rôle rédacteur : "
+        "vous écrirez et programmerez des publications.\n"
+        "\n"
+        "Accepter l’invitation :\n"
+        f"{link}\n"
+        "\n"
+        "Ce lien reste valable 7 jours et ne sert qu’une fois. Si vous n’attendiez pas cette "
+        "invitation, ignorez cet e-mail.\n"
+        "\n"
+        + footer(
+            "Vous recevez cet e-mail parce que votre adresse a été saisie dans Fanal pour "
+            "rejoindre l’espace Maison Lumen."
+        )
+    )
+    written = message.subject + message.text + message.html
+    assert "Camille" not in written
+    assert "ancien membre" not in written
+
+
+@pytest.mark.parametrize(
+    ("role", "sentence"),
+    [
+        (
+            Role.EDITOR,
+            "avec le rôle rédacteur : vous écrirez et programmerez des publications. Un "
+            "administrateur relira vos publications avant leur envoi.",
+        ),
+        (
+            Role.VIEWER,
+            "avec le rôle lecteur : vous lirez les publications de l’espace, sans en créer. Un "
+            "administrateur relira vos publications avant leur envoi.",
+        ),
+    ],
+)
+def test_keeps_the_role_and_the_review_in_the_invitation_of_a_former_member(
+    role: Role, sentence: str
+) -> None:
+    payload = {
+        **INVITATION_PAYLOAD,
+        "inviter": None,
+        "role": role.value,
+        "requires_review": True,
+    }
+
+    message = write_email(payload=payload, web_app_url=WEB_APP_URL)
+
+    assert f"L’espace Maison Lumen vous invite à le rejoindre sur Fanal, {sentence}" in read_text(
+        message.text
+    )

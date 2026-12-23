@@ -27,10 +27,17 @@ FORMER_MEMBER = "Un ancien membre"
 names them left."""
 
 INVITATION_SUBJECT = "{inviter} vous invite sur Fanal"
+INVITATION_SUBJECT_FORMER_MEMBER = "Rejoignez {workspace} sur Fanal"
+"""Subject of an invitation whose admin deleted their account before it left: it names the workspace
+alone, since the guest does not know the team yet."""
 INVITATION_TITLE = "Rejoignez {workspace} sur Fanal"
 INVITATION_SENTENCES = (
     "{inviter} vous invite à rejoindre l’espace {workspace}, avec le rôle {role} : {abilities}"
 )
+INVITATION_SENTENCES_FORMER_MEMBER = (
+    "L’espace {workspace} vous invite à le rejoindre sur Fanal, avec le rôle {role} : {abilities}"
+)
+"""First sentence of an invitation whose admin deleted their account before it left."""
 INVITATION_ABILITIES: dict[Role, str] = {
     Role.EDITOR: "vous écrirez et programmerez des publications.",
     Role.ADMIN: "vous inviterez des membres, gérerez les comptes et validerez les publications.",
@@ -47,7 +54,8 @@ INVITATION_NOTE = (
 )
 INVITATION_REASON = "Vous recevez cet e-mail parce que {inviter} a saisi votre adresse dans Fanal."
 INVITATION_REASON_FORMER_MEMBER = (
-    "Vous recevez cet e-mail parce qu’un ancien membre a saisi votre adresse dans Fanal."
+    "Vous recevez cet e-mail parce que votre adresse a été saisie dans Fanal pour rejoindre "
+    "l’espace {workspace}."
 )
 """Reason of an invitation whose admin deleted their account before it left."""
 
