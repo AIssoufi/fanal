@@ -65,7 +65,7 @@ Dates are stored in UTC by the API and shown in the time zone of the user (Europ
 - Its documentation pages (docs addon, `packages/ui/src/docs`): a home page, foundation pages generated from `tokens.json` and guides drawn from the README of the design system, without a copy to maintain.
 - Published on Cloudflare Pages (storybook.issoufi.fr), with a preview per pull request.
 - The tokens are generated from `docs/design-system/tokens.json` (the `@fanal/tokens` package, or straight in `@fanal/ui`).
-- No private registry. `@fanal/ui` and `@fanal/tokens` published on npm by release-please, under the PolyForm Noncommercial license (ADR 0011).
+- No private registry. `@fanal/ui` and `@fanal/tokens` published on npm by release-please, under the PolyForm Strict license of the repository (ADR 0011, ADR 0013).
 
 ## Back end and API
 

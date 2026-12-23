@@ -1,6 +1,6 @@
 # ADR 0011: @fanal/ui and @fanal/tokens published on npm by release-please
 
-Status: accepted, 7 December 2026. Replaces "with Changesets" in the line "Public release on npm possible at the end of the project, with Changesets" of `docs/architecture.md`, and "packages marked private" in its section on the organization of the code.
+Status: accepted, 7 December 2026. Replaces "with Changesets" in the line "Public release on npm possible at the end of the project, with Changesets" of `docs/architecture.md`, and "packages marked private" in its section on the organization of the code. License superseded by ADR 0013: PolyForm Strict instead of PolyForm Noncommercial.
 
 ## Context
 

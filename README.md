@@ -144,4 +144,11 @@ Locally, run targeted checks: lint and format of the changed files, the typechec
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE): free for any noncommercial purpose, such as personal projects, study, research or the work of a noncommercial organization. Any commercial use needs the agreement of the author. The UI kit and its tokens, `@fanal/ui` and `@fanal/tokens`, are published on npm under the same license at each of their releases ([npm packages](docs/ci.md#npm-packages)).
+Fanal is under the [PolyForm Strict License 1.0.0](LICENSE). In short:
+
+- **You may** read the code, download it and run it, for any noncommercial purpose: to study it or to try it, for example.
+- **You may not** change it, publish it again or sell it, in whole or in part, without the agreement of the author, [Adam Issoufi](https://github.com/AIssoufi).
+
+The UI kit and its tokens, `@fanal/ui` and `@fanal/tokens`, are published on npm under the same license ([npm packages](docs/ci.md#npm-packages)). The Inter and Space Grotesk fonts are the work of others and keep their own license, the [SIL Open Font License](https://openfontlicense.org).
+
+This summary does not replace the license: its text alone counts.
