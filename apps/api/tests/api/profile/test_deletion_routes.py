@@ -412,6 +412,6 @@ def test_refuses_the_shared_demo_account(
 
     assert_problem(response, status=HTTPStatus.FORBIDDEN, code="demo-account-locked")
     assert response.json()["detail"] == (
-        "Compte de démonstration partagé : il ne se supprime pas. Rien n’est supprimé."
+        "Compte de démonstration partagé\u00a0: il ne se supprime pas. Rien n’est supprimé."
     )
     assert fakes.accounts.by_id(visitor.id) is visitor

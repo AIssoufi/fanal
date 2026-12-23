@@ -349,7 +349,7 @@ async def test_refuses_the_shared_demo_account(
         await delete(user=visitor, fakes=fakes, departures=departures, proof=TOKEN)
 
     assert str(refusal.value) == (
-        "Compte de démonstration partagé : il ne se supprime pas. Rien n’est supprimé."
+        "Compte de démonstration partagé\u00a0: il ne se supprime pas. Rien n’est supprimé."
     )
     assert_nothing_is_deleted(visitor, departures=departures)
     assert fakes.unit_of_work.commits == 0

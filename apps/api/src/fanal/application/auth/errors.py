@@ -102,7 +102,7 @@ class DemoAccountDeletionError(DemoAccountLockedError):
     def __init__(self) -> None:
         AuthError.__init__(
             self,
-            "Compte de démonstration partagé : il ne se supprime pas. Rien n’est supprimé.",
+            "Compte de démonstration partagé\u00a0: il ne se supprime pas. Rien n’est supprimé.",
         )
 
 
