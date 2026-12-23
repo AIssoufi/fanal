@@ -1,5 +1,10 @@
-import type { ApiError } from './ApiError';
-import { PROBLEM_TEXT_MEMBERS, PROBLEM_TYPE_BASE, RETRY_AFTER_SECONDS } from './constants';
+import { ApiError } from './ApiError';
+import {
+  DEMO_ACCOUNT_LOCKED_PROBLEM,
+  PROBLEM_TEXT_MEMBERS,
+  PROBLEM_TYPE_BASE,
+  RETRY_AFTER_SECONDS,
+} from './constants';
 import type { ProblemDetails, ProblemIssue } from './types';
 
 /**
@@ -105,4 +110,22 @@ export function getProblemCode(error: ApiError): string | undefined {
   }
   const code = type.slice(PROBLEM_TYPE_BASE.length);
   return code === '' ? undefined : code;
+}
+
+/**
+ * Gives the sentence of the API that refuses an action to the shared account of the demo. It is in
+ * French and shows as it is, unlike the other problems, whose message the app picks by their code.
+ *
+ * @param error What a call to the API threw, of any kind.
+ * @returns The sentence of a 403 `demo-account-locked`, or `undefined` for anything else, a refusal
+ *   without a sentence included.
+ */
+export function getDemoLockMessage(error: unknown): string | undefined {
+  const isDemoLock =
+    error instanceof ApiError && getProblemCode(error) === DEMO_ACCOUNT_LOCKED_PROBLEM;
+  if (!isDemoLock) {
+    return undefined;
+  }
+  const sentence = error.problem?.detail?.trim() ?? '';
+  return sentence === '' ? undefined : sentence;
 }

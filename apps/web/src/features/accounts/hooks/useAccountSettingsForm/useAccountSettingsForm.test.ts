@@ -8,7 +8,7 @@ import { MOCK_ACCOUNTS } from '../../../../mocks/accounts/constants';
 import { server } from '../../../../mocks/server';
 import { apiUrl } from '../../../../mocks/utils';
 import { createQueryWrapper, createTestQueryClient } from '../../../../test/query';
-import { openTestSession } from '../../../../test/session';
+import { openDemoAdminTestSession, openTestSession } from '../../../../test/session';
 import { useAccountSettingsForm } from './useAccountSettingsForm';
 
 /** Message of a request that the API failed or never received. */
@@ -35,16 +35,18 @@ const FACEBOOK = findFacebook();
  * cache.
  *
  * @param account Account of the form; `null` for none.
- * @returns The result of `renderHook` and the query client.
+ * @returns The result of `renderHook`, the query client and the spy of `onLocked`.
  */
 function renderSettingsForm(account: AccountResponse | null = FACEBOOK) {
   openTestSession();
   const queryClient = createTestQueryClient();
   queryClient.setQueryData<AccountListResponse>(ACCOUNTS_QUERY_KEY, { items: [...MOCK_ACCOUNTS] });
-  const rendered = renderHook(() => useAccountSettingsForm({ account: account ?? undefined }), {
-    wrapper: createQueryWrapper(queryClient),
-  });
-  return { ...rendered, queryClient };
+  const onLocked = vi.fn();
+  const rendered = renderHook(
+    () => useAccountSettingsForm({ account: account ?? undefined, onLocked }),
+    { wrapper: createQueryWrapper(queryClient) },
+  );
+  return { ...rendered, queryClient, onLocked };
 }
 
 describe('useAccountSettingsForm', () => {
@@ -149,5 +151,22 @@ describe('useAccountSettingsForm', () => {
 
     expect(result.current.formError).toBeUndefined();
     expect(result.current.isSaved).toBe(true);
+  });
+
+  it('leaves the settings that the demo refuses to change, without an error in the form', async () => {
+    const { result, queryClient, onLocked } = renderSettingsForm();
+    await openDemoAdminTestSession();
+
+    act(() => {
+      result.current.form.setValue('name', 'Lumen Boutique');
+    });
+    await act(() => result.current.submit());
+
+    expect(onLocked).toHaveBeenCalledOnce();
+    expect(result.current.isSaved).toBe(false);
+    expect(result.current.formError).toBeUndefined();
+    expect(result.current.form.formState.errors).toEqual({});
+    const list = queryClient.getQueryData<AccountListResponse>(ACCOUNTS_QUERY_KEY);
+    expect(list?.items).toEqual(MOCK_ACCOUNTS);
   });
 });

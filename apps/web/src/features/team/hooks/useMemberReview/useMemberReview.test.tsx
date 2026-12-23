@@ -13,11 +13,15 @@ import { mockTeamState } from '../../../../mocks/team/state';
 import { toMemberResponse } from '../../../../mocks/team/utils';
 import { apiUrl } from '../../../../mocks/utils';
 import { createTestQueryClient } from '../../../../test/query';
-import { openTestSession } from '../../../../test/session';
+import { openDemoAdminTestSession, openTestSession } from '../../../../test/session';
 import { useMemberReview } from './useMemberReview';
 
 /** Message of a review that the API did not change. */
 const FAILED_MESSAGE = 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.';
+
+/** Sentence of the API that refuses to change a member to the shared account of the demo. */
+const DEMO_REFUSAL =
+  'Compte de démonstration partagé : les rôles ne se changent pas. Rien n’est changé.';
 
 /** Button that lifts the review of Hugo Martin with the hook. */
 function LiftButton() {
@@ -127,5 +131,19 @@ describe('useMemberReview', () => {
       expect(mockTeamState.members[1]?.requires_review).toBe(false);
     });
     expect(queryClient.getQueryData(MEMBERS_QUERY_KEY)).toBeUndefined();
+  });
+
+  it('puts the box back and tells why the demo refuses the change', async () => {
+    const queryClient = await renderButton();
+    await openDemoAdminTestSession();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lever' }));
+
+    expect(await screen.findByText(DEMO_REFUSAL)).toBeInTheDocument();
+    expect(hugoReviewIn(queryClient)).toBe(true);
+    expect(mockTeamState.members[1]?.requires_review).toBe(true);
+    expect(queryClient.getQueryState(MEMBERS_QUERY_KEY)?.isInvalidated).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Fermer' })).toBeInTheDocument();
   });
 });

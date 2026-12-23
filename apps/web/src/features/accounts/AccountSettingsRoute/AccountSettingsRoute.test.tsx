@@ -17,6 +17,10 @@ import {
 /** Time of the seed of the demo, 3 December 2026 at 08:00 in Paris, as the mockups. */
 const NOW = new Date('2026-12-03T07:00:00Z');
 
+/** Sentence of the API that refuses to change the networks to the shared account of the demo. */
+const DEMO_REFUSAL =
+  'Compte de démonstration partagé : les réseaux connectés ne se changent pas. Rien n’est changé.';
+
 /** Address of the settings of the Facebook page of Maison Lumen. */
 const FACEBOOK_SETTINGS = `/comptes/${MOCK_SOCIAL_ACCOUNTS.facebook}`;
 
@@ -154,5 +158,31 @@ describe('AccountSettingsRoute', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Fanal ne répond pas pour le moment' }),
     ).toBeInTheDocument();
+  });
+
+  it('closes the settings that the demo refuses to change, back to the values of the API', async () => {
+    await openDemoAdminTestSession({ isDemoKnown: false });
+    const { history } = await renderApp({ path: FACEBOOK_SETTINGS });
+    const dialog = await screen.findByRole('dialog', { name: 'Paramètres du compte' });
+    const name = within(dialog).getByRole('textbox', { name: 'Nom affiché dans Fanal' });
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Lumen Boutique');
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText(DEMO_REFUSAL)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(history.location.pathname).toBe('/comptes');
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const card = await findFacebookCard();
+    expect(within(card).getByRole('heading', { level: 3 })).toHaveTextContent('Maison Lumen');
+
+    await userEvent.click(within(card).getByRole('link', { name: 'Paramètres' }));
+
+    const reopened = await screen.findByRole('dialog', { name: 'Paramètres du compte' });
+    expect(within(reopened).getByRole('textbox', { name: 'Nom affiché dans Fanal' })).toHaveValue(
+      'Maison Lumen',
+    );
   });
 });

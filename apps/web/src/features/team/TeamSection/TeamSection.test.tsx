@@ -56,6 +56,10 @@ const SOLE_ADMIN_HINT =
 const DEMO_SENTENCE =
   'Compte de démonstration partagé : les rôles ne se changent pas, et aucun membre ne peut être ajouté ni retiré.';
 
+/** Sentence of the API that refuses to invite someone to the shared account of the demo. */
+const DEMO_INVITATION_REFUSAL =
+  'Compte de démonstration partagé : personne ne peut être invité. Rien n’est envoyé.';
+
 /**
  * Makes Hugo Martin an admin in the mocks, as a second admin of the workspace.
  */
@@ -243,5 +247,26 @@ describe('TeamSection', () => {
     expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Camille Roux (vous)');
     expect(screen.getByText('Validation requise avant publication')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Inviter un membre' })).not.toBeInTheDocument();
+  });
+
+  it('closes the invitation that the demo refuses, and tells why on the page', async () => {
+    await openDemoAdminTestSession({ isDemoKnown: false });
+    const invitations = structuredClone(mockTeamState.invitations);
+    await renderSection();
+    await userEvent.click(screen.getByRole('button', { name: 'Inviter un membre' }));
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'Adresse e-mail' }),
+      'lea@maisonlumen.fr',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer l’invitation' }));
+
+    expect(await screen.findByText(DEMO_INVITATION_REFUSAL)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(mockTeamState.invitations).toEqual(invitations);
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => {
+      expect(screen.queryByText(DEMO_INVITATION_REFUSAL)).toBeNull();
+    });
   });
 });

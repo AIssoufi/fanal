@@ -26,6 +26,10 @@ const AFFECTED =
 /** Sentence of the DemoRoles mockup above the connected accounts. */
 const DEMO_SENTENCE = 'Compte de démonstration partagé : les réseaux connectés ne se changent pas.';
 
+/** Sentence of the API that refuses to change the networks to the shared account of the demo. */
+const DEMO_REFUSAL =
+  'Compte de démonstration partagé : les réseaux connectés ne se changent pas. Rien n’est changé.';
+
 /**
  * Returns the section of the connected accounts, once read.
  *
@@ -151,6 +155,26 @@ describe('AccountsPage', () => {
     });
     expect(history.location.search).toBe('');
     expect(within(tiktok).queryByRole('button', { name: 'Reconnecter' })).not.toBeInTheDocument();
+  });
+
+  it('closes the Reconnect dialog that the demo refuses, and tells why on the page', async () => {
+    await openDemoAdminTestSession({ isDemoKnown: false });
+    const { history } = await renderApp({ path: '/comptes' });
+    const accounts = await findAccountsSection();
+    await userEvent.click(within(accounts).getByRole('button', { name: 'Reconnecter' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Renouveler la connexion' }));
+
+    expect(await within(toasts()).findByText(DEMO_REFUSAL)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(history.location.search).toBe('');
+    expect(within(accounts).getByText('Connexion expire dans 5 jours')).toBeInTheDocument();
+    await userEvent.click(within(toasts()).getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => {
+      expect(screen.queryByText(DEMO_REFUSAL)).toBeNull();
+    });
   });
 
   it('closes the Reconnect dialog with « Plus tard », without reconnecting', async () => {

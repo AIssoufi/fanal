@@ -7,6 +7,7 @@ import { getProblemCode } from '../../../../api/problems';
 import { renewSession } from '../../../../api/session/renewal';
 import { updateMember } from '../../../../api/team';
 import type { MemberListResponse, MemberResponse, Role } from '../../../../api/types';
+import { useDemoLockToast } from '../../../../hooks/useDemoLockToast/useDemoLockToast';
 import { useToast } from '../../../../hooks/useToast/useToast';
 import { LAST_ADMIN_PROBLEM } from '../../constants/problems';
 import { TEAM_TEXTS } from '../../constants/texts';
@@ -57,8 +58,9 @@ function isLastAdminRefusal(error: unknown): boolean {
  * Changes the role of a member, from the menus of the TeamRoles mockup. The menu keeps the choice
  * and waits while the API answers; the member then takes the answer, with the review of their new
  * role, and a toast tells that an e-mail informs them. When the change fails, the menu goes back:
- * a 409 `last-admin` shows its reason under the row, any other failure an error toast that offers
- * to try again. When the user changes their own role, their session is renewed, so that the page
+ * a 409 `last-admin` shows its reason under the row, a refusal of the demo its sentence in an error
+ * toast, then the team is read again, and any other failure an error toast that offers to try
+ * again. When the user changes their own role, their session is renewed, so that the page
  * follows it, and a toast tells them their new role.
  *
  * @returns How to change a role, and the state of the changes.
@@ -66,6 +68,7 @@ function isLastAdminRefusal(error: unknown): boolean {
 export function useMemberRole(): MemberRole {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const showDemoLock = useDemoLockToast();
   const [savingUserIds, setSavingUserIds] = useState<ReadonlySet<string>>(() => new Set());
   const [lastAdminUserId, setLastAdminUserId] = useState<string>();
 
@@ -109,6 +112,10 @@ export function useMemberRole(): MemberRole {
       putRole({ member: params.member, role: params.member.role });
       if (isLastAdminRefusal(error)) {
         setLastAdminUserId(params.member.user_id);
+        return;
+      }
+      if (showDemoLock(error)) {
+        void queryClient.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY });
         return;
       }
       showToast({

@@ -6,6 +6,7 @@ import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { updateAccount } from '../../../../api/accounts';
 import { ACCOUNTS_QUERY_KEY } from '../../../../api/constants';
 import type { AccountListResponse, AccountResponse } from '../../../../api/types';
+import { useDemoLockToast } from '../../../../hooks/useDemoLockToast/useDemoLockToast';
 import { useSubmitErrors } from '../../../auth/hooks/useSubmitErrors/useSubmitErrors';
 import { accountSettingsSchema, type AccountSettingsFormOutput } from '../../schemas';
 import type { AccountSettingsFormValues } from '../../types';
@@ -21,6 +22,8 @@ import {
 export interface UseAccountSettingsFormParams {
   /** Account whose settings the form changes, which fills it when it opens. */
   account?: AccountResponse;
+  /** Called when the demo refuses the change, to close the settings: a toast tells why. */
+  onLocked?: () => void;
 }
 
 /** What {@link useAccountSettingsForm} gives to the AccountSettings dialog. */
@@ -43,18 +46,21 @@ export interface AccountSettingsForm {
  * API, then sent together. Once saved, the form shows the values as the API stored them, the
  * list of the accounts takes the account changed, and « Modifications enregistrées » stays until
  * the user changes a value again. The errors of the API land on their field, such as a signature
- * too long, or under the form.
+ * too long, or under the form. The refusal of the demo shows in an error toast instead, once
+ * `onLocked` closed the settings, which open again on the values of the API.
  *
  * The form fills once, from the account it opens with: a later read of the accounts leaves what
  * the user types.
  *
- * @param params The account to change.
+ * @param params The account to change, and what to do when the demo refuses it.
  * @returns The form, its state and its submit handler.
  */
 export function useAccountSettingsForm({
   account,
+  onLocked,
 }: UseAccountSettingsFormParams = {}): AccountSettingsForm {
   const queryClient = useQueryClient();
+  const showDemoLock = useDemoLockToast();
   const form = useForm<AccountSettingsFormValues, unknown, AccountSettingsFormOutput>({
     resolver: zodResolver(accountSettingsSchema),
     defaultValues: toSettingsFormValues(account),
@@ -78,6 +84,10 @@ export function useAccountSettingsForm({
         changes: toAccountUpdateRequest(formValues),
       });
     } catch (error) {
+      if (showDemoLock(error)) {
+        onLocked?.();
+        return;
+      }
       showErrors(getAccountSettingsErrors(error));
       return;
     }

@@ -33,7 +33,10 @@ export interface AccountSettingsDialogProps {
    * mounts: give the dialog a `key` per account. Nothing can be saved without it.
    */
   account?: AccountResponse;
-  /** Called when the user closes the dialog: « Fermer », the close button or Escape. */
+  /**
+   * Called to close the dialog: « Fermer », the close button or Escape, and a change that the demo
+   * refuses, whose toast shows on the page.
+   */
   onClose?: () => void;
   /**
    * Called once the account is disconnected, to leave its settings: it is out of the list of the
@@ -56,8 +59,11 @@ export function AccountSettingsDialog({
   onClose,
   onDisconnected,
 }: AccountSettingsDialogProps) {
-  const { form, isSaved, isSaving, formError, submit } = useAccountSettingsForm({ account });
-  const disconnection = useDisconnectAccount({ account, onDisconnected });
+  const { form, isSaved, isSaving, formError, submit } = useAccountSettingsForm({
+    account,
+    onLocked: onClose,
+  });
+  const disconnection = useDisconnectAccount({ account, onDisconnected, onLocked: onClose });
   const { errors } = form.formState;
 
   const actions = (
