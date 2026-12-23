@@ -22,6 +22,10 @@ RESET_REASON = (
     "Vous recevez cet e-mail parce qu’un nouveau mot de passe a été demandé pour {email}."
 )
 
+FORMER_MEMBER = "Un ancien membre"
+"""Name, at the start of a sentence, of a person who deleted their account before the e-mail that
+names them left."""
+
 INVITATION_SUBJECT = "{inviter} vous invite sur Fanal"
 INVITATION_TITLE = "Rejoignez {workspace} sur Fanal"
 INVITATION_SENTENCES = (
@@ -42,6 +46,10 @@ INVITATION_NOTE = (
     "invitation, ignorez cet e-mail."
 )
 INVITATION_REASON = "Vous recevez cet e-mail parce que {inviter} a saisi votre adresse dans Fanal."
+INVITATION_REASON_FORMER_MEMBER = (
+    "Vous recevez cet e-mail parce qu’un ancien membre a saisi votre adresse dans Fanal."
+)
+"""Reason of an invitation whose admin deleted their account before it left."""
 
 ACCESS_REQUEST_SUBJECT = "{requester} demande l’accès rédacteur sur Fanal"
 ACCESS_REQUEST_TITLE = "{requester} demande l’accès rédacteur"

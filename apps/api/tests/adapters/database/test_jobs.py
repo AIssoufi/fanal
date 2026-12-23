@@ -101,6 +101,20 @@ async def test_settles_jobs_that_ran_or_failed(engine: AsyncEngine) -> None:
     assert rows[done.id].payload == {"n": "1"}
     assert (rows[failed.id].status, rows[failed.id].attempts) == (JobStatus.FAILED, 1)
     assert rows[failed.id].last_error == "TimeoutError: no answer"
+    assert rows[failed.id].payload == {"n": "2"}
+
+
+async def test_replaces_the_payload_of_a_job_failed_for_good(engine: AsyncEngine) -> None:
+    await enqueue(engine, ("send_email", {"token": "secret", "n": "1"}, NOW))
+
+    async with AsyncSession(engine) as session:
+        queue = SqlJobs(session)
+        job = await queue.take_next_due(kinds=EMAIL_KINDS, now=NOW)
+        assert job is not None
+        await queue.mark_failed(job_id=job.id, error="TimeoutError: late", payload={"n": "1"})
+        row = await session.get(Job, job.id, populate_existing=True)
+        assert row is not None
+        assert (row.status, row.payload) == (JobStatus.FAILED, {"n": "1"})
 
 
 async def test_queues_a_failed_try_again_for_later(engine: AsyncEngine) -> None:

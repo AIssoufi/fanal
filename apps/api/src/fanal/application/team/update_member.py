@@ -56,8 +56,10 @@ async def update_member(
             kind=SEND_EMAIL_JOB,
             payload=role_changed_payload(
                 to=member.email,
+                recipient_id=member.user_id,
                 name=member.name,
                 admin=admin.name,
+                admin_id=admin.user_id,
                 workspace=admin.workspace_name,
                 role=role,
             ),

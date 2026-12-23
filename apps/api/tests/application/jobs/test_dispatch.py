@@ -1,10 +1,12 @@
 """Tests of the dispatcher on in-memory doubles: the e-mails and the targets that are due, the new
 tries after a failure, the posts once their targets are settled, and the daily posts."""
 
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from fanal.application.emails.messages import post_approved_payload
 from fanal.application.jobs.dispatch import DispatchReport
 from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target_payload
 from fanal.application.publishing.ports import PublishError, PublishMedia
@@ -77,12 +79,77 @@ async def test_tries_a_refused_e_mail_again_and_fails_an_unreadable_one(
     refused, unknown, sent = doubles.jobs.jobs
     assert (refused.status, refused.attempts) == (JobStatus.QUEUED, 1)
     assert refused.run_at == START + timedelta(minutes=1)
-    assert refused.last_error == "ConnectionError: No answer for camille@maisonlumen.fr"
+    assert refused.last_error == "ConnectionError: No answer for [address]"
     assert refused.payload["to"] == "camille@maisonlumen.fr"
     assert (unknown.status, unknown.attempts) == (JobStatus.FAILED, 1)
     assert unknown.last_error == "InvalidEmailPayloadError: Unknown e-mail template: 'unknown'."
     assert sent.status == JobStatus.DONE
     assert doubles.unit_of_work.commits == 3
+
+
+async def test_forgets_the_address_of_an_e_mail_that_failed_for_good(doubles: Doubles) -> None:
+    await doubles.add_email("camille@maisonlumen.fr")
+    await doubles.jobs.enqueue(
+        kind="send_email",
+        payload={"template": "password_reset", "to": "hugo@maisonlumen.fr"},
+        run_at=START,
+    )
+    doubles.sender.failing.add("camille@maisonlumen.fr")
+
+    for delay in (0, 1, 5, 15, 15):
+        doubles.clock.advance(timedelta(minutes=delay))
+        await doubles.dispatch()
+
+    for job in doubles.jobs.jobs:
+        assert job.status is JobStatus.FAILED
+        assert job.payload == {"template": "password_reset"}
+        assert "maisonlumen.fr" not in (job.last_error or "")
+
+
+HUGO_ID, CAMILLE_ID = uuid.uuid4(), uuid.uuid4()
+"""Accounts of the e-mails of a review: Hugo, who submitted the post, and Camille, who reviewed
+it."""
+
+
+async def add_approval(doubles: Doubles) -> None:
+    """Queue the e-mail that tells Hugo that Camille approved his post."""
+    await doubles.jobs.enqueue(
+        kind="send_email",
+        payload=post_approved_payload(
+            to="hugo@maisonlumen.fr",
+            recipient_id=HUGO_ID,
+            name="Hugo Martin",
+            reviewer="Camille Roux",
+            reviewer_id=CAMILLE_ID,
+            workspace="Maison Lumen",
+            post_id=uuid.uuid4(),
+            post_name="Nouvelles suspensions",
+        ),
+        run_at=START,
+    )
+
+
+async def test_sends_nothing_to_an_account_deleted_since(doubles: Doubles) -> None:
+    await add_approval(doubles)
+    doubles.accounts.deleted.add(HUGO_ID)
+
+    assert await doubles.dispatch() == DispatchReport(skipped=1)
+
+    [job] = doubles.jobs.jobs
+    assert doubles.sender.sent == []
+    assert (job.status, job.payload) == (JobStatus.DONE, {"template": "post_approved"})
+
+
+async def test_names_no_account_deleted_since(doubles: Doubles) -> None:
+    await add_approval(doubles)
+    doubles.accounts.deleted.add(CAMILLE_ID)
+
+    assert await doubles.dispatch() == DispatchReport(done=1)
+
+    [email] = doubles.sender.sent
+    assert email.to == "hugo@maisonlumen.fr"
+    assert "Un ancien membre a validé « Nouvelles suspensions »." in read_text(email.text)
+    assert "Camille" not in email.text + email.html
 
 
 async def test_takes_at_most_the_limit(doubles: Doubles) -> None:

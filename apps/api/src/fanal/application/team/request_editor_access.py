@@ -59,8 +59,10 @@ async def request_editor_access(
         kind=SEND_EMAIL_JOB,
         payload=access_request_payload(
             to=admin.email,
+            recipient_id=admin.user_id,
             admin=admin.name,
             requester=viewer.name,
+            requester_id=viewer.user_id,
             requester_email=viewer.email,
             workspace=viewer.workspace_name,
         ),

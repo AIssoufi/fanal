@@ -86,8 +86,11 @@ class JobStore(JobQueue, Protocol):
         """Record that a job ran, keeping only `payload` of what it held."""
         ...
 
-    async def mark_failed(self, *, job_id: uuid.UUID, error: str) -> None:
-        """Record that a job failed, with the reason, so that it does not run again."""
+    async def mark_failed(
+        self, *, job_id: uuid.UUID, error: str, payload: JobPayload | None = None
+    ) -> None:
+        """Record that a job failed, with the reason, so that it does not run again, keeping only
+        `payload` of what it held, or everything when left out."""
         ...
 
     async def retry(self, *, job_id: uuid.UUID, run_at: datetime, error: str) -> None:

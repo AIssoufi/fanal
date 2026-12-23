@@ -159,6 +159,7 @@ class SqlPublishing:
                     Workspace.name.label("workspace_name"),
                     Post.title,
                     Post.body,
+                    User.id.label("author_id"),
                     User.email,
                     User.name,
                 )
@@ -177,6 +178,7 @@ class SqlPublishing:
         return FailureNotice(
             workspace_id=post.workspace_id,
             workspace_name=post.workspace_name,
+            author_id=post.author_id,
             email=post.email,
             name=post.name,
             title=post.title,

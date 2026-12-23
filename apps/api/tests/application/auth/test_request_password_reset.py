@@ -48,6 +48,7 @@ async def test_sends_a_link_valid_for_an_hour(fakes: FakeServices) -> None:
     assert job.payload == {
         "template": "password_reset",
         "to": EMAIL,
+        "recipient_id": str(user.id),
         "name": "Camille Roux",
         "token": job.payload["token"],
     }

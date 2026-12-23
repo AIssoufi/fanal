@@ -369,8 +369,10 @@ async def test_approves_a_submitted_post_which_is_scheduled_and_tells_its_author
     assert sent_emails(fakes) == [
         post_approved_payload(
             to=HUGO_EMAIL,
+            recipient_id=hugo.id,
             name="Hugo Martin",
             reviewer="Camille Roux",
+            reviewer_id=camille.id,
             workspace="Maison Lumen",
             post_id=post.id,
             post_name="Nouvelles suspensions",
@@ -396,8 +398,10 @@ async def test_keeps_the_comment_of_an_approval_and_sends_it_to_the_author(
     assert sent_emails(fakes) == [
         post_approved_payload(
             to=HUGO_EMAIL,
+            recipient_id=hugo.id,
             name="Hugo Martin",
             reviewer="Camille Roux",
+            reviewer_id=camille.id,
             workspace="Maison Lumen",
             post_id=post.id,
             post_name="Nouvelles suspensions",
@@ -613,8 +617,10 @@ async def test_sends_a_submitted_post_back_with_the_comment_of_the_admin(
     assert sent_emails(fakes) == [
         changes_requested_payload(
             to=HUGO_EMAIL,
+            recipient_id=hugo.id,
             name="Hugo Martin",
             reviewer="Camille Roux",
+            reviewer_id=camille.id,
             workspace="Maison Lumen",
             post_id=post.id,
             post_name="Nouvelles suspensions",

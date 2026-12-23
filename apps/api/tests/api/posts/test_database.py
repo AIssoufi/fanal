@@ -36,7 +36,7 @@ from fanal.adapters.database.models import (
     ThreadItem,
     User,
 )
-from fanal.adapters.database.repositories.accounts import SqlAccountRepository
+from fanal.adapters.database.repositories.accounts import SqlAccountRepository, SqlEmailAccounts
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.posts import SqlPostRepository
 from fanal.adapters.database.repositories.publishing import SqlPublishing
@@ -557,6 +557,7 @@ async def dispatch_once(
                 publishing=SqlPublishing(session),
                 publisher=publisher,
                 sender=LoggingEmailSender(),
+                accounts=SqlEmailAccounts(session),
                 clock=FixedClock(current=now),
                 unit_of_work=session,
                 web_app_url="http://localhost:5173",

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from fanal.application.auth.ports import Clock, UnitOfWork
-from fanal.application.emails.ports import EmailSender
+from fanal.application.emails.ports import EmailAccounts, EmailSender
 from fanal.application.jobs.ports import JobStore
 from fanal.application.publishing.ports import Publisher, PublishingRepository
 
@@ -16,6 +16,8 @@ class DispatchServices:
     publishing: PublishingRepository
     publisher: Publisher
     sender: EmailSender
+    accounts: EmailAccounts
+    """Accounts that the e-mails are sent to, or name."""
     clock: Clock
     unit_of_work: UnitOfWork
     web_app_url: str

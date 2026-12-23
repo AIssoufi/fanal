@@ -1,6 +1,7 @@
 """Users and their workspaces, in Postgres."""
 
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 
 from sqlalchemy import select, update
@@ -188,3 +189,26 @@ class SqlAccountRepository:
                 await self._session.execute(update(User).where(User.id == user_id).values(**values))
         except IntegrityError as error:
             raise EmailTakenError from error
+
+
+class SqlEmailAccounts:
+    """Accounts that the e-mails of the queue are sent to, or name, read by the dispatcher."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def hold_existing(self, user_ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
+        """Return which of these accounts still exist, and keep them from being deleted until the
+        end of the transaction. An account being deleted at that moment is waited for.
+
+        `FOR KEY SHARE` only conflicts with the deletion of the row, or a change of its key: a
+        member can still change their profile while an e-mail leaves.
+        """
+        return set(
+            await self._session.scalars(
+                select(User.id)
+                .where(User.id.in_(user_ids))
+                .order_by(User.id)
+                .with_for_update(read=True, key_share=True)
+            )
+        )

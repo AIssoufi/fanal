@@ -69,8 +69,10 @@ async def test_tells_a_member_whose_role_changes_by_email(
     assert job.payload == {
         "template": "role_changed",
         "to": "paul@maisonlumen.fr",
+        "recipient_id": str(paul.id),
         "name": "Paul Girard",
         "admin": "Camille Roux",
+        "person_id": str(camille.id),
         "workspace": "Maison Lumen",
         "role": role.value,
     }

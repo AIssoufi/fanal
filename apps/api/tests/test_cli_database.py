@@ -2,6 +2,7 @@
 server of `DATABASE_URL`."""
 
 import logging
+import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -17,10 +18,12 @@ from fanal.adapters.database.models import (
     PostTarget,
     SocialAccount,
     StatsDaily,
+    User,
     Workspace,
 )
 from fanal.adapters.publishers.simulator_stats import simulated_figures
 from fanal.application.emails.messages import password_reset_payload
+from fanal.application.jobs.ports import JobPayload
 from fanal.application.stats.ports import StatsError, StatsRequest
 from fanal.cli import collect_stats, main
 from fanal.domain.jobs import JobStatus
@@ -107,15 +110,24 @@ def dispatch_url(make_database: DatabaseFactory) -> str:
 
 @pytest.fixture
 def jobs_engine(dispatch_url: str) -> Iterator[Engine]:
-    """Engine on that database, whose jobs are deleted after the test."""
+    """Engine on that database, whose jobs and users are deleted after the test."""
     engine = create_engine(dispatch_url)
     yield engine
     with engine.begin() as connection:
         connection.execute(delete(Job))
+        connection.execute(delete(User))
     engine.dispose()
 
 
-def add_job(engine: Engine, payload: dict[str, str]) -> None:
+def add_user(engine: Engine) -> uuid.UUID:
+    """Add the user whom the e-mails of the tests are sent to."""
+    with engine.begin() as connection:
+        return connection.execute(
+            insert(User).values(email="camille@maisonlumen.fr", name="Camille").returning(User.id)
+        ).scalar_one()
+
+
+def add_job(engine: Engine, payload: JobPayload) -> None:
     """Add a `send_email` job, due since the start of December."""
     with engine.begin() as connection:
         connection.execute(
@@ -134,7 +146,12 @@ def test_writes_the_due_e_mails_in_the_logs(
     caplog.set_level(logging.INFO, logger="fanal.adapters.email")
     add_job(
         jobs_engine,
-        password_reset_payload(to="camille@maisonlumen.fr", name="Camille", token=TOKEN),
+        password_reset_payload(
+            to="camille@maisonlumen.fr",
+            recipient_id=add_user(jobs_engine),
+            name="Camille",
+            token=TOKEN,
+        ),
     )
     url = jobs_engine.url.render_as_string(hide_password=False)
 

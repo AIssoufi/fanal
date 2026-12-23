@@ -27,6 +27,7 @@ from fanal.adapters.database.demo.catalog import WORKSPACE_NAME
 from fanal.adapters.database.demo.planning import require_time_zone
 from fanal.adapters.database.demo.seed import seed_demo
 from fanal.adapters.database.engine import create_database_engine, create_session_factory
+from fanal.adapters.database.repositories.accounts import SqlEmailAccounts
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.publishing import SqlPublishing
 from fanal.adapters.database.repositories.stats import SqlStats
@@ -276,6 +277,7 @@ async def run_due_jobs(
                 publishing=SqlPublishing(session),
                 publisher=publisher,
                 sender=sender,
+                accounts=SqlEmailAccounts(session),
                 clock=SystemClock(),
                 unit_of_work=session,
                 web_app_url=web_app_url,

@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from fanal.adapters.database.repositories.accounts import SqlEmailAccounts
 from fanal.adapters.database.repositories.demo import SqlDemoWorkspace
 from fanal.adapters.database.repositories.jobs import SqlJobs
 from fanal.adapters.database.repositories.publishing import SqlPublishing
@@ -52,6 +53,7 @@ def get_dispatch_services(session: DatabaseSession, resources: Resources) -> Dis
         publishing=SqlPublishing(session),
         publisher=resources.publisher,
         sender=resources.email_sender,
+        accounts=SqlEmailAccounts(session),
         clock=resources.clock,
         unit_of_work=session,
         web_app_url=resources.web_app_url,

@@ -453,9 +453,13 @@ class InMemoryJobs:
         job = self.by_id(job_id)
         job.status, job.attempts, job.payload = JobStatus.DONE, job.attempts + 1, payload
 
-    async def mark_failed(self, *, job_id: uuid.UUID, error: str) -> None:
+    async def mark_failed(
+        self, *, job_id: uuid.UUID, error: str, payload: JobPayload | None = None
+    ) -> None:
         job = self.by_id(job_id)
         job.status, job.attempts, job.last_error = JobStatus.FAILED, job.attempts + 1, error
+        if payload is not None:
+            job.payload = payload
 
     async def retry(self, *, job_id: uuid.UUID, run_at: datetime, error: str) -> None:
         job = self.by_id(job_id)
@@ -473,6 +477,31 @@ class InMemoryJobs:
     def by_id(self, job_id: uuid.UUID) -> FakeJob:
         """Return the job of an id."""
         return next(job for job in self.jobs if job.id == job_id)
+
+
+@dataclass
+class InMemoryWaitingEmails:
+    """Queued e-mails of `InMemoryJobs`, as the deletion of an account settles them."""
+
+    queue: InMemoryJobs
+
+    async def hold_about(
+        self, *, user_id: uuid.UUID, email: str, workspace_ids: Collection[uuid.UUID]
+    ) -> dict[uuid.UUID, JobPayload]:
+        values = {str(user_id), email}
+        return {
+            job.id: dict(job.payload)
+            for job in self.queue.jobs
+            if job.kind == "send_email"
+            and job.status is JobStatus.QUEUED
+            and (job.workspace_id in workspace_ids or values & set(map(str, job.payload.values())))
+        }
+
+    async def drop(self, job_id: uuid.UUID) -> None:
+        self.queue.jobs = [job for job in self.queue.jobs if job.id != job_id]
+
+    async def rewrite(self, *, job_id: uuid.UUID, payload: JobPayload) -> None:
+        self.queue.by_id(job_id).payload = payload
 
 
 @dataclass
