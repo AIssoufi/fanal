@@ -11,6 +11,14 @@ const DEMO_DESCRIPTION =
 const BANNER_MESSAGE =
   'Démo partagée : les autres visiteurs voient vos changements, et tout revient à zéro chaque nuit.';
 
+/** Sentence of the connected accounts in the demo, from the DemoRoles mockup. */
+const LOCKED_ACCOUNTS_MESSAGE =
+  'Compte de démonstration partagé : les réseaux connectés ne se changent pas.';
+
+/** Sentence of the team in the demo, from the DemoRoles mockup. */
+const LOCKED_TEAM_MESSAGE =
+  'Compte de démonstration partagé : les rôles ne se changent pas, et aucun membre ne peut être ajouté ni retiré.';
+
 /** Viewport of a phone, as the journeys at the two sizes. */
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 
@@ -49,7 +57,9 @@ test('opens the shared demo from the sign-in page, without an account', async ({
   });
 });
 
-test('signals the demo on every page, and locks its profile', async ({ page }) => {
+test('signals the demo on every page, and locks its profile, its accounts and its team', async ({
+  page,
+}) => {
   const banner = page.getByRole('note', { name: 'Démo' });
 
   await test.step('shows the banner above the dashboard and the calendar', async () => {
@@ -75,6 +85,22 @@ test('signals the demo on every page, and locks its profile', async ({ page }) =
     await expect(main.getByRole('heading', { name: 'Votre accès à la démo' })).toBeVisible();
     await expect(main.getByText(/^Dans la démo depuis \d{2} h \d{2}\. /u)).toBeVisible();
     await expect(main.getByRole('button', { name: 'Modifier le mot de passe' })).toHaveCount(0);
+    expect(await findAxeViolations(page)).toEqual([]);
+  });
+
+  await test.step('shows the accounts and the team without a way to change them', async () => {
+    await page.goto('/comptes');
+
+    const main = page.getByRole('main');
+    await expect(main.getByText(LOCKED_ACCOUNTS_MESSAGE)).toBeVisible();
+    await expect(main.getByText(LOCKED_TEAM_MESSAGE)).toBeVisible();
+    await expect(main.getByRole('article')).toHaveCount(5);
+    for (const name of ['Connecter un compte', 'Reconnecter', 'Inviter un membre']) {
+      await expect(main.getByRole('button', { name })).toHaveCount(0);
+    }
+    await expect(main.getByRole('link', { name: 'Paramètres' })).toHaveCount(0);
+    await expect(main.getByRole('combobox')).toHaveCount(0);
+    await expect(main.getByRole('checkbox')).toHaveCount(0);
     expect(await findAxeViolations(page)).toEqual([]);
   });
 

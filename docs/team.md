@@ -58,16 +58,17 @@ The e-mail, written in French from the payload of its job, tells the role and, f
 
 Besides those of [Authentication](authentication.md#errors):
 
-| Code                   | Status | When                                                     |
-| ---------------------- | ------ | -------------------------------------------------------- |
-| `role-not-allowed`     | 403    | An editor or a viewer changes a member or invites one    |
-| `member-not-found`     | 404    | No member of the workspace has this id                   |
-| `invitation-not-found` | 404    | The invitation is unknown, replaced, accepted or expired |
-| `last-admin`           | 409    | The change would leave the workspace without an admin    |
-| `already-member`       | 409    | The address is a member of the workspace                 |
-| `member-elsewhere`     | 409    | The address has an account in another workspace          |
-| `access-not-needed`    | 409    | An admin or an editor asks for the editor role           |
-| `no-admin`             | 409    | The workspace has no admin left to receive a request     |
+| Code                   | Status | When                                                                             |
+| ---------------------- | ------ | -------------------------------------------------------------------------------- |
+| `role-not-allowed`     | 403    | An editor or a viewer changes a member or invites one                            |
+| `demo-account-locked`  | 403    | The shared demo account does, whatever its role ([Demo](demo.md#locked-actions)) |
+| `member-not-found`     | 404    | No member of the workspace has this id                                           |
+| `invitation-not-found` | 404    | The invitation is unknown, replaced, accepted or expired                         |
+| `last-admin`           | 409    | The change would leave the workspace without an admin                            |
+| `already-member`       | 409    | The address is a member of the workspace                                         |
+| `member-elsewhere`     | 409    | The address has an account in another workspace                                  |
+| `access-not-needed`    | 409    | An admin or an editor asks for the editor role                                   |
+| `no-admin`             | 409    | The workspace has no admin left to receive a request                             |
 
 ## Web app
 
@@ -100,7 +101,8 @@ Besides those of [Authentication](authentication.md#errors):
 - **Review**: an admin ticks or unticks the box of an editor, described by their name, which sends
   `PATCH /members/{user_id}` (`features/team/hooks/useMemberReview/`). The box follows the click
   at once; a failure puts it back, and a toast offers « Réessayer ». Editors and viewers read the
-  team without the box nor « Inviter un membre » (`hooks/useCanManageTeam/`).
+  team without the box nor « Inviter un membre » (`hooks/useCanManageTeam/`), and so does the demo,
+  whatever the role, with the sentence that says why ([Demo](demo.md#during-the-demo)).
 - **Invitation**: « Inviter un membre » opens the dialog of the InviteMember mockup
   (`TeamSection/InviteMemberDialog/`): the address, the role among three cards, « Rédacteur » by
   default, and for an editor « Faire valider ses publications avant envoi », ticked by default.
