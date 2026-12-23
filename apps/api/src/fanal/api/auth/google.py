@@ -12,6 +12,7 @@ from fanal.api.auth.cookies import set_refresh_cookie
 from fanal.api.auth.dependencies import ClientIp, GoogleServices, Services, SignUpSeal
 from fanal.api.auth.google_redirects import (
     CALLBACK_ROUTE,
+    DELETION_PROVED_VALUE,
     FAILURE_VALUES,
     GOOGLE_COOKIE_NAME,
     SIGN_UP_COOKIE_NAME,
@@ -20,8 +21,10 @@ from fanal.api.auth.google_redirects import (
     UNAVAILABLE_VALUE,
     clear_google_cookie,
     clear_sign_up_cookie,
+    deletion_page_of,
     login_page_of,
     return_path_of,
+    set_deletion_cookie,
     set_google_cookie,
     set_sign_up_cookie,
     web_page_of,
@@ -42,6 +45,7 @@ from fanal.application.auth.google_sign_in import (
     GoogleSignInFailure,
     begin_google_sign_in,
     finish_google_sign_in,
+    is_deletion_state,
 )
 from fanal.application.auth.google_sign_up import (
     GoogleSignUpCommand,
@@ -109,6 +113,11 @@ async def start_google_sign_in(
         "`fanal_google_sign_up` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path "
         "`/auth/google/signup`, thirty minutes), with the name that Google gave, and sends the "
         "browser to `/inscription/google`, the step of the sign-up of the web app. "
+        "After `POST /me/deletion/google`, the end opens no session and always leads to the "
+        "profile: `/profil?suppression=confirme` with the `fanal_deletion_proof` cookie "
+        "(`HttpOnly`, `Secure`, `SameSite=Lax`, path `/me/deletion`), whose proof serves once "
+        "within five minutes, `autre-compte` when Google verified another address than the one "
+        "of the account, or `refus`, `expire`, `indisponible` and `erreur` as above. "
         "The cookie of the start serves once."
     ),
     response_class=RedirectResponse,
@@ -116,7 +125,8 @@ async def start_google_sign_in(
     responses={
         HTTPStatus.SEE_OTHER.value: {
             "description": (
-                "To the web app, signed in, to its step of the sign-up, or to its sign-in page."
+                "To the web app, signed in, to its step of the sign-up, to its sign-in page, or to "
+                "the profile of a user who is about to delete their account."
             )
         },
         **problem_responses(HTTPStatus.UNPROCESSABLE_CONTENT, HTTPStatus.SERVICE_UNAVAILABLE),
@@ -136,7 +146,11 @@ async def end_google_sign_in(
     """End a sign-in with Google, and send the browser to the web app."""
     web_app_url = resources.web_app_url
     if google is None:
-        page = login_page_of(web_app_url=web_app_url, failure=UNAVAILABLE_VALUE, return_path=None)
+        page = (
+            deletion_page_of(web_app_url=web_app_url, value=UNAVAILABLE_VALUE)
+            if is_deletion_state(state)
+            else login_page_of(web_app_url=web_app_url, failure=UNAVAILABLE_VALUE, return_path=None)
+        )
         response = RedirectResponse(page, status_code=HTTPStatus.SEE_OTHER)
         clear_google_cookie(response)
         return response
@@ -148,6 +162,7 @@ async def end_google_sign_in(
         redirect_uri=str(request.url_for(CALLBACK_ROUTE)),
     )
     outcome = await finish_google_sign_in(callback=callback, google=google, auth=services)
+    failure = outcome.failure or GoogleSignInFailure.FAILED
     if outcome.grant is not None:
         page = web_page_of(web_app_url=web_app_url, return_path=return_path_of(outcome.return_path))
         response = RedirectResponse(page, status_code=HTTPStatus.SEE_OTHER)
@@ -156,8 +171,14 @@ async def end_google_sign_in(
         page = web_page_of(web_app_url=web_app_url, return_path=SIGN_UP_PAGE)
         response = RedirectResponse(page, status_code=HTTPStatus.SEE_OTHER)
         set_sign_up_cookie(response, outcome.sign_up)
+    elif outcome.deletion_proof is not None:
+        page = deletion_page_of(web_app_url=web_app_url, value=DELETION_PROVED_VALUE)
+        response = RedirectResponse(page, status_code=HTTPStatus.SEE_OTHER)
+        set_deletion_cookie(response, outcome.deletion_proof)
+    elif outcome.is_for_deletion:
+        page = deletion_page_of(web_app_url=web_app_url, value=FAILURE_VALUES[failure])
+        response = RedirectResponse(page, status_code=HTTPStatus.SEE_OTHER)
     else:
-        failure = outcome.failure or GoogleSignInFailure.FAILED
         page = login_page_of(
             web_app_url=web_app_url,
             failure=FAILURE_VALUES[failure],

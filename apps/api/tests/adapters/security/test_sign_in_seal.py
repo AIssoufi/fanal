@@ -2,6 +2,7 @@
 the sign-up: what the cookie carries comes back as it was, and nothing else comes back at all."""
 
 import hmac
+import uuid
 from dataclasses import replace
 from datetime import timedelta
 from typing import Any
@@ -89,6 +90,21 @@ def test_reads_a_seal_without_an_address_as_one_for_any_account(seal: JwtSignInS
     assert unsealed.email is None
 
 
+def test_gives_back_the_user_who_deletes_their_account(seal: JwtSignInSeal) -> None:
+    pending = replace(
+        PENDING, email="camille@maisonlumen.fr", deleting_user_id=uuid.UUID(int=0x263)
+    )
+
+    assert seal.unseal(seal.seal(pending), now=START) == pending
+
+
+def test_reads_a_seal_without_a_user_to_delete_as_a_sign_in(seal: JwtSignInSeal) -> None:
+    unsealed = seal.unseal(seal.seal(PENDING), now=START)
+
+    assert unsealed is not None
+    assert unsealed.deleting_user_id is None
+
+
 def test_gives_back_a_sign_in_until_its_last_second(seal: JwtSignInSeal) -> None:
     sealed = seal.seal(PENDING)
 
@@ -146,6 +162,9 @@ def test_refuses_a_seal_without_one_of_its_claims(seal: JwtSignInSeal, name: str
         {"persistent": "yes"},
         {"email": 7},
         {"email": ["camille@maisonlumen.fr"]},
+        {"deleting_user_id": 263},
+        {"deleting_user_id": ""},
+        {"deleting_user_id": "camille"},
     ],
 )
 def test_refuses_a_seal_of_other_types(seal: JwtSignInSeal, changes: dict[str, Any]) -> None:

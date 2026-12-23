@@ -302,6 +302,19 @@ class PasswordResetRepository(Protocol):
         ...
 
 
+class DeletionProofRepository(Protocol):
+    """Proofs with Google of the users who are about to delete their account, stored hashed."""
+
+    async def replace(self, *, user_id: uuid.UUID, token_hash: str, expires_at: datetime) -> None:
+        """Store a new proof of a user, in place of their previous ones."""
+        ...
+
+    async def take(self, *, user_id: uuid.UUID, token_hash: str) -> datetime | None:
+        """Delete the proof of a token hash and return when it expires, or none when this user
+        has no such proof: a proof serves once, whatever two requests do with it."""
+        ...
+
+
 class AttemptLog(Protocol):
     """Attempts counted against the limits, per kind and hashed key."""
 
@@ -340,6 +353,7 @@ class AuthServices:
     accounts: AccountRepository
     sessions: SessionRepository
     password_resets: PasswordResetRepository
+    deletion_proofs: DeletionProofRepository
     attempts: AttemptLog
     jobs: JobQueue
     passwords: PasswordHasher
@@ -419,6 +433,9 @@ class PendingGoogleSignIn:
     email: str | None = None
     """Normalized address of the account that signs in again, from the session expired dialog:
     Google must verify that one, or no session opens. None for any account."""
+    deleting_user_id: uuid.UUID | None = None
+    """User who proves who they are before they delete their account: the end stores their proof
+    and opens no session. None for a sign-in."""
 
 
 class PendingSignInSeal(Protocol):

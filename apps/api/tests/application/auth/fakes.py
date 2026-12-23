@@ -362,6 +362,28 @@ class InMemoryPasswordResets:
 
 
 @dataclass
+class InMemoryDeletionProofs:
+    """Proofs of the users who are about to delete their account, by the hash of their token."""
+
+    proofs: dict[str, tuple[uuid.UUID, datetime]] = field(default_factory=dict)
+
+    def add_proof(self, *, user_id: uuid.UUID, token: str, expires_at: datetime) -> None:
+        """Store a proof of a user, as the end of the way to Google would."""
+        self.proofs[hash_token(token)] = (user_id, expires_at)
+
+    async def replace(self, *, user_id: uuid.UUID, token_hash: str, expires_at: datetime) -> None:
+        self.proofs = {key: proof for key, proof in self.proofs.items() if proof[0] != user_id}
+        self.proofs[token_hash] = (user_id, expires_at)
+
+    async def take(self, *, user_id: uuid.UUID, token_hash: str) -> datetime | None:
+        owner, expires_at = self.proofs.get(token_hash, (None, None))
+        if owner != user_id:
+            return None
+        del self.proofs[token_hash]
+        return expires_at
+
+
+@dataclass
 class FakeJob:
     """Job of `InMemoryJobs`."""
 
@@ -556,6 +578,7 @@ class FakeServices:
         default_factory=lambda: ATTEMPT_LIMITS
     )
     password_resets: InMemoryPasswordResets = field(init=False)
+    deletion_proofs: InMemoryDeletionProofs = field(default_factory=InMemoryDeletionProofs)
 
     def __post_init__(self) -> None:
         self.password_resets = InMemoryPasswordResets(accounts=self.accounts)
@@ -567,6 +590,7 @@ class FakeServices:
             accounts=self.accounts,
             sessions=self.sessions,
             password_resets=self.password_resets,
+            deletion_proofs=self.deletion_proofs,
             attempts=self.attempts,
             jobs=self.jobs,
             passwords=self.passwords,

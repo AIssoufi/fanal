@@ -6,17 +6,24 @@ An address that Google verified without an account of Fanal opens no session: th
 for the step of the sign-up (`google_sign_up.py`), which asks for what Google does not give, the
 name of the workspace and the acceptance of the terms, then creates the account. Google gives no
 more than the password reset already does, a link sent to the same address.
+
+The same way to Google and back proves who a user is before they delete their account
+(`deletion_proof.py`): its end stores a proof in place of opening a session.
 """
 
 import hmac
 import logging
 import secrets
+import uuid
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 
 from fanal.application.auth.attempts import AttemptKey
+from fanal.application.auth.deletion_proof import store_deletion_proof
 from fanal.application.auth.ports import (
     AuthServices,
+    GoogleIdentity,
     GoogleSignInError,
     GoogleSignInServices,
     PendingGoogleSignIn,
@@ -37,6 +44,11 @@ from fanal.domain.oauth import (
 from fanal.domain.users import is_valid_name, normalize_email, normalize_name
 
 logger = logging.getLogger(__name__)
+
+DELETION_STATE_PREFIX = "suppression."
+"""Start of the state of a proof before a deletion. When the browser comes back without its cookie,
+it tells that the user left from their profile, not from the sign-in page. It chooses the page to
+open and nothing else: anyone can write it."""
 
 
 @dataclass(frozen=True)
@@ -61,6 +73,8 @@ class GoogleSignInFailure(StrEnum):
     """Google sent another error, refused the code or could not be reached, its token was not
     valid, it did not verify the address, it verified another address than the account that
     signs in again, or the address is the one of the shared demo account."""
+    OTHER_ACCOUNT = "other-account"
+    """Google verified another address than the account to delete."""
 
 
 @dataclass(frozen=True)
@@ -79,8 +93,8 @@ class GoogleCallback:
 
 @dataclass(frozen=True)
 class GoogleSignInOutcome:
-    """End of a sign-in with Google: the session it opened, the address to sign up, or why it
-    failed."""
+    """End of a sign-in with Google: the session it opened, the address to sign up, the proof
+    before a deletion, or why it failed."""
 
     return_path: str | None
     """Page of the web app that the start asked for, or none when the browser came back
@@ -89,7 +103,12 @@ class GoogleSignInOutcome:
     sign_up: str | None = None
     """Address that Google verified without an account, sealed for the cookie of the step of the
     sign-up."""
+    deletion_proof: str | None = None
+    """Token of the proof of a user who is about to delete their account, for its cookie."""
     failure: GoogleSignInFailure | None = None
+    is_for_deletion: bool = False
+    """Whether the browser comes back to prove who the user is before a deletion, whatever the
+    end: it then goes to their profile, never to the sign-in page."""
 
 
 def begin_google_sign_in(
@@ -99,24 +118,29 @@ def begin_google_sign_in(
     redirect_uri: str,
     services: GoogleSignInServices,
     email: str | None = None,
+    deleting_user_id: uuid.UUID | None = None,
 ) -> GoogleSignInStart:
     """Draw the state, the nonce and the PKCE verifier of a new sign-in, and return the address
     of Google with the pending sign-in sealed for the cookie of the browser.
 
     With `email`, the address of an account that signs in again, Google offers that account
-    first, and the end opens a session only if Google verifies that address. Nothing is stored:
-    the cookie alone carries the sign-in, so that only the browser that started it can end it.
+    first, and the end opens a session only if Google verifies that address. With
+    `deleting_user_id`, the end opens no session: it stores the proof of that user, who is about
+    to delete their account. Nothing is stored here: the cookie alone carries the sign-in, so that
+    only the browser that started it can end it.
     """
     verifier = secrets.token_urlsafe(VERIFIER_BYTES)
     expected_email = None if email is None else normalize_email(email)
+    state_prefix = "" if deleting_user_id is None else DELETION_STATE_PREFIX
     pending = PendingGoogleSignIn(
-        state=draw_token(),
+        state=f"{state_prefix}{draw_token()}",
         nonce=draw_token(),
         code_verifier=verifier,
         persistent=persistent,
         return_path=return_path,
         expires_at=services.clock.now() + SIGN_IN_LIFETIME,
         email=expected_email,
+        deleting_user_id=deleting_user_id,
     )
     url = services.google.authorization_url(
         redirect_uri=redirect_uri,
@@ -143,10 +167,54 @@ def is_same_state(pending: PendingGoogleSignIn, state: str | None) -> bool:
     return state is not None and hmac.compare_digest(pending.state, state)
 
 
+def is_deletion_state(state: str | None) -> bool:
+    """Tell whether the state that Google sent back is the one of a proof before a deletion."""
+    return state is not None and state.startswith(DELETION_STATE_PREFIX)
+
+
+def is_for_deletion(*, pending: PendingGoogleSignIn | None, state: str | None) -> bool:
+    """Tell whether the browser left to prove who the user is before a deletion: its cookie knows,
+    or else the state that Google sent back."""
+    if pending is None:
+        return is_deletion_state(state)
+    return pending.deleting_user_id is not None
+
+
 def is_expected_address(pending: PendingGoogleSignIn, email: str) -> bool:
     """Tell whether Google verified the address that the pending sign-in expects: any address
     when it expects none, or else that one, normalized."""
     return pending.email is None or pending.email == email
+
+
+async def read_identity(
+    *,
+    callback: GoogleCallback,
+    pending: PendingGoogleSignIn,
+    google: GoogleSignInServices,
+    now: datetime,
+) -> GoogleIdentity | GoogleSignInFailure:
+    """Exchange the code that the browser brings back, and return who Google says signed in, with
+    an address that Google verified, or why there is no one."""
+    if callback.error == ACCESS_DENIED:
+        return GoogleSignInFailure.REFUSED
+    if callback.error is not None or not callback.code:
+        logger.warning("Google sent the browser back with the error %r.", callback.error)
+        return GoogleSignInFailure.FAILED
+    try:
+        identity = await google.google.identity_of(
+            code=callback.code,
+            code_verifier=pending.code_verifier,
+            redirect_uri=callback.redirect_uri,
+            nonce=pending.nonce,
+            now=now,
+        )
+    except GoogleSignInError as error:
+        logger.warning("A sign-in with Google failed: %s", error)
+        return GoogleSignInFailure.FAILED
+    if not identity.email_verified:
+        logger.warning("Google did not verify the address of an account that signed in.")
+        return GoogleSignInFailure.FAILED
+    return identity
 
 
 async def finish_google_sign_in(
@@ -158,7 +226,8 @@ async def finish_google_sign_in(
     The session lasts as the user chose at the start. A success forgets the failed sign-ins of
     the address. The shared demo account, which belongs to no one, is never signed in this way.
     An address without an account opens no session: it comes back sealed for the step of the
-    sign-up, with the name that Google gave and the choice to stay signed in.
+    sign-up, with the name that Google gave and the choice to stay signed in. A user who is about
+    to delete their account gets the token of their proof, and no session.
     """
     now = auth.clock.now()
     pending = None if callback.sealed is None else google.seal.unseal(callback.sealed, now=now)
@@ -166,32 +235,30 @@ async def finish_google_sign_in(
         return GoogleSignInOutcome(
             return_path=None if pending is None else pending.return_path,
             failure=GoogleSignInFailure.EXPIRED,
+            is_for_deletion=is_for_deletion(pending=pending, state=callback.state),
         )
 
     def failure(reason: GoogleSignInFailure) -> GoogleSignInOutcome:
-        return GoogleSignInOutcome(return_path=pending.return_path, failure=reason)
-
-    if callback.error == ACCESS_DENIED:
-        return failure(GoogleSignInFailure.REFUSED)
-    if callback.error is not None or not callback.code:
-        logger.warning("Google sent the browser back with the error %r.", callback.error)
-        return failure(GoogleSignInFailure.FAILED)
-    try:
-        identity = await google.google.identity_of(
-            code=callback.code,
-            code_verifier=pending.code_verifier,
-            redirect_uri=callback.redirect_uri,
-            nonce=pending.nonce,
-            now=now,
+        return GoogleSignInOutcome(
+            return_path=pending.return_path,
+            failure=reason,
+            is_for_deletion=pending.deleting_user_id is not None,
         )
-    except GoogleSignInError as error:
-        logger.warning("A sign-in with Google failed: %s", error)
-        return failure(GoogleSignInFailure.FAILED)
-    if not identity.email_verified:
-        logger.warning("Google did not verify the address of an account that signed in.")
-        return failure(GoogleSignInFailure.FAILED)
+
+    identity = await read_identity(callback=callback, pending=pending, google=google, now=now)
+    if isinstance(identity, GoogleSignInFailure):
+        return failure(identity)
 
     email = normalize_email(identity.email)
+    if pending.deleting_user_id is not None:
+        proof = await store_deletion_proof(
+            user_id=pending.deleting_user_id, verified_email=email, auth=auth, now=now
+        )
+        if proof is None:
+            return failure(GoogleSignInFailure.OTHER_ACCOUNT)
+        return GoogleSignInOutcome(
+            return_path=pending.return_path, deletion_proof=proof, is_for_deletion=True
+        )
     if not is_expected_address(pending, email):
         logger.warning("Google verified another address than the account that signs in again.")
         return failure(GoogleSignInFailure.FAILED)
