@@ -6,13 +6,21 @@ import { REVIEW_COMMENT_MAX_LENGTH } from '../../../../constants/reviews';
 import { useFocusWhen } from '../../../../hooks/useFocusWhen/useFocusWhen';
 import { CANCEL_TEXTS, REVIEW_TEXTS } from '../../constants/texts';
 import type { CancelRefusal, ReviewVerdict } from '../../types';
-import { getCommentLabel, getDecisionTexts, getMissingCommentText } from '../../utils/decision';
+import {
+  getCommentHint,
+  getCommentLabel,
+  getDecisionTexts,
+  getMissingCommentText,
+} from '../../utils/decision';
 import { DASHBOARD_LINK_CLASS_NAME, SECONDARY_LINK_CLASS_NAME } from './constants';
 import * as styles from './DecisionCard.css';
 
 /** Props of {@link DecisionCard}. */
 export interface DecisionCardProps {
-  /** First name of the member who submitted the post, such as "Hugo"; « l’auteur » without one. */
+  /**
+   * First name of the member who submitted the post, such as "Hugo"; none once they deleted their
+   * account: the card then names no one, and tells that no one receives an e-mail.
+   */
   firstName?: string;
   /** When the post goes out, such as « le jeudi 10 décembre à 09 h 30 », once approved. */
   plannedOn?: string;
@@ -190,6 +198,7 @@ export function DecisionCard({
       <TextArea
         ref={commentRef}
         label={getCommentLabel(firstName)}
+        hint={getCommentHint(firstName)}
         placeholder={REVIEW_TEXTS.commentPlaceholder}
         rows={4}
         maxLength={REVIEW_COMMENT_MAX_LENGTH}

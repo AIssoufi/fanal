@@ -33,22 +33,11 @@ export function toDecisionOutcome(error: unknown): DecisionOutcome {
   return isPastDate ? DECISION_OUTCOMES.pastDate : DECISION_OUTCOMES.notReady;
 }
 
-/**
- * Writes the name of the member whom a decision goes to at the start of a sentence.
- *
- * @param firstName First name of that member, possibly missing.
- * @returns "Hugo", or « L’auteur » without a name.
- */
-function nameAtStart(firstName: string | undefined): string {
-  const name = firstName ?? REVIEW_TEXTS.author;
-  return name.charAt(0).toUpperCase() + name.slice(1);
-}
-
 /** Parameters of {@link getDecisionTexts}. */
 export interface GetDecisionTextsParams {
   /** Decision made. */
   verdict: ReviewVerdict;
-  /** First name of the member who submitted the post, possibly missing. */
+  /** First name of the member who submitted the post, missing once they deleted their account. */
   firstName: string | undefined;
   /** When the post goes out, such as « le jeudi 10 décembre à 09 h 30 », possibly missing. */
   plannedOn: string | undefined;
@@ -67,45 +56,60 @@ export interface DecisionTexts {
  *
  * @param params The decision, the first name of the member it goes to and the planned date.
  * @returns « Publication validée » with « Elle partira le jeudi 10 décembre à 09 h 30. Un e-mail
- *   prévient Hugo. », or « Modifications demandées » with « Hugo reçoit votre commentaire. … ».
+ *   prévient Hugo. », or « Modifications demandées » with « Hugo reçoit votre commentaire. … ». No
+ *   one receives an e-mail once that member deleted their account, and the text says so.
  */
 export function getDecisionTexts({
   verdict,
   firstName,
   plannedOn,
 }: GetDecisionTextsParams): DecisionTexts {
-  const name = nameAtStart(firstName);
   if (verdict === 'approved') {
     const goesOut = plannedOn
       ? `${REVIEW_TEXTS.goesOut} ${plannedOn}.`
       : REVIEW_TEXTS.goesOutAtPlannedTime;
-    return {
-      title: REVIEW_TEXTS.approvedTitle,
-      text: `${goesOut} ${REVIEW_TEXTS.emailWarns} ${firstName ?? REVIEW_TEXTS.author}.`,
-    };
+    const email = firstName ? `${REVIEW_TEXTS.emailWarns} ${firstName}.` : REVIEW_TEXTS.noEmail;
+    return { title: REVIEW_TEXTS.approvedTitle, text: `${goesOut} ${email}` };
   }
   return {
     title: REVIEW_TEXTS.changesTitle,
-    text: `${name} ${REVIEW_TEXTS.receivesComment} ${REVIEW_TEXTS.backToDrafts}`,
+    text: firstName
+      ? `${firstName} ${REVIEW_TEXTS.receivesComment} ${REVIEW_TEXTS.backToDrafts}`
+      : REVIEW_TEXTS.backToTeamDrafts,
   };
 }
 
 /**
  * Writes the label of the comment, for the member whom the decision goes to.
  *
- * @param firstName Their first name, possibly missing.
- * @returns « Commentaire pour Hugo », or « Commentaire pour l’auteur ».
+ * @param firstName Their first name, missing once they deleted their account.
+ * @returns « Commentaire pour Hugo », or « Commentaire » when no one receives it.
  */
 export function getCommentLabel(firstName: string | undefined): string {
-  return `${REVIEW_TEXTS.commentFor} ${firstName ?? REVIEW_TEXTS.author}`;
+  return firstName ? `${REVIEW_TEXTS.commentFor} ${firstName}` : REVIEW_TEXTS.comment;
+}
+
+/**
+ * Writes the help of the comment, which tells where the post goes when no one receives it.
+ *
+ * @param firstName First name of the member whom the decision goes to, missing once they deleted
+ *   their account.
+ * @returns « La publication revient dans les brouillons de l’espace. … », or `undefined` for a
+ *   member who receives the comment.
+ */
+export function getCommentHint(firstName: string | undefined): string | undefined {
+  return firstName ? undefined : REVIEW_TEXTS.backToTeamDrafts;
 }
 
 /**
  * Writes what a request of changes without a comment lacks.
  *
- * @param firstName First name of the member whom the decision goes to, possibly missing.
- * @returns « Expliquez à Hugo ce qu’il faut changer. », or « … à l’auteur … ».
+ * @param firstName First name of the member whom the decision goes to, missing once they deleted
+ *   their account.
+ * @returns « Expliquez à Hugo ce qu’il faut changer. », or « Expliquez ce qu’il faut changer. ».
  */
 export function getMissingCommentText(firstName: string | undefined): string {
-  return `${REVIEW_TEXTS.explainTo} ${firstName ?? REVIEW_TEXTS.author} ${REVIEW_TEXTS.whatToChange}`;
+  return firstName
+    ? `${REVIEW_TEXTS.explainTo} ${firstName} ${REVIEW_TEXTS.whatToChange}`
+    : REVIEW_TEXTS.explain;
 }

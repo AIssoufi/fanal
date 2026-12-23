@@ -2,22 +2,27 @@ import type { PostEventKind } from '../../../api/types';
 
 /**
  * Texts of the Review screen, from the Review mockup, and those validated in
- * `docs/maquettes/textes.md`. Those absent from both, to be validated by Adam: the fallback
- * « l’auteur » without the name of the member who submitted, the dates of another year and the
- * messages of a decision that fails but those of a decision taken or a past date.
+ * `docs/maquettes/textes.md`. Those absent from both, to be validated by Adam: the dates of another
+ * year and the messages of a decision that fails but those of a decision taken or a past date.
+ * The decision of issue 263 gives `comment` and `backToTeamDrafts`; `explain`, `noEmail` and
+ * `pastDateWithoutAuthor` follow it until the designer answers.
  */
 export const REVIEW_TEXTS = {
   back: 'Tableau de bord',
   submittedBy: 'Soumise par',
-  submitted: 'Soumise',
   planned: 'prévue',
   preview: 'Voir l’aperçu par réseau',
   backToReview: 'Retour aux publications à valider',
   decision: 'Votre décision',
   commentFor: 'Commentaire pour',
+  /** Label of the comment, and its help, on the post of a member who deleted their account. */
+  comment: 'Commentaire',
+  backToTeamDrafts:
+    'La publication revient dans les brouillons de l’espace. Personne ne reçoit d’e-mail.',
   commentPlaceholder: 'Facultatif pour valider, nécessaire pour demander des modifications',
   explainTo: 'Expliquez à',
   whatToChange: 'ce qu’il faut changer.',
+  explain: 'Expliquez ce qu’il faut changer.',
   approve: 'Valider et programmer',
   requestChanges: 'Demander des modifications',
   approvedTitle: 'Publication validée',
@@ -25,19 +30,20 @@ export const REVIEW_TEXTS = {
   goesOutAtPlannedTime: 'Elle partira à l’heure prévue.',
   /** « Un e-mail prévient Hugo. », decision 1.9 of `docs/maquettes/decisions-6-decembre.md`. */
   emailWarns: 'Un e-mail prévient',
+  noEmail: 'Personne ne reçoit d’e-mail.',
   changesTitle: 'Modifications demandées',
   receivesComment: 'reçoit votre commentaire.',
   backToDrafts: 'La publication revient dans ses brouillons jusqu’à sa nouvelle soumission.',
   backToDashboard: 'Retour au tableau de bord',
   history: 'Historique',
-  author: 'l’auteur',
-  formerMember: 'Un ancien membre',
   failed: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
   retry: 'Réessayer',
   alreadyDecided: 'Cette publication a déjà reçu une décision. Rechargez la page pour la voir.',
   /** « Sa date prévue est passée. Demandez des modifications pour que Hugo Martin choisisse… ». */
   pastDateStart: 'Sa date prévue est passée. Demandez des modifications pour que',
   pastDateEnd: 'choisisse une nouvelle date.',
+  pastDateWithoutAuthor:
+    'Sa date prévue est passée. Demandez des modifications pour choisir une nouvelle date.',
   notReady: 'Cette publication ne peut pas partir telle quelle\u00a0: demandez des modifications.',
 } as const;
 

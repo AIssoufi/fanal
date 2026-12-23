@@ -17,8 +17,8 @@ export interface UseReviewDecisionParams {
   /** Id of the post that waits for a review. */
   postId: string;
   /**
-   * Name of the member who submitted the post, whom the message of a past date names; « l’auteur »
-   * without it.
+   * Name of the member who submitted the post, whom the message of a past date names; none
+   * once they deleted their account.
    */
   submitterName?: string;
   /**

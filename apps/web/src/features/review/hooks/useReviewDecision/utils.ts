@@ -7,7 +7,7 @@ import { INFO_MESSAGES } from './constants';
 export interface GetInfoMessageParams {
   /** Outcome of the refused decision. */
   outcome: DecisionOutcome;
-  /** Name of the member who submitted the post; « l’auteur » when it is missing or blank. */
+  /** Name of the member who submitted the post; missing once they deleted their account. */
   submitterName?: string;
 }
 
@@ -28,6 +28,7 @@ export function getInfoMessage({
     return INFO_MESSAGES[outcome];
   }
   const name = submitterName?.trim() ?? '';
-  const who = name === '' ? REVIEW_TEXTS.author : name;
-  return `${REVIEW_TEXTS.pastDateStart} ${who} ${REVIEW_TEXTS.pastDateEnd}`;
+  return name === ''
+    ? REVIEW_TEXTS.pastDateWithoutAuthor
+    : `${REVIEW_TEXTS.pastDateStart} ${name} ${REVIEW_TEXTS.pastDateEnd}`;
 }

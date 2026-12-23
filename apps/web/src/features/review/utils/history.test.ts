@@ -129,7 +129,7 @@ describe('formatSubmissionLine', () => {
     ).toBe('Soumise par Hugo Martin hier à 17 h 42 · prévue le jeudi 10 décembre à 09 h 30');
   });
 
-  it('leaves out the name of a member who deleted their account', () => {
+  it('names a member who deleted their account « un ancien membre »', () => {
     expect(
       formatSubmissionLine({
         submission: eventOf({ member: null }),
@@ -137,7 +137,7 @@ describe('formatSubmissionLine', () => {
         timeZone: PARIS,
         now: NOW,
       }),
-    ).toBe('Soumise hier à 17 h 42 · prévue le jeudi 10 décembre à 09 h 30');
+    ).toBe('Soumise par un ancien membre hier à 17 h 42 · prévue le jeudi 10 décembre à 09 h 30');
   });
 
   it('writes the planned date alone, capitalized, without a submission', () => {

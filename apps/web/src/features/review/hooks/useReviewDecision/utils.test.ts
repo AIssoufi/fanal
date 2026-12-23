@@ -9,11 +9,14 @@ describe('getInfoMessage', () => {
     );
   });
 
-  it.each([undefined, '', '   '])('names the author without a name %j', (submitterName) => {
-    expect(getInfoMessage({ outcome: 'pastDate', submitterName })).toBe(
-      'Sa date prévue est passée. Demandez des modifications pour que l’auteur choisisse une nouvelle date.',
-    );
-  });
+  it.each([undefined, '', '   '])(
+    'names no one for a member without a name %j',
+    (submitterName) => {
+      expect(getInfoMessage({ outcome: 'pastDate', submitterName })).toBe(
+        'Sa date prévue est passée. Demandez des modifications pour choisir une nouvelle date.',
+      );
+    },
+  );
 
   it('tells that another decision was taken', () => {
     expect(getInfoMessage({ outcome: 'decided', submitterName: 'Hugo Martin' })).toBe(

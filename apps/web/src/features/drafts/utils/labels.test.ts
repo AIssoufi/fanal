@@ -110,8 +110,10 @@ describe('formatChange', () => {
     );
   });
 
-  it.each([null, undefined, '  '])('leaves out an author %j', (authorName) => {
-    expect(formatChange({ changedAgo: 'hier', authorName })).toBe('Modifié hier');
+  it.each([null, undefined, '  '])('names an author %j « un ancien membre »', (authorName) => {
+    expect(formatChange({ changedAgo: 'hier', authorName })).toBe(
+      'Modifié hier par un ancien membre',
+    );
   });
 
   it.each([undefined, ''])('writes nothing for an unknown date %j', (changedAgo) => {
