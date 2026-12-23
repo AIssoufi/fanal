@@ -118,7 +118,9 @@ describe('AccountSettingsRoute', () => {
     });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Comptes et équipe' })).toHaveFocus();
-    expect(await screen.findByText('Compte déconnecté.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Compte déconnecté : Fanal ne publie plus sur ce compte.'),
+    ).toBeInTheDocument();
     const accounts = screen.getByRole('region', { name: 'Comptes connectés' });
     await waitFor(() => {
       expect(within(accounts).getAllByRole('article')).toHaveLength(4);

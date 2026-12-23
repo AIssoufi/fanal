@@ -248,8 +248,8 @@ export const DISCONNECT_ACCOUNT_TEXTS = {
   statsKept: 'Les statistiques passées sont conservées.',
   confirm: 'Oui, déconnecter',
   keep: 'Garder le compte',
-  /** Absent from the mockup, which goes back to the accounts: the toast once disconnected. */
-  done: 'Compte déconnecté.',
+  /** Toast once disconnected, from `docs/maquettes/textes.md`: the mockup draws none. */
+  done: 'Compte déconnecté\u00a0: Fanal ne publie plus sur ce compte.',
   /** Absent from the mockup, as the failure of a reconnection says it. */
   failed: 'Le compte n’a pas pu être déconnecté. Réessayez.',
 } as const;

@@ -20,6 +20,9 @@ const SETTINGS_PAGE = new RegExp(`/comptes/${ID}$`, 'u');
 /** Name of the page in Fanal once the journey renamed it. */
 const NEW_NAME = 'Lumen Pro';
 
+/** Toast once the page is disconnected, with its no-break space. */
+const DISCONNECTED = 'Compte déconnecté\u00a0: Fanal ne publie plus sur ce compte.';
+
 /** Address of the accounts page once the network sent the browser back with an account. */
 const CONNECTED_PAGE =
   /\/comptes\?connecte=[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
@@ -149,7 +152,10 @@ test('connects a LinkedIn page, changes its settings, then disconnects it', asyn
     await expect(page).toHaveURL(`${WEB_URL}/comptes`);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(main.getByRole('heading', { level: 1, name: 'Comptes et équipe' })).toBeFocused();
-    await expect(page.getByText('Compte déconnecté.')).toBeVisible();
+    const toast = page.getByText(DISCONNECTED);
+    await expect(toast).toBeVisible();
+    // Playwright reads any space as a plain one: only the raw text shows the no-break space.
+    expect(await toast.textContent()).toBe(DISCONNECTED);
     await expect(main.getByText('Aucun compte connecté')).toBeVisible();
     await expect(main.getByRole('article')).toHaveCount(0);
   });
