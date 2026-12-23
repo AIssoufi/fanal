@@ -95,6 +95,39 @@ class DemoAccountLockedError(AuthError):
         super().__init__("The shared demo account keeps its e-mail address and its password.")
 
 
+class DemoAccountDeletionError(DemoAccountLockedError):
+    """The shared account of the demo cannot be deleted. The detail is the text of the designer,
+    in French, since the deletion can also be asked for by a direct call."""
+
+    def __init__(self) -> None:
+        AuthError.__init__(
+            self,
+            "Compte de démonstration partagé : il ne se supprime pas. Rien n’est supprimé.",
+        )
+
+
+class DeletionPasswordError(AuthError):
+    """The password given to delete an account is wrong."""
+
+    def __init__(self) -> None:
+        super().__init__("The password is wrong: nothing is deleted.")
+
+
+class DeletionProofMissingError(AuthError):
+    """A deletion came without a password, and the browser holds no proof from Google, or one that
+    served already."""
+
+    def __init__(self) -> None:
+        super().__init__("Confirm with Google first: nothing is deleted.")
+
+
+class DeletionProofExpiredError(AuthError):
+    """The proof from Google of a deletion is too old."""
+
+    def __init__(self) -> None:
+        super().__init__("The proof from Google expired: nothing is deleted, confirm again.")
+
+
 class GoogleSignUpExpiredError(AuthError):
     """The browser has no address that Google verified for a sign-up, or it waited too long:
     the user must sign in with Google again."""

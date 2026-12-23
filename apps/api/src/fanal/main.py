@@ -34,6 +34,7 @@ from fanal.api.posts.hashtags import router as hashtags_router
 from fanal.api.posts.mentions import router as mentions_router
 from fanal.api.posts.router import router as posts_router
 from fanal.api.problems import install_problem_handlers, use_problem_media_type
+from fanal.api.profile.deletion import router as deletion_router
 from fanal.api.profile.router import router as profile_router
 from fanal.api.simulator.router import router as simulator_router
 from fanal.api.stats.router import router as stats_router
@@ -159,6 +160,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(google_sign_in_router)
     app.include_router(profile_router)
+    app.include_router(deletion_router)
     app.include_router(posts_router)
     app.include_router(hashtags_router)
     app.include_router(mentions_router)

@@ -61,10 +61,12 @@ class SqlTeamRepository:
 
     async def count_admins_for_update(self, workspace_id: uuid.UUID) -> int:
         """Return how many admins a workspace has, locking their memberships until the end of
-        the transaction: a change waiting on them counts again once they are released."""
+        the transaction: a change waiting on them counts again once they are released. The order
+        of the locks is the one of the deletion of an account, so that neither blocks the other."""
         query = (
             select(Membership.id)
             .where(Membership.workspace_id == workspace_id, Membership.role == Role.ADMIN)
+            .order_by(Membership.id)
             .with_for_update()
         )
         return len((await self._session.execute(query)).all())

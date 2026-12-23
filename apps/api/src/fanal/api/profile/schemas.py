@@ -11,6 +11,7 @@ from fanal.api.auth.schemas import (
     EXAMPLE_EMAIL,
     EXAMPLE_NAME,
     EXAMPLE_PASSWORD,
+    EXAMPLE_WORKSPACE,
     Email,
     Name,
     NewPassword,
@@ -141,3 +142,44 @@ class PasswordChangeRequest(BaseModel):
         examples=[EXAMPLE_PASSWORD],
     )
     new_password: NewPassword
+
+
+class DeletionPreviewResponse(BaseModel):
+    """What the dialog "Supprimer votre compte ?" needs to say what leaves and what stays."""
+
+    workspace_name: str = Field(description="Workspace of the user.", examples=[EXAMPLE_WORKSPACE])
+    other_members: int = Field(
+        ge=0,
+        description=(
+            "Members of the workspace besides the user; an invitation without an answer is not "
+            "one. With none, the workspace is deleted with the account: its posts, its media and "
+            "its accounts."
+        ),
+        examples=[2],
+    )
+    is_only_admin: bool = Field(
+        description=(
+            "Whether the user is the only admin of a workspace that has other members: the "
+            "deletion is refused until another member is an admin."
+        ),
+        examples=[False],
+    )
+
+
+class DeletionRequest(BaseModel):
+    """Dialog "Supprimer votre compte ?": one of the two proofs is enough."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"password": EXAMPLE_PASSWORD}, {"password": None}]}
+    )
+
+    password: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=PASSWORD_MAX_LENGTH,
+        description=(
+            "Password of the account. Null, or left out, after a confirmation with Google, whose "
+            "proof is in the `fanal_deletion_proof` cookie."
+        ),
+        examples=[EXAMPLE_PASSWORD],
+    )

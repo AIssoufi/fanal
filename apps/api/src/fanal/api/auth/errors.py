@@ -7,11 +7,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from fanal.api.auth.cookies import clear_refresh_cookie
-from fanal.api.auth.google_redirects import clear_sign_up_cookie
+from fanal.api.auth.google_redirects import clear_deletion_cookie, clear_sign_up_cookie
 from fanal.api.problems import ProblemError, ValidationIssue, problem_response
 from fanal.application.auth.errors import (
     AuthError,
     CurrentPasswordMissingError,
+    DeletionPasswordError,
+    DeletionProofExpiredError,
+    DeletionProofMissingError,
     DemoAccountLockedError,
     DemoUnavailableError,
     EmailTakenError,
@@ -38,6 +41,12 @@ BEARER_CHALLENGE = "Bearer"
 
 CURRENT_PASSWORD_FIELD = "current_password"  # noqa: S105 (name of a field)
 """Field of the current password in the body of `POST /me/password`."""
+
+PASSWORD_FIELD = "password"  # noqa: S105 (name of a field)
+"""Field of the password in the body of `POST /me/deletion`."""
+
+WRONG_PASSWORD_CODE = "wrong_password"  # noqa: S105 (code of a refusal)
+"""Code of a password that is not the one of the account."""
 
 MISSING_CODE = "missing"
 """Code of a field that the body must give, as Pydantic names it."""
@@ -103,9 +112,35 @@ def problem_for(error: AuthError) -> ProblemError:
                 detail="Some values break the rules of the API.",
                 errors=[
                     ValidationIssue(
-                        field=CURRENT_PASSWORD_FIELD, code="wrong_password", message=str(error)
+                        field=CURRENT_PASSWORD_FIELD, code=WRONG_PASSWORD_CODE, message=str(error)
                     )
                 ],
+            )
+        case DeletionPasswordError():
+            return ProblemError(
+                status=HTTPStatus.UNPROCESSABLE_CONTENT,
+                code="invalid-request",
+                title="Invalid request",
+                detail="Some values break the rules of the API.",
+                errors=[
+                    ValidationIssue(
+                        field=PASSWORD_FIELD, code=WRONG_PASSWORD_CODE, message=str(error)
+                    )
+                ],
+            )
+        case DeletionProofMissingError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="google-proof-missing",
+                title="No proof from Google",
+                detail=str(error),
+            )
+        case DeletionProofExpiredError():
+            return ProblemError(
+                status=HTTPStatus.CONFLICT,
+                code="google-proof-expired",
+                title="Proof from Google expired",
+                detail=str(error),
             )
         case CurrentPasswordMissingError():
             return ProblemError(
@@ -170,8 +205,8 @@ def problem_for(error: AuthError) -> ProblemError:
 
 
 async def handle_auth_error(_request: Request, error: Exception) -> JSONResponse:
-    """Answer a refusal of the authentication; a closed session or an expired sign-up with Google
-    also drops its cookie."""
+    """Answer a refusal of the authentication; a closed session, an expired sign-up with Google or
+    a proof from Google that serves no more also drops its cookie."""
     if not isinstance(error, AuthError):
         raise error
     problem = problem_for(error)
@@ -180,6 +215,8 @@ async def handle_auth_error(_request: Request, error: Exception) -> JSONResponse
         clear_refresh_cookie(response)
     if isinstance(error, GoogleSignUpExpiredError):
         clear_sign_up_cookie(response)
+    if isinstance(error, DeletionProofMissingError | DeletionProofExpiredError):
+        clear_deletion_cookie(response)
     return response
 
 
