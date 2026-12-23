@@ -1,6 +1,6 @@
+import { Icon } from '@fanal/ui';
 import type { ReactNode } from 'react';
 
-import { ALERT_ICON_GRID_PX, ALERT_ICON_MARK_PATH, ALERT_ICON_STROKE_WIDTH } from './constants';
 import * as styles from './FormAlert.css';
 
 /** Props of {@link FormAlert}. */
@@ -21,19 +21,7 @@ export function FormAlert({ children }: FormAlertProps) {
 
   return (
     <p role="alert" className={styles.alert}>
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className={styles.icon}
-        viewBox={`0 0 ${String(ALERT_ICON_GRID_PX)} ${String(ALERT_ICON_GRID_PX)}`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={ALERT_ICON_STROKE_WIDTH}
-        strokeLinecap="round"
-      >
-        <circle cx="12" cy="12" r="9" />
-        <path d={ALERT_ICON_MARK_PATH} />
-      </svg>
+      <Icon name="alert" className={styles.icon} />
       <span>{children}</span>
     </p>
   );

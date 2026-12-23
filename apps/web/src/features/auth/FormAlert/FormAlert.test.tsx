@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { findAxeViolations } from '../../../test/axe';
 import { FormAlert } from './FormAlert';
+import * as styles from './FormAlert.css';
 
 describe('FormAlert', () => {
   it('announces the error as an alert', async () => {
@@ -18,6 +19,15 @@ describe('FormAlert', () => {
     render(<FormAlert>Erreur</FormAlert>);
 
     expect(screen.getByRole('alert').querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('draws the alert icon of the kit, with its stroke of 1.8', () => {
+    render(<FormAlert>Erreur</FormAlert>);
+
+    const icon = screen.getByRole('alert').querySelector('svg');
+    expect(icon).toHaveAttribute('stroke-width', '1.8');
+    expect(icon).toHaveAttribute('stroke', 'currentColor');
+    expect(icon).toHaveClass(styles.icon);
   });
 
   it.each([undefined, null, ''])('renders nothing for %j', (message) => {
