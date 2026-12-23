@@ -20,7 +20,14 @@ const VIEWER = {
   password: 'Bobine2026',
 } as const;
 
-test('turns a viewer into an editor from the team', async ({ browser, page, request }) => {
+/** Text of the draft that the editor leaves in the workspace. */
+const DRAFT_TEXT = 'Les nouvelles navettes sont arrivées à l’atelier.';
+
+test('turns a viewer into an editor from the team, until they delete their account', async ({
+  browser,
+  page,
+  request,
+}) => {
   await signUpThroughApi({ request, account: ADMIN_ACCOUNT });
   await signInThroughApi({ page, account: ADMIN_ACCOUNT });
   const viewerContext = await browser.newContext({ baseURL: WEB_URL });
@@ -84,6 +91,46 @@ test('turns a viewer into an editor from the team', async ({ browser, page, requ
         'Seul administrateur de l’espace. Nommez-en un autre avant de changer votre rôle.',
       ),
     ).toBeVisible();
+  });
+
+  await test.step('asks the only admin to name another one before they delete their account', async () => {
+    await page.goto('/profil');
+    await main.getByRole('button', { name: 'Supprimer mon compte' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Nommez d’abord un autre administrateur' });
+    await expect(
+      dialog.getByText(
+        `Vous êtes la seule personne à administrer l’espace ${ADMIN_ACCOUNT.workspaceName}, et une autre personne en fait partie.`,
+      ),
+    ).toBeVisible();
+    expect(await findAxeViolations(page)).toEqual([]);
+    await dialog.getByRole('link', { name: 'Ouvrir Comptes et équipe' }).click();
+
+    await expect(page).toHaveURL('/comptes');
+  });
+
+  await test.step('keeps the draft of the editor who deletes their account, without their name', async () => {
+    await viewerPage.goto('/publier');
+    await viewerPage.getByRole('textbox', { name: 'Contenu' }).fill(DRAFT_TEXT);
+    // The text saves itself, and the draft then takes the address of its post.
+    await expect(viewerPage).toHaveURL(/\/publier\/.+/u);
+
+    await viewerPage.goto('/profil');
+    await viewerPage.getByRole('button', { name: 'Supprimer mon compte' }).click();
+    const dialog = viewerPage.getByRole('dialog', { name: /^Supprimer votre compte/u });
+    await expect(
+      dialog.getByText(`Votre place dans l’équipe de ${ADMIN_ACCOUNT.workspaceName}`),
+    ).toBeVisible();
+    await dialog.getByLabel('Mot de passe', { exact: true }).fill(VIEWER.password);
+    await dialog.getByRole('button', { name: 'Supprimer définitivement' }).click();
+    await expect(viewerPage.getByText('Compte supprimé')).toBeVisible();
+
+    await page.goto('/brouillons');
+    await expect(main.getByText(DRAFT_TEXT)).toBeVisible();
+    await expect(main.getByText(/^Modifié .* par un ancien membre$/u)).toBeVisible();
+    await page.goto('/comptes');
+    await expect(main.getByText(ADMIN_ACCOUNT.name).first()).toBeVisible();
+    await expect(main.getByText(VIEWER.name)).toHaveCount(0);
   });
 
   await viewerContext.close();
