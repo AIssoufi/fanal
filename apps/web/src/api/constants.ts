@@ -69,6 +69,9 @@ export const GOOGLE_SIGN_UP_QUERY_KEY = ['google-sign-up'] as const;
 /** Key of the profile of the signed-in user in the query cache. */
 export const PROFILE_QUERY_KEY = ['profile'] as const;
 
+/** Key of what the deletion of the account of the user removes and leaves, in the query cache. */
+export const DELETION_PREVIEW_QUERY_KEY = ['deletion-preview'] as const;
+
 /** Start of the keys of the lists of posts in the query cache, before their filters. */
 export const POSTS_QUERY_KEY = 'posts';
 

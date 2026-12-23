@@ -83,8 +83,21 @@ export interface MockAuthState {
    * it; `undefined` once the account is created.
    */
   googleSignUp: MockGoogleSignUp | undefined;
+  /**
+   * Proof from Google that a user is who they are, before they delete their account, as its cookie
+   * keeps it; `undefined` without one, or once it served.
+   */
+  deletionProof: MockDeletionProof | undefined;
   /** Tokens handed out so far, to number the next one. */
   tokenCount: number;
+}
+
+/** Proof from Google that the mocks keep before the deletion of an account. */
+export interface MockDeletionProof {
+  /** Id of the account that Google confirmed. */
+  accountId: string;
+  /** When Google confirmed it, in milliseconds since the epoch. */
+  provenAt: number;
 }
 
 /** Google account of a sign-up with Google that the mocks keep, as `GET /auth/google/signup`. */
