@@ -16,6 +16,7 @@ from fanal.application.accounts.errors import (
 from fanal.application.accounts.ports import ConnectionServices, PendingConnection
 from fanal.application.auth.ports import AccessClaims, SessionIdentity
 from fanal.application.auth.tokens import draw_token, hash_token
+from fanal.domain.demo import is_demo_visitor
 from fanal.domain.oauth import (
     ACCESS_DENIED,
     CONNECTION_LIFETIME,
@@ -38,7 +39,7 @@ class ConnectionFailure(StrEnum):
     """The state is unknown, served already, of another network, or came back too late."""
     FAILED = "failed"
     """The network sent another error or refused the code, or the user is no longer an admin of
-    the workspace."""
+    the workspace, or is the shared demo account."""
 
 
 @dataclass(frozen=True)
@@ -105,6 +106,7 @@ async def start_connection(
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
         NoWorkspaceError: When the caller belongs to no workspace.
+        DemoAccountLockedError: When the caller is the shared demo account, whatever its role.
         AccountRoleNotAllowedError: When the caller is not an admin.
     """
     admin = await find_account_admin(caller=caller, members=services.members)
@@ -130,6 +132,7 @@ async def start_reconnection(
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
         NoWorkspaceError: When the caller belongs to no workspace.
+        DemoAccountLockedError: When the caller is the shared demo account, whatever its role.
         AccountRoleNotAllowedError: When the caller is not an admin.
         AccountNotFoundError: When the workspace has no social account of this id.
     """
@@ -154,9 +157,10 @@ def is_alive(*, connection: PendingConnection, network: Network, now: datetime) 
 
 
 async def is_still_admin(*, connection: PendingConnection, services: ConnectionServices) -> bool:
-    """Tell whether the user who started a connection is still an admin of its workspace."""
+    """Tell whether the user who started a connection is still an admin of its workspace, who may
+    connect accounts: the shared demo account never may, even for a connection started before."""
     identity = await services.members.find_identity(connection.user_id)
-    if identity is None:
+    if identity is None or is_demo_visitor(identity.email):
         return False
     is_same_workspace = identity.workspace_id == connection.workspace_id
     return is_same_workspace and identity.role is Role.ADMIN

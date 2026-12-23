@@ -15,8 +15,13 @@ from fanal.application.accounts.connections import (
 )
 from fanal.application.accounts.errors import AccountNotFoundError, AccountRoleNotAllowedError
 from fanal.application.accounts.ports import GrantedAccount
-from fanal.application.auth.errors import InvalidAccessTokenError, NoWorkspaceError
+from fanal.application.auth.errors import (
+    DemoAccountLockedError,
+    InvalidAccessTokenError,
+    NoWorkspaceError,
+)
 from fanal.application.auth.tokens import hash_token
+from fanal.domain.demo import DEMO_VISITOR_EMAIL, DemoLock
 from fanal.domain.oauth import CONNECTION_LIFETIME, code_challenge_of
 from fanal.domain.social_accounts import AccountSettings, AccountStatus, Network
 from fanal.domain.workspaces import Role
@@ -503,3 +508,47 @@ async def test_keeps_a_grant_without_an_end(
     [account] = fakes.posts.posts.accounts
     assert account.expires_at is None
     assert account.token_encrypted == SEAL + LASTING_TOKEN.encode()
+
+
+@pytest.mark.parametrize("role", list(Role))
+async def test_the_shared_demo_account_starts_no_connection_whatever_its_role(
+    fakes: FakeConnectionServices, camille: FakeUser, role: Role
+) -> None:
+    visitor = fakes.posts.add_member(
+        email=DEMO_VISITOR_EMAIL, workspace_id=workspace_of(camille), role=role
+    )
+    expired = fakes.posts.posts.add_account(
+        workspace_id=workspace_of(camille), network=Network.TIKTOK, status=AccountStatus.EXPIRED
+    )
+
+    with pytest.raises(DemoAccountLockedError, match=DemoLock.NETWORKS):
+        await connect(fakes, visitor)
+    with pytest.raises(DemoAccountLockedError, match=DemoLock.NETWORKS):
+        await start_reconnection(
+            caller=caller_of(visitor),
+            account_id=expired.id,
+            redirect_uri=callback_of,
+            services=fakes.services,
+        )
+
+    assert fakes.network.authorizations == []
+    assert fakes.connections.by_hash == {}
+    assert expired.status is AccountStatus.EXPIRED
+    assert fakes.posts.auth.unit_of_work.commits == 0
+
+
+async def test_the_shared_demo_account_ends_no_connection_started_before(
+    fakes: FakeConnectionServices, camille: FakeUser
+) -> None:
+    state = await connect(fakes, camille)
+    [connection] = fakes.connections.by_hash.values()
+    visitor = fakes.posts.add_member(
+        email=DEMO_VISITOR_EMAIL, workspace_id=workspace_of(camille), role=Role.ADMIN
+    )
+    fakes.connections.by_hash[hash_token(state)] = replace(connection, user_id=visitor.id)
+
+    outcome = await finish(fakes, state=state)
+
+    assert outcome == failed(ConnectionFailure.FAILED)
+    assert fakes.network.exchanges == []
+    assert fakes.posts.posts.accounts == []

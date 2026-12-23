@@ -9,6 +9,7 @@ from fanal.application.emails.messages import SEND_EMAIL_JOB, invitation_payload
 from fanal.application.team.errors import AlreadyMemberError, MemberElsewhereError
 from fanal.application.team.members import find_team_admin
 from fanal.application.team.ports import NewInvitation, TeamServices
+from fanal.domain.demo import DemoLock
 from fanal.domain.invitations import INVITATION_LIFETIME
 from fanal.domain.users import normalize_email
 from fanal.domain.workspaces import Role, review_required
@@ -46,11 +47,12 @@ async def invite_member(
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
         NoWorkspaceError: When the caller belongs to no workspace.
+        DemoAccountLockedError: When the caller is the shared demo account, whatever its role.
         TeamRoleNotAllowedError: When the caller is not an admin.
         AlreadyMemberError: When the account of the address is a member of the workspace.
         MemberElsewhereError: When the account of the address belongs to another workspace.
     """
-    admin = await find_team_admin(caller=caller, services=services)
+    admin = await find_team_admin(caller=caller, lock=DemoLock.INVITATION, services=services)
     auth = services.auth
     now = auth.clock.now()
     email = normalize_email(command.email)

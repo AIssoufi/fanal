@@ -6,7 +6,7 @@ from fanal.application.auth.errors import CurrentPasswordMissingError, DemoAccou
 from fanal.application.auth.ports import AccessClaims, AuthServices
 from fanal.application.profile.check_password import check_password
 from fanal.application.profile.read_profile import find_profile
-from fanal.domain.demo import is_demo_visitor
+from fanal.domain.demo import DemoLock, is_demo_visitor
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ async def change_password(
     now = services.clock.now()
     profile = await find_profile(caller=caller, services=services)
     if is_demo_visitor(profile.email):
-        raise DemoAccountLockedError
+        raise DemoAccountLockedError(DemoLock.PASSWORD)
     if profile.has_password:
         if command.current_password is None:
             raise CurrentPasswordMissingError

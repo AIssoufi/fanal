@@ -7,6 +7,7 @@ from fanal.application.emails.messages import SEND_EMAIL_JOB, role_changed_paylo
 from fanal.application.team.errors import LastAdminError, MemberNotFoundError
 from fanal.application.team.members import find_team_admin
 from fanal.application.team.ports import MemberChanges, StoredMember, TeamServices
+from fanal.domain.demo import DemoLock
 from fanal.domain.workspaces import Role, review_required
 
 MIN_ADMINS = 1
@@ -26,11 +27,12 @@ async def update_member(
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
         NoWorkspaceError: When the caller belongs to no workspace.
+        DemoAccountLockedError: When the caller is the shared demo account, whatever its role.
         TeamRoleNotAllowedError: When the caller is not an admin.
         MemberNotFoundError: When the workspace has no member of this id.
         LastAdminError: When the change would leave the workspace without an admin.
     """
-    admin = await find_team_admin(caller=caller, services=services)
+    admin = await find_team_admin(caller=caller, lock=DemoLock.MEMBER_CHANGE, services=services)
     workspace_id = admin.workspace_id
     member = await services.team.find_member(workspace_id=workspace_id, user_id=user_id)
     if member is None:

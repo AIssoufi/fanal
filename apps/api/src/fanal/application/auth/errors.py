@@ -2,6 +2,8 @@
 
 from datetime import timedelta
 
+from fanal.domain.demo import DemoLock
+
 
 class AuthError(Exception):
     """A use case of the authentication refused the request."""
@@ -88,22 +90,18 @@ class DemoUnavailableError(AuthError):
 
 
 class DemoAccountLockedError(AuthError):
-    """The shared account of the demo keeps its address and its password, so that no visitor
-    locks the others out."""
+    """The shared account of the demo may not do this, so that no visitor locks the others out.
+    The detail is the sentence of the lock, in French, which the web app shows."""
 
-    def __init__(self) -> None:
-        super().__init__("The shared demo account keeps its e-mail address and its password.")
+    def __init__(self, lock: DemoLock) -> None:
+        super().__init__(lock.value)
 
 
 class DemoAccountDeletionError(DemoAccountLockedError):
-    """The shared account of the demo cannot be deleted. The detail is the text of the designer,
-    in French, since the deletion can also be asked for by a direct call."""
+    """The shared account of the demo cannot be deleted."""
 
     def __init__(self) -> None:
-        AuthError.__init__(
-            self,
-            "Compte de démonstration partagé\u00a0: il ne se supprime pas. Rien n’est supprimé.",
-        )
+        super().__init__(DemoLock.DELETION)
 
 
 class DeletionPasswordError(AuthError):

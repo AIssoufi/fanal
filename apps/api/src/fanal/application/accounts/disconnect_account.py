@@ -25,6 +25,7 @@ async def disconnect_account(
     Raises:
         InvalidAccessTokenError: When the account of the token no longer exists.
         NoWorkspaceError: When the caller belongs to no workspace.
+        DemoAccountLockedError: When the caller is the shared demo account, whatever its role.
         AccountRoleNotAllowedError: When the caller is not an admin.
         AccountNotFoundError: When the workspace has no social account of this id, or it was
             disconnected already.

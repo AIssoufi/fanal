@@ -43,7 +43,10 @@ SIGNED_IN_DESCRIPTION = (
 )
 """What every route of the members asks for, for their descriptions."""
 
-ADMINS_DESCRIPTION = "Admins only: an editor or a viewer gets 403."
+ADMINS_DESCRIPTION = (
+    "Admins only: an editor or a viewer gets 403 `role-not-allowed`. The shared demo account gets "
+    "403 `demo-account-locked` whatever its role, with the French sentence that the web app shows."
+)
 """Who may manage the team, for the descriptions of the routes that do."""
 
 InvitationToken = Annotated[

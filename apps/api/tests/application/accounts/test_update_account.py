@@ -11,6 +11,8 @@ from fanal.application.accounts.update_account import (
     changed_settings,
     update_account,
 )
+from fanal.application.auth.errors import DemoAccountLockedError
+from fanal.domain.demo import DEMO_VISITOR_EMAIL, DemoLock
 from fanal.domain.posts import PostStatus
 from fanal.domain.social_accounts import AccountSettings, AccountStatus, Network
 from fanal.domain.workspaces import Role
@@ -179,4 +181,19 @@ async def test_changes_no_account_of_another_workspace_nor_a_disconnected_one(
         assert account.display_name == "Maison Lumen"
     with pytest.raises(AccountNotFoundError):
         await change(fakes, camille, uuid.uuid4(), AccountChanges())
+    assert fakes.auth.unit_of_work.commits == 0
+
+
+@pytest.mark.parametrize("role", list(Role))
+async def test_refuses_the_shared_demo_account_whatever_its_role(
+    fakes: FakePostServices, camille: FakeUser, facebook: FakeSocialAccount, role: Role
+) -> None:
+    visitor = fakes.add_member(
+        email=DEMO_VISITOR_EMAIL, workspace_id=workspace_of(camille), role=role
+    )
+
+    with pytest.raises(DemoAccountLockedError, match=DemoLock.NETWORKS):
+        await change(fakes, visitor, facebook.id, AccountChanges(display_name="Pris"))
+
+    assert facebook.display_name == "Maison Lumen"
     assert fakes.auth.unit_of_work.commits == 0
