@@ -58,7 +58,7 @@ A post whose `repeat_rule` is `daily` comes back each day at the same time, as t
 
 ## Deleting files
 
-A `delete_media_files` job holds the keys of 50 files at most (`{"keys": [...]}`) and belongs to no workspace, since the one of the files is gone. The dispatcher deletes them from the storage (`application/media/delete_media_files_job.py`); a file already gone counts as deleted. A failure tries the whole job again, as for any other; once it failed for good, it keeps its keys, so that the files can still be found. Each deletion is queued twice, at once and an hour later, for a file whose sending was under way.
+A `delete_media_files` job holds the keys of 50 files at most (`{"keys": [...]}`) and belongs to no workspace, since the one of the files is gone. The dispatcher deletes them from the storage (`application/media/delete_media_files_job.py`); a file already gone counts as deleted. A failure tries the whole job again, as for any other; once it failed for good, it keeps its keys, so that the files can still be found. No route queues it again; once its cause is gone, this does: `UPDATE jobs SET status = 'queued', attempts = 0, run_at = now() WHERE kind = 'delete_media_files' AND status = 'failed'`. Each deletion is queued twice, at once and an hour later, for a file whose sending was under way.
 
 ## Simulator
 
