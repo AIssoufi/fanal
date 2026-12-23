@@ -34,7 +34,7 @@ Every route reads the access token in `Authorization: Bearer`, as the `/me` rout
 | `q`       | The posts whose title, body or a message of the thread holds this text, whatever the case (200 max.) | Every post    |
 | `sort`    | `updated`: the last changed first; `scheduled`: the earliest planned date first, undated ones last   | `updated`     |
 
-The answer is `{"items": [...]}`, without pages for now: the object leaves room for a cursor if a workspace ever holds too many posts. Each post gives its author (none once they deleted their account), its thread after the body, its accounts in the order of the networks of the design system: Facebook, LinkedIn, YouTube, TikTok, X, and its media in their order, each as `GET /media` gives it ([Media](media.md#routes)). The search runs `ILIKE` in Postgres, so `é` and `É` match but `e` does not find `é`; `%` and `_` match themselves.
+The answer is `{"items": [...]}`, without pages for now: the object leaves room for a cursor if a workspace ever holds too many posts. Each post gives its author (none once they [deleted their account](account-deletion.md)), its thread after the body, its accounts in the order of the networks of the design system: Facebook, LinkedIn, YouTube, TikTok, X, and its media in their order, each as `GET /media` gives it ([Media](media.md#routes)). The search runs `ILIKE` in Postgres, so `é` and `É` match but `e` does not find `é`; `%` and `_` match themselves.
 
 ## Calendar
 

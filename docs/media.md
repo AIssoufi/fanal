@@ -73,5 +73,7 @@ Once its five `R2_` settings are set, the API stores the files in a bucket of Cl
 
 - **Sending**: `upload.url` is an address of the S3 API of R2, `PUT /fanal-media/<key>`, signed by the API with Signature Version 4 in its query (`fanal/adapters/storage/presigned_urls.py`), valid 15 minutes. It signs the `Content-Type` and the `Content-Length` of the file: R2 refuses a file of another type or size, as the disk does. The browser sends the length itself, from the file. The address names the access key of the token, never its secret.
 - **Reading**: the `url` of a media is on the custom domain of the bucket, `https://media.fanal.issoufi.fr/<key>`, served by Cloudflare without a token, as on the disk: the key is the secret.
+- **Deleting**: the API sends `DELETE /fanal-media/<key>` itself, signed the same way, when a workspace leaves with the account of its last member ([Account deletion](account-deletion.md)).
+- **Token**: the API token of R2 has the level « Object Read & Write », limited to the bucket, which both the sending and the deletion of the files need. With « Object Read only », R2 refuses both.
 - **CORS**: the bucket lets `https://fanal.issoufi.fr` send `PUT` with `Content-Type`, and read with `GET` and `HEAD`. The previews of the pull requests use the mocks, and never reach it.
 - The signature follows the example of the documentation of S3, which its tests check. No SDK of AWS: the API only signs addresses, a few tested lines.

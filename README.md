@@ -117,6 +117,7 @@ Locally, run targeted checks: lint and format of the changed files, the typechec
 | [Deployment](docs/deployment.md)                      | English  |
 | [Database](docs/database.md)                          | English  |
 | [Authentication](docs/authentication.md)              | English  |
+| [Account deletion](docs/account-deletion.md)          | English  |
 | [Posts](docs/posts.md)                                | English  |
 | [Media](docs/media.md)                                | English  |
 | [Team](docs/team.md)                                  | English  |

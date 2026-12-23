@@ -13,3 +13,4 @@ One numbered file per decision. To change a decision, add a new ADR that superse
 - [0009 Dispatcher woken at the time of each job, plus a safety run](0009-dispatcher-woken-at-job-time.md)
 - [0010 Sign-in with Google without Authlib](0010-google-sign-in-without-authlib.md)
 - [0011 @fanal/ui and @fanal/tokens published on npm by release-please](0011-npm-packages-with-release-please.md)
+- [0012 An account is deleted at once, its posts stay without an author](0012-account-deletion.md)
