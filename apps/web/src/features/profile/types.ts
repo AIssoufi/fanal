@@ -57,6 +57,8 @@ export interface DeletionRefusal {
   tone: CalloutTone;
   /** Where it shows, and what takes the focus. */
   place: DeletionRefusalPlace;
+  /** Whether it is drawn as the error of a field, without the box of a callout. */
+  isInline?: boolean;
 }
 
 /** What the deletion of an account removes and leaves, line by line. */

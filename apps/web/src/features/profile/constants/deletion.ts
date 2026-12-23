@@ -112,6 +112,7 @@ export const DELETION_REFUSALS = {
     message: 'Confirmez d’abord avec Google. Rien n’est supprimé.',
     tone: 'danger',
     place: 'google',
+    isInline: true,
   },
   /** The proof with Google is older than five minutes, or served already. */
   googleProofExpired: {

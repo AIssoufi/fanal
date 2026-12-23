@@ -67,6 +67,8 @@ describe('ProfileView', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Quitter la démo' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Supprimer mon compte' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Supprimer mon compte' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeInTheDocument();
     expect(await findAxeViolations(container)).toEqual([]);
   });

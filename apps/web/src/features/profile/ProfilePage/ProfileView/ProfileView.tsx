@@ -5,10 +5,13 @@ import type { ProfileResponse } from '../../../../api/types';
 import { PROFILE_FORM_ID } from '../../constants/forms';
 import { PageHeader } from '../../../../components/PageHeader/PageHeader';
 import { PAGES } from '../../../../router/constants';
+import type { AccountDeletionOutcome } from '../../../../router/types';
 import { PROFILE_TEXTS } from '../../constants/texts';
 import { getTimeZoneOptions } from '../../utils/dates';
 import { useProfileForm } from './hooks/useProfileForm/useProfileForm';
+import { DeleteAccountCard } from './DeleteAccountCard/DeleteAccountCard';
 import { DemoAccessCard } from './DemoAccessCard/DemoAccessCard';
+import { DemoDeletionCard } from './DemoDeletionCard/DemoDeletionCard';
 import { DemoNotificationsCard } from './DemoNotificationsCard/DemoNotificationsCard';
 import { DemoPasswordCard } from './DemoPasswordCard/DemoPasswordCard';
 import { InformationCard } from './InformationCard/InformationCard';
@@ -35,18 +38,25 @@ export interface ProfileViewProps {
   role?: unknown;
   /** Whether the posts of the user go through a review, which the profile of the demo shows. */
   requiresReview?: boolean;
+  /**
+   * Outcome of the proof with Google of a user who deletes their account, from the address of the
+   * page: it opens the dialog again.
+   */
+  deletionOutcome?: AccountDeletionOutcome;
+  /** Takes the outcome out of the address once it is read. */
+  onDeletionOutcomeRead?: () => void;
 }
 
 /**
  * Content of the "Mon profil" page, from the Profile mockup: the header and its "Enregistrer"
- * button, then the "Informations" card on the left and, on the right, the "Mot de passe" and
- * "Session" cards. The columns stack on a narrow screen. "Notifications par e-mail" is left out
+ * button, then the "Informations" card on the left and, on the right, the "Mot de passe",
+ * "Session" and "Supprimer mon compte" cards. The columns stack on a narrow screen. "Notifications par e-mail" is left out
  * until the app sends those e-mails (agreed with Adam, T08c). An account without a password,
  * created with Google, gets the "Mot de passe" card that offers to choose one (decision on #148).
  *
  * The profile of Visiteur Démo follows the DemoProfile mockup: the address is locked, a card tells
  * that no e-mail leaves the demo, « Votre accès à la démo » gives the role from the session, the
- * password card has no form, and the session card leaves the demo.
+ * password card has no form, the session card leaves the demo, and the account cannot be deleted.
  */
 export function ProfileView({
   profile,
@@ -55,10 +65,13 @@ export function ProfileView({
   isLoggingOut = false,
   role,
   requiresReview = false,
+  deletionOutcome,
+  onDeletionOutcomeRead,
 }: ProfileViewProps) {
   const { form, isSaved, formError, submit } = useProfileForm({ profile });
   const timeZoneOptions = getTimeZoneOptions({ current: profile?.time_zone, date: now });
   const isDemo = profile?.is_demo === true;
+  const canDeleteAccount = profile !== undefined && !isDemo;
 
   return (
     <div className={styles.page}>
@@ -112,6 +125,16 @@ export function ProfileView({
             isLoggingOut={isLoggingOut}
             isDemo={isDemo}
           />
+          {isDemo && <DemoDeletionCard />}
+          {canDeleteAccount && (
+            <DeleteAccountCard
+              name={profile.name}
+              email={profile.email}
+              hasPassword={profile.has_password}
+              outcome={deletionOutcome}
+              onOutcomeRead={onDeletionOutcomeRead}
+            />
+          )}
         </aside>
       </div>
       <LegalLinks align="start" hasFullPrivacyName />

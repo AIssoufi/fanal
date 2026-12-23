@@ -1,8 +1,6 @@
-import { Card, Icon } from '@fanal/ui';
-
 import { ResponsiveText } from '../../../../../components/ResponsiveText/ResponsiveText';
-import { PROFILE_TEXTS, DEMO_PROFILE_TEXTS } from '../../../constants/texts';
-import * as styles from './DemoPasswordCard.css';
+import { DEMO_PROFILE_TEXTS, PROFILE_TEXTS } from '../../../constants/texts';
+import { DemoLockedCard } from '../DemoLockedCard/DemoLockedCard';
 
 /**
  * Card « Mot de passe » of Visiteur Démo, from the DemoProfile mockup: a lock and the sentence that
@@ -11,17 +9,12 @@ import * as styles from './DemoPasswordCard.css';
  */
 export function DemoPasswordCard() {
   return (
-    <Card title={PROFILE_TEXTS.passwordTitle}>
-      <div className={styles.row}>
-        <Icon name="lock" className={styles.icon} />
-        <p className={styles.text}>
-          <ResponsiveText
-            wide={DEMO_PROFILE_TEXTS.noPassword}
-            compact={DEMO_PROFILE_TEXTS.noPasswordCompact}
-            from="tablet"
-          />
-        </p>
-      </div>
-    </Card>
+    <DemoLockedCard title={PROFILE_TEXTS.passwordTitle}>
+      <ResponsiveText
+        wide={DEMO_PROFILE_TEXTS.noPassword}
+        compact={DEMO_PROFILE_TEXTS.noPasswordCompact}
+        from="tablet"
+      />
+    </DemoLockedCard>
   );
 }

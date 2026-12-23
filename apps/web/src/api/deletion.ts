@@ -24,12 +24,17 @@ export async function readDeletionPreview(): Promise<DeletionPreviewResponse> {
 
 /**
  * Query of what the deletion of the account removes and leaves, read each time the dialog opens:
- * the team may have changed since.
+ * the team may have changed since. Offline, it fails at once instead of waiting for the network,
+ * which would leave the button of the dialog busy.
  *
- * @returns The options of the query, for `fetchQuery` or `useQuery`.
+ * @returns The options of the query, for `query` or `useQuery`.
  */
 export function deletionPreviewQueryOptions() {
-  return queryOptions({ queryKey: DELETION_PREVIEW_QUERY_KEY, queryFn: readDeletionPreview });
+  return queryOptions({
+    queryKey: DELETION_PREVIEW_QUERY_KEY,
+    queryFn: readDeletionPreview,
+    networkMode: 'always',
+  });
 }
 
 /**

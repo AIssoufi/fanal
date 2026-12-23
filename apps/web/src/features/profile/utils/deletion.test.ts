@@ -214,6 +214,7 @@ describe('getDeletionRefusal', () => {
       code: 'google-proof-missing',
       wasConfirmed: false,
       message: 'Confirmez d’abord avec Google. Rien n’est supprimé.',
+      isInline: true,
     },
     {
       code: 'google-proof-missing',
@@ -227,13 +228,14 @@ describe('getDeletionRefusal', () => {
     },
   ])(
     'sends to Google for "$code", confirmed before: $wasConfirmed',
-    ({ code, wasConfirmed, message }) => {
+    ({ code, wasConfirmed, message, isInline }) => {
       const error = createProblem({ status: 409, code });
 
       expect(getDeletionRefusal({ error, wasConfirmed })).toEqual({
         message,
         tone: 'danger',
         place: 'google',
+        isInline,
       });
     },
   );
