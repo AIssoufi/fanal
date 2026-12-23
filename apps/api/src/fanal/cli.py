@@ -36,10 +36,11 @@ from fanal.adapters.security.token_cipher import draw_token_key
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.dispatch import DISPATCH_BATCH_SIZE, DispatchReport, dispatch_due_jobs
 from fanal.application.jobs.services import DispatchServices
+from fanal.application.media.ports import MediaFiles
 from fanal.application.publishing.ports import Publisher
 from fanal.application.stats.collect_stats import CollectReport, collect_daily_stats
 from fanal.application.stats.ports import StatsServices, StatsSource
-from fanal.composition import email_sender_of, simulator_of
+from fanal.composition import email_sender_of, media_files_of, simulator_of
 from fanal.settings import Settings
 
 EXIT_SUCCESS = 0
@@ -266,7 +267,12 @@ def recreate_database(*, settings: Settings) -> int:
 
 
 async def run_due_jobs(
-    *, database_url: str, web_app_url: str, sender: EmailSender, publisher: Publisher
+    *,
+    database_url: str,
+    web_app_url: str,
+    sender: EmailSender,
+    publisher: Publisher,
+    media_files: MediaFiles,
 ) -> DispatchReport:
     """Run the jobs that are due in a database, then close its connections."""
     engine = create_database_engine(database_url)
@@ -278,6 +284,7 @@ async def run_due_jobs(
                 publisher=publisher,
                 sender=sender,
                 accounts=SqlEmailAccounts(session),
+                media_files=media_files,
                 clock=SystemClock(),
                 unit_of_work=session,
                 web_app_url=web_app_url,
@@ -364,6 +371,7 @@ def dispatch(
             web_app_url=settings.web_app_url,
             sender=sender or email_sender_of(settings),
             publisher=publisher or simulator_of(settings),
+            media_files=media_files_of(settings),
         ),
     )
     if report is None:

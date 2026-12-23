@@ -3,6 +3,7 @@ delivery of the e-mails, the alarm of the dispatcher, the heartbeat of the reset
 callers of the `/internal` routes and the storage of the media."""
 
 import uuid
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -16,6 +17,7 @@ from fanal.adapters.heartbeat.better_stack import BetterStackHeartbeat
 from fanal.adapters.heartbeat.silent import SilentHeartbeat
 from fanal.adapters.oauth.google import GoogleOpenIdAccounts
 from fanal.adapters.security.internal_callers import SchedulerTokens
+from fanal.adapters.storage.local import LocalMediaFiles
 from fanal.adapters.storage.r2 import R2MediaStorage
 from fanal.application.publishing.ports import PublishError, PublishRequest
 from fanal.composition import (
@@ -25,6 +27,7 @@ from fanal.composition import (
     email_sender_of,
     google_accounts_of,
     internal_callers_of,
+    media_files_of,
     media_storage_of,
     scheduler_tokens_of,
     simulator_of,
@@ -176,6 +179,14 @@ def test_stores_the_media_on_r2_with_its_settings() -> None:
     assert target.url.startswith("https://account.r2.cloudflarestorage.com/fanal-media/a/b.jpg?")
     assert "test-key-id" in target.url
     assert "test-secret-key" not in target.url
+
+
+def test_deletes_the_media_where_they_are_kept(tmp_path: Path) -> None:
+    on_disk = media_files_of(settings_with(media_folder=tmp_path))
+
+    assert isinstance(on_disk, LocalMediaFiles)
+    assert on_disk.folder == tmp_path
+    assert isinstance(media_files_of(settings_with(**R2_SETTINGS)), R2MediaStorage)
 
 
 GOOGLE_CLIENT_SECRET = "client-secret-of-the-tests"  # noqa: S105 (secret of the tests)

@@ -109,6 +109,14 @@ class MediaStorage(Protocol):
         ...
 
 
+class MediaFiles(Protocol):
+    """Files of the media in their storage, as the dispatcher deletes them."""
+
+    async def delete(self, *, key: str, now: datetime) -> None:
+        """Delete the file of a key, at `now`. A file that is not there is no failure."""
+        ...
+
+
 @dataclass(frozen=True)
 class MediaServices:
     """Everything that the use cases of the media depend on."""

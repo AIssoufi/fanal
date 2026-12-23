@@ -46,6 +46,7 @@ from fanal.adapters.security.passwords import Argon2PasswordHasher
 from fanal.application.auth.ports import AccessClaims
 from fanal.application.jobs.dispatch import DispatchReport, dispatch_due_jobs
 from fanal.application.jobs.services import DispatchServices
+from fanal.application.media.ports import MediaFiles
 from fanal.application.posts.move_post import move_post
 from fanal.application.posts.ports import PostServices
 from fanal.application.publishing.ports import (
@@ -66,6 +67,7 @@ from tests.api.posts.utils import utc_text
 from tests.api.utils import BASE_URL, assert_problem
 from tests.application.auth.fakes import PASSWORD, START, FixedClock
 from tests.application.emails.text_reading import read_text
+from tests.application.jobs.fakes import RecordingMediaFiles
 from tests.application.publishing.fakes import RecordingPublisher
 
 pytestmark = pytest.mark.database
@@ -546,7 +548,11 @@ class SlowPublisher:
 
 
 async def dispatch_once(
-    *, engine: Engine, publisher: Publisher, now: datetime = START
+    *,
+    engine: Engine,
+    publisher: Publisher,
+    now: datetime = START,
+    media_files: MediaFiles | None = None,
 ) -> DispatchReport:
     """Run the dispatcher once on the test database, at `now`, in its own connection."""
     async_engine = create_database_engine(engine.url.render_as_string(hide_password=False))
@@ -558,6 +564,7 @@ async def dispatch_once(
                 publisher=publisher,
                 sender=LoggingEmailSender(),
                 accounts=SqlEmailAccounts(session),
+                media_files=media_files or RecordingMediaFiles(),
                 clock=FixedClock(current=now),
                 unit_of_work=session,
                 web_app_url="http://localhost:5173",

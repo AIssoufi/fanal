@@ -54,6 +54,7 @@ def get_dispatch_services(session: DatabaseSession, resources: Resources) -> Dis
         publisher=resources.publisher,
         sender=resources.email_sender,
         accounts=SqlEmailAccounts(session),
+        media_files=resources.media_storage or resources.media_files,
         clock=resources.clock,
         unit_of_work=session,
         web_app_url=resources.web_app_url,

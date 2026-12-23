@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from fanal.application.auth.ports import Clock, UnitOfWork
 from fanal.application.emails.ports import EmailAccounts, EmailSender
 from fanal.application.jobs.ports import JobStore
+from fanal.application.media.ports import MediaFiles
 from fanal.application.publishing.ports import Publisher, PublishingRepository
 
 
@@ -18,6 +19,8 @@ class DispatchServices:
     sender: EmailSender
     accounts: EmailAccounts
     """Accounts that the e-mails are sent to, or name."""
+    media_files: MediaFiles
+    """Files of the media, to delete those of a workspace that is gone."""
     clock: Clock
     unit_of_work: UnitOfWork
     web_app_url: str

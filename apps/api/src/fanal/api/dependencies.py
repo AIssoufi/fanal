@@ -14,13 +14,13 @@ from fanal.adapters.database.due_times import take_committed_due_times
 from fanal.adapters.heartbeat.silent import SilentHeartbeat
 from fanal.adapters.security.internal_callers import InternalCallers
 from fanal.adapters.storage.local import LocalMediaFiles
+from fanal.adapters.storage.r2 import R2MediaStorage
 from fanal.api.problems import ProblemError
 from fanal.application.accounts.ports import TokenCipher
 from fanal.application.auth.ports import AccessTokens, Clock, GoogleAccounts, PasswordHasher
 from fanal.application.demo.ports import Heartbeat
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.ports import DispatchAlarm
-from fanal.application.media.ports import MediaStorage
 from fanal.application.publishing.ports import Publisher
 from fanal.application.stats.ports import StatsSource
 from fanal.domain.attempts import ATTEMPT_LIMITS, AttemptKind, AttemptLimit
@@ -62,7 +62,7 @@ class AppResources:
     demo_heartbeat: Heartbeat = field(default_factory=SilentHeartbeat)
     """Signals each reset of the demo that succeeds: Better Stack in production, nothing
     elsewhere."""
-    media_storage: MediaStorage | None = None
+    media_storage: R2MediaStorage | None = None
     """Storage of the media files online, R2 once its settings are set; none on a developer's
     machine, in the tests and in the CI, where `media_files` keeps them."""
     google_accounts: GoogleAccounts | None = None

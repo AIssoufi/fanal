@@ -55,6 +55,19 @@ class InMemoryEmailAccounts:
 
 
 @dataclass
+class RecordingMediaFiles:
+    """Storage that keeps the keys of the files it deletes, and fails for those it is told."""
+
+    deleted: list[str] = field(default_factory=list)
+    failing: set[str] = field(default_factory=set)
+
+    async def delete(self, *, key: str, now: datetime) -> None:
+        if key in self.failing:
+            raise ConnectionError(f"No answer for {key}")
+        self.deleted.append(key)
+
+
+@dataclass
 class RecordingAlarm:
     """Alarm that keeps the due times it is asked to wake for, call by call."""
 
@@ -78,6 +91,7 @@ class Doubles:
     publisher: RecordingPublisher = field(default_factory=RecordingPublisher)
     sender: RecordingSender = field(default_factory=RecordingSender)
     accounts: InMemoryEmailAccounts = field(default_factory=InMemoryEmailAccounts)
+    media_files: RecordingMediaFiles = field(default_factory=RecordingMediaFiles)
     clock: FixedClock = field(default_factory=FixedClock)
     unit_of_work: CountingUnitOfWork = field(default_factory=CountingUnitOfWork)
 
@@ -89,6 +103,7 @@ class Doubles:
             publisher=self.publisher,
             sender=self.sender,
             accounts=self.accounts,
+            media_files=self.media_files,
             clock=self.clock,
             unit_of_work=self.unit_of_work,
             web_app_url=WEB_APP_URL,

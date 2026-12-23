@@ -1,8 +1,9 @@
 """What the API and the command line build alike from the settings: the Simulator, the
 delivery of the e-mails, the alarm of the dispatcher, the heartbeat of the reset of the demo, the
-check of the callers of the `/internal` routes, the storage of the media online, and the sign-in
-with Google."""
+check of the callers of the `/internal` routes, the storage of the media, and the sign-in with
+Google."""
 
+import secrets
 from datetime import timedelta
 
 from fanal.adapters.alarm.cloud_tasks import CloudTasksAlarm
@@ -16,12 +17,14 @@ from fanal.adapters.oauth.google import GoogleOpenIdAccounts
 from fanal.adapters.publishers.simulator import SimulatorPublisher
 from fanal.adapters.security.google_keys import GoogleSigningKeys
 from fanal.adapters.security.internal_callers import InternalCallers, SchedulerTokens
+from fanal.adapters.storage.local import LocalMediaFiles
 from fanal.adapters.storage.presigned_urls import AccessKeys
 from fanal.adapters.storage.r2 import R2MediaStorage
 from fanal.application.auth.ports import Clock
 from fanal.application.demo.ports import Heartbeat
 from fanal.application.emails.ports import EmailSender
 from fanal.application.jobs.ports import DispatchAlarm
+from fanal.application.media.ports import MediaFiles
 from fanal.settings import Settings
 
 
@@ -117,6 +120,22 @@ def media_storage_of(settings: Settings) -> R2MediaStorage | None:
         bucket=bucket,
         keys=AccessKeys(key_id=key_id, secret=secret.get_secret_value()),
         public_url=public_url,
+    )
+
+
+LOCAL_SECRET_BYTES = 32
+"""Size of the secret drawn for the files of the disk outside of the API."""
+
+
+def media_files_of(settings: Settings) -> MediaFiles:
+    """Return the files of the media, for the command line to delete them: on R2 with its
+    settings, on the disk without them. No upload address is signed there, so the secret of the
+    files of the disk is drawn at random."""
+    storage = media_storage_of(settings)
+    if storage is not None:
+        return storage
+    return LocalMediaFiles(
+        folder=settings.media_folder, secret=secrets.token_hex(LOCAL_SECRET_BYTES)
     )
 
 
