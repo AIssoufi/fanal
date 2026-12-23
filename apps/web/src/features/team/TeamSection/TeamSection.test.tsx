@@ -10,7 +10,13 @@ import { DEMO_ACCOUNT } from '../../../mocks/auth/constants';
 import { mockTeamState } from '../../../mocks/team/state';
 import { findAxeViolations } from '../../../test/axe';
 import { createQueryWrapper } from '../../../test/query';
-import { buildSessionResponse, openTestSession, signInWithMocks } from '../../../test/session';
+import {
+  buildSessionResponse,
+  openDemoAdminTestSession,
+  openDemoTestSession,
+  openTestSession,
+  signInWithMocks,
+} from '../../../test/session';
 import { TeamSection } from './TeamSection';
 
 /**
@@ -46,6 +52,10 @@ function signInAs(role: 'editor' | 'viewer'): void {
 const SOLE_ADMIN_HINT =
   'Seul administrateur de l’espace. Nommez-en un autre avant de changer votre rôle.';
 
+/** Sentence of the DemoRoles mockup above the team. */
+const DEMO_SENTENCE =
+  'Compte de démonstration partagé : les rôles ne se changent pas, et aucun membre ne peut être ajouté ni retiré.';
+
 /**
  * Makes Hugo Martin an admin in the mocks, as a second admin of the workspace.
  */
@@ -77,6 +87,34 @@ describe('TeamSection', () => {
     expect(screen.getByText('HM')).toHaveClass(avatarRecipe.classNames.variants.tone.tint);
     expect(screen.getByRole('button', { name: 'Inviter un membre' })).toBeInTheDocument();
     expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it.each([
+    { role: 'Rédacteur', signIn: openDemoTestSession },
+    { role: 'Administrateur', signIn: openDemoAdminTestSession },
+  ])('shows the team of the demo without a way to change it, as $role', async (visitor) => {
+    await visitor.signIn();
+    const { container } = await renderSection();
+
+    const sentence = screen.getByText(DEMO_SENTENCE);
+    const list = screen.getByRole('list');
+    expect(sentence.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const self = screen.getByText('(vous)').closest('li') ?? document.body;
+    expect(self).toHaveTextContent('Visiteur Démo (vous)');
+    expect(within(self).getByText(visitor.role)).toBeInTheDocument();
+    const hugo = screen.getByText('Hugo Martin').closest('li') ?? document.body;
+    expect(within(hugo).getByText('Rédacteur')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(await findAxeViolations(container)).toEqual([]);
+  });
+
+  it('says nothing of the demo outside of it', async () => {
+    openTestSession();
+    await renderSection();
+
+    expect(screen.queryByText(DEMO_SENTENCE)).toBeNull();
   });
 
   it('lifts the review of Hugo Martin', async () => {

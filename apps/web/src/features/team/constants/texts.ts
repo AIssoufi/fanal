@@ -15,6 +15,9 @@ export const TEAM_TEXTS = {
   /** Message of a review that the API did not change; that of the Drafts screen. */
   reviewFailed: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
   retry: 'Réessayer',
+  /** Above the team in the demo, from the DemoRoles mockup. */
+  demoLocked:
+    'Compte de démonstration partagé\u00a0: les rôles ne se changent pas, et aucun membre ne peut être ajouté ni retiré.',
 } as const;
 
 /** Line of each review cell that reads as a text; the box and an unknown role have none. */

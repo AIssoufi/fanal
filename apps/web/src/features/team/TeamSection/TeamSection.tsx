@@ -6,7 +6,9 @@ import { useStore } from 'zustand';
 import { sessionStore } from '../../../api/session/store';
 import { membersQueryOptions } from '../../../api/team';
 import type { MemberResponse, Role } from '../../../api/types';
+import { DemoLockedNotice } from '../../../components/DemoLockedNotice/DemoLockedNotice';
 import { useCanManageTeam } from '../../../hooks/useCanManageTeam/useCanManageTeam';
+import { useIsDemoSession } from '../../../hooks/useIsDemoSession/useIsDemoSession';
 import { TEAM_TEXTS } from '../constants/texts';
 import { useMemberReview } from '../hooks/useMemberReview/useMemberReview';
 import { useMemberRole } from '../hooks/useMemberRole/useMemberRole';
@@ -30,12 +32,14 @@ interface Demotion {
  * their role and their review. An admin sees "Inviter un membre", which opens the InviteMember
  * dialog, changes the role of the members in their menus, at once, and ticks the review of the
  * editors; leaving their own role asks first, and the only admin keeps it. An admin alone reads
- * an empty state that invites the team. The other members read the team. The team comes from the
- * query that the route loaded; a read that fails reaches the server error page.
+ * an empty state that invites the team. The other members read the team, as does a visitor of the
+ * demo whatever their role, with the sentence that tells why nothing changes there. The team comes
+ * from the query that the route loaded; a read that fails reaches the server error page.
  */
 export function TeamSection() {
   const { data: team } = useSuspenseQuery(membersQueryOptions());
   const canManage = useCanManageTeam();
+  const isDemo = useIsDemoSession();
   const { changeReview } = useMemberReview();
   const { changeRole, savingUserIds, lastAdminUserId } = useMemberRole();
   const session = useStore(sessionStore, (state) => state.session ?? state.expiredSession);
@@ -90,6 +94,7 @@ export function TeamSection() {
           </Button>
         )}
       </div>
+      {isDemo && <DemoLockedNotice>{TEAM_TEXTS.demoLocked}</DemoLockedNotice>}
       <ul className={styles.list}>
         {team.items.map((member) => (
           <MemberRow

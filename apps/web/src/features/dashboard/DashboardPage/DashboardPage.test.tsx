@@ -16,7 +16,11 @@ import { findAxeViolations } from '../../../test/axe';
 import { readWideText } from '../../../test/responsive';
 import { renderWithRouter } from '../../../test/router';
 import { getSectionByHeading } from '../../../test/sections';
-import { openTestSession, openViewerTestSession } from '../../../test/session';
+import {
+  openDemoAdminTestSession,
+  openTestSession,
+  openViewerTestSession,
+} from '../../../test/session';
 import { DashboardPage } from './DashboardPage';
 import * as layout from './layout.css';
 
@@ -232,6 +236,14 @@ describe('DashboardPage', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Comptes' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Reconnecter' })).toBeNull();
     expect(screen.queryByRole('heading', { level: 2, name: 'À valider' })).toBeNull();
+  });
+
+  it('offers no reconnection to an admin of the demo', async () => {
+    await openDemoAdminTestSession();
+    await renderWithRouter({ ui: <DashboardPage /> });
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Comptes' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Reconnecter' })).toBeNull();
   });
 
   it('shows skeletons and « Chargement des données… » until the posts arrive', async () => {

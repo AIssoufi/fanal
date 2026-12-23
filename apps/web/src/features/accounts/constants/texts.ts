@@ -32,6 +32,8 @@ export const ACCOUNTS_TEXTS = {
   none: 'Aucun compte connecté',
   failed: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
   retry: 'Réessayer',
+  /** Above the accounts in the demo, from the DemoRoles mockup. */
+  demoLocked: 'Compte de démonstration partagé\u00a0: les réseaux connectés ne se changent pas.',
 } as const;
 
 /**

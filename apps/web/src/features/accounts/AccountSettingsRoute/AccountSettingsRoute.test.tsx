@@ -7,7 +7,12 @@ import { MOCK_SOCIAL_ACCOUNTS } from '../../../mocks/accounts/constants';
 import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
 import { renderApp } from '../../../test/router';
-import { openViewerTestSession, signInWithMocks } from '../../../test/session';
+import {
+  openDemoAdminTestSession,
+  openDemoTestSession,
+  openViewerTestSession,
+  signInWithMocks,
+} from '../../../test/session';
 
 /** Time of the seed of the demo, 3 December 2026 at 08:00 in Paris, as the mockups. */
 const NOW = new Date('2026-12-03T07:00:00Z');
@@ -125,8 +130,12 @@ describe('AccountSettingsRoute', () => {
     });
   });
 
-  it('sends a member who is not an admin back to the accounts', async () => {
-    await openViewerTestSession();
+  it.each([
+    { member: 'a member who is not an admin', signIn: openViewerTestSession },
+    { member: 'an editor of the demo', signIn: openDemoTestSession },
+    { member: 'an admin of the demo', signIn: openDemoAdminTestSession },
+  ])('sends $member back to the accounts', async ({ signIn }) => {
+    await signIn();
     const { history } = await renderApp({ path: FACEBOOK_SETTINGS });
 
     await waitFor(() => {
