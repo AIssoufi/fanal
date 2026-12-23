@@ -55,7 +55,7 @@ Deux familles hébergées sur Google Fonts : Space Grotesk pour le titrage (`dis
 
 ## Iconographie
 
-Icônes au trait, dessinées sur une grille de 24 px, trait de 1,8 à 2,2 px, extrémités et jointures arrondies, en `currentColor`. Les SVG sont dans le groupe d'assets Icônes. Une icône seule dans un bouton porte toujours un `aria-label`.
+Icônes au trait, dessinées sur une grille de 24 px, trait de 1,8 px, extrémités et jointures arrondies, en `currentColor`. Les SVG sont dans le groupe d'assets Icônes. Une icône seule dans un bouton porte toujours un `aria-label`.
 
 Les réseaux sociaux ne sont jamais représentés par leur logo officiel : on utilise une pastille carrée arrondie (`NetworkBadge`) avec une abréviation (f, in, YT, TT, X) sur la couleur du réseau, toujours accompagnée du nom du réseau quelque part dans le composant.
 
