@@ -25,7 +25,6 @@ const meta = {
         component:
           'Cadre d’un champ de formulaire\u00a0: le libellé au-dessus, le contrôle, puis l’aide ou l’erreur en dessous. Pour un contrôle que le kit n’offre pas, comme un menu.',
       },
-      mockup: 'Profile.dc.html',
       usage: {
         do: [
           'Un libellé visible pour chaque champ.',

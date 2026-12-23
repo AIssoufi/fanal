@@ -21,7 +21,6 @@ const meta = {
         component:
           'Fenêtre modale sur un voile\u00a0: la page derrière devient inerte, le focus reste dans la fenêtre et revient à sa place à la fermeture.',
       },
-      mockup: 'DeleteDraft.dc.html',
       usage: {
         do: [
           'Un titre qui dit le sujet de la fenêtre.',

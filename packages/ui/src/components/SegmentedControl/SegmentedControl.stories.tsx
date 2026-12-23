@@ -27,7 +27,6 @@ const meta = {
         component:
           'Choix exclusif entre deux à quatre options courtes, côte à côte sur un rail\u00a0: mode de publication, vue du calendrier.',
       },
-      mockup: 'Main.dc.html',
       usage: {
         do: [
           'Deux à quatre options courtes\u00a0: «\u00a0Publier maintenant\u00a0», «\u00a0Programmer\u00a0», «\u00a0Brouillon\u00a0».',

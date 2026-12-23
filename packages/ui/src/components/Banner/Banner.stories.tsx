@@ -15,7 +15,6 @@ const meta = {
         component:
           'Bandeau pleine largeur qui signale un état de l’application, comme une connexion perdue. Il reste tant que l’état dure, contrairement au message court.',
       },
-      mockup: 'SystemFeedback.dc.html',
       usage: {
         do: [
           'Un état qui dure, avec une action pour en sortir\u00a0: «\u00a0Réessayer\u00a0».',

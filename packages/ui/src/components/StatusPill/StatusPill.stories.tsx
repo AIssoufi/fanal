@@ -14,7 +14,6 @@ const meta = {
         component:
           'Étiquette courte qui écrit l’état d’une publication en toutes lettres, renforcé par sa couleur et, pour un brouillon, par un contour pointillé.',
       },
-      mockup: 'Drafts.dc.html',
       usage: {
         do: [
           'L’état écrit en toutes lettres\u00a0: «\u00a0Programmée\u00a0», «\u00a0À valider\u00a0».',

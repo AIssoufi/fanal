@@ -14,7 +14,6 @@ const meta = {
         component:
           'Pastille sous l’éditeur qui compte les caractères d’un texte pour un réseau, comme «\u00a0X 292 / 280\u00a0». Au-delà de la limite, elle passe en danger.',
       },
-      mockup: 'Main.dc.html',
       usage: {
         do: [
           'Une pastille par réseau choisi, sous l’éditeur.',

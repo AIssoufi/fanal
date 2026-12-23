@@ -13,7 +13,6 @@ const meta = {
         component:
           'Zone de texte sur plusieurs lignes avec son libellé visible, la variante longue de TextField. L’utilisateur peut l’agrandir.',
       },
-      mockup: 'Thread.dc.html',
       usage: {
         do: [
           'Un libellé visible au-dessus de la zone.',

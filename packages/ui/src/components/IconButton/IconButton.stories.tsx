@@ -15,7 +15,6 @@ const meta = {
         component:
           'Bouton carré de 44 px qui ne contient qu’une icône, pour les barres d’outils et la fermeture des dialogues.',
       },
-      mockup: 'Main.dc.html',
       usage: {
         do: [
           'Un libellé qui dit l’action\u00a0: «\u00a0Gras\u00a0», «\u00a0Fermer\u00a0», «\u00a0Mois suivant\u00a0».',

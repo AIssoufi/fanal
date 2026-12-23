@@ -14,9 +14,8 @@ export interface ComponentUsage {
 export type VariantColumnCount = (typeof VARIANT_COLUMN_COUNTS)[number];
 
 /**
- * Fields of `parameters.docs` in the stories of a component that its documentation page reads
- * (`docs/maquettes/storybook.md`), next to those of Storybook. The texts are in French: they are
- * shown as they are.
+ * Fields of `parameters.docs` in the stories of a component that its documentation page reads,
+ * next to those of Storybook. The texts are in French: they are shown as they are.
  */
 export interface ComponentDocsParameters {
   /** Description of the component under its name, in French (the comment of the code is not). */
@@ -30,8 +29,6 @@ export interface ComponentDocsParameters {
   a11y?: readonly string[];
   /** Names of the tokens of `tokens.json` that the component uses, such as `accent`. */
   tokens?: readonly string[];
-  /** File of `docs/maquettes` that draws the component in the app, such as `Main.dc.html`. */
-  mockup?: string;
   /**
    * Columns of the « Variantes » grid: 4 as in SbButtonDocs, fewer for wide components.
    *

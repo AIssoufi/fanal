@@ -37,7 +37,6 @@ const BUTTON_META = {
       usage: { do: ['Une seule action principale par écran.'] },
       a11y: ['Élément `button` natif.'],
       tokens: ['accent'],
-      mockup: 'Main.dc.html',
     },
   },
   argTypes: { isLoading: { description: 'Action en cours' } },
@@ -86,7 +85,6 @@ describe('ComponentDocsPage', () => {
     expect(screen.getByText('Déclenche une action.')).toBeInTheDocument();
     expect(screen.getAllByRole('link').map(({ textContent }) => textContent)).toEqual([
       'Code source',
-      'Maquette',
       'Fiche du design system',
     ]);
     expect(screen.getAllByTestId('story').map(({ textContent }) => textContent)).toEqual([

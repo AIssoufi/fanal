@@ -16,7 +16,6 @@ const meta = {
         component:
           'Conteneur d’une section de page sur un sujet, comme «\u00a0Publier sur\u00a0», «\u00a0Contenu\u00a0» ou «\u00a0Programmation\u00a0», avec un titre et une information à droite.',
       },
-      mockup: 'Main.dc.html',
       usage: {
         do: [
           'Une carte par sujet.',

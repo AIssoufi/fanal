@@ -38,7 +38,6 @@ export function ComponentDocsPage() {
       links={buildComponentLinks({
         storiesFile: typeof storiesFile === 'string' ? storiesFile : '',
         name,
-        mockup: docs.mockup,
         sheetPaths: SHEET_PATHS,
       })}
       story={primary && <Story of={primary.storyExport} />}

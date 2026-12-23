@@ -12,8 +12,6 @@ export interface ComponentDocs {
   a11y: string[];
   /** Names of the tokens used. */
   tokens: string[];
-  /** File of `docs/maquettes` that draws the component; an empty text without one. */
-  mockup: string;
   /** Columns of the « Variantes » grid. */
   variantColumns: VariantColumnCount;
 }
@@ -86,7 +84,6 @@ export function readComponentDocs(docs: unknown): ComponentDocs {
     usage: { do: toTexts(usage.do), dont: toTexts(usage.dont) },
     a11y: toTexts(fields.a11y),
     tokens: [...new Set(toTexts(fields.tokens))],
-    mockup: toText(fields.mockup),
     variantColumns: isVariantColumnCount(variantColumns) ? variantColumns : DEFAULT_VARIANT_COLUMNS,
   };
 }

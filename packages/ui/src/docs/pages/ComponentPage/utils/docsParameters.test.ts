@@ -8,7 +8,6 @@ const EMPTY_DOCS = {
   usage: { do: [], dont: [] },
   a11y: [],
   tokens: [],
-  mockup: '',
   variantColumns: 4,
 };
 
@@ -21,7 +20,6 @@ describe('readComponentDocs', () => {
         usage: { do: ['Une seule action principale.'], dont: ['Deux boutons principaux.'] },
         a11y: ['Élément `button` natif.'],
         tokens: ['accent', 'control-lg'],
-        mockup: 'Main.dc.html',
         variantColumns: 2,
       }),
     ).toEqual({
@@ -29,7 +27,6 @@ describe('readComponentDocs', () => {
       usage: { do: ['Une seule action principale.'], dont: ['Deux boutons principaux.'] },
       a11y: ['Élément `button` natif.'],
       tokens: ['accent', 'control-lg'],
-      mockup: 'Main.dc.html',
       variantColumns: 2,
     });
   });
@@ -49,7 +46,6 @@ describe('readComponentDocs', () => {
         usage: { do: 'Une seule action.', dont: [42, '  ', 'À éviter.'] },
         a11y: [null, 'Focus visible.'],
         tokens: ['accent', 'accent', 7, ''],
-        mockup: 12,
       }),
     ).toEqual({
       ...EMPTY_DOCS,
@@ -57,6 +53,10 @@ describe('readComponentDocs', () => {
       a11y: ['Focus visible.'],
       tokens: ['accent'],
     });
+  });
+
+  it('ignores the `mockup` parameter that a story may still have', () => {
+    expect(readComponentDocs({ mockup: 'Boutons.dc.html' })).toEqual(EMPTY_DOCS);
   });
 
   it('keeps four columns for a number of columns out of the grid', () => {

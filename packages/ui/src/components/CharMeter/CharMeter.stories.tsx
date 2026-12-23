@@ -14,7 +14,6 @@ const meta = {
         component:
           'Jauge sous chaque message d’un fil, avec le compte et la limite à sa droite. Elle passe en alerte au-delà de 90 % de la limite, en danger au-delà de 100 %.',
       },
-      mockup: 'Thread.dc.html',
       usage: {
         do: [
           'Une jauge sous chaque message d’un fil.',
