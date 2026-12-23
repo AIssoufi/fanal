@@ -55,7 +55,7 @@ fanal/
 ├── infra/                   Deployment scripts: Google Cloud setup, API, Pages, Scheduler, Cloud Tasks, domain, Neon branches
 ├── scripts/
 │   └── npm-packages/        `pnpm packages:check` packs the npm packages and builds an app with them; `pnpm packages:publish` publishes them, see ci.md
-├── LICENSE                  PolyForm Noncommercial 1.0.0, for the whole repository and the npm packages
+├── LICENSE                  PolyForm Strict 1.0.0, for the whole repository and the npm packages
 ├── docker-compose.yml       local Postgres 16
 ├── eslint.config.js         ESLint for every workspace
 ├── release-please-config.json  release components, with .release-please-manifest.json

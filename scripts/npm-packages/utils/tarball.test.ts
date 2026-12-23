@@ -7,7 +7,7 @@ import { findTarballProblems, listExportTargets, toPackagePath } from './tarball
 const VALID_MANIFEST: PackageManifest = {
   name: '@fanal/example',
   version: '0.1.0',
-  license: 'PolyForm-Noncommercial-1.0.0',
+  license: 'SEE LICENSE IN LICENSE',
   exports: {
     '.': { types: './dist/index.d.ts', default: './dist/index.js' },
     './style.css': './dist/style.css',
