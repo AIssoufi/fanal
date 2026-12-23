@@ -14,7 +14,6 @@ const meta = {
         component:
           'Publication dans une case du calendrier\u00a0: son heure et son état, son titre, puis une pastille nommée par réseau. La forme compacte, pour la vue semaine, garde l’heure et le titre.',
       },
-      mockup: 'Calendar.dc.html',
       usage: {
         do: [
           'Une heure déjà écrite dans le fuseau de l’utilisateur\u00a0: «\u00a009:30\u00a0».',

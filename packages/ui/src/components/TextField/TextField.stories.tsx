@@ -14,7 +14,6 @@ const meta = {
         component:
           'Champ de saisie sur une ligne avec son libellé visible, pour le texte, la date et l’heure. En lecture seule, il montre une valeur qui ne change pas, comme le fuseau horaire.',
       },
-      mockup: 'Main.dc.html',
       usage: {
         do: [
           'Un libellé visible au-dessus du champ.',

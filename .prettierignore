@@ -9,7 +9,6 @@ test-results
 apps/api
 
 # Reference material from the preparation kit: read, never reformatted
-docs/maquettes
 docs/design-system
 CLAUDE.md
 

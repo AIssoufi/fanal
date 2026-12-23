@@ -14,7 +14,6 @@ const meta = {
         component:
           'Message court sur le résultat d’une action, avec un titre et une action facultatifs\u00a0: «\u00a0Brouillon enregistré · Annuler\u00a0».',
       },
-      mockup: 'SystemFeedback.dc.html',
       usage: {
         do: [
           'Le résultat d’une action, en quelques mots\u00a0: «\u00a0Brouillon enregistré\u00a0».',

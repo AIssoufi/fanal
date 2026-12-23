@@ -8,17 +8,15 @@ Ce fichier est relu à chaque session. Il prime sur tes habitudes par défaut.
 
 | Sujet | Fichier | Règle |
 | --- | --- | --- |
-| Écrans, textes, états | `docs/maquettes/*.dc.html` | Reproduire fidèlement. Ne les modifier que pour appliquer une décision du designer (voir « Interdits »). |
+| Écrans, textes, états | maquettes du designer, tenues hors du dépôt | Reproduire fidèlement. Le dépôt n'en garde aucune copie et, public, n'en donne jamais le lien. |
 | Règles de conception | fin de `docs/design-system/README.md` | Valent pour les maquettes et le code ; elles priment sur une maquette plus ancienne. |
 | Couleurs, typo, espacements | `docs/design-system/tokens.json` | Aucune valeur en dur dans le code : tout passe par les jetons. |
-| Écarts au design | issues GitHub labellisées `deviation` | Tout choix de design fait en codant, absent des maquettes ou contraire à elles, devient au moment où il est fait une issue `deviation` et `needs-designer`, sous-issue du ticket, que le designer tranche par un commentaire « Décision : » (skill `ticket-deviations`, guide du designer dans `docs/deviations/README.md`). Une décision qui change une maquette, les jetons ou un document de design est reportée dans cette source par la session qui applique l'écart, dans sa pull request. La skill `design-deviations` dit ce qui compte comme écart de design. `docs/maquettes/ecarts.md` et `decisions-6-decembre.md` sont une archive. |
-| Paquets de design | issues GitHub labellisées `design-package` | Le paquet est copié sans changement dans les dossiers de design de Fanal, `docs/maquettes/` (écrans, captures, brief, `TICKETS.md`) et `docs/design-system/` (jetons, règles, composants), jamais dans `docs/design/`, par une pull request qui ferme l'issue. |
+| Écarts au design | issues GitHub labellisées `deviation` | Tout choix de design fait en codant, absent des maquettes ou contraire à elles, devient au moment où il est fait une issue `deviation` et `needs-designer`, sous-issue du ticket, que le designer tranche par un commentaire « Décision : » (skill `ticket-deviations`, guide du designer dans `docs/deviations/README.md`). Une décision qui change les jetons ou une règle de conception est reportée dans `docs/design-system/` par la session qui applique l'écart, dans sa pull request ; le designer met lui-même ses maquettes à jour. La skill `design-deviations` dit ce qui compte comme écart de design. |
+| Paquets de design | issues GitHub labellisées `design-package` | Seuls les jetons, les règles et les fiches de composants du paquet entrent dans le dépôt, dans `docs/design-system/`, par une pull request qui ferme l'issue. Ses écrans et ses captures restent hors du dépôt, et chacun de ses tickets devient une issue. |
 | Composants de base | `docs/design-system/components/*/README.md` | API et variantes à respecter dans `@fanal/ui`. |
 | Architecture, données, API | `docs/architecture.md` | En cas de doute, ce document tranche. Une décision contraire passe par un ADR. |
 | Travail à faire | issues GitHub de `AIssoufi/fanal` | Un ticket par issue, écrit en français ; plusieurs tickets avancent en même temps, chacun dans son worktree. Plus de backlog local : l'ancien `docs/backlog.md` (T01 à T30) reste lisible par `git show 0f98e40:docs/backlog.md`. |
 | Décisions passées | `docs/adr/` | Lire avant de remettre un choix en question. |
-
-Lecture des maquettes : voir `docs/maquettes/README.md`.
 
 ## Pile technique
 
@@ -43,7 +41,7 @@ packages/ui/         @fanal/ui : composants, recipes, Storybook ; publié sur np
 packages/tokens/     @fanal/tokens : thème vanilla-extract généré depuis tokens.json ; publié sur npm à chaque release
 infra/               scripts gcloud (Cloud Run, Scheduler, Secret Manager)
 scripts/             contrôle et publication des paquets npm (npm-packages)
-docs/                maquettes, design system, architecture, ADR
+docs/                design system, architecture, ADR
 ```
 
 ## Commandes (à tenir à jour ici ; détail dans `docs/commands.md`)
@@ -59,7 +57,6 @@ pnpm lint && pnpm typecheck   # eslint + prettier --check ; tsc strict racine et
 pnpm format           # prettier --write
 pnpm --filter @fanal/tokens generate   # régénère packages/tokens/src/generated/tokens.ts (commité) depuis tokens.json
 pnpm packages:check   # emballe @fanal/tokens et @fanal/ui comme npm les recevrait, puis les installe dans une appli hors du monorepo qui vérifie ses types et se construit (registre npm requis, job Packages de la CI) ; --registry : vérifie les versions publiées depuis npm (signatures, provenance) ; build publié d'un paquet : pnpm --filter <paquet> build:package ; publication par le workflow Release Please (pnpm packages:publish, docs/ci.md « npm packages »)
-python3 docs/maquettes/check_tokens.py   # les maquettes n'emploient que les valeurs de tokens.json ; lancé par la CI (job Web) à chaque PR, un échec la bloque
 pnpm api:dev          # = cd apps/api && uv run fastapi dev src/fanal/main.py (8000, /docs)
 pnpm api:lint && pnpm api:typecheck   # ruff check + ruff format --check ; mypy strict
 pnpm api:test         # = cd apps/api && uv run pytest
@@ -90,7 +87,7 @@ cd apps/api && uv run fanal preview-emails  # les sept e-mails en HTML, texte br
 
 - Code rangé par fonctionnalité dans `apps/web/src/features/<nom>/` (auth, compose, calendar, drafts, review, accounts, team, stats, profile, dashboard).
 - Styles en `.css.ts` (vanilla-extract) avec `vars` du contrat de thème. Variantes avec `recipe`. Pas de CSS global hors reset et polices.
-- Valeur de `reference-classes.css` sans jeton : prendre le jeton le plus proche (6 px → `space[2]`, 10 → `space[3]`, 18 → `space[4]`, 22 → `space[6]`, rayons 7 et 9 → `radius.sm`). Seules les épaisseurs de bordure et l'anneau de focus sont des constantes nommées (`packages/ui/src/styles/constants.ts`). Décision d'Adam du 3 décembre 2026. Une valeur sans aucune catégorie de jeton (largeur de dialogue, opacité du voile) devient une constante nommée dans le dossier de son composant.
+- Valeur d'une maquette sans jeton : prendre le jeton le plus proche (6 px → `space[2]`, 10 → `space[3]`, 18 → `space[4]`, 22 → `space[6]`, rayons 7 et 9 → `radius.sm`). Seules les épaisseurs de bordure et l'anneau de focus sont des constantes nommées (`packages/ui/src/styles/constants.ts`). Décision d'Adam du 3 décembre 2026. Une valeur sans aucune catégorie de jeton (largeur de dialogue, opacité du voile) devient une constante nommée dans le dossier de son composant.
 - Thème clair par défaut, thème sombre prévu par le contrat dès le départ.
 - Appels API uniquement via le client typé généré. Jamais de `fetch` dispersé dans les composants.
 - Textes d'interface en français, repris mot pour mot des maquettes. Pas d'emoji.
@@ -122,7 +119,7 @@ cd apps/api && uv run fanal preview-emails  # les sept e-mails en HTML, texte br
 3. Coder par petites étapes, tests compris. Chaque choix de design absent des maquettes ou contraire à elles devient un écart au moment où il est fait, et non une mention « à valider par Adam » dans le ticket ni une ligne d'un fichier : une issue `deviation`, sous-issue du ticket, ouverte par `~/.claude/skills/ticket-deviations/scripts/deviations.pl add issue-<numéro>` (skill `ticket-deviations`), puis le ticket continue. La skill `design-deviations` (`.claude/skills/design-deviations/SKILL.md`) dit ce qui compte comme écart de design dans Fanal.
 4. Vérifier : en local, des vérifications ciblées (lint et format des fichiers changés, typecheck du paquet, `vitest related --run`, spec touchée sur Chromium avec un seul worker via `heavy.sh`, build seulement si le changement peut le casser) ; la suite complète tourne en CI. Le serveur de la flotte (4 threads) fait tourner une douzaine de sessions, et la CI relance tout à chaque push ; `heavy.sh` est `~/.claude/skills/verify-and-merge/scripts/heavy.sh`, qui ne laisse tourner que deux commandes lourdes à la fois sur tout le serveur (skill `verify-and-merge`, section 3). Hors CI, Vitest prend au plus 2 workers et Playwright 1 (`vitest.config.ts`, `apps/web/playwright.config.ts`).
    - **Avant push**, ce que le changement touche : `pnpm api:lint` et `pnpm api:typecheck` (ruff, mypy) ; les fichiers pytest touchés (`pnpm api:test tests/<fichier>.py`) ; ESLint et Prettier des fichiers changés (`pnpm exec eslint <fichiers>`, `pnpm exec prettier --check <fichiers>`) ; le typecheck du paquet changé (`pnpm --filter <paquet> typecheck`) ; `pnpm vitest related --run <fichiers changés>` ; `pnpm api:types:check` ; la spec Playwright que le changement ajoute ou modifie, seule : `heavy.sh pnpm e2e e2e/<spec>.spec.ts` (Postgres : `docker compose up -d db`) ; le build (`heavy.sh pnpm build`) seulement si le changement peut le casser (configuration du build, dépendance, import ou fichier que seul le build résout). Pour un écran, comparer avec la maquette dans un navigateur sans écran, avec `playwright-cli` (skill `verify-and-merge`).
-   - **CI** : tests unitaires complets, tests d'intégration sur Postgres, parcours e2e Playwright, build, paquets npm (`docs/ci.md`). Plus de Postgres Docker ni de `pnpm e2e` complet en local avant chaque push : seulement pour lancer seule une spec touchée ou pour reproduire un échec de la CI. Attendre la CI en tâche de fond (`gh pr checks <pr> --watch` lancé en arrière-plan), jamais dans une boucle au premier plan.
+   - **CI** : tests unitaires complets, tests d'intégration sur Postgres, parcours e2e Playwright, build, paquets npm (`docs/ci.md`). Plus de Postgres Docker ni de `pnpm e2e` complet en local avant chaque push : seulement pour lancer seule une spec touchée ou pour reproduire un échec de la CI. Attendre la CI au premier plan, comme le dit la skill `verify-and-merge`, jamais en tâche de fond.
 5. Cocher les critères dans la description de l'issue, commiter ; la pull request ferme l'issue à la fusion.
 6. Résumer en quelques lignes : ce qui est fait, ce qui reste, les écarts ouverts avec leurs liens. Lancée par le maître, la session lui envoie la ligne `DONE:` ou `WAITING:` de la skill `ticket-worker`.
 
@@ -147,6 +144,6 @@ Elle répond à la session du ticket, qui tourne dans la fenêtre de la session 
 - Écrire un secret, un mot de passe ou une clé dans le dépôt. Utiliser `.env` (ignoré) et `.env.example` (valeurs factices).
 - Activer un service payant, ou une option payante d'un service gratuit, sans accord explicite.
 - Lancer `gcloud`, `wrangler` ou toute action sur un compte en ligne sans accord explicite d'Adam dans la session. Seule exception, décidée par Adam le 8 décembre 2026 et élargie aux écarts le 9 décembre (#156) : une session de ticket pousse la branche de son ticket, ouvre sa pull request et la fusionne quand la CI est verte, sans demander ; les issues de ses sous-étapes aussi, et les issues de ses écarts (`deviations.pl add`, labels compris).
-- Modifier les fichiers `.dc.html`, `canvas.json`, le contenu de `docs/design-system/` ou la table des routes de `docs/maquettes/README.md`, sauf pour appliquer une décision du designer ou copier un paquet de design, en citant son issue dans le commit et la pull request.
+- Modifier le contenu de `docs/design-system/`, sauf pour appliquer une décision du designer ou copier un paquet de design, en citant son issue dans le commit et la pull request.
 - Désactiver un test, un contrôle de lint ou de type pour faire passer la CI.
 - Inventer des textes d'interface absents des maquettes sans ouvrir leur écart (skill `ticket-deviations`).

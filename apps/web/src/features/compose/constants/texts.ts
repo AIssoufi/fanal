@@ -4,11 +4,11 @@ export const COMPOSE_TEXTS = {
   eyebrowSection: 'Publications',
   eyebrowSeparator: ' / ',
   title: 'Nouvelle publication',
-  /** Title of a draft taken up again (`docs/maquettes/decisions-6-decembre.md`, « Éditeur »). */
+  /** Title of a draft taken up again (decision of the designer of 6 December 2026). */
   editDraftTitle: 'Modifier le brouillon',
   /** Title of a post read without changing it (same decision). */
   readOnlyTitle: 'Publication',
-  /** Title of the browser tab of a draft taken up again (`decisions-6-decembre.md`, part 7). */
+  /** Title of the browser tab of a draft taken up again (same decision). */
   editDraftDocumentTitle: 'Fanal, modifier le brouillon',
   /** Title of the browser tab of a post read without changing it (same decision). */
   readOnlyDocumentTitle: 'Fanal, publication',
@@ -104,19 +104,19 @@ export const TOOLBAR_TEXTS = {
   bold: 'Gras',
   italic: 'Italique',
   underline: 'Souligné',
-  /** Why bold, italic and underline are unavailable, validated in `docs/maquettes/textes.md`. */
+  /** Why bold, italic and underline are unavailable, validated by the designer. */
   formatUnavailable: 'Les réseaux publient du texte brut\u00a0: pas de gras ni d’italique.',
   hashtag: 'Ajouter un hashtag',
   mention: 'Mentionner un compte',
   mentionSearch: 'Rechercher un compte à mentionner',
   mentionPlaceholder: 'Nom ou @pseudo',
   mentionsEmpty: 'Aucun compte trouvé.',
-  /** The accounts to mention could not be read, followed by « Réessayer » (`textes.md`). */
+  /** The accounts to mention could not be read, followed by « Réessayer ». */
   mentionsLoadFailed: 'Impossible de charger les comptes à mentionner.',
   hashtagsLabel: 'Hashtags',
   hashtagsCaption: 'Hashtags déjà utilisés par l’équipe',
   hashtagUsesSeparator: ' · ',
-  /** The team has used no hashtag yet, validated in `docs/maquettes/textes.md`. */
+  /** The team has used no hashtag yet, validated by the designer. */
   hashtagsEmpty: 'Aucun hashtag pour l’instant. Ceux de vos publications apparaîtront ici.',
   /** Not in the mockups: the hashtags could not be read. */
   hashtagsLoadFailed: 'Impossible de charger les hashtags.',
@@ -275,8 +275,8 @@ export const PREVIEW_WHEN = {
 } as const;
 
 /**
- * Messages of what a post lacks to go out, under the fields, validated in
- * `docs/maquettes/textes.md` (ScreenTexts mockup).
+ * Messages of what a post lacks to go out, under the fields, validated by the
+ * designer (ScreenTexts mockup).
  */
 export const PUBLISH_ISSUE_TEXTS = {
   noAccount: 'Choisissez au moins un compte.',
@@ -325,7 +325,7 @@ export const UNSCHEDULED_TEXTS = {
 
 /**
  * Messages of a failed « Annuler la programmation » or « Reprogrammer », in the dialog. Those of
- * « Annuler la programmation » are validated in `docs/maquettes/textes.md`; those of
+ * « Annuler la programmation » are validated by the designer; those of
  * « Reprogrammer » are not (à valider par Adam). A refusal says why; another failure asks to try
  * again.
  */
@@ -349,7 +349,7 @@ export const PUBLISHED_TEXTS = {
 
 /** Error toast of a sending that the API refused for another reason than a missing value. */
 export const PUBLISH_FAILED_TOAST = {
-  /** Text of the toast, validated in `docs/maquettes/textes.md`. */
+  /** Text of the toast, validated by the designer. */
   message: 'Impossible d’envoyer la publication.',
   retry: 'Réessayer',
 } as const;
@@ -375,7 +375,7 @@ export const FAILED_POST_TEXTS = {
   publishedNow: 'Publiée à l’instant',
   /** Not in the mockups: the singular of « tentatives », « 1 tentative à 10 h 00 ». */
   attempt: 'tentative',
-  /** « 5 tentatives, la dernière à 10 h 21 », validated in `docs/maquettes/textes.md`. */
+  /** « 5 tentatives, la dernière à 10 h 21 », validated by the designer. */
   attempts: 'tentatives',
   lastAttemptAt: 'la dernière à',
   at: 'à',
@@ -397,7 +397,7 @@ export const FAILED_POST_TEXTS = {
 
 /**
  * Messages of a failed « Réessayer tel quel » or « Modifier pour X », in the dialog. The refusal
- * of « Réessayer tel quel » is validated in `docs/maquettes/textes.md`; the others are not (à
+ * of « Réessayer tel quel » is validated by the designer; the others are not (à
  * valider par Adam). A refusal says why; another failure asks to try again.
  */
 export const FAILED_POST_ACTION_FAILURES = {

@@ -55,7 +55,7 @@ export const TAB_NAME_SEPARATOR = ' · ';
 export const DOCS_ENTRY_NAME = 'Documentation';
 
 /**
- * Order of the sidebar (`storySorts` of main.ts), from `docs/maquettes/storybook.md`: the pages,
+ * Order of the sidebar (`storySorts` of main.ts), chosen by the designer: the pages,
  * then the components by group. The names of the components stay those that the code imports.
  */
 export const STORY_ORDER = [

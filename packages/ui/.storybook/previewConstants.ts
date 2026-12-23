@@ -17,7 +17,7 @@ export const THEME_CLASS_NAMES = {
 
 /**
  * Choices of the theme menu of the toolbar: « Clair » with a sun, « Sombre » with a moon, and
- * nothing else (SbStory mockup, part 9 of decisions-6-decembre.md).
+ * nothing else (SbStory mockup, decision of the designer of December 6, 2026).
  */
 export const THEME_TOOLBAR_ITEMS = [
   { value: 'light', title: 'Clair', icon: 'sun' },

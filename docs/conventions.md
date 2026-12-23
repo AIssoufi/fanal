@@ -11,8 +11,8 @@
 ## Language
 
 - Code, comments, commits, pull requests and the docs, the architecture and its ADRs included, are in English.
-- The interface is in French, copied word for word from the [mockups](maquettes/README.md), with no emoji. A doc that quotes an interface text keeps it in French: "Essayer la démo".
-- Only the design material stays in French: the [design system](design-system/README.md), the [mockups](maquettes/README.md) and their deviations, the GitHub issues labelled `deviation` and their [guide](deviations/README.md). So do the tickets and `CLAUDE.md`, the instructions of the coding agent.
+- The interface is in French, copied word for word from the designer's mockups, which are kept outside the repository, with no emoji. A doc that quotes an interface text keeps it in French: "Essayer la démo".
+- Only the design material stays in French: the [design system](design-system/README.md) and the deviations, the GitHub issues labelled `deviation` and their [guide](deviations/README.md). So do the tickets and `CLAUDE.md`, the instructions of the coding agent.
 
 ## Code quality
 
@@ -35,7 +35,7 @@ No check is disabled to make the build pass.
 - One folder per component, holding the component, its test and its styles.
 - Styles in `.css.ts` files with vanilla-extract, using design tokens only, never raw values ([ADR 0006](adr/0006-vanilla-extract-styles.md)).
 - `pnpm lint` refuses a literal color in the `.css.ts` files of `apps/web` and `packages/ui`: hexadecimal, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()` or `color()`, alone or inside a border, a shadow or a gradient. Take a token of `vars.color`; `transparent`, `currentColor`, `inherit` and a `color-mix()` of tokens are allowed.
-- A value of the reference CSS with no token takes the nearest token (18 px becomes `space[4]`). Only border widths and the focus ring are named constants, in `packages/ui/src/styles/constants.ts`. A value with no token category at all, such as a dialog width or the opacity of its backdrop, is a named constant in the folder of its component.
+- A value of a mockup with no token takes the nearest token (18 px becomes `space[4]`). Only border widths and the focus ring are named constants, in `packages/ui/src/styles/constants.ts`. A value with no token category at all, such as a dialog width or the opacity of its backdrop, is a named constant in the folder of its component.
 - Variants are vanilla-extract recipes. A link that looks like a button takes the class of `buttonRecipe`; `NavItem` takes every anchor prop and its ref, so a router can wrap it.
 - API calls only through the client generated from the OpenAPI schema.
 - Accessibility: 44 px touch targets, 4.5:1 contrast, visible focus, labels on every field and icon button.

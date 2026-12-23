@@ -36,7 +36,7 @@ Deux thèmes, Clair (par défaut) et Sombre. Toujours passer par les jetons, jam
 Deux familles hébergées sur Google Fonts : Space Grotesk pour le titrage (`display`), Inter pour tout le reste (`sans`).
 
 - `display-xl` : titre de page, un seul par écran.
-- `display-lg` : chiffres clés. `display-md` : titre de dialogue. `wordmark` : le nom Fanal.
+- `display-lg` : chiffres clés (`display-md`, 24 px sur téléphone). `display-md` : titre de dialogue. `wordmark` : le nom Fanal.
 - `title` : titre de carte. `body-lg` : texte rédigé par l'utilisateur. `body` : texte courant et boutons (en graisse 600).
 - `label`, `caption`, `micro` : libellés, méta, cases du calendrier.
 
@@ -95,7 +95,7 @@ Ajoutées le 6 décembre 2026, après la comparaison des maquettes avec le code.
 
 ### Valeurs
 
-- Toute couleur, taille, marge, rayon ou style de texte vient de `tokens.json`. Une valeur absente prend le jeton le plus proche ; si aucun ne convient, on ajoute un jeton ici d’abord. Le script `docs/maquettes/check_tokens.py` vérifie les maquettes.
+- Toute couleur, taille, marge, rayon ou style de texte vient de `tokens.json`. Une valeur absente prend le jeton le plus proche ; si aucun ne convient, on ajoute un jeton ici d’abord.
 - Échelle des marges : 4 à 40 px. 40 px (`space-10`) est la plus grande marge, pages de lecture comprises.
 - Les icônes ont un trait de 1,8.
 

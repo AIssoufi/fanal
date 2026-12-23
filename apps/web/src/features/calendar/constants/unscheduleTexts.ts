@@ -3,8 +3,7 @@ import { NO_BREAK_SPACE } from './moveTexts';
 
 /**
  * Texts of « Annuler la programmation » in the detail of an approved post, word for word from the
- * decision of the designer on issue 219, in `texts.md` of the design package of 22 December 2026
- * (`docs/maquettes/2026-12-22-calendar-drag-and-drop`). The action and its failures are those of
+ * decision of the designer on issue 219. The action and its failures are those of
  * the Scheduled dialog of the editor.
  */
 export const UNSCHEDULE_TEXTS = {

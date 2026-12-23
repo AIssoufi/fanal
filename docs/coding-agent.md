@@ -53,11 +53,11 @@ Four labels hold a ticket back. The master launches it only once they are remove
 
 ## Deviations
 
-A session never waits for an answer. A choice it makes alone, such as a text or a state that no mockup draws, becomes a deviation: a GitHub issue labelled `deviation` and `needs-designer` (or `needs-owner`), a sub-issue of its ticket, and the session goes on. The designer settles it with one comment that starts with "Décision :", then closes the issue or removes the label, as the [designer's guide](deviations/README.md) says. `docs/maquettes/decisions-6-decembre.md` is an archive of the deviations settled before December 9, 2026.
+A session never waits for an answer. A choice it makes alone, such as a text or a state that no mockup draws, becomes a deviation: a GitHub issue labelled `deviation` and `needs-designer` (or `needs-owner`), a sub-issue of its ticket, and the session goes on. The designer settles it with one comment that starts with "Décision :", then closes the issue or removes the label, as the [designer's guide](deviations/README.md) says. The deviations settled before December 9, 2026 were kept in files, which only the git history holds now.
 
 ## Design packages
 
-A design package is copied into `docs/maquettes/` and `docs/design-system/` without its `TICKETS.md`, which is never copied into the repository: each of its tickets becomes an issue directly.
+Only the tokens, the rules and the component sheets of a design package enter the repository, in `docs/design-system/`. Its screens and its captures stay outside, like every mockup, and so does its `TICKETS.md`: each of its tickets becomes an issue directly.
 
 ## Tips
 

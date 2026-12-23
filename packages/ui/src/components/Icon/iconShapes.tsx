@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 
 /**
- * Shapes of the design system icons (`docs/design-system/assets/Icons`), drawn on a 24 px grid,
+ * Shapes of the design system icons, drawn on a 24 px grid,
  * with `home`, `menu` and `users`, which the navigation mockups (TabletRail, MobileTabBar) draw
  * inline, `wifiOff`, from the network banner of the SystemFeedback mockup, `mail`, from the
  * "Vérifiez votre boîte mail" step of the ForgotPassword mockup, and `logOut`, from the

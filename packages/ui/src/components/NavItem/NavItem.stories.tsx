@@ -18,7 +18,6 @@ const meta = {
         component:
           'Lien de la barre latérale, avec un point signal sur la page courante et un compteur facultatif à droite.',
       },
-      mockup: 'Sidebar.dc.html',
       usage: {
         do: [
           '`aria-current="page"` sur l’élément de la page courante.',

@@ -9,6 +9,10 @@ const BUTTON_DESCRIPTION =
   'Déclenche une action : enregistrer, programmer, envoyer. Une seule action principale par ' +
   'écran ; les autres sont secondaires ou discrètes.';
 
+/** Address of the sheet of Button in the repository. */
+const SHEET_URL =
+  'https://github.com/AIssoufi/fanal/blob/main/docs/design-system/components/Button/README.md';
+
 describe('ComponentHeader', () => {
   it('shows the groups, the name, the pills, the description and the links', async () => {
     const { container } = render(
@@ -18,7 +22,7 @@ describe('ComponentHeader', () => {
         description={BUTTON_DESCRIPTION}
         links={[
           { label: 'Code source', href: 'https://github.com/AIssoufi/fanal/blob/main/a.tsx' },
-          { label: 'Maquette', href: 'https://github.com/AIssoufi/fanal/blob/main/Main.dc.html' },
+          { label: 'Fiche du design system', href: SHEET_URL },
         ]}
       />,
     );
@@ -29,11 +33,11 @@ describe('ComponentHeader', () => {
     expect(screen.getByText('axe : 0 violation')).toBeInTheDocument();
     expect(screen.getByText(BUTTON_DESCRIPTION)).toBeInTheDocument();
     const links = screen.getAllByRole('link');
-    expect(links.map(({ textContent }) => textContent)).toEqual(['Code source', 'Maquette']);
-    expect(links[1]).toHaveAttribute(
-      'href',
-      'https://github.com/AIssoufi/fanal/blob/main/Main.dc.html',
-    );
+    expect(links.map(({ textContent }) => textContent)).toEqual([
+      'Code source',
+      'Fiche du design system',
+    ]);
+    expect(links[1]).toHaveAttribute('href', SHEET_URL);
     expect(links[1]).toHaveAttribute('target', '_blank');
     expect(await findAxeViolations(container)).toEqual([]);
   });

@@ -69,8 +69,8 @@ export const AUTH_MESSAGES = {
   invalidCredentials: 'Adresse e-mail ou mot de passe incorrect.',
   /**
    * Not in the mockups: an account that belongs to no workspace, signed in with its password (403)
-   * or with Google (`sans-espace`). Decision of the designer of 8 December 2026 (part 13 of
-   * `decisions-6-decembre.md`): it says what to do, ask an admin for an invitation.
+   * or with Google (`sans-espace`). Decision of the designer of 8 December 2026: it says
+   * what to do, ask an admin for an invitation.
    */
   noWorkspace:
     'Ce compte n’appartient à aucun espace de travail. Demandez une invitation à un administrateur de votre équipe.',

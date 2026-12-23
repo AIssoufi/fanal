@@ -17,7 +17,6 @@ const meta = {
         component:
           'Pastille carrée arrondie qui identifie un réseau social par une abréviation sur sa couleur, à la place du logo officiel.',
       },
-      mockup: 'Accounts.dc.html',
       usage: {
         do: [
           'Le nom du réseau écrit à côté de la pastille.',

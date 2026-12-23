@@ -27,8 +27,6 @@ To target one workspace, filter it: `pnpm --filter @fanal/web <script>`. The web
 
 Run it after any change to `tokens.json`, and commit the generated module: a test fails while it is out of date. `pnpm build` runs it first.
 
-`python3 docs/maquettes/check_tokens.py` checks that the mockups use only the colors, text sizes, spacings and radii of `tokens.json`, and exits with 1 otherwise. It needs no dependency, and the CI runs it on every pull request ([CI](ci.md)).
-
 ## npm packages
 
 | Command                                     | Purpose                                                                                                              |

@@ -14,7 +14,6 @@ const meta = {
         component:
           'Message encadré sous l’action qu’il concerne, comme l’échec de «\u00a0Essayer la démo\u00a0», avec l’icône de son ton, un titre facultatif et la suite à donner.',
       },
-      mockup: 'DemoAccess.dc.html',
       usage: {
         do: [
           'Sous l’action qu’il concerne, dans le contenu.',

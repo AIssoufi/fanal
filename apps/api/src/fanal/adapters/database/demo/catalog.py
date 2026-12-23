@@ -1,7 +1,7 @@
 """Content of the demo workspace: Maison Lumen, a glassblowing workshop that makes lamps.
 
 The members, the accounts and the posts of the calendar come from the mockups
-(`docs/maquettes`): Calendar, CalendarWeek, Drafts, Dashboard, Review, Thread, Accounts and
+of the screens Calendar, CalendarWeek, Drafts, Dashboard, Review, Thread, Accounts and
 PublishFailed. Paul Garnier, the viewer, and the posts of the four weeks before are made up in
 their tone, so that the statistics of the mockups add up: over the 30 days before Thursday
 3 December 2026, 38 targets published, 12 on Facebook, 9 on LinkedIn, 10 on X, 2 on YouTube

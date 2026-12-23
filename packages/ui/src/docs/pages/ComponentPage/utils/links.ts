@@ -1,12 +1,9 @@
 import { REPOSITORY_FILE_URL } from '../../../constants';
-import { KIT_FOLDER, LINK_LABELS, MOCKUPS_FOLDER, SHEET_FILE, SHEETS_FOLDER } from '../constants';
+import { KIT_FOLDER, LINK_LABELS, SHEET_FILE, SHEETS_FOLDER } from '../constants';
 import type { ComponentLink } from '../types';
 
 /** End of the file of the stories of a component, such as `Button.stories.tsx`. */
 const STORIES_FILE_PATTERN = /^\.\/(src\/.+)\.stories\.tsx$/;
-
-/** A file name of `docs/maquettes`, such as `Main.dc.html`, without folder. */
-const MOCKUP_FILE_PATTERN = /^[\w-]+\.dc\.html$/;
 
 /** A name of component, such as `Button`, that can name a folder. */
 const COMPONENT_NAME_PATTERN = /^\w+$/;
@@ -21,7 +18,7 @@ const LEADING_PARENTS_PATTERN = /^(?:\.\.\/)+/;
  * @param relativePath Path such as `../../../docs/design-system/components/Card/README.md`.
  * @returns The path from the root, such as `docs/design-system/components/Card/README.md`.
  * @example
- * toRepositoryPath('../../../docs/maquettes/Main.dc.html'); // 'docs/maquettes/Main.dc.html'
+ * toRepositoryPath('../../../docs/design-system/README.md'); // 'docs/design-system/README.md'
  */
 export function toRepositoryPath(relativePath: string): string {
   return relativePath.replace(LEADING_PARENTS_PATTERN, '');
@@ -60,42 +57,36 @@ export interface BuildComponentLinksParams {
   storiesFile?: string;
   /** Name of the component, such as `Button`. */
   name?: string;
-  /** File of `docs/maquettes` that draws the component, such as `Main.dc.html`. */
-  mockup?: string;
   /** Paths of the sheets that exist in the repository, from its root. */
   sheetPaths?: readonly string[];
 }
 
 /**
  * Builds the links of the head of the page of a component, to files of the repository on GitHub:
- * its code, the mockup that draws it, then its sheet of the design system. A link whose file is
- * unknown, or missing from the repository for the sheet, is left out.
+ * its code, then its sheet of the design system. A link whose file is unknown, or missing from the
+ * repository for the sheet, is left out.
  *
- * @param params The file of the stories, the name, the mockup and the sheets that exist.
+ * @param params The file of the stories, the name and the sheets that exist.
  * @returns The links, in their order of the SbButtonDocs mockup.
  * @example
  * buildComponentLinks({
  *   storiesFile: './src/components/Button/Button.stories.tsx',
  *   name: 'Button',
- *   mockup: 'Main.dc.html',
  *   sheetPaths: ['docs/design-system/components/Button/README.md'],
  * });
- * // Code source, Maquette and Fiche du design system
+ * // Code source and Fiche du design system
  */
 export function buildComponentLinks({
   storiesFile = '',
   name = '',
-  mockup = '',
   sheetPaths = [],
 }: BuildComponentLinksParams): ComponentLink[] {
   const sourcePath = toComponentSourcePath(storiesFile);
-  const mockupPath = MOCKUP_FILE_PATTERN.test(mockup) ? `${MOCKUPS_FOLDER}${mockup}` : '';
   const sheetPath = toSheetPath(name);
   const hasSheet = sheetPath !== '' && sheetPaths.includes(sheetPath);
 
   const links = [
     { label: LINK_LABELS.source, path: sourcePath },
-    { label: LINK_LABELS.mockup, path: mockupPath },
     { label: LINK_LABELS.sheet, path: hasSheet ? sheetPath : '' },
   ];
   return links

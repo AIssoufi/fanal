@@ -16,7 +16,6 @@ const meta = {
         component:
           'Puce sélectionnable d’un compte social\u00a0: la pastille du réseau, le nom du compte, puis le réseau et le pseudo.',
       },
-      mockup: 'Main.dc.html',
       usage: {
         do: [
           'Plusieurs puces dans une grille de colonnes d’au moins 190 px.',

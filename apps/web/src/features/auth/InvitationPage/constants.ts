@@ -71,7 +71,7 @@ export const INVITATION_TEXTS = {
     'Fanal ne permet qu’un espace par compte. Demandez une invitation pour une autre adresse.',
   /**
    * Invitation mockup: start of the title of the welcome toast, before the name of the workspace.
-   * The toast names no member (decision 2.1.2 of `docs/maquettes/decisions-6-decembre.md`).
+   * The toast names no member (decision of the designer of 6 December 2026).
    */
   welcome: 'Bienvenue dans',
   /** Decision 2.1.2: that title when the workspace has no name. */
@@ -89,8 +89,8 @@ export const INVITATION_TEXTS = {
 /**
  * What each role allows, in the summary of the Invitation mockup, by role, with or without a
  * review of the posts. The mockup has the sentence of an editor whose posts go through a review;
- * the admin and the editor without review take those of `docs/maquettes/decisions-6-decembre.md`
- * (« Équipe et invitation »), and the viewer keeps the sentence the design validated as coded.
+ * the admin and the editor without review take those of the decision of the designer of
+ * 6 December 2026, and the viewer keeps the sentence the design validated as coded.
  */
 export const ROLE_SUMMARIES: Readonly<Record<Role, string>> & { reviewedEditor: string } = {
   admin: 'Vous gérez l’équipe et les comptes, et validez les publications avant leur envoi.',

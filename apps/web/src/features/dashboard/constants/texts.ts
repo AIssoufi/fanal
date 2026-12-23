@@ -50,7 +50,7 @@ export const DASHBOARD_TEXTS = {
   reconnect: 'Reconnecter',
   /**
    * « 4 autres comptes connectés. », under the accounts to reconnect. This line and the next four
-   * are those of decision 2.1.7 of `docs/maquettes/decisions-6-decembre.md`.
+   * are those of the decision of the designer of 6 December 2026.
    */
   otherAccountsConnected: 'autres comptes connectés.',
   otherAccountConnected: 'autre compte connecté.',

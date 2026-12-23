@@ -33,12 +33,11 @@ describe('toSheetPath', () => {
 });
 
 describe('buildComponentLinks', () => {
-  it('links the code, the mockup and the sheet of the component', () => {
+  it('links the code, then the sheet of the component', () => {
     expect(
       buildComponentLinks({
         storiesFile: './src/components/Button/Button.stories.tsx',
         name: 'Button',
-        mockup: 'Main.dc.html',
         sheetPaths: [
           'docs/design-system/components/Button/README.md',
           'docs/design-system/components/Card/README.md',
@@ -46,7 +45,6 @@ describe('buildComponentLinks', () => {
       }),
     ).toEqual([
       { label: 'Code source', href: `${FILES}packages/ui/src/components/Button/Button.tsx` },
-      { label: 'Maquette', href: `${FILES}docs/maquettes/Main.dc.html` },
       {
         label: 'Fiche du design system',
         href: `${FILES}docs/design-system/components/Button/README.md`,
@@ -58,20 +56,20 @@ describe('buildComponentLinks', () => {
     const links = buildComponentLinks({
       storiesFile: './src/components/Toast/Toast.stories.tsx',
       name: 'Toast',
-      mockup: 'SystemFeedback.dc.html',
       sheetPaths: ['docs/design-system/components/Button/README.md'],
     });
 
-    expect(links.map(({ label }) => label)).toEqual(['Code source', 'Maquette']);
+    expect(links.map(({ label }) => label)).toEqual(['Code source']);
   });
 
-  it('leaves out a mockup that is not a file of docs/maquettes', () => {
-    for (const mockup of ['', 'Main.html', '../README.md', 'https://example.com/Main.dc.html']) {
+  it('leaves out the code of a file that is not the stories of a component', () => {
+    for (const storiesFile of ['', './src/docs/Button.mdx', 'https://example.com/a.stories.tsx']) {
       const links = buildComponentLinks({
-        storiesFile: './src/components/Button/Button.stories.tsx',
-        mockup,
+        storiesFile,
+        name: 'Button',
+        sheetPaths: ['docs/design-system/components/Button/README.md'],
       });
-      expect(links.map(({ label }) => label)).toEqual(['Code source']);
+      expect(links.map(({ label }) => label)).toEqual(['Fiche du design system']);
     }
   });
 
@@ -88,7 +86,7 @@ describe('toRepositoryPath', () => {
   });
 
   it('keeps a path without parent folders, and those in the middle', () => {
-    expect(toRepositoryPath('docs/maquettes/Main.dc.html')).toBe('docs/maquettes/Main.dc.html');
+    expect(toRepositoryPath('docs/design-system/README.md')).toBe('docs/design-system/README.md');
     expect(toRepositoryPath('../docs/../README.md')).toBe('docs/../README.md');
     expect(toRepositoryPath('')).toBe('');
   });

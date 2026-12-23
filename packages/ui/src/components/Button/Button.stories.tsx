@@ -16,7 +16,6 @@ const meta = {
         component:
           'Déclenche une action\u00a0: enregistrer, programmer, envoyer. Une seule action principale par écran\u00a0; les autres sont secondaires ou discrètes.',
       },
-      mockup: 'Main.dc.html',
       usage: {
         do: [
           'Un verbe à l’infinitif\u00a0: «\u00a0Programmer\u00a0», «\u00a0Envoyer l’invitation\u00a0».',

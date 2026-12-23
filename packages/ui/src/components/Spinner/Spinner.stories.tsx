@@ -13,7 +13,6 @@ const meta = {
         component:
           'Marque qui tourne pendant une attente, comme dans un bouton qui envoie sa requête, dans la couleur du texte autour.',
       },
-      mockup: 'DemoAccess.dc.html',
       usage: {
         do: [
           'Dans un bouton en chargement, à la place de son icône.',

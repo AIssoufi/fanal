@@ -5,7 +5,10 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import tokenSource from '../../../../docs/design-system/tokens.json';
+import { REPOSITORY_FILE_URL } from '../docs/constants';
+import { SHEET_PATHS } from '../docs/pages/ComponentPage/sources';
 import { readComponentDocs } from '../docs/pages/ComponentPage/utils/docsParameters';
+import { buildComponentLinks, toSheetPath } from '../docs/pages/ComponentPage/utils/links';
 
 /** What the contract reads of the meta of a file of stories. */
 interface StoriesMeta {
@@ -28,8 +31,8 @@ interface StoriesModule {
 /** Group of the sidebar that holds the components, which each have a page. */
 const COMPONENTS_GROUP = 'Composants/';
 
-/** Folder of the mockups. */
-const MOCKUPS_FOLDER = join(import.meta.dirname, '../../../../docs/maquettes');
+/** Root of the repository, which the links of the pages start from. */
+const REPOSITORY_FOLDER = join(import.meta.dirname, '../../../..');
 
 /** Folder of the components. */
 const COMPONENTS_FOLDER = join(import.meta.dirname, '../components');
@@ -105,6 +108,13 @@ describe('pages of the components', () => {
     expect(components).toHaveLength(19);
   });
 
+  it('has a component for each sheet of the design system', () => {
+    const componentSheets = components.map(({ name }) => toSheetPath(name));
+
+    expect(SHEET_PATHS.length).toBeGreaterThan(0);
+    expect(SHEET_PATHS.filter((sheet) => !componentSheets.includes(sheet))).toEqual([]);
+  });
+
   describe.each(components)('$name', ({ name, meta }) => {
     const docs = readComponentDocs(meta.parameters?.docs);
 
@@ -118,9 +128,21 @@ describe('pages of the components', () => {
       expect(docs.a11y.length).toBeGreaterThan(0);
     });
 
-    it('links a mockup that exists', () => {
-      expect(docs.mockup).toMatch(/\.dc\.html$/);
-      expect(existsSync(join(MOCKUPS_FOLDER, docs.mockup))).toBe(true);
+    it('links its code, and its sheet when it has one, to files that exist', () => {
+      const linkedFiles = buildComponentLinks({
+        // The path that Storybook gives, from the folder of the kit.
+        storiesFile: `./src/components/${name}/${name}.stories.tsx`,
+        name,
+        sheetPaths: SHEET_PATHS,
+      }).map(({ href }) => href.replace(REPOSITORY_FILE_URL, ''));
+      const sheetFile = toSheetPath(name);
+      const hasSheet = existsSync(join(REPOSITORY_FOLDER, sheetFile));
+
+      expect(linkedFiles).toEqual([
+        `packages/ui/src/components/${name}/${name}.tsx`,
+        ...(hasSheet ? [sheetFile] : []),
+      ]);
+      expect(linkedFiles.filter((file) => !existsSync(join(REPOSITORY_FOLDER, file)))).toEqual([]);
     });
 
     it('lists tokens of tokens.json only', () => {

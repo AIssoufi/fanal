@@ -9,7 +9,6 @@ export const STATUS_PILLS = {
 /** Texts of the links of the head of the page (SbButtonDocs mockup). */
 export const LINK_LABELS = {
   source: 'Code source',
-  mockup: 'Maquette',
   sheet: 'Fiche du design system',
 } as const;
 
@@ -70,9 +69,6 @@ export const BREADCRUMB_SEPARATOR = ' / ';
 
 /** Folder of the kit in the repository, before the paths that Storybook gives from it. */
 export const KIT_FOLDER = 'packages/ui/';
-
-/** Folder of the mockups in the repository. */
-export const MOCKUPS_FOLDER = 'docs/maquettes/';
 
 /** Folder of the sheets of the components in the repository, one folder each. */
 export const SHEETS_FOLDER = 'docs/design-system/components/';
