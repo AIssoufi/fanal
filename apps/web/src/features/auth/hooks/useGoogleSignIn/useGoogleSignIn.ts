@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { startGoogleSignIn } from '../../../../api/auth';
 import { sessionStore } from '../../../../api/session/store';
+import { usePageRestored } from '../../../../hooks/usePageRestored/usePageRestored';
 import { followAuthorization } from '../../../../utils/navigation';
 import { composeDraftStore } from '../../../compose/store/composeDraftStore';
 import type { GoogleSignInError } from '../../types';
@@ -62,18 +63,8 @@ export function useGoogleSignIn(): GoogleSignIn {
     setIsStarting(false);
   }, []);
 
-  useEffect(() => {
-    // The page left for Google comes back from the cache of the browser as it was: starting.
-    const handlePageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) {
-        stopStarting();
-      }
-    };
-    window.addEventListener('pageshow', handlePageShow);
-    return () => {
-      window.removeEventListener('pageshow', handlePageShow);
-    };
-  }, [stopStarting]);
+  // The page left for Google comes back from the cache of the browser as it was: starting.
+  usePageRestored(stopStarting);
 
   const start = useCallback(
     async ({

@@ -1,16 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
 
 import { logOut } from '../../../../api/auth';
-import { sessionStore } from '../../../../api/session/store';
 import { useToast } from '../../../../hooks/useToast/useToast';
-import { composeDraftStore } from '../../../compose/store/composeDraftStore';
-import { AFTER_LOGOUT_PATH, SIGNUP_PATH } from '../../constants/forms';
+import { AFTER_LOGOUT_PATH } from '../../constants/forms';
 import { AUTH_MESSAGES } from '../../constants/messages';
-
-/** Page that opens once the user signed out. */
-export type AfterLogOutPath = typeof AFTER_LOGOUT_PATH | typeof SIGNUP_PATH;
+import { type AfterLogOutPath, useLeaveSession } from '../useLeaveSession/useLeaveSession';
 
 /** Parameters of `logOut` of {@link LogOut}. */
 export interface LogOutParams {
@@ -32,8 +26,8 @@ export interface LogOut {
 
 /**
  * Signs the user out, from the profile or the sidebar: the API closes the session of the cookie,
- * then the sign-in page opens, or the sign-up page when a visitor of the demo creates their account, and the tab forgets the session, every read of the API and the
- * draft of the editor, saved or not, so that nothing of the user stays in the tab.
+ * then the sign-in page opens, or the sign-up page when a visitor of the demo creates their
+ * account, and the tab forgets everything of the user ({@link useLeaveSession}).
  *
  * When the API cannot be reached or fails, the user stays signed in, and an error toast offers to
  * try again: forgetting the session in the tab alone would leave the cookie valid, and the next
@@ -42,8 +36,7 @@ export interface LogOut {
  * @returns How to sign out, and whether a sign-out is on its way.
  */
 export function useLogOut(): LogOut {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const leaveSession = useLeaveSession();
   const { showToast } = useToast();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -64,17 +57,12 @@ export function useLogOut(): LogOut {
           });
           return;
         }
-        // Leave the signed-in pages first, so that none of them reads the API again once the
-        // session and the cache are gone.
-        await navigate({ to, replace: true });
-        sessionStore.getState().closeSession();
-        queryClient.clear();
-        composeDraftStore.getState().clearDraft();
+        await leaveSession({ to });
       }
 
       await attempt();
     },
-    [navigate, queryClient, showToast],
+    [leaveSession, showToast],
   );
 
   return { logOut: signOut, isLoggingOut };

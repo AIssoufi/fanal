@@ -4,6 +4,7 @@ import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { sessionStore } from '../api/session/store';
+import { accountDeletedStore } from '../features/auth/store/accountDeletedStore';
 import { composeDraftStore } from '../features/compose/store/composeDraftStore';
 import { resetMockAccounts } from '../mocks/accounts/state';
 import { resetMockAuth } from '../mocks/auth/state';
@@ -25,8 +26,8 @@ beforeAll(() => {
 // that the test left on their way then get their answers from its own mocks, before anything is
 // reset: one still on its way would meet the next test's session and mocks (issue #198). Then
 // the handlers replaced by the test come back, the network state of TanStack Query, shared by
-// the whole file, is online again, nobody is signed in, neither in the app nor in the mocks, and
-// no draft is in progress in the editor.
+// the whole file, is online again, nobody is signed in, neither in the app nor in the mocks, no
+// draft is in progress in the editor, and no deleted account is left to announce.
 afterEach(async () => {
   cleanup();
   await settleTestQueryClients();
@@ -34,6 +35,7 @@ afterEach(async () => {
   onlineManager.setOnline(true);
   sessionStore.getState().closeSession();
   composeDraftStore.getState().clearDraft();
+  accountDeletedStore.getState().dismiss();
   sessionStorage.clear();
   resetMockAuth();
   resetMockPosts();
