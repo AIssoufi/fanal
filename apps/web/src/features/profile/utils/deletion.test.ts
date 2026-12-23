@@ -137,7 +137,7 @@ describe('getProofOutcomeRefusal', () => {
     },
     {
       outcome: 'erreur',
-      message: 'La connexion avec Google n’est pas disponible pour le moment. Rien n’est supprimé.',
+      message: 'La connexion avec Google a échoué. Rien n’est supprimé. Réessayez.',
       tone: 'danger',
     },
   ] as const)('tells why for "$outcome"', ({ outcome, message, tone }) => {
@@ -167,9 +167,31 @@ describe('getProofStartRefusal', () => {
     });
   });
 
-  it('tells that nothing answered on a lost network', () => {
-    expect(getProofStartRefusal(new TypeError('Failed to fetch'))).toEqual({
+  it.each([
+    { name: 'a lost network', error: new TypeError('Failed to fetch') },
+    { name: 'the lowest failure of the API, a 500', error: new ApiError({ status: 500 }) },
+    {
+      name: 'an API without its database',
+      error: createProblem({ status: 503, code: 'database-unavailable' }),
+    },
+  ])('tells that nothing answered for $name', ({ error }) => {
+    expect(getProofStartRefusal(error)).toEqual({
       message: 'Le serveur n’a pas répondu. Vérifiez votre connexion, puis réessayez.',
+      tone: 'danger',
+      place: 'google',
+    });
+  });
+
+  it.each([
+    { name: 'too many requests', error: new ApiError({ status: 429, retryAfterSeconds: 60 }) },
+    { name: 'the highest refusal, a 499', error: new ApiError({ status: 499 }) },
+    {
+      name: 'the shared demo account',
+      error: createProblem({ status: 403, code: 'demo-account-locked' }),
+    },
+  ])('proposes another try for $name', ({ error }) => {
+    expect(getProofStartRefusal(error)).toEqual({
+      message: 'La connexion avec Google a échoué. Rien n’est supprimé. Réessayez.',
       tone: 'danger',
       place: 'google',
     });

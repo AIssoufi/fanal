@@ -5,6 +5,7 @@ import type { AccountDeletionOutcome } from '../../../router/types';
 import { AUTH_MESSAGES } from '../../auth/constants/messages';
 import { AUTH_PROBLEM_CODES, TOO_MANY_REQUESTS_STATUS } from '../../auth/constants/problems';
 import { formatRetryWait, getSubmitErrors } from '../../auth/utils/errors';
+import { getGoogleStartError } from '../../auth/utils/google';
 import {
   DELETION_API_FIELDS,
   DELETION_LINES,
@@ -136,6 +137,7 @@ export function getProofOutcomeRefusal({
         place: 'google',
       };
     case 'erreur':
+      return DELETION_REFUSALS.googleFailed;
     case 'indisponible':
       return DELETION_REFUSALS.googleUnavailable;
     default:
@@ -144,15 +146,21 @@ export function getProofOutcomeRefusal({
 }
 
 /**
- * Tells why a proof with Google did not start.
+ * Tells why a proof with Google did not start, with the rule of the sign-in page.
  *
  * @param error Error of `startGoogleDeletionProof`, of any kind.
- * @returns The refusal: no answer from the API, or a sign-in with Google that is not available.
+ * @returns The refusal: a sign-in with Google that is not available, no answer from the API or a
+ *   failure of the API (5xx), or any other refusal.
  */
 export function getProofStartRefusal(error: unknown): DeletionRefusal {
-  return error instanceof ApiError
-    ? DELETION_REFUSALS.googleUnavailable
-    : { ...DELETION_REFUSALS.noAnswer, place: 'google' };
+  switch (getGoogleStartError(error)) {
+    case 'indisponible':
+      return DELETION_REFUSALS.googleUnavailable;
+    case 'unreachable':
+      return { ...DELETION_REFUSALS.noAnswer, place: 'google' };
+    default:
+      return DELETION_REFUSALS.googleFailed;
+  }
 }
 
 /** Parameters of {@link getDeletionRefusal}. */

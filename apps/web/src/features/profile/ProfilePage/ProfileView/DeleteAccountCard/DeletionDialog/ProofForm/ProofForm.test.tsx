@@ -85,7 +85,8 @@ describe('ProofForm', () => {
 
   it.each([
     { name: 'a choice of the user', refusal: DELETION_REFUSALS.googleCancelled, role: 'status' },
-    { name: 'a failure', refusal: DELETION_REFUSALS.googleUnavailable, role: 'alert' },
+    { name: 'a failure', refusal: DELETION_REFUSALS.googleFailed, role: 'alert' },
+    { name: 'no client of Google', refusal: DELETION_REFUSALS.googleUnavailable, role: 'alert' },
     { name: 'a missing proof', refusal: DELETION_REFUSALS.googleProofMissing, role: 'alert' },
   ])('describes the button of Google with its refusal, for $name', async ({ refusal, role }) => {
     const { container } = render(<TestedProofForm refusal={refusal} />);

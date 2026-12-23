@@ -195,7 +195,7 @@ describe('useAccountDeletion', () => {
     {
       outcome: 'erreur',
       role: 'alert',
-      message: 'La connexion avec Google n’est pas disponible pour le moment. Rien n’est supprimé.',
+      message: 'La connexion avec Google a échoué. Rien n’est supprimé. Réessayez.',
     },
     {
       outcome: 'autre-compte',
@@ -240,7 +240,8 @@ describe('useAccountDeletion', () => {
     async (code) => {
       const bodies = recordDeletions([() => refuse({ status: 409, code })]);
       await renderDeletion({ outcome: 'confirme' });
-      await screen.findByText('Identité confirmée');
+      const dialog = within(await screen.findByRole('dialog', { name: TITLE }));
+      expect(dialog.getByText('Identité confirmée')).toBeInTheDocument();
       await pressDelete();
 
       expect(await screen.findByRole('alert')).toHaveTextContent(

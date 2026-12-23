@@ -101,7 +101,13 @@ export const DELETION_REFUSALS = {
     tone: 'danger',
     place: 'google',
   },
-  /** The API has no client of Google, or the proof failed for another reason. */
+  /** The proof failed for another reason, such as an answer of Google that the API refuses. */
+  googleFailed: {
+    message: 'La connexion avec Google a échoué. Rien n’est supprimé. Réessayez.',
+    tone: 'danger',
+    place: 'google',
+  },
+  /** The API has no client of Google: trying again changes nothing, so the text does not say it. */
   googleUnavailable: {
     message: 'La connexion avec Google n’est pas disponible pour le moment. Rien n’est supprimé.',
     tone: 'danger',
