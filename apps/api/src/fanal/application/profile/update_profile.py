@@ -3,7 +3,7 @@
 from fanal.application.auth.errors import DemoAccountLockedError, EmailTakenError
 from fanal.application.auth.ports import AccessClaims, AuthServices, ProfileChanges
 from fanal.application.profile.read_profile import Profile, find_profile, read_profile
-from fanal.domain.demo import is_demo_visitor
+from fanal.domain.demo import DemoLock, is_demo_visitor
 from fanal.domain.users import normalize_email, normalize_name
 
 
@@ -34,7 +34,7 @@ async def update_profile(
     normalized = normalize_changes(changes)
     new_email = normalized.email if normalized.email != current.email else None
     if new_email is not None and is_demo_visitor(current.email):
-        raise DemoAccountLockedError
+        raise DemoAccountLockedError(DemoLock.EMAIL)
     if new_email is not None:
         owner = await services.accounts.find_user_by_email(new_email)
         if owner is not None:

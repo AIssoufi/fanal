@@ -19,7 +19,7 @@ Every refusal deletes nothing:
 | `google-proof-missing` | 409    | Neither a password nor a proof from Google                                                                                         |
 | `google-proof-expired` | 409    | The proof from Google is more than five minutes old                                                                                |
 | `last-admin`           | 409    | The user is the only admin of a workspace that has other members: they hand the role over first ([Team](team.md#roles-and-review)) |
-| `demo-account-locked`  | 403    | The shared demo account, which nobody deletes ([Demo](demo.md#demo-session))                                                       |
+| `demo-account-locked`  | 403    | The shared demo account, which nobody deletes ([Demo](demo.md#locked-actions))                                                     |
 
 ## Proof with Google
 

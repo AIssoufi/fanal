@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { API_BASE_URL } from '../../api/baseUrl';
-import { DEMO_ACCOUNT } from '../auth/constants';
+import { DEMO_ACCOUNT, DEMO_VISITOR, MOCK_DEMO_LOCKS } from '../auth/constants';
 import { mockAuthState } from '../auth/state';
 
 /** Parameters of {@link send}. */
@@ -51,6 +51,16 @@ async function signIn(): Promise<string> {
     route: '/auth/login',
     body: { email: DEMO_ACCOUNT.email, password: DEMO_ACCOUNT.password },
   });
+  return String(body?.access_token);
+}
+
+/**
+ * Opens a session of the shared demo account on the mocks, as « Essayer la démo » does.
+ *
+ * @returns The access token of the session.
+ */
+async function openDemo(): Promise<string> {
+  const { body } = await send({ method: 'POST', route: '/auth/demo' });
   return String(body?.access_token);
 }
 
@@ -144,6 +154,42 @@ describe('PATCH /me of the mocks', () => {
     expect(status).toBe(409);
     expect(body).toMatchObject({ type: 'https://fanal.issoufi.fr/problems/email-taken' });
     expect(mockAuthState.accounts[0]?.name).toBe('Camille Roux');
+  });
+
+  it.each(['ailleurs@example.com', DEMO_ACCOUNT.email])(
+    'keeps the address of the shared demo account, against %s, and its other values',
+    async (email) => {
+      const accessToken = await openDemo();
+
+      const { status, body } = await send({
+        method: 'PATCH',
+        route: '/me',
+        accessToken,
+        body: { name: 'Quelqu’un d’autre', email },
+      });
+
+      const profile = await send({ method: 'GET', route: '/me', accessToken });
+      expect(status).toBe(403);
+      expect(body).toMatchObject({
+        type: 'https://fanal.issoufi.fr/problems/demo-account-locked',
+        detail: MOCK_DEMO_LOCKS.email,
+      });
+      expect(profile.body).toMatchObject({ name: DEMO_VISITOR.name, email: DEMO_VISITOR.email });
+    },
+  );
+
+  it('changes the name of the shared demo account, sent with its own address', async () => {
+    const accessToken = await openDemo();
+
+    const { status, body } = await send({
+      method: 'PATCH',
+      route: '/me',
+      accessToken,
+      body: { name: 'Visiteur', email: DEMO_VISITOR.email.toUpperCase() },
+    });
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ name: 'Visiteur', email: DEMO_VISITOR.email });
   });
 
   it('names the refused fields with the codes of the API', async () => {
@@ -250,8 +296,7 @@ describe('POST /me/password of the mocks', () => {
   });
 
   it('keeps the shared demo account without a password', async () => {
-    const demo = await send({ method: 'POST', route: '/auth/demo' });
-    const accessToken = String(demo.body?.access_token);
+    const accessToken = await openDemo();
 
     const { status, body } = await send({
       method: 'POST',
@@ -261,7 +306,10 @@ describe('POST /me/password of the mocks', () => {
     });
 
     expect(status).toBe(403);
-    expect(body).toMatchObject({ type: 'https://fanal.issoufi.fr/problems/demo-account-locked' });
+    expect(body).toMatchObject({
+      type: 'https://fanal.issoufi.fr/problems/demo-account-locked',
+      detail: MOCK_DEMO_LOCKS.password,
+    });
   });
 
   it('refuses a new password that breaks a rule', async () => {

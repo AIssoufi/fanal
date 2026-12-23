@@ -11,10 +11,13 @@ import { listPosts } from '../../api/posts';
 import type { PostResponse } from '../../api/types';
 import { MS_PER_DAY } from '../../constants/dates';
 import {
+  openDemoAdminTestSession,
+  openDemoTestSession,
   openReviewedEditorTestSession,
   openTestSession,
   openViewerTestSession,
 } from '../../test/session';
+import { MOCK_DEMO_LOCKS } from '../auth/constants';
 import { mockAuthState } from '../auth/state';
 import { mockPostsState } from '../posts/state';
 import { MOCK_ACCOUNTS, MOCK_NO_SETTINGS, MOCK_SOCIAL_ACCOUNTS } from './constants';
@@ -369,6 +372,31 @@ describe('accountHandlers', () => {
     expect(mockAccountsState.accounts.find(({ network }) => network === 'x')?.status).toBe(
       'connected',
     );
+    expect(mockPostsState.savedPosts.size).toBe(0);
+  });
+
+  it.each([
+    ['an editor', openDemoTestSession],
+    ['an admin', openDemoAdminTestSession],
+  ])('refuses every change of the shared demo account, as %s', async (_role, openSession) => {
+    await openSession();
+    const accounts = structuredClone(mockAccountsState.accounts);
+    const accountId = MOCK_SOCIAL_ACCOUNTS.facebook;
+    const calls = [
+      () => connectAccount('youtube'),
+      () => reconnectAccount(accountId),
+      () => updateAccount({ accountId, changes: { display_name: 'Une autre page' } }),
+      () => disconnectAccount(accountId),
+    ];
+
+    for (const call of calls) {
+      await expect(call()).rejects.toMatchObject({
+        status: 403,
+        problem: { detail: MOCK_DEMO_LOCKS.networks },
+      });
+    }
+
+    expect(mockAccountsState.accounts).toEqual(accounts);
     expect(mockPostsState.savedPosts.size).toBe(0);
   });
 

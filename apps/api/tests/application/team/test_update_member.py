@@ -4,6 +4,7 @@ import uuid
 
 import pytest
 
+from fanal.application.auth.errors import DemoAccountLockedError
 from fanal.application.emails.messages import SEND_EMAIL_JOB
 from fanal.application.team.errors import (
     LastAdminError,
@@ -12,6 +13,7 @@ from fanal.application.team.errors import (
 )
 from fanal.application.team.ports import MemberChanges
 from fanal.application.team.update_member import update_member
+from fanal.domain.demo import DEMO_VISITOR_EMAIL, DemoLock
 from fanal.domain.workspaces import Role
 from tests.application.auth.fakes import START, FakeUser
 from tests.application.team.fakes import FakeTeamServices, caller_of, workspace_of
@@ -201,3 +203,28 @@ async def test_lets_an_admin_step_down_when_another_one_stays(
     assert fakes.team.admin_locks == 1
     [job] = fakes.auth.jobs.jobs
     assert job.payload["to"] == hugo.email
+
+
+@pytest.mark.parametrize("role", list(Role))
+@pytest.mark.parametrize(
+    "changes", [MemberChanges(role=Role.VIEWER), MemberChanges(requires_review=False)]
+)
+async def test_refuses_the_shared_demo_account_whatever_its_role(
+    fakes: FakeTeamServices, camille: FakeUser, hugo: FakeUser, role: Role, changes: MemberChanges
+) -> None:
+    visitor = fakes.add_member(
+        email=DEMO_VISITOR_EMAIL, workspace_id=workspace_of(camille), role=role
+    )
+
+    for user_id in (hugo.id, visitor.id, uuid.uuid4()):
+        with pytest.raises(DemoAccountLockedError, match=DemoLock.MEMBER_CHANGE):
+            await update_member(
+                caller=caller_of(visitor),
+                user_id=user_id,
+                changes=changes,
+                services=fakes.services,
+            )
+    assert (hugo.workspaces[0][2], hugo.requires_review) == (Role.EDITOR, True)
+    assert visitor.workspaces[0][2] == role
+    assert fakes.auth.jobs.jobs == []
+    assert fakes.auth.unit_of_work.commits == 0

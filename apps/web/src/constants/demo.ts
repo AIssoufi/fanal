@@ -7,4 +7,6 @@ export const DEMO_TEXTS = {
   createAccount: 'Créer mon compte',
   /** Button that signs out of the demo. */
   leave: 'Quitter la démo',
+  /** Button of the toast of an action that the demo refuses. */
+  closeRefusal: 'Fermer',
 } as const;

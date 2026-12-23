@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 
-import { MOCK_PROBLEMS, NO_CONTENT_STATUS } from '../auth/constants';
+import { MOCK_DEMO_LOCKS, MOCK_PROBLEMS, NO_CONTENT_STATUS } from '../auth/constants';
 import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
 import { isMockDemoVisitor } from '../auth/utils';
@@ -16,6 +16,7 @@ import {
   previewMockDeletion,
 } from './deletion';
 import {
+  asksAnotherAddress,
   changeMockPassword,
   findAddressOwner,
   findMockCaller,
@@ -29,9 +30,10 @@ import {
  * Mocks of the `/me` routes, which behave as the API for the account of the access token: they
  * read and change the profile, and change the password, which closes the other sessions of the
  * account. An account without a password, such as Jade Morel once signed up with Google, chooses
- * its first one without a current password; Visiteur Démo keeps none (403). A missing or unknown
- * token answers 401, after which the app renews its session once. The mocks count no attempts: a
- * wrong current password never answers 429.
+ * its first one without a current password. Visiteur Démo, the shared account of the demo, keeps
+ * its address, has no password and cannot be deleted (403 `demo-account-locked`). A missing or
+ * unknown token answers 401, after which the app renews its session once. The mocks count no
+ * attempts: a wrong current password never answers 429.
  *
  * They delete the account too, once its owner gave their password or confirmed with Google. There
  * is no Google: `POST /me/deletion/google` keeps the proof at once and answers the page where
@@ -57,6 +59,12 @@ export const profileHandlers = [
       return problemResponse({ problem: MOCK_PROBLEMS.invalidRequest, errors });
     }
     const { account } = caller;
+    if (isMockDemoVisitor(account.email) && asksAnotherAddress({ account, body })) {
+      return problemResponse({
+        problem: MOCK_PROBLEMS.demoAccountLocked,
+        detail: MOCK_DEMO_LOCKS.email,
+      });
+    }
     if (findAddressOwner({ state: mockAuthState, account, body })) {
       return problemResponse({ problem: MOCK_PROBLEMS.emailTaken });
     }
@@ -75,7 +83,10 @@ export const profileHandlers = [
       return problemResponse({ problem: MOCK_PROBLEMS.invalidRequest, errors });
     }
     if (isMockDemoVisitor(caller.account.email)) {
-      return problemResponse({ problem: MOCK_PROBLEMS.demoAccountLocked });
+      return problemResponse({
+        problem: MOCK_PROBLEMS.demoAccountLocked,
+        detail: MOCK_DEMO_LOCKS.password,
+      });
     }
     const refusal = changeMockPassword({ state: mockAuthState, ...caller, body });
     if (refusal !== undefined) {
@@ -103,7 +114,10 @@ export const profileHandlers = [
       return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
     }
     if (isMockDemoVisitor(caller.account.email)) {
-      return problemResponse({ problem: MOCK_PROBLEMS.demoAccountLocked });
+      return problemResponse({
+        problem: MOCK_PROBLEMS.demoAccountLocked,
+        detail: MOCK_DEMO_LOCKS.deletion,
+      });
     }
     mockAuthState.deletionProof = { accountId: caller.account.id, provenAt: Date.now() };
     return HttpResponse.json({ authorize_url: MOCK_DELETION_CONFIRMED_PAGE });
@@ -121,7 +135,10 @@ export const profileHandlers = [
     }
     const { account } = caller;
     if (isMockDemoVisitor(account.email)) {
-      return problemResponse({ problem: MOCK_PROBLEMS.demoAccountLocked });
+      return problemResponse({
+        problem: MOCK_PROBLEMS.demoAccountLocked,
+        detail: MOCK_DEMO_LOCKS.deletion,
+      });
     }
     const now = Date.now();
     const refusal = checkMockIdentity({ state: mockAuthState, account, body, now });

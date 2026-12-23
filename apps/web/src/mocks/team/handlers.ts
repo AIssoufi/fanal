@@ -1,9 +1,9 @@
 import { http, HttpResponse } from 'msw/http';
 
-import { CREATED_STATUS, MOCK_PROBLEMS } from '../auth/constants';
+import { CREATED_STATUS, MOCK_DEMO_LOCKS, MOCK_PROBLEMS } from '../auth/constants';
 import { problemResponse, readJson } from '../auth/responses';
 import { mockAuthState } from '../auth/state';
-import { findMockAccount, openMockSession } from '../auth/utils';
+import { findMockAccount, isMockDemoVisitor, openMockSession } from '../auth/utils';
 import { findMockCaller } from '../profile/utils';
 import { apiUrl } from '../utils';
 import { ACCEPTED_STATUS, MOCK_TEAM_PROBLEMS } from './constants';
@@ -36,7 +36,8 @@ const CONFLICT_PROBLEMS = {
  * Mocks of the team routes, which behave as the API for the workspace of the access token:
  * Maison Lumen holds the team of the Accounts mockup, any other workspace the account that calls
  * alone. A missing or unknown token answers 401; only an admin changes a member or invites one,
- * the workspace keeps an admin, and an account works in one workspace only. The invitations send
+ * never the shared demo account (403 `demo-account-locked`, whatever its role), the workspace
+ * keeps an admin, and an account works in one workspace only. The invitations send
  * no e-mail: their link opens `/invitation?jeton=` with the token kept in the state, as those of
  * the demo, `mock-invitation-demo` and `mock-invitation-lecteur`. A viewer's request of the
  * editor role names the first admin of the team, sends no e-mail, and counts no attempts.
@@ -80,6 +81,12 @@ export const teamHandlers = [
     if (!caller) {
       return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
     }
+    if (isMockDemoVisitor(caller.account.email)) {
+      return problemResponse({
+        problem: MOCK_PROBLEMS.demoAccountLocked,
+        detail: MOCK_DEMO_LOCKS.memberChange,
+      });
+    }
     if (caller.account.workspace.role !== 'admin') {
       return problemResponse({ problem: MOCK_TEAM_PROBLEMS.roleNotAllowed });
     }
@@ -117,6 +124,12 @@ export const teamHandlers = [
     const caller = findMockCaller({ state: mockAuthState, request });
     if (!caller) {
       return problemResponse({ problem: MOCK_PROBLEMS.invalidAccessToken });
+    }
+    if (isMockDemoVisitor(caller.account.email)) {
+      return problemResponse({
+        problem: MOCK_PROBLEMS.demoAccountLocked,
+        detail: MOCK_DEMO_LOCKS.invitation,
+      });
     }
     const { workspace } = caller.account;
     if (workspace.role !== 'admin') {

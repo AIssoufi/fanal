@@ -11,12 +11,22 @@ import { server } from '../../../../mocks/server';
 import { apiUrl } from '../../../../mocks/utils';
 import { createTestQueryClient } from '../../../../test/query';
 import { renderWithRouter } from '../../../../test/router';
-import { openTestSession } from '../../../../test/session';
+import { openDemoAdminTestSession, openTestSession } from '../../../../test/session';
 import { useConnectAccount } from './useConnectAccount';
 
+/** Sentence of the API that refuses to change the networks to the shared account of the demo. */
+const DEMO_REFUSAL =
+  'Compte de démonstration partagé : les réseaux connectés ne se changent pas. Rien n’est changé.';
+
+/** Parameters of the buttons of the tests. */
+interface ButtonProps {
+  /** Called when the demo refuses the connection. */
+  onLocked?: () => void;
+}
+
 /** Button that connects a YouTube account with the hook, and waits while it does. */
-function ConnectButton() {
-  const { connect, isConnecting } = useConnectAccount();
+function ConnectButton({ onLocked }: ButtonProps) {
+  const { connect, isConnecting } = useConnectAccount({ onLocked });
   return (
     <button
       type="button"
@@ -31,8 +41,8 @@ function ConnectButton() {
 }
 
 /** Button that reconnects the TikTok account of the mocks with the hook. */
-function ReconnectButton() {
-  const { reconnect, isConnecting } = useConnectAccount();
+function ReconnectButton({ onLocked }: ButtonProps) {
+  const { reconnect, isConnecting } = useConnectAccount({ onLocked });
   return (
     <button
       type="button"
@@ -49,16 +59,17 @@ function ReconnectButton() {
 /**
  * Renders the buttons on the accounts page, inside the toasts of the app, with the accounts read.
  *
+ * @param props What to do when the demo refuses the connection.
  * @returns The render result with the router, and the client of the data layer.
  */
-async function renderButton() {
+async function renderButton({ onLocked }: ButtonProps = {}) {
   const queryClient = createTestQueryClient();
   await queryClient.query(accountsQueryOptions());
   const view = await renderWithRouter({
     ui: (
       <ToastProvider>
-        <ConnectButton />
-        <ReconnectButton />
+        <ConnectButton onLocked={onLocked} />
+        <ReconnectButton onLocked={onLocked} />
       </ToastProvider>
     ),
     path: '/comptes',
@@ -221,4 +232,23 @@ describe('useConnectAccount', () => {
     expect(screen.getByRole('button', { name: 'Reconnecter TikTok' })).toBeEnabled();
     expect(router.state.location.search).toEqual({});
   });
+
+  it.each(['Connecter YouTube', 'Reconnecter TikTok'])(
+    'tells why the demo refuses « %s », and changes nothing',
+    async (name) => {
+      await openDemoAdminTestSession();
+      const accounts = structuredClone(mockAccountsState.accounts);
+      const onLocked = vi.fn();
+      const { router } = await renderButton({ onLocked });
+
+      await userEvent.click(screen.getByRole('button', { name }));
+
+      expect(await within(toasts()).findByText(DEMO_REFUSAL)).toBeInTheDocument();
+      expect(within(toasts()).getByRole('button', { name: 'Fermer' })).toBeInTheDocument();
+      expect(onLocked).toHaveBeenCalledOnce();
+      expect(router.state.location.search).toEqual({});
+      expect(mockAccountsState.accounts).toEqual(accounts);
+      expect(screen.getByRole('button', { name })).toBeEnabled();
+    },
+  );
 });

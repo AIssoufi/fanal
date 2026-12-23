@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MEMBERS_QUERY_KEY } from '../../../../api/constants';
 import { updateMember } from '../../../../api/team';
 import type { MemberListResponse } from '../../../../api/types';
+import { useDemoLockToast } from '../../../../hooks/useDemoLockToast/useDemoLockToast';
 import { useToast } from '../../../../hooks/useToast/useToast';
 import { TEAM_TEXTS } from '../../constants/texts';
 import { replaceMember, setMemberReview } from '../../utils/members';
@@ -24,13 +25,15 @@ export interface MemberReview {
 /**
  * Changes whether the posts of a member go through a review, from the box of the Accounts mockup.
  * The box follows the click at once; once the API answers, the member takes its answer. When the
- * change fails, the box goes back and an error toast offers to try again.
+ * change fails, the box goes back and an error toast offers to try again, or tells why the demo
+ * refuses it, then the team is read again.
  *
  * @returns How to change the review of a member.
  */
 export function useMemberReview(): MemberReview {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const showDemoLock = useDemoLockToast();
 
   const { mutate } = useMutation({
     mutationFn: ({ userId, requiresReview }: ChangeReviewParams) =>
@@ -46,10 +49,14 @@ export function useMemberReview(): MemberReview {
         replaceMember({ team, member }),
       );
     },
-    onError: (_error, params) => {
+    onError: (error, params) => {
       queryClient.setQueryData<MemberListResponse>(MEMBERS_QUERY_KEY, (team) =>
         setMemberReview({ team, userId: params.userId, requiresReview: !params.requiresReview }),
       );
+      if (showDemoLock(error)) {
+        void queryClient.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY });
+        return;
+      }
       showToast({
         tone: 'error',
         message: TEAM_TEXTS.reviewFailed,

@@ -51,6 +51,9 @@ export const PROBLEM_TEXT_MEMBERS = ['type', 'title', 'detail', 'instance'] as c
  */
 export const PROBLEM_TYPE_BASE = 'https://fanal.issoufi.fr/problems/';
 
+/** Code of the problem of an action that the shared account of the demo may not do (403). */
+export const DEMO_ACCOUNT_LOCKED_PROBLEM = 'demo-account-locked';
+
 /** Header of a 429 that tells how long to wait before trying again. */
 export const RETRY_AFTER_HEADER = 'Retry-After';
 

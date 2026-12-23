@@ -56,7 +56,6 @@ export function AccountsPage() {
   const navigate = useNavigate();
   const title = useFocusRequest<HTMLHeadingElement>();
   const canConnect = useCanManageTeam();
-  const connection = useConnectAccount();
   const timeZone = useUserTimeZone();
   const { data } = useQuery(accountsQueryOptions());
   const [isConnectOpen, setIsConnectOpen] = useState(false);
@@ -105,6 +104,14 @@ export function AccountsPage() {
       void navigate({ to: '/comptes', search: {}, replace: true });
     }
   }
+
+  /** Closes the dialog whose connection the demo refuses: its toast shows on the page. */
+  function closeDialogs() {
+    closeConnect();
+    closeReconnect();
+  }
+
+  const connection = useConnectAccount({ onLocked: closeDialogs });
 
   /** Sends the admin to the network of the account to reconnect. */
   function reconnect() {

@@ -9,10 +9,11 @@ import type { AccountListResponse, AccountResponse } from '../../../../api/types
 import { ToastContext } from '../../../../components/ToastProvider/context';
 import type { ToastApi, ToastRequest } from '../../../../components/ToastProvider/types';
 import { MOCK_ACCOUNTS } from '../../../../mocks/accounts/constants';
+import { MOCK_DEMO_LOCKS } from '../../../../mocks/auth/constants';
 import { server } from '../../../../mocks/server';
 import { apiUrl } from '../../../../mocks/utils';
 import { createTestQueryClient } from '../../../../test/query';
-import { openTestSession } from '../../../../test/session';
+import { openDemoAdminTestSession, openTestSession } from '../../../../test/session';
 import { useDisconnectAccount, type UseDisconnectAccountParams } from './useDisconnectAccount';
 
 /**
@@ -219,6 +220,30 @@ describe('useDisconnectAccount', () => {
 
     await act(() => result.current.disconnect());
 
+    expect(result.current.error).toBeUndefined();
+  });
+
+  it('leaves the settings and tells why the demo refuses the disconnection', async () => {
+    const onDisconnected = vi.fn();
+    const onLocked = vi.fn();
+    const { result, toasts, queryClient } = renderDisconnect({
+      account: FACEBOOK,
+      onDisconnected,
+      onLocked,
+    });
+    await openDemoAdminTestSession();
+
+    await act(async () => {
+      await result.current.disconnect();
+    });
+
+    expect(toasts).toMatchObject([
+      { tone: 'error', message: MOCK_DEMO_LOCKS.networks, actionLabel: 'Fermer' },
+    ]);
+    expect(onLocked).toHaveBeenCalledOnce();
+    expect(onDisconnected).not.toHaveBeenCalled();
+    expect(cachedIds(queryClient)).toContain(FACEBOOK.id);
+    expect(result.current.isDisconnecting).toBe(false);
     expect(result.current.error).toBeUndefined();
   });
 });

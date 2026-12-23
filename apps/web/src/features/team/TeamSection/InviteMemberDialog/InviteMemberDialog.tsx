@@ -19,7 +19,10 @@ export interface InviteMemberDialogProps {
   open?: boolean;
   /** Name of the workspace, under the title. */
   workspaceName?: string;
-  /** Called when the user closes the dialog: "Annuler", "Terminer", the close button or Escape. */
+  /**
+   * Called to close the dialog: "Annuler", "Terminer", the close button or Escape, and an
+   * invitation that the demo refuses, whose toast shows on the page.
+   */
   onClose?: () => void;
 }
 
@@ -36,7 +39,7 @@ export function InviteMemberDialog({
   workspaceName,
   onClose,
 }: InviteMemberDialogProps) {
-  const form = useInviteForm();
+  const form = useInviteForm({ onLocked: onClose });
   const formId = useId();
   const { sent } = form;
   const isFormShown = open && sent === undefined;

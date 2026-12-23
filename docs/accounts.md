@@ -96,11 +96,12 @@ Changing the key of a database makes its tokens unreadable: the accounts then ne
 
 ## Errors
 
-| Code                            | Status | When                                                      |
-| ------------------------------- | ------ | --------------------------------------------------------- |
-| `role-not-allowed`              | 403    | An editor or a viewer connects or reconnects an account   |
-| `account-not-found`             | 404    | The workspace has no account of this id                   |
-| `invalid-authorization-request` | 400    | The Simulator gets another client or another redirect URI |
+| Code                            | Status | When                                                                                           |
+| ------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `role-not-allowed`              | 403    | An editor or a viewer connects or reconnects an account                                        |
+| `demo-account-locked`           | 403    | The shared demo account changes an account, whatever its role ([Demo](demo.md#locked-actions)) |
+| `account-not-found`             | 404    | The workspace has no account of this id                                                        |
+| `invalid-authorization-request` | 400    | The Simulator gets another client or another redirect URI                                      |
 
 ## Code
 
@@ -127,7 +128,7 @@ The state of a card comes from `status` and `expires_at` (`utils/expiry.ts`, `re
 
 The last two take a warm outline, count as « à reconnecter » in the line beside the title, and give an admin « Reconnecter » before « Paramètres ».
 
-An admin connects an account from « Connecter un compte » in the header or the tile « Ajouter un compte » that ends the grid; the other members only read the list. The ConnectAccount dialog has two steps before the network:
+An admin connects an account from « Connecter un compte » in the header or the tile « Ajouter un compte » that ends the grid; the other members only read the list, and so does the demo, whatever the role ([Demo](demo.md#during-the-demo)). The ConnectAccount dialog has two steps before the network:
 
 1. « Connecter un compte »: the five networks, each with the kind of account it connects; « Continuer » waits for a choice.
 2. « Autoriser Fanal »: that the connection is simulated, then what Fanal may and may not do. « Connecter le compte » calls `POST /accounts/connect/{network}` and sends the browser to the `authorize_url` it gets back.

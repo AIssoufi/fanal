@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from './ApiError';
-import { PROBLEM_TYPE_BASE } from './constants';
+import { DEMO_ACCOUNT_LOCKED_PROBLEM, PROBLEM_TYPE_BASE } from './constants';
 import {
+  getDemoLockMessage,
   getProblemCode,
   parseProblemDetails,
   parseProblemIssues,
@@ -122,5 +123,35 @@ describe('getProblemCode', () => {
 
   it('gives nothing for an error without a body', () => {
     expect(getProblemCode(new ApiError({ status: 500 }))).toBeUndefined();
+  });
+});
+
+describe('getDemoLockMessage', () => {
+  /** Type of the problem of an action that the demo refuses. */
+  const type = `${PROBLEM_TYPE_BASE}${DEMO_ACCOUNT_LOCKED_PROBLEM}`;
+
+  it('gives the sentence of the API that refuses the action', () => {
+    const error = new ApiError({ status: 403, problem: { type, detail: ' Rien n’est changé. ' } });
+
+    expect(getDemoLockMessage(error)).toBe('Rien n’est changé.');
+  });
+
+  it.each([
+    ['a refusal without a sentence', new ApiError({ status: 403, problem: { type } })],
+    ['a blank sentence', new ApiError({ status: 403, problem: { type, detail: '  ' } })],
+    [
+      'another problem',
+      new ApiError({
+        status: 403,
+        problem: { type: `${PROBLEM_TYPE_BASE}forbidden`, detail: 'Only an admin may do this.' },
+      }),
+    ],
+    ['an answer without a body', new ApiError({ status: 403 })],
+    ['a request that never arrived', new TypeError('Failed to fetch')],
+    ['an object that only looks like it', { problem: { type, detail: 'Non' } }],
+    ['nothing', undefined],
+    ['null', null],
+  ])('gives nothing for %s', (_case, error) => {
+    expect(getDemoLockMessage(error)).toBeUndefined();
   });
 });

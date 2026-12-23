@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 
+from fanal.application.auth.errors import DemoAccountLockedError
 from fanal.application.auth.tokens import hash_token
 from fanal.application.emails.messages import SEND_EMAIL_JOB
 from fanal.application.team.errors import (
@@ -12,6 +13,7 @@ from fanal.application.team.errors import (
     TeamRoleNotAllowedError,
 )
 from fanal.application.team.invite_member import InvitationCommand, invite_member
+from fanal.domain.demo import DEMO_VISITOR_EMAIL, DemoLock
 from fanal.domain.workspaces import Role
 from tests.application.auth.fakes import START, FakeUser
 from tests.application.team.fakes import LEA_EMAIL, FakeTeamServices, caller_of, workspace_of
@@ -143,3 +145,18 @@ async def test_refuses_a_caller_who_is_not_admin(
     with pytest.raises(TeamRoleNotAllowedError):
         await invite_member(caller=caller_of(caller), command=LEA, services=fakes.services)
     assert fakes.auth.jobs.jobs == []
+
+
+@pytest.mark.parametrize("role", list(Role))
+async def test_refuses_the_shared_demo_account_whatever_its_role(
+    fakes: FakeTeamServices, camille: FakeUser, role: Role
+) -> None:
+    visitor = fakes.add_member(
+        email=DEMO_VISITOR_EMAIL, workspace_id=workspace_of(camille), role=role
+    )
+
+    with pytest.raises(DemoAccountLockedError, match=DemoLock.INVITATION):
+        await invite_member(caller=caller_of(visitor), command=LEA, services=fakes.services)
+    assert fakes.invitations.invitations == []
+    assert fakes.auth.jobs.jobs == []
+    assert fakes.auth.unit_of_work.commits == 0

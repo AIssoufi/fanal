@@ -75,7 +75,7 @@ export interface paths {
         put?: never;
         /**
          * Try the demo
-         * @description Opens a session of the shared demo account, Visiteur Démo, an editor of the Maison Lumen workspace whose posts need no review, without a password. The session ends with the browser, and the reset of each night closes it. Every visitor shares the account: it keeps its address and its password (403 `demo-account-locked` on a change), and a replaced refresh token that comes back closes only its own session. The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads. An IP address may open 10 demo sessions an hour: then 429, with the seconds to wait in `Retry-After`. Without the demo data, 503 `demo-unavailable`.
+         * @description Opens a session of the shared demo account, Visiteur Démo, an editor of the Maison Lumen workspace whose posts need no review, without a password. The session ends with the browser, and the reset of each night closes it. Every visitor shares the account: it keeps its address and its password, and changes neither the team nor the connected networks, whatever its role (403 `demo-account-locked`), and a replaced refresh token that comes back closes only its own session. The body holds the access token, valid for 15 minutes, and who the session belongs to. The refresh token goes in the `fanal_refresh` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, path `/auth`), which `POST /auth/refresh` reads. An IP address may open 10 demo sessions an hour: then 429, with the seconds to wait in `Retry-After`. Without the demo data, 503 `demo-unavailable`.
          */
         post: operations["post_demo_auth_demo_post"];
         delete?: never;
@@ -700,14 +700,14 @@ export interface paths {
         post?: never;
         /**
          * Disconnect an account
-         * @description Disconnects an account from the workspace: Fanal forgets its token and lists it no more. Its targets not yet published leave their posts; the scheduled posts, and the failed ones, that had one go back to the drafts, and stop waiting in the queue. The posts published on it stay, with their statistics. Connecting the same account again brings it back, with its settings. Only the admins change the accounts: 403 `role-not-allowed` for an editor or a viewer. 404 `account-not-found` when the workspace has no account of this id, or it was disconnected. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         * @description Disconnects an account from the workspace: Fanal forgets its token and lists it no more. Its targets not yet published leave their posts; the scheduled posts, and the failed ones, that had one go back to the drafts, and stop waiting in the queue. The posts published on it stay, with their statistics. Connecting the same account again brings it back, with its settings. Only the admins change the accounts: 403 `role-not-allowed` for an editor or a viewer. The shared demo account gets 403 `demo-account-locked` whatever its role, with the French sentence that the web app shows. 404 `account-not-found` when the workspace has no account of this id, or it was disconnected. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
          */
         delete: operations["remove_account_accounts__account_id__delete"];
         options?: never;
         head?: never;
         /**
          * Change an account
-         * @description Changes the name of an account in Fanal, seen by the team only, and its settings: its usual slots, its signature, and whether the posts of the editors on it go through a review. A field left out, or null, keeps its value. 422 for a blank name, a slot that is not `HH:MM` or values beyond their limits. Only the admins change the accounts: 403 `role-not-allowed` for an editor or a viewer. 404 `account-not-found` when the workspace has no account of this id, or it was disconnected. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         * @description Changes the name of an account in Fanal, seen by the team only, and its settings: its usual slots, its signature, and whether the posts of the editors on it go through a review. A field left out, or null, keeps its value. 422 for a blank name, a slot that is not `HH:MM` or values beyond their limits. Only the admins change the accounts: 403 `role-not-allowed` for an editor or a viewer. The shared demo account gets 403 `demo-account-locked` whatever its role, with the French sentence that the web app shows. 404 `account-not-found` when the workspace has no account of this id, or it was disconnected. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
          */
         patch: operations["change_account_accounts__account_id__patch"];
         trace?: never;
@@ -723,7 +723,7 @@ export interface paths {
         put?: never;
         /**
          * Start connecting an account
-         * @description Starts connecting a new account of a network to the workspace, with OAuth 2.0 and PKCE: returns the address of the authorization page of the network, where the admin lets Fanal publish. The Simulator plays every network and accepts at once. Only the admins connect accounts: 403 `role-not-allowed` for an editor or a viewer. The connection lasts ten minutes, until the network sends the browser back to `GET /accounts/callback/{network}`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         * @description Starts connecting a new account of a network to the workspace, with OAuth 2.0 and PKCE: returns the address of the authorization page of the network, where the admin lets Fanal publish. The Simulator plays every network and accepts at once. Only the admins connect accounts: 403 `role-not-allowed` for an editor or a viewer. The shared demo account gets 403 `demo-account-locked` whatever its role, with the French sentence that the web app shows. The connection lasts ten minutes, until the network sends the browser back to `GET /accounts/callback/{network}`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
          */
         post: operations["connect_account_accounts_connect__network__post"];
         delete?: never;
@@ -743,7 +743,7 @@ export interface paths {
         put?: never;
         /**
          * Start reconnecting an account
-         * @description Starts renewing the token of an account of the workspace, such as an expired one: returns the address of the authorization page of its network. The account keeps its id, its posts and its settings. 404 `account-not-found` when the workspace has no account of this id. Only the admins connect accounts: 403 `role-not-allowed` for an editor or a viewer. The connection lasts ten minutes, until the network sends the browser back to `GET /accounts/callback/{network}`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
+         * @description Starts renewing the token of an account of the workspace, such as an expired one: returns the address of the authorization page of its network. The account keeps its id, its posts and its settings. 404 `account-not-found` when the workspace has no account of this id. Only the admins connect accounts: 403 `role-not-allowed` for an editor or a viewer. The shared demo account gets 403 `demo-account-locked` whatever its role, with the French sentence that the web app shows. The connection lasts ten minutes, until the network sends the browser back to `GET /accounts/callback/{network}`. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401.
          */
         post: operations["reconnect_account_accounts__account_id__reconnect_post"];
         delete?: never;
@@ -761,7 +761,7 @@ export interface paths {
         };
         /**
          * End the connection of an account
-         * @description Where the network sends the browser back, with the state of the connection and a code, or an error such as `access_denied`. The API exchanges the code with the PKCE verifier, keeps the token encrypted, then sends the browser to the accounts page of the web app: `/comptes?connecte=<id of the account>`, `/comptes?reconnecte=<id>` when it renewed the account chosen for a reconnection, or `/comptes?echec=refus` when the admin refused, `expire` when the state is unknown, served already or ten minutes old, `erreur` otherwise; an error of the network adds it, `&reseau=linkedin`. A state serves once. Needs no access token: the state stands for the admin who started the connection, who must still be one.
+         * @description Where the network sends the browser back, with the state of the connection and a code, or an error such as `access_denied`. The API exchanges the code with the PKCE verifier, keeps the token encrypted, then sends the browser to the accounts page of the web app: `/comptes?connecte=<id of the account>`, `/comptes?reconnecte=<id>` when it renewed the account chosen for a reconnection, or `/comptes?echec=refus` when the admin refused, `expire` when the state is unknown, served already or ten minutes old, `erreur` otherwise; an error of the network adds it, `&reseau=linkedin`. A state serves once. Needs no access token: the state stands for the admin who started the connection, who must still be one, and not the shared demo account.
          */
         get: operations["finish_account_connection_accounts_callback__network__get"];
         put?: never;
@@ -867,7 +867,7 @@ export interface paths {
         head?: never;
         /**
          * Change the role of a member
-         * @description Changes the role of a member, or whether their posts go through a review. Only an editor's do: the API keeps `false` for an admin or a viewer. The workspace keeps at least one admin: demoting the last one answers 409 `last-admin`. Admins only: an editor or a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The members are those of the workspace of the user: a user of another workspace answers 404.
+         * @description Changes the role of a member, or whether their posts go through a review. Only an editor's do: the API keeps `false` for an admin or a viewer. The workspace keeps at least one admin: demoting the last one answers 409 `last-admin`. Admins only: an editor or a viewer gets 403 `role-not-allowed`. The shared demo account gets 403 `demo-account-locked` whatever its role, with the French sentence that the web app shows. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The members are those of the workspace of the user: a user of another workspace answers 404.
          */
         patch: operations["patch_member_members__user_id__patch"];
         trace?: never;
@@ -883,7 +883,7 @@ export interface paths {
         put?: never;
         /**
          * Invite a member
-         * @description Invites an address to the workspace with a role, and sends it by e-mail a link valid for 7 days, which serves once. A new invitation of the address replaces the one still pending. An account works in one workspace only: the address of a member answers 409 `already-member`, that of an account of another workspace 409 `member-elsewhere`. Admins only: an editor or a viewer gets 403. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The members are those of the workspace of the user: a user of another workspace answers 404.
+         * @description Invites an address to the workspace with a role, and sends it by e-mail a link valid for 7 days, which serves once. A new invitation of the address replaces the one still pending. An account works in one workspace only: the address of a member answers 409 `already-member`, that of an account of another workspace 409 `member-elsewhere`. Admins only: an editor or a viewer gets 403 `role-not-allowed`. The shared demo account gets 403 `demo-account-locked` whatever its role, with the French sentence that the web app shows. Needs the access token of a session in `Authorization: Bearer`: without a valid one, 401. The members are those of the workspace of the user: a user of another workspace answers 404.
          */
         post: operations["post_invitation_invitations_post"];
         delete?: never;

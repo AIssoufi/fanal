@@ -15,8 +15,16 @@ import { mockTeamState } from '../../../../mocks/team/state';
 import { toMemberResponse } from '../../../../mocks/team/utils';
 import { apiUrl } from '../../../../mocks/utils';
 import { createTestQueryClient } from '../../../../test/query';
-import { openTestSession, signInWithMocks } from '../../../../test/session';
+import {
+  openDemoAdminTestSession,
+  openTestSession,
+  signInWithMocks,
+} from '../../../../test/session';
 import { useMemberRole } from './useMemberRole';
+
+/** Sentence of the API that refuses to change a member to the shared account of the demo. */
+const DEMO_REFUSAL =
+  'Compte de démonstration partagé : les rôles ne se changent pas. Rien n’est changé.';
 
 /** Parameters of {@link RoleButtons}. */
 interface RoleButtonsProps {
@@ -239,5 +247,20 @@ describe('useMemberRole', () => {
       expect(mockTeamState.members[1]?.role).toBe('viewer');
     });
     expect(queryClient.getQueryData(MEMBERS_QUERY_KEY)).toBeUndefined();
+  });
+
+  it('puts the role back and tells why the demo refuses the change', async () => {
+    await openDemoAdminTestSession();
+    const queryClient = renderButtons({ member: mockMember(HUGO.id) });
+
+    await userEvent.click(screen.getByRole('button', { name: 'viewer' }));
+
+    expect(await screen.findByText(DEMO_REFUSAL)).toBeInTheDocument();
+    expect(memberIn({ queryClient, userId: HUGO.id })).toEqual(mockMember(HUGO.id));
+    expect(mockMember(HUGO.id).role).toBe('editor');
+    expect(queryClient.getQueryState(MEMBERS_QUERY_KEY)?.isInvalidated).toBe(true);
+    expect(screen.getByText('last admin:')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Fermer' })).toBeInTheDocument();
   });
 });

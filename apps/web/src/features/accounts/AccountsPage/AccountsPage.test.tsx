@@ -9,7 +9,12 @@ import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
 import { findAxeViolations } from '../../../test/axe';
 import { renderApp } from '../../../test/router';
-import { openViewerTestSession, signInWithMocks } from '../../../test/session';
+import {
+  openDemoAdminTestSession,
+  openDemoTestSession,
+  openViewerTestSession,
+  signInWithMocks,
+} from '../../../test/session';
 
 /** Time of the seed of the demo, 3 December 2026 at 08:00 in Paris, as the Accounts mockup. */
 const NOW = new Date('2026-12-03T07:00:00Z');
@@ -17,6 +22,13 @@ const NOW = new Date('2026-12-03T07:00:00Z');
 /** Sentence of the Reconnect mockup under « Publications concernées ». */
 const AFFECTED =
   '2 brouillons prévus sur ce compte, le 17 et le 31 décembre, ne pourront pas être publiés si la connexion expire.';
+
+/** Sentence of the DemoRoles mockup above the connected accounts. */
+const DEMO_SENTENCE = 'Compte de démonstration partagé : les réseaux connectés ne se changent pas.';
+
+/** Sentence of the API that refuses to change the networks to the shared account of the demo. */
+const DEMO_REFUSAL =
+  'Compte de démonstration partagé : les réseaux connectés ne se changent pas. Rien n’est changé.';
 
 /**
  * Returns the section of the connected accounts, once read.
@@ -79,6 +91,35 @@ describe('AccountsPage', () => {
     expect(screen.queryByRole('button', { name: 'Reconnecter' })).not.toBeInTheDocument();
   });
 
+  it.each([
+    { role: 'an editor', signIn: openDemoTestSession },
+    { role: 'an admin', signIn: openDemoAdminTestSession },
+  ])('lets $role of the demo read the accounts, and says why they do not change', async (demo) => {
+    await demo.signIn();
+    await renderApp({ path: `/comptes?reconnecter=${MOCK_SOCIAL_ACCOUNTS.tiktok}` });
+
+    const accounts = await findAccountsSection();
+    const [firstCard] = within(accounts).getAllByRole('article');
+    const sentence = within(accounts).getByText(DEMO_SENTENCE);
+    expect(
+      sentence.compareDocumentPosition(firstCard ?? accounts) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(accounts).getByText('Connexion expire dans 5 jours')).toBeInTheDocument();
+    expect(within(accounts).queryByRole('button')).toBeNull();
+    expect(within(accounts).queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Connecter un compte' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await findAxeViolations(screen.getByRole('main'))).toEqual([]);
+  });
+
+  it('says nothing of the demo to an admin outside of it', async () => {
+    await signInWithMocks();
+    await renderApp({ path: '/comptes' });
+
+    await findAccountsSection();
+    expect(screen.queryByText(DEMO_SENTENCE)).toBeNull();
+  });
+
   it('reconnects the TikTok account that expires, then tells it renewed', async () => {
     await signInWithMocks();
     const { history } = await renderApp({ path: '/comptes' });
@@ -114,6 +155,26 @@ describe('AccountsPage', () => {
     });
     expect(history.location.search).toBe('');
     expect(within(tiktok).queryByRole('button', { name: 'Reconnecter' })).not.toBeInTheDocument();
+  });
+
+  it('closes the Reconnect dialog that the demo refuses, and tells why on the page', async () => {
+    await openDemoAdminTestSession({ isDemoKnown: false });
+    const { history } = await renderApp({ path: '/comptes' });
+    const accounts = await findAccountsSection();
+    await userEvent.click(within(accounts).getByRole('button', { name: 'Reconnecter' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Renouveler la connexion' }));
+
+    expect(await within(toasts()).findByText(DEMO_REFUSAL)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(history.location.search).toBe('');
+    expect(within(accounts).getByText('Connexion expire dans 5 jours')).toBeInTheDocument();
+    await userEvent.click(within(toasts()).getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => {
+      expect(screen.queryByText(DEMO_REFUSAL)).toBeNull();
+    });
   });
 
   it('closes the Reconnect dialog with « Plus tard », without reconnecting', async () => {

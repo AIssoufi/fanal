@@ -194,6 +194,26 @@ export function findAddressOwner({
   return owner === account ? undefined : owner;
 }
 
+/** Parameters of {@link asksAnotherAddress}. */
+export interface AsksAnotherAddressParams {
+  /** Account that changes. */
+  account: MockAccount;
+  /** Body of `PATCH /me`, already checked by {@link findProfileUpdateIssues}. */
+  body: unknown;
+}
+
+/**
+ * Tells whether the body gives an account another address than its own, in any case, as the API
+ * does before it refuses the shared demo account.
+ *
+ * @param params The account that changes and the body.
+ * @returns Whether the address would change.
+ */
+export function asksAnotherAddress({ account, body }: AsksAnotherAddressParams): boolean {
+  const email = readOptionalText(readBodyMembers(body).email);
+  return email !== undefined && normalizeEmail(email) !== normalizeEmail(account.email);
+}
+
 /** Parameters of {@link updateMockProfile}. */
 export interface UpdateMockProfileParams {
   /** Account to change. */

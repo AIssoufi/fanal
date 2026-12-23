@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { inviteMember } from '../../../../../../api/team';
 import type { InvitationResponse, Role } from '../../../../../../api/types';
+import { useDemoLockToast } from '../../../../../../hooks/useDemoLockToast/useDemoLockToast';
 import { isCompleteEmail } from '../../../../../auth/utils/rules';
 import { DEFAULT_INVITE_REVIEW, DEFAULT_INVITE_ROLE } from '../../../../constants/roles';
 import { INVITE_ISSUE_MESSAGES } from '../../../../constants/texts';
@@ -12,6 +13,12 @@ import {
   toInvitationRequest,
   toInviteIssue,
 } from '../../../../utils/invitation';
+
+/** Parameters of {@link useInviteForm}. */
+export interface UseInviteFormParams {
+  /** Called when the demo refuses the invitation, to close the dialog: a toast tells why. */
+  onLocked?: () => void;
+}
 
 /** What {@link useInviteForm} gives to the invitation dialog. */
 export interface InviteForm {
@@ -50,11 +57,13 @@ export interface InviteForm {
  * review of an editor, then the invitation sent. As in the mockup, an incomplete address is
  * refused only once the user tries to send it, then until it is complete. A refusal of the API
  * shows under the address; a failure, above the buttons, since the page behind the dialog is
- * inert.
+ * inert. The refusal of the demo shows in a toast instead, once `onLocked` closed the dialog.
  *
+ * @param params What to do when the demo refuses the invitation.
  * @returns The values of the form, its messages and its actions.
  */
-export function useInviteForm(): InviteForm {
+export function useInviteForm({ onLocked }: UseInviteFormParams = {}): InviteForm {
+  const showDemoLock = useDemoLockToast();
   const [email, setEmailValue] = useState('');
   const [role, setRole] = useState<Role>(DEFAULT_INVITE_ROLE);
   const [requiresReview, setRequiresReview] = useState(DEFAULT_INVITE_REVIEW);
@@ -69,6 +78,10 @@ export function useInviteForm(): InviteForm {
       setHasTried(false);
     },
     onError: (error) => {
+      if (showDemoLock(error)) {
+        onLocked?.();
+        return;
+      }
       setIssue(toInviteIssue(error));
     },
   });

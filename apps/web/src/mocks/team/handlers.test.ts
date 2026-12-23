@@ -12,8 +12,14 @@ import {
   updateMember,
 } from '../../api/team';
 import type { Role } from '../../api/types';
-import { openTestSession, openViewerTestSession, signInWithMocks } from '../../test/session';
-import { DEMO_ACCOUNT } from '../auth/constants';
+import {
+  openDemoAdminTestSession,
+  openDemoTestSession,
+  openTestSession,
+  openViewerTestSession,
+  signInWithMocks,
+} from '../../test/session';
+import { DEMO_ACCOUNT, MOCK_DEMO_LOCKS } from '../auth/constants';
 import { mockAuthState } from '../auth/state';
 import { findMockAccount } from '../auth/utils';
 import { HUGO } from '../posts/constants';
@@ -128,6 +134,25 @@ describe('teamHandlers', () => {
     expect(
       await problemOf(inviteMember({ email: LEA_EMAIL, role: 'viewer', requires_review: false })),
     ).toBe('role-not-allowed');
+  });
+
+  it.each([
+    ['an editor', openDemoTestSession],
+    ['an admin', openDemoAdminTestSession],
+  ])('refuses the changes of the shared demo account, as %s', async (_role, openSession) => {
+    await openSession();
+    const team = structuredClone(mockTeamState.members);
+    const invitations = structuredClone(mockTeamState.invitations);
+
+    await expect(
+      updateMember({ userId: HUGO.id, changes: { requires_review: false } }),
+    ).rejects.toMatchObject({ status: 403, problem: { detail: MOCK_DEMO_LOCKS.memberChange } });
+    await expect(
+      inviteMember({ email: LEA_EMAIL, role: 'editor', requires_review: true }),
+    ).rejects.toMatchObject({ status: 403, problem: { detail: MOCK_DEMO_LOCKS.invitation } });
+
+    expect(mockTeamState.members).toEqual(team);
+    expect(mockTeamState.invitations).toEqual(invitations);
   });
 
   it('answers 404 for a user who is no member of the workspace', async () => {

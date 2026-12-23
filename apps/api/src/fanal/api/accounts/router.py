@@ -33,9 +33,16 @@ from fanal.domain.social_accounts import Network
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
+DEMO_DESCRIPTION = (
+    "The shared demo account gets 403 `demo-account-locked` whatever its role, with the French "
+    "sentence that the web app shows."
+)
+"""What the demo may not do, for the descriptions of the routes that change the accounts."""
+
 CONNECTION_DESCRIPTION = (
-    "Only the admins connect accounts: 403 `role-not-allowed` for an editor or a viewer. The "
-    "connection lasts ten minutes, until the network sends the browser back to "
+    "Only the admins connect accounts: 403 `role-not-allowed` for an editor or a viewer. "
+    f"{DEMO_DESCRIPTION} "
+    "The connection lasts ten minutes, until the network sends the browser back to "
     "`GET /accounts/callback/{network}`. Needs the access token of a session in "
     "`Authorization: Bearer`: without a valid one, 401."
 )
@@ -43,6 +50,7 @@ CONNECTION_DESCRIPTION = (
 
 ADMIN_DESCRIPTION = (
     "Only the admins change the accounts: 403 `role-not-allowed` for an editor or a viewer. "
+    f"{DEMO_DESCRIPTION} "
     "404 `account-not-found` when the workspace has no account of this id, or it was "
     "disconnected. Needs the access token of a session in `Authorization: Bearer`: without a "
     "valid one, 401."
@@ -230,7 +238,8 @@ async def reconnect_account(
         "the admin refused, `expire` when the state is unknown, served already or ten minutes "
         "old, `erreur` otherwise; an error of the network adds it, `&reseau=linkedin`. A state "
         "serves once. Needs no access token: the state stands "
-        "for the admin who started the connection, who must still be one."
+        "for the admin who started the connection, who must still be one, and not the shared demo "
+        "account."
     ),
     response_class=RedirectResponse,
     status_code=HTTPStatus.SEE_OTHER,

@@ -144,6 +144,36 @@ export async function openDemoTestSession(): Promise<SessionResponse> {
   return response;
 }
 
+/** Parameters of {@link openDemoAdminTestSession}. */
+interface OpenDemoAdminTestSessionParams {
+  /**
+   * Whether the app knows the demo, `true` by default. With `false`, the pages still offer the
+   * actions that the API refuses, as one opened before the refusal.
+   */
+  isDemoKnown?: boolean;
+}
+
+/**
+ * Signs the app in as Visiteur Démo with the administrator role, through the API: the shared demo
+ * account of the mocks becomes an admin of Maison Lumen, as a visitor who tries that role.
+ *
+ * @param params Whether the app knows that the session is the demo's.
+ */
+export async function openDemoAdminTestSession({
+  isDemoKnown = true,
+}: OpenDemoAdminTestSessionParams = {}): Promise<void> {
+  const response = await openDemoSession();
+  const workspace = { ...response.workspace, role: 'admin' as const };
+  const account = mockAuthState.accounts.find(({ id }) => id === response.user.id);
+  if (account) {
+    account.workspace = workspace;
+  }
+  const user = { ...response.user, is_demo: isDemoKnown };
+  sessionStore
+    .getState()
+    .openSession({ response: { ...response, user, workspace }, remember: false });
+}
+
 /** Workspace that the sign-up with Google of the tests creates, for Jade Morel. */
 export const TEST_GOOGLE_WORKSPACE_NAME = 'Atelier Morel';
 

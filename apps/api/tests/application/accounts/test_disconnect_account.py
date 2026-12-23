@@ -8,7 +8,9 @@ import pytest
 from fanal.application.accounts.disconnect_account import disconnect_account
 from fanal.application.accounts.errors import AccountNotFoundError, AccountRoleNotAllowedError
 from fanal.application.accounts.list_accounts import list_accounts
+from fanal.application.auth.errors import DemoAccountLockedError
 from fanal.application.publishing.jobs import PUBLISH_TARGET_JOB, publish_target_payload
+from fanal.domain.demo import DEMO_VISITOR_EMAIL, DemoLock
 from fanal.domain.posts import PostStatus, TargetStatus
 from fanal.domain.social_accounts import AccountSettings, AccountStatus, Network
 from fanal.domain.workspaces import Role
@@ -252,3 +254,22 @@ async def test_finds_no_account_disconnected_already_unknown_or_of_another_works
 
     assert theirs.status is AccountStatus.CONNECTED
     assert fakes.auth.unit_of_work.commits == 1
+
+
+@pytest.mark.parametrize("role", list(Role))
+async def test_refuses_the_shared_demo_account_whatever_its_role(
+    fakes: FakePostServices, camille: FakeUser, facebook: FakeSocialAccount, role: Role
+) -> None:
+    visitor = fakes.add_member(
+        email=DEMO_VISITOR_EMAIL, workspace_id=workspace_of(camille), role=role
+    )
+    post = await add_post(
+        fakes, workspace_id=workspace_of(camille), status=PostStatus.SCHEDULED, accounts=[facebook]
+    )
+
+    with pytest.raises(DemoAccountLockedError, match=DemoLock.NETWORKS):
+        await disconnect(fakes, visitor, facebook.id)
+
+    assert facebook.status is AccountStatus.CONNECTED
+    assert (post.status, post.account_ids) == (PostStatus.SCHEDULED, [facebook.id])
+    assert fakes.auth.unit_of_work.commits == 0

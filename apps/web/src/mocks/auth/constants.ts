@@ -93,6 +93,24 @@ export const MOCK_PROBLEMS = {
 } as const;
 
 /**
+ * Sentences that refuse what the shared account of the demo may not do, the `detail` of
+ * `MOCK_PROBLEMS.demoAccountLocked`, word for word those of `DemoLock` in
+ * `fanal/domain/demo.py`: the app shows them as they are.
+ */
+export const MOCK_DEMO_LOCKS = {
+  memberChange:
+    'Compte de démonstration partagé\u00a0: les rôles ne se changent pas. Rien n’est changé.',
+  invitation:
+    'Compte de démonstration partagé\u00a0: personne ne peut être invité. Rien n’est envoyé.',
+  networks:
+    'Compte de démonstration partagé\u00a0: les réseaux connectés ne se changent pas. Rien n’est changé.',
+  password:
+    'Compte de démonstration partagé\u00a0: le mot de passe ne se change pas. Rien n’est changé.',
+  email: 'Compte de démonstration partagé\u00a0: l’adresse ne se change pas. Rien n’est changé.',
+  deletion: 'Compte de démonstration partagé\u00a0: il ne se supprime pas. Rien n’est supprimé.',
+} as const;
+
+/**
  * Google account that waits for its sign-up each time the mocks start, as if Google had just
  * verified it: in development, `/inscription/google` opens its step. An account created from it
  * ends it, as the API drops its cookie.
