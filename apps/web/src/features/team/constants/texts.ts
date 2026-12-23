@@ -39,7 +39,7 @@ export const ROLE_CHANGE_TEXTS = {
   changedEnd: 'Un e-mail l’en informe.',
   /**
    * Toast of the change of their own role by an admin, before the new role: « Vous êtes maintenant
-   * rédacteur. » (TeamRoles mockup and `docs/maquettes/decisions-6-decembre.md`).
+   * rédacteur. » (TeamRoles mockup and decision of the designer of 6 December 2026).
    */
   selfChanged: 'Vous êtes maintenant',
   /** Start of the toast of a change that failed, before the name of the member. */

@@ -6,7 +6,7 @@ import { ICON_NAMES } from '../../../components/Icon/utils';
 import { findAxeViolations } from '../../test/axe';
 import { IconsPage } from './IconsPage';
 
-/** Empty state of the search, from part 11 of decisions-6-decembre.md. */
+/** Empty state of the search, from the decision of the designer of December 7, 2026. */
 const NO_MATCH_TEXT = 'Aucune icône ne porte ce nom. Les noms sont en anglais, comme dans le code.';
 
 describe('IconsPage', () => {

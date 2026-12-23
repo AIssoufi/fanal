@@ -38,8 +38,7 @@ import { parseReviewSearch } from './utils/review';
 import { requireSession } from './utils/session';
 import { parseStatsSearch, toStatsPeriod } from './utils/stats';
 
-// Routes of the screen index of `docs/maquettes/README.md`. Each page is a placeholder until its
-// ticket builds the screen.
+// Routes of the screens of the app. Each page is a placeholder until its ticket builds the screen.
 
 /**
  * Root of every page, which gives the routes the client of the data layer; an unknown address

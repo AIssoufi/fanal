@@ -28,7 +28,7 @@ function getComposeKind({
 }
 
 /**
- * Names the editor after what it shows, as `docs/maquettes/decisions-6-decembre.md` (« Éditeur »)
+ * Names the editor after what it shows, as the decision of the designer of 6 December 2026
  * asks: a new post, a draft taken up again, or a post read without changing it.
  *
  * @param params Whether the post is saved, and whether the user may change it.

@@ -1,6 +1,6 @@
 /**
- * Texts of the access denied screen, from the AccessDenied mockup, and those validated in
- * `docs/maquettes/textes.md`. The texts marked "Not in the mockups" await Adam's approval.
+ * Texts of the access denied screen, from the AccessDenied mockup, and those that the
+ * designer validated. The texts marked "Not in the mockups" await Adam's approval.
  */
 export const ACCESS_DENIED_TEXTS = {
   /** AccessDenied mockup. */

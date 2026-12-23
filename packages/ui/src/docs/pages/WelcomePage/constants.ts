@@ -134,8 +134,8 @@ export const PRINCIPLES = {
       icon: 'token',
       title: 'Des jetons, jamais de valeurs en dur',
       text:
-        'Couleurs, tailles et marges viennent de tokens.json. Le contrôle des maquettes et le ' +
-        'thème du code partent du même fichier.',
+        'Couleurs, tailles et marges viennent de tokens.json. Le thème du code part du même ' +
+        'fichier.',
     },
     {
       icon: 'accessibility',

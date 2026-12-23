@@ -7,13 +7,13 @@ import { MODE_OPTIONS } from './texts';
 export const REVIEWED_MODE_OPTIONS = MODE_OPTIONS.filter(({ value }) => value !== 'now');
 
 /**
- * Texts of the submission of a post to the admins (T16), validated in `docs/maquettes/textes.md`
+ * Texts of the submission of a post to the admins (T16), validated by the designer
  * (ScreenTexts mockup), but « un administrateur », not in it (à valider par Adam).
  */
 export const REVIEW_TEXTS = {
   /** Primary button of "Programmer" for an editor whose posts go through a review. */
   submit: 'Soumettre pour validation',
-  /** Under that button (`docs/maquettes/decisions-6-decembre.md`, « Validation »). */
+  /** Under that button (decision of the designer of 6 December 2026). */
   submitNote: 'Un administrateur relira cette publication avant son envoi.',
   /** Title of the banner of a request of changes, before the name of the admin. */
   changesRequestedBy: 'Modifications demandées par',

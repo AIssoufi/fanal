@@ -1,6 +1,6 @@
 /**
  * Numbers and texts of the drag of a post, from the design package of 22 December 2026
- * (`docs/maquettes/2026-12-22-calendar-drag-and-drop`, `README.md` section 2 and `texts.md`).
+ * (issue 205).
  */
 import { NO_BREAK_SPACE } from './moveTexts';
 

@@ -29,8 +29,8 @@ function isExcess(value: unknown): value is number {
 }
 
 /**
- * Writes the message of a text too long for the networks of a post, as `docs/maquettes/textes.md`
- * validates it: for one network, what to remove; for several, to shorten it. Both offer a thread.
+ * Writes the message of a text too long for the networks of a post, as the designer
+ * validated it: for one network, what to remove; for several, to shorten it. Both offer a thread.
  *
  * @param excesses How far the text passes the limit of each network, in the order to name them;
  *   a network named twice counts once, its first excess.

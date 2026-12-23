@@ -12,7 +12,7 @@ export interface DesignRulesPageProps {
 
 /**
  * Guides, Règles de conception: the section of the same name of `docs/design-system/README.md`,
- * shown as it is, so the page never holds a copy to maintain (`docs/maquettes/storybook.md`).
+ * shown as it is, so the page never holds a copy to maintain.
  */
 export function DesignRulesPage({ readme = DESIGN_SYSTEM_README }: DesignRulesPageProps) {
   const heading = DESIGN_SYSTEM_README_HEADINGS.designRules;

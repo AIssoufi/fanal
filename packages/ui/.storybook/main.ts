@@ -10,7 +10,7 @@ import { copyFiles } from './utils/copyFiles';
 /** Folder of this file. */
 const CONFIG_DIR = dirname(fileURLToPath(import.meta.url));
 
-/** Icons, logo and preview image of the links, from the design (docs/maquettes/storybook.md). */
+/** Icons, logo and preview image of the links, from the design (SbBrand mockup). */
 const BRAND_ASSETS_DIR = join(CONFIG_DIR, '../../../docs/design-system/assets/storybook');
 
 /** Font files of Inter, which `@fanal/tokens` brings from Fontsource, as the app loads them. */
@@ -31,7 +31,7 @@ copyFiles({ from: INTER_FILES_DIR, to: MANAGER_FONTS_DIR, files: MANAGER_FONT_FI
 
 /**
  * Storybook of the UI kit. It reuses vite.config.ts, so vanilla-extract styles compile. The
- * sidebar follows the order of docs/maquettes/storybook.md.
+ * sidebar follows `STORY_ORDER`.
  */
 export default defineMain({
   framework: '@storybook/react-vite',

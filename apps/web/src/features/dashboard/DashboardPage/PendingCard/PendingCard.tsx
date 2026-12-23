@@ -36,7 +36,7 @@ export interface PendingCardProps {
  *
  * On a tablet or a phone, a section without the frame of a card, « À valider · 2 », whose posts go
  * two by two on a tablet, and « À valider » alone above « Tout est validé. » without any
- * (TabletHome and MobileHome mockups, `docs/maquettes/textes.md`).
+ * (TabletHome and MobileHome mockups).
  */
 export function PendingCard({
   posts = [],

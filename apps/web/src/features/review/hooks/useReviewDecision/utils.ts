@@ -13,7 +13,7 @@ export interface GetInfoMessageParams {
 
 /**
  * Gives the message of a refused decision that only informs the admin, as
- * `docs/maquettes/textes.md` validates it: a past date names the member who chooses a new one.
+ * the designer validated it: a past date names the member who chooses a new one.
  *
  * @returns The message, or `undefined` for an outcome that offers to try again instead.
  * @example

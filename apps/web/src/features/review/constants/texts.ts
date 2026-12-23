@@ -1,8 +1,8 @@
 import type { PostEventKind } from '../../../api/types';
 
 /**
- * Texts of the Review screen, from the Review mockup, and those validated in
- * `docs/maquettes/textes.md`. Those absent from both, to be validated by Adam: the dates of another
+ * Texts of the Review screen, from the Review mockup, and those that the designer
+ * validated. Those absent from both, to be validated by Adam: the dates of another
  * year and the messages of a decision that fails but those of a decision taken or a past date.
  * The decision of issue 263 gives `comment` and `backToTeamDrafts`; `explain`, `noEmail` and
  * `pastDateWithoutAuthor` follow it until the designer answers.
@@ -28,7 +28,7 @@ export const REVIEW_TEXTS = {
   approvedTitle: 'Publication validée',
   goesOut: 'Elle partira',
   goesOutAtPlannedTime: 'Elle partira à l’heure prévue.',
-  /** « Un e-mail prévient Hugo. », decision 1.9 of `docs/maquettes/decisions-6-decembre.md`. */
+  /** « Un e-mail prévient Hugo. », decision of the designer of 6 December 2026. */
   emailWarns: 'Un e-mail prévient',
   noEmail: 'Personne ne reçoit d’e-mail.',
   changesTitle: 'Modifications demandées',

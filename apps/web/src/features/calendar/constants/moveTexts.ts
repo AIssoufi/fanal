@@ -2,8 +2,7 @@
 export const NO_BREAK_SPACE = '\u00a0';
 
 /**
- * Texts of « Déplacer », word for word from `texts.md` of the design package of 22 December 2026
- * (`docs/maquettes/2026-12-22-calendar-drag-and-drop`).
+ * Texts of « Déplacer », word for word from the design package of 22 December 2026 (issue 205).
  */
 export const MOVE_TEXTS = {
   move: 'Déplacer',

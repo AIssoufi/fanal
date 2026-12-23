@@ -135,7 +135,6 @@ Locally, run targeted checks: lint and format of the changed files, the typechec
 | [Working with the coding agent](docs/coding-agent.md) | English  |
 | [Tickets](https://github.com/AIssoufi/fanal/issues)   | Both     |
 | [Design system](docs/design-system/README.md)         | French   |
-| [Mockups](docs/maquettes/README.md)                   | French   |
 | [Design deviations](docs/deviations/README.md)        | French   |
 
 ## Author

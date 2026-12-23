@@ -15,7 +15,7 @@ export const ACCOUNTS_TEXTS = {
   expired: 'Connexion expirée',
   /** Start of the state of an account that expires soon: « Connexion expire dans 5 jours ». */
   expiresSoon: 'Connexion expire',
-  /** Start of the state of an account that expires tomorrow or today (`textes.md`). */
+  /** Start of the state of an account that expires tomorrow or today, validated by the designer. */
   expiresClose: 'La connexion expire',
   reconnect: 'Reconnecter',
   publishedIn: 'Publiées en',
@@ -23,12 +23,12 @@ export const ACCOUNTS_TEXTS = {
   settings: 'Paramètres',
   account: 'compte',
   accounts: 'comptes',
-  /** « 1 compte connecté », validated in `docs/maquettes/textes.md`. */
+  /** « 1 compte connecté », validated by the designer. */
   connectedOne: 'connecté',
   /** « 3 comptes connectés », which replaces « tous à jour » of the Accounts mockup. */
   connectedMany: 'connectés',
   toReconnect: 'à reconnecter',
-  /** No account in the workspace, validated in `docs/maquettes/textes.md`. */
+  /** No account in the workspace, validated by the designer. */
   none: 'Aucun compte connecté',
   failed: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
   retry: 'Réessayer',
@@ -66,7 +66,7 @@ export const CONNECT_TEXTS = {
   back: 'Retour',
   backToAccounts: 'Retour aux comptes',
   compose: 'Créer une publication',
-  /** « Compte LinkedIn connecté », validated in `textes.md`; the mockup writes « ajouté ». */
+  /** « Compte LinkedIn connecté », validated by the designer; the mockup writes « ajouté ». */
   added: 'connecté',
   accountOf: 'Compte',
   /** Absent from the mockup without a network: the account is gone meanwhile. */
@@ -98,8 +98,8 @@ export const NETWORK_KINDS: Readonly<Record<Network, string>> = {
 };
 
 /**
- * Messages of a connection that failed, by the reason that the API gives, validated in
- * `docs/maquettes/textes.md`. A refusal names its network when the API gives it.
+ * Messages of a connection that failed, by the reason that the API gives, validated by the
+ * designer. A refusal names its network when the API gives it.
  */
 export const FAILURE_MESSAGES: Readonly<Record<ConnectionFailure, string>> = {
   refus: 'Connexion annulée\u00a0: le réseau n’a pas autorisé Fanal.',
@@ -204,7 +204,7 @@ export const ACCOUNT_SETTINGS_TEXTS = {
   newSlot: 'Heure du nouveau créneau',
   /**
    * End of « 12 créneaux au plus. », in place of the new slot once the account has as many
-   * (`docs/maquettes/decisions-6-decembre.md`, « Comptes »).
+   * (decision of the designer of 6 December 2026).
    */
   slotsLimitEnd: 'créneaux au plus.',
   signatureLabel: 'Signature ajoutée à la fin des publications',
@@ -248,7 +248,7 @@ export const DISCONNECT_ACCOUNT_TEXTS = {
   statsKept: 'Les statistiques passées sont conservées.',
   confirm: 'Oui, déconnecter',
   keep: 'Garder le compte',
-  /** Toast once disconnected, from `docs/maquettes/textes.md`: the mockup draws none. */
+  /** Toast once disconnected, a text of the designer: the mockup draws none. */
   done: 'Compte déconnecté\u00a0: Fanal ne publie plus sur ce compte.',
   /** Absent from the mockup, as the failure of a reconnection says it. */
   failed: 'Le compte n’a pas pu être déconnecté. Réessayez.',

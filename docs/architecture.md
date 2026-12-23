@@ -61,7 +61,7 @@ Dates are stored in UTC by the API and shown in the time zone of the user (Europ
 ### Design system and Storybook
 
 - The components live in the `@fanal/ui` package, which the app imports as a dependency.
-- Storybook is set up in this package: stories per state (normal, hover, disabled, error), controls, the a11y addon. Its interface takes the colors of Fanal and its navigation is in French, in the order of `docs/maquettes/storybook.md`.
+- Storybook is set up in this package: stories per state (normal, hover, disabled, error), controls, the a11y addon. Its interface takes the colors of Fanal and its navigation is in French, in the order of `STORY_ORDER` (`packages/ui/.storybook/constants.ts`).
 - Its documentation pages (docs addon, `packages/ui/src/docs`): a home page, foundation pages generated from `tokens.json` and guides drawn from the README of the design system, without a copy to maintain.
 - Published on Cloudflare Pages (storybook.issoufi.fr), with a preview per pull request.
 - The tokens are generated from `docs/design-system/tokens.json` (the `@fanal/tokens` package, or straight in `@fanal/ui`).
@@ -181,7 +181,7 @@ fanal/
   packages/ui/           @fanal/ui: components + Storybook
   packages/tokens/       @fanal/tokens: tokens of the design system
   infra/                 deployment scripts for Cloud Run and Cloud Scheduler
-  docs/                  mockups, design system, architecture, ADRs
+  docs/                  design system, architecture, ADRs
   .github/workflows/     CI and deployment
 ```
 
