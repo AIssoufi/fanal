@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.4.0](https://github.com/AIssoufi/fanal/compare/web-v0.3.0...web-v0.4.0) (2026-12-26)
+
+
+### Features
+
+* **api:** refuse what locks the other visitors of the demo out ([a9d8c19](https://github.com/AIssoufi/fanal/commit/a9d8c193977e14a5ecce7fa4a0ae4a46f502b0c5)), closes [#291](https://github.com/AIssoufi/fanal/issues/291)
+* **web:** call the deletion of an account and mock it ([3bcad38](https://github.com/AIssoufi/fanal/commit/3bcad38d84d74b8268a831ee345311d361bc0287)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **web:** let a member delete their account from the profile ([a2343ab](https://github.com/AIssoufi/fanal/commit/a2343ab2ca9bc28c0816ba2b71ac9e1a90e5cd91)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **web:** name the author of a deleted account a former member ([7a5cbdc](https://github.com/AIssoufi/fanal/commit/7a5cbdce4d35ab01e88c9aa95249ec9e068191e0)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **web:** read the outcome of the Google proof of a deletion ([bdefbec](https://github.com/AIssoufi/fanal/commit/bdefbec0818e628be457a7723a82e3b8a97c8bb4)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **web:** say that connecting an account is simulated ([057c11d](https://github.com/AIssoufi/fanal/commit/057c11d6856c786df7cfbc6c3b27c0ee16534111)), closes [#276](https://github.com/AIssoufi/fanal/issues/276)
+* **web:** show the team and the accounts of the demo without their actions ([9f18053](https://github.com/AIssoufi/fanal/commit/9f18053593c622e42c4d2b896b6abb2e7f2c6b75)), closes [#291](https://github.com/AIssoufi/fanal/issues/291)
+* **web:** tell once on the sign-in page that an account is deleted ([3a87c27](https://github.com/AIssoufi/fanal/commit/3a87c2745914cc535d4411a5824a1e3be7895671)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **web:** tell why the demo refuses an action still on the page ([ee6bb8d](https://github.com/AIssoufi/fanal/commit/ee6bb8d1f6769f5a171152cddbe52b702306c47e)), closes [#291](https://github.com/AIssoufi/fanal/issues/291)
+* **web:** type the routes that delete an account ([2e31877](https://github.com/AIssoufi/fanal/commit/2e318771aac026440c71f045a1ccb7e5d9ea5e46)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **web:** word the deletion of an account and its refusals ([d72ae47](https://github.com/AIssoufi/fanal/commit/d72ae473fe2f8a6ca706ddde7483e2a12070b3b7)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+
+
+### Bug Fixes
+
+* **api:** keep French punctuation with its word ([6f5787a](https://github.com/AIssoufi/fanal/commit/6f5787ac938980ac46b82bf14c6c11113efca232)), closes [#259](https://github.com/AIssoufi/fanal/issues/259)
+* **web:** bring a refused deletion into view on a phone ([334b5b8](https://github.com/AIssoufi/fanal/commit/334b5b8c5ab8e940a322b84f7349a6e864d71d1d)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **web:** draw the form alert with the icon of the kit ([3aad2e4](https://github.com/AIssoufi/fanal/commit/3aad2e4f429b70c62220b4b04c69f05e9051993e)), closes [#284](https://github.com/AIssoufi/fanal/issues/284)
+* **web:** keep French punctuation with its word ([8da0550](https://github.com/AIssoufi/fanal/commit/8da0550d98295318a9ba40143c9faa01f94843da)), closes [#259](https://github.com/AIssoufi/fanal/issues/259)
+* **web:** measure the place of origin of a post from where it was lifted ([7f6e7e5](https://github.com/AIssoufi/fanal/commit/7f6e7e59d39badea7ce742a5984ed10388beedb3)), closes [#235](https://github.com/AIssoufi/fanal/issues/235)
+* **web:** never call an account deleted without an answer of the API ([c62de3b](https://github.com/AIssoufi/fanal/commit/c62de3b2ee0dbe1b9f99a77c013d02d4f0e145ce)), closes [#301](https://github.com/AIssoufi/fanal/issues/301)
+* **web:** say what stops once an account is disconnected ([c55ea49](https://github.com/AIssoufi/fanal/commit/c55ea49a1a46475908d0fd641e7630c25f13d76b)), closes [#284](https://github.com/AIssoufi/fanal/issues/284)
+* **web:** space the deleted account message as in the mockup ([997db07](https://github.com/AIssoufi/fanal/commit/997db0729dfeb5123c4047266704835ff51cd04e)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **web:** tell a failed proof with Google from an unavailable one ([d5f0141](https://github.com/AIssoufi/fanal/commit/d5f0141a613c7462d53ce3b06b3b94fdc92cdeaf))
+
 ## [0.3.0](https://github.com/AIssoufi/fanal/compare/web-v0.2.0...web-v0.3.0) (2026-12-22)
 
 
