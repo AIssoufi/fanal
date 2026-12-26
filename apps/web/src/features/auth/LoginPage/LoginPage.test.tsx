@@ -9,7 +9,7 @@ import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
 import { findAxeViolations } from '../../../test/axe';
 import { renderApp } from '../../../test/router';
-import { deletionResultStore } from '../store/deletionResultStore';
+import { type DeletionResult, deletionResultStore } from '../store/deletionResultStore';
 
 /** Bodies that reached `POST /auth/login`, in order. */
 type SentBodies = unknown[];
@@ -61,13 +61,17 @@ describe('LoginPage', () => {
     expect(await findAxeViolations(container)).toEqual([]);
   });
 
-  it('tells once, in place of its welcome, that the account was just deleted', async () => {
-    deletionResultStore.getState().announce();
+  it.each<{ result: DeletionResult; title: string; otherTitle: string }>([
+    { result: 'deleted', title: 'Compte supprimé', otherTitle: 'Suppression à vérifier' },
+    { result: 'unconfirmed', title: 'Suppression à vérifier', otherTitle: 'Compte supprimé' },
+  ])('tells once, in place of its welcome, « $title »', async ({ result, title, otherTitle }) => {
+    deletionResultStore.getState().announce(result);
     const { container, history, unmount } = await renderApp({ path: '/connexion' });
 
     const message = screen.getByRole('status');
-    expect(message).toHaveTextContent('Compte supprimé');
+    expect(message).toHaveTextContent(title);
     expect(message).toHaveFocus();
+    expect(screen.queryByText(otherTitle)).not.toBeInTheDocument();
     expect(screen.queryByText('Content de vous revoir.')).not.toBeInTheDocument();
     expect(history.location.href).toBe('/connexion');
     expect(await findAxeViolations(container)).toEqual([]);
@@ -75,7 +79,7 @@ describe('LoginPage', () => {
 
     await renderApp({ path: '/connexion' });
     expect(screen.getByText('Content de vous revoir.')).toBeInTheDocument();
-    expect(screen.queryByText('Compte supprimé')).not.toBeInTheDocument();
+    expect(screen.queryByText(title)).not.toBeInTheDocument();
   });
 
   it('links to the password reset and to the sign-up', async () => {

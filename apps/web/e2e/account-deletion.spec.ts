@@ -12,6 +12,17 @@ const DELETED_ACCOUNT = {
   workspaceName: 'Atelier Vidal',
 } as const satisfies E2eAccount;
 
+/** Account whose deletion never reaches the server: it still exists at the end. */
+const KEPT_ACCOUNT = {
+  name: 'Basile Garnier',
+  email: 'basile@atelier-garnier.fr',
+  password: 'Photophore2026',
+  workspaceName: 'Atelier Garnier',
+} as const satisfies E2eAccount;
+
+/** Time that outlives an access token, 15 minutes, for `page.clock`: the app then renews it. */
+const PAST_ACCESS_TOKEN = '20:00';
+
 /** What goes with an account whose workspace has no other member, in the order of the dialog. */
 const DELETED_LINES = [
   'Votre nom, votre adresse e-mail et votre mot de passe',
@@ -119,6 +130,52 @@ test('deletes the account of a member alone in their workspace', async ({
     await page.getByRole('button', { name: 'Se connecter' }).click();
 
     await expect(page.getByRole('alert')).toHaveText('Adresse e-mail ou mot de passe incorrect.');
+  });
+});
+
+test('never says that an account is deleted when nothing confirmed it', async ({
+  page,
+  request,
+}) => {
+  await signUpThroughApi({ request, account: KEPT_ACCOUNT });
+  await signInThroughApi({ page, account: KEPT_ACCOUNT });
+  await page.clock.install();
+  const dialog = getConfirmation(page);
+
+  await test.step('gets no answer from a server out of reach', async () => {
+    await page.goto('/profil');
+    await page.getByRole('button', { name: 'Supprimer mon compte' }).click();
+    await page.route('**/me/deletion', (route) => route.abort());
+    await dialog.getByLabel('Mot de passe', { exact: true }).fill(KEPT_ACCOUNT.password);
+    await dialog.getByRole('button', { name: 'Supprimer définitivement' }).click();
+
+    await expect(dialog.getByRole('alert')).toHaveText(
+      'Le serveur n’a pas répondu. Vérifiez votre connexion, puis réessayez.',
+    );
+  });
+
+  await test.step('asks to check the deletion once the session is over', async () => {
+    await page.request.post(`${API_URL}/auth/logout`);
+    await page.clock.fastForward(PAST_ACCESS_TOKEN);
+    await page.unroute('**/me/deletion');
+    await dialog.getByRole('button', { name: 'Supprimer définitivement' }).click();
+
+    await expect(page).toHaveURL('/connexion');
+    const message = page.getByRole('status').filter({ hasText: 'Suppression à vérifier' });
+    await expect(message).toBeFocused();
+    await expect(message).toContainText('Connectez-vous pour vérifier.');
+    await expect(page.getByText('Compte supprimé')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await findAxeViolations(page)).toEqual([]);
+  });
+
+  await test.step('opens the account, which still exists', async () => {
+    await page.getByLabel('Adresse e-mail').fill(KEPT_ACCOUNT.email);
+    await page.getByLabel('Mot de passe', { exact: true }).fill(KEPT_ACCOUNT.password);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+
+    await expect(page).toHaveURL('/');
+    await expect(getNavigation(page)).toBeVisible();
   });
 });
 

@@ -21,7 +21,10 @@ import type { AccountDeletionOutcome } from '../../../../../../../router/types';
 import { AFTER_LOGOUT_PATH } from '../../../../../../auth/constants/forms';
 import { AUTH_MESSAGES } from '../../../../../../auth/constants/messages';
 import { useLeaveSession } from '../../../../../../auth/hooks/useLeaveSession/useLeaveSession';
-import { deletionResultStore } from '../../../../../../auth/store/deletionResultStore';
+import {
+  type DeletionResult,
+  deletionResultStore,
+} from '../../../../../../auth/store/deletionResultStore';
 import { DELETION_DEFAULT_VALUES, DELETION_REFUSALS } from '../../../../../constants/deletion';
 import { accountDeletionSchema } from '../../../../../schemas';
 import type { AccountDeletionFormValues, DeletionRefusal } from '../../../../../types';
@@ -106,8 +109,9 @@ const SERVER_ERROR_STATUS = 500;
  * session closes and the sign-in page says it.
  *
  * The deletion never waits for the network to come back, unlike a mutation of TanStack Query: it
- * would then happen after the user gave up. When no answer comes, the account may be deleted:
- * a next try that finds the session gone then counts as done.
+ * would then happen after the user gave up. When no answer comes, the account may be deleted, or
+ * may not: a next try that finds the session gone then leaves for the sign-in page too, which asks
+ * the user to check, and never says that the account is deleted (decision on #301).
  *
  * @param params The account, and the outcome of a proof with Google.
  * @returns The state of the dialog and its actions.
@@ -256,9 +260,9 @@ export function useAccountDeletion({
     setOpenDialog('onlyAdmin');
   }
 
-  /** Tells the sign-in page that the account is deleted, and closes the session of the app. */
-  async function leaveDeletedAccount(): Promise<void> {
-    deletionResultStore.getState().announce();
+  /** Tells the sign-in page how the deletion ended, and closes the session of the app. */
+  async function leaveWith(result: DeletionResult): Promise<void> {
+    deletionResultStore.getState().announce(result);
     await leaveSession({ to: AFTER_LOGOUT_PATH });
   }
 
@@ -270,7 +274,7 @@ export function useAccountDeletion({
       await deleteAccount(request);
     } catch (error) {
       if (mayBeDeletedRef.current && isSessionRefused(error)) {
-        await leaveDeletedAccount();
+        await leaveWith('unconfirmed');
         return;
       }
       if (!(error instanceof ApiError)) {
@@ -287,7 +291,7 @@ export function useAccountDeletion({
       setIsDeleting(false);
       return;
     }
-    await leaveDeletedAccount();
+    await leaveWith('deleted');
   }
 
   /** Sends the proof at hand: the one of Google, or the password once it follows its rules. */
