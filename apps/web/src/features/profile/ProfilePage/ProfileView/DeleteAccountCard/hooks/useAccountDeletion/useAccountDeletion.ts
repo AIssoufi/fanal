@@ -21,7 +21,7 @@ import type { AccountDeletionOutcome } from '../../../../../../../router/types';
 import { AFTER_LOGOUT_PATH } from '../../../../../../auth/constants/forms';
 import { AUTH_MESSAGES } from '../../../../../../auth/constants/messages';
 import { useLeaveSession } from '../../../../../../auth/hooks/useLeaveSession/useLeaveSession';
-import { accountDeletedStore } from '../../../../../../auth/store/accountDeletedStore';
+import { deletionResultStore } from '../../../../../../auth/store/deletionResultStore';
 import { DELETION_DEFAULT_VALUES, DELETION_REFUSALS } from '../../../../../constants/deletion';
 import { accountDeletionSchema } from '../../../../../schemas';
 import type { AccountDeletionFormValues, DeletionRefusal } from '../../../../../types';
@@ -258,7 +258,7 @@ export function useAccountDeletion({
 
   /** Tells the sign-in page that the account is deleted, and closes the session of the app. */
   async function leaveDeletedAccount(): Promise<void> {
-    accountDeletedStore.getState().announce();
+    deletionResultStore.getState().announce();
     await leaveSession({ to: AFTER_LOGOUT_PATH });
   }
 

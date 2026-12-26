@@ -8,12 +8,12 @@ import { AuthLink } from '../AuthLink/AuthLink';
 import { CheckboxField } from '../../../components/CheckboxField/CheckboxField';
 import { AFTER_LOGIN_PATH } from '../constants/forms';
 import { FormAlert } from '../FormAlert/FormAlert';
-import { AccountDeletedMessage } from './AccountDeletedMessage/AccountDeletedMessage';
+import { DeletionResultMessage } from './DeletionResultMessage/DeletionResultMessage';
 import { BrandPanel } from './BrandPanel/BrandPanel';
 import { LOGIN_TEXTS } from './constants';
 import { DemoBox } from './DemoBox/DemoBox';
 import { GoogleSignIn } from './GoogleSignIn/GoogleSignIn';
-import { useAccountDeletedNotice } from './hooks/useAccountDeletedNotice/useAccountDeletedNotice';
+import { useDeletionResult } from './hooks/useDeletionResult/useDeletionResult';
 import { useLoginForm } from '../hooks/useLoginForm/useLoginForm';
 import * as styles from './LoginPage.css';
 import { PasswordInput } from '../PasswordInput/PasswordInput';
@@ -38,7 +38,7 @@ export function LoginPage() {
     onSignedIn: () => navigate({ href: retour ?? AFTER_LOGIN_PATH, replace: true }),
   });
   const { errors, isSubmitting } = form.formState;
-  const isAccountDeleted = useAccountDeletedNotice();
+  const isAccountDeleted = useDeletionResult();
   const openDashboard = () => navigate({ href: AFTER_LOGIN_PATH, replace: true });
 
   return (
@@ -54,7 +54,7 @@ export function LoginPage() {
             <h1 className={styles.title}>{PAGES.login.title}</h1>
             {!isAccountDeleted && <p className={styles.subtitle}>{LOGIN_TEXTS.subtitle}</p>}
           </div>
-          {isAccountDeleted && <AccountDeletedMessage />}
+          {isAccountDeleted && <DeletionResultMessage />}
           <GoogleSignIn
             getRemember={() => form.getValues('remember')}
             returnPath={retour}

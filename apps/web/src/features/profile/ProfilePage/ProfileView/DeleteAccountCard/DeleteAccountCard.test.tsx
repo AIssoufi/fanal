@@ -16,7 +16,7 @@ import {
   signInWithMocks,
   TEST_SIGN_UP,
 } from '../../../../../test/session';
-import { accountDeletedStore } from '../../../../auth/store/accountDeletedStore';
+import { deletionResultStore } from '../../../../auth/store/deletionResultStore';
 import { DeleteAccountCard, type DeleteAccountCardProps } from './DeleteAccountCard';
 
 /** Title of the confirmation, with its no-break space. */
@@ -129,7 +129,7 @@ describe('DeleteAccountCard', () => {
       expect(sessionStore.getState().session).toBeNull();
     });
     expect(mockAuthState.accounts.some(({ email }) => email === TEST_SIGN_UP.email)).toBe(false);
-    expect(accountDeletedStore.getState().isAnnounced).toBe(true);
+    expect(deletionResultStore.getState().isAnnounced).toBe(true);
   });
 
   it('deletes nothing with a wrong password, and gives the emptied field the focus', async () => {

@@ -15,7 +15,7 @@ import {
   openSignUpTestSession,
   TEST_SIGN_UP,
 } from '../../../../../../../test/session';
-import { accountDeletedStore } from '../../../../../../auth/store/accountDeletedStore';
+import { deletionResultStore } from '../../../../../../auth/store/deletionResultStore';
 import { DeleteAccountCard } from '../../DeleteAccountCard';
 
 /** Title of the confirmation, with its no-break space. */
@@ -151,7 +151,7 @@ describe('useAccountDeletion', () => {
     expect(screen.getByLabelText('Mot de passe')).toHaveValue(TEST_SIGN_UP.password);
     expect(screen.getByRole('button', { name: 'Supprimer définitivement' })).toBeEnabled();
     expect(router.state.location.pathname).toBe('/profil');
-    expect(accountDeletedStore.getState().isAnnounced).toBe(false);
+    expect(deletionResultStore.getState().isAnnounced).toBe(false);
   });
 
   it.each([
@@ -332,7 +332,7 @@ describe('useAccountDeletion', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/connexion');
     });
-    expect(accountDeletedStore.getState().isAnnounced).toBe(true);
+    expect(deletionResultStore.getState().isAnnounced).toBe(true);
     await waitFor(() => {
       expect(sessionStore.getState().session).toBeNull();
     });
@@ -351,7 +351,7 @@ describe('useAccountDeletion', () => {
       expect(screen.getByRole('button', { name: 'Supprimer définitivement' })).toBeEnabled();
     });
     expect(bodies.length).toBeGreaterThan(0);
-    expect(accountDeletedStore.getState().isAnnounced).toBe(false);
+    expect(deletionResultStore.getState().isAnnounced).toBe(false);
     expect(router.state.location.pathname).toBe('/profil');
   });
 

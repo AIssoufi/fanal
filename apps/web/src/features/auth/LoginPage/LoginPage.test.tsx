@@ -9,7 +9,7 @@ import { server } from '../../../mocks/server';
 import { apiUrl } from '../../../mocks/utils';
 import { findAxeViolations } from '../../../test/axe';
 import { renderApp } from '../../../test/router';
-import { accountDeletedStore } from '../store/accountDeletedStore';
+import { deletionResultStore } from '../store/deletionResultStore';
 
 /** Bodies that reached `POST /auth/login`, in order. */
 type SentBodies = unknown[];
@@ -62,7 +62,7 @@ describe('LoginPage', () => {
   });
 
   it('tells once, in place of its welcome, that the account was just deleted', async () => {
-    accountDeletedStore.getState().announce();
+    deletionResultStore.getState().announce();
     const { container, history, unmount } = await renderApp({ path: '/connexion' });
 
     const message = screen.getByRole('status');

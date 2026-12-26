@@ -2,11 +2,11 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { findAxeViolations } from '../../../../test/axe';
-import { AccountDeletedMessage } from './AccountDeletedMessage';
+import { DeletionResultMessage } from './DeletionResultMessage';
 
-describe('AccountDeletedMessage', () => {
+describe('DeletionResultMessage', () => {
   it('tells that the account is deleted and its sessions closed, and takes the focus', async () => {
-    const { container } = render(<AccountDeletedMessage />);
+    const { container } = render(<DeletionResultMessage />);
 
     const message = screen.getByRole('status');
     expect(message).toHaveTextContent(
@@ -20,7 +20,7 @@ describe('AccountDeletedMessage', () => {
   it('leaves the focus where the user moved it when the page renders again', () => {
     const page = (
       <>
-        <AccountDeletedMessage />
+        <DeletionResultMessage />
         <button type="button">Se connecter</button>
       </>
     );

@@ -2,14 +2,14 @@ import { Icon } from '@fanal/ui';
 
 import { useFocusOnMount } from '../../../../hooks/useFocusOnMount/useFocusOnMount';
 import { LOGIN_TEXTS } from '../constants';
-import * as styles from './AccountDeletedMessage.css';
+import * as styles from './DeletionResultMessage.css';
 
 /**
  * « Compte supprimé », under the title of the sign-in page that opens after the deletion of an
  * account, in place of its welcome, from the DeleteAccount mockup. The message takes the focus
  * once: the dialog that held it is gone, and screen readers read the outcome first.
  */
-export function AccountDeletedMessage() {
+export function DeletionResultMessage() {
   const ref = useFocusOnMount<HTMLDivElement>(true);
 
   return (
