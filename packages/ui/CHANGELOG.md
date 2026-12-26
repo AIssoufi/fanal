@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/AIssoufi/fanal/compare/ui-v0.3.0...ui-v0.3.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **web:** keep French punctuation with its word ([8da0550](https://github.com/AIssoufi/fanal/commit/8da0550d98295318a9ba40143c9faa01f94843da)), closes [#259](https://github.com/AIssoufi/fanal/issues/259)
+
 ## [0.3.0](https://github.com/AIssoufi/fanal/compare/ui-v0.2.0...ui-v0.3.0) (2026-12-22)
 
 

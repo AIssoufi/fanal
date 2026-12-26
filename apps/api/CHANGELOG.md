@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.4.0](https://github.com/AIssoufi/fanal/compare/api-v0.3.0...api-v0.4.0) (2026-12-26)
+
+
+### Features
+
+* **api:** delete media files through the queue ([4802396](https://github.com/AIssoufi/fanal/commit/4802396d64dc5404e613c836fd4f5d653df77058)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **api:** keep the time zone of a daily post without author ([644956e](https://github.com/AIssoufi/fanal/commit/644956e9823d682fc0bacab929c1b1ddd8aa2c18)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **api:** let a member delete their account ([c63a4a6](https://github.com/AIssoufi/fanal/commit/c63a4a6f6b422be7adcdca4937bc90f036979143)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **api:** prove who a user is with Google before a deletion ([ba028ba](https://github.com/AIssoufi/fanal/commit/ba028bad5a55ba5d0522e005e8d3ba7aef1065cb)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **api:** refuse what locks the other visitors of the demo out ([a9d8c19](https://github.com/AIssoufi/fanal/commit/a9d8c193977e14a5ecce7fa4a0ae4a46f502b0c5)), closes [#291](https://github.com/AIssoufi/fanal/issues/291)
+* **api:** send no waiting e-mail to a deleted account ([2f47ad0](https://github.com/AIssoufi/fanal/commit/2f47ad0c8f937e3768c21f6b09297f591ad042f9)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **api:** signal each reset of the demo to a heartbeat ([4d13ba0](https://github.com/AIssoufi/fanal/commit/4d13ba03f05c8c17ae64255eda45c4e096f45204)), closes [#262](https://github.com/AIssoufi/fanal/issues/262)
+* **api:** store the proofs of an account deletion ([796cea9](https://github.com/AIssoufi/fanal/commit/796cea904868884f4c0ab84f8c13111094b5792b)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **web:** type the routes that delete an account ([2e31877](https://github.com/AIssoufi/fanal/commit/2e318771aac026440c71f045a1ccb7e5d9ea5e46)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+
+
+### Bug Fixes
+
+* **api:** keep French punctuation with its word ([6f5787a](https://github.com/AIssoufi/fanal/commit/6f5787ac938980ac46b82bf14c6c11113efca232)), closes [#259](https://github.com/AIssoufi/fanal/issues/259)
+* **api:** keep the colon of a refusal with its word ([841b62e](https://github.com/AIssoufi/fanal/commit/841b62ebd6bba950d2ad17d18f82395be15f1db2)), closes [#263](https://github.com/AIssoufi/fanal/issues/263)
+* **api:** name the workspace alone in the invitation of a former member ([8026283](https://github.com/AIssoufi/fanal/commit/802628328608ea1034c7935474994a35179e4549))
+* **api:** space the word Fanal of the e-mails as the wordmark token ([73da909](https://github.com/AIssoufi/fanal/commit/73da90955fc8098c177e901b4b3cce56805e7c48)), closes [#284](https://github.com/AIssoufi/fanal/issues/284)
+
+
+### Documentation
+
+* **api:** stop announcing real network connectors ([09e677c](https://github.com/AIssoufi/fanal/commit/09e677cb40ab247474989bcb37f539c0bda32e8a)), closes [#273](https://github.com/AIssoufi/fanal/issues/273)
+* remove the copies of the mockups ([53ae788](https://github.com/AIssoufi/fanal/commit/53ae788333107028d9d7412b879f2a1455f4ffbb)), closes [#248](https://github.com/AIssoufi/fanal/issues/248)
+
 ## [0.3.0](https://github.com/AIssoufi/fanal/compare/api-v0.2.0...api-v0.3.0) (2026-12-22)
 
 
