@@ -15,7 +15,7 @@ import {
   openSignUpTestSession,
   TEST_SIGN_UP,
 } from '../../../../../../../test/session';
-import { accountDeletedStore } from '../../../../../../auth/store/accountDeletedStore';
+import { deletionResultStore } from '../../../../../../auth/store/deletionResultStore';
 import { DeleteAccountCard } from '../../DeleteAccountCard';
 
 /** Title of the confirmation, with its no-break space. */
@@ -151,7 +151,7 @@ describe('useAccountDeletion', () => {
     expect(screen.getByLabelText('Mot de passe')).toHaveValue(TEST_SIGN_UP.password);
     expect(screen.getByRole('button', { name: 'Supprimer définitivement' })).toBeEnabled();
     expect(router.state.location.pathname).toBe('/profil');
-    expect(accountDeletedStore.getState().isAnnounced).toBe(false);
+    expect(deletionResultStore.getState().result).toBeNull();
   });
 
   it.each([
@@ -317,7 +317,22 @@ describe('useAccountDeletion', () => {
     expect(bodies).toHaveLength(1);
   });
 
-  it('takes a closed session for a deletion only after a call without an answer', async () => {
+  it('confirms the deletion when the next try after a call without an answer succeeds', async () => {
+    const bodies = recordDeletions([() => HttpResponse.error()]);
+    const { router } = await renderDeletion();
+    await openConfirmation();
+    await deleteWithPassword();
+    await screen.findByRole('alert');
+    await pressDelete();
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/connexion');
+    });
+    expect(bodies).toHaveLength(2);
+    expect(deletionResultStore.getState().result).toBe('deleted');
+  });
+
+  it('asks to check the deletion when the session is gone after a call without an answer', async () => {
     recordDeletions([
       () => HttpResponse.error(),
       () => refuse({ status: 401, code: 'invalid-access-token' }),
@@ -332,10 +347,35 @@ describe('useAccountDeletion', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/connexion');
     });
-    expect(accountDeletedStore.getState().isAnnounced).toBe(true);
+    expect(deletionResultStore.getState().result).toBe('unconfirmed');
     await waitFor(() => {
       expect(sessionStore.getState().session).toBeNull();
     });
+  });
+
+  it('announces nothing once a refusal told that the account still exists', async () => {
+    const bodies = recordDeletions([
+      () => HttpResponse.error(),
+      () => refuse({ status: 429, code: 'too-many-attempts', headers: { 'Retry-After': '60' } }),
+      () => refuse({ status: 401, code: 'invalid-access-token' }),
+      () => refuse({ status: 401, code: 'invalid-access-token' }),
+    ]);
+    const { router } = await renderDeletion();
+    await openConfirmation();
+    await deleteWithPassword();
+    await screen.findByText(/^Le serveur n’a pas répondu/);
+    await pressDelete();
+    await screen.findByText(/^Trop de tentatives/);
+    await pressDelete();
+
+    await waitFor(() => {
+      expect(bodies.length).toBeGreaterThan(2);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Supprimer définitivement' })).toBeEnabled();
+    });
+    expect(deletionResultStore.getState().result).toBeNull();
+    expect(router.state.location.pathname).toBe('/profil');
   });
 
   it('announces no deletion when the session is closed at the first call', async () => {
@@ -351,7 +391,7 @@ describe('useAccountDeletion', () => {
       expect(screen.getByRole('button', { name: 'Supprimer définitivement' })).toBeEnabled();
     });
     expect(bodies.length).toBeGreaterThan(0);
-    expect(accountDeletedStore.getState().isAnnounced).toBe(false);
+    expect(deletionResultStore.getState().result).toBeNull();
     expect(router.state.location.pathname).toBe('/profil');
   });
 

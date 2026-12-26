@@ -55,7 +55,7 @@ Everything happens in one transaction (`application/profile/delete_account.py`),
 
 - **Card**: « Supprimer mon compte », at the end of the profile (`ProfileView/DeleteAccountCard/`). It reads `GET /me/deletion` before it opens a dialog: `DeletionDialog`, which lists what is deleted and what stays, then asks for the password or for Google; or `OnlyAdminDialog`, « Nommez d’abord un autre administrateur », which leads to the team.
 - **Demo**: the profile of Visiteur Démo tells that the account is not deleted, without a button (`DemoDeletionCard/`).
-- **Afterwards**: the session of the tab is forgotten, and the sign-in page says « Compte supprimé » once.
+- **Afterwards**: the session of the tab is forgotten, and the sign-in page tells the result once (`LoginPage/DeletionResultMessage/`): « Compte supprimé » after a 204, at the first sending or at a next one; « Suppression à vérifier » when a sending got no answer and the next one finds no session, since the account may still exist (decision on #301). `deletionResultStore` carries the result, in memory only: a reload forgets it.
 - **« Un ancien membre »**: `nameMember` and `nameMemberInSentence` (`utils/names.ts`) name an author, a submitter or a reviewer whose account is gone, in the review, the drafts, the calendar and the history of a post.
 - **Texts**: `features/profile/constants/deletion.ts`.
-- **Journeys**: `e2e/account-deletion.spec.ts` for a member alone and for the demo; the end of `e2e/roles.spec.ts` for a workspace with two members.
+- **Journeys**: `e2e/account-deletion.spec.ts` for a member alone, for a deletion that nothing confirmed and for the demo; the end of `e2e/roles.spec.ts` for a workspace with two members.

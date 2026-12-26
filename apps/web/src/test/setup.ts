@@ -4,7 +4,7 @@ import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { sessionStore } from '../api/session/store';
-import { accountDeletedStore } from '../features/auth/store/accountDeletedStore';
+import { deletionResultStore } from '../features/auth/store/deletionResultStore';
 import { composeDraftStore } from '../features/compose/store/composeDraftStore';
 import { resetMockAccounts } from '../mocks/accounts/state';
 import { resetMockAuth } from '../mocks/auth/state';
@@ -35,7 +35,7 @@ afterEach(async () => {
   onlineManager.setOnline(true);
   sessionStore.getState().closeSession();
   composeDraftStore.getState().clearDraft();
-  accountDeletedStore.getState().dismiss();
+  deletionResultStore.getState().dismiss();
   sessionStorage.clear();
   resetMockAuth();
   resetMockPosts();
