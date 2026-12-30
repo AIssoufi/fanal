@@ -10,7 +10,9 @@ apps/api
 
 # Reference material from the preparation kit: read, never reformatted
 docs/design-system
+AGENTS.md
 CLAUDE.md
+docs/agents
 
 # Exact copy of the designer's guide of the ticket-deviations skill, kept byte for byte
 docs/deviations/README.md

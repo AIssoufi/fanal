@@ -10,7 +10,7 @@ In the main checkout of the repository, on `main`:
 claude
 ```
 
-Then `/repo-master`. The master launches one session per ready ticket, that is an open issue without a label that holds it back ([New ticket](#new-ticket)), with the single instruction "Traite le ticket issue-135.". It validates the plan of each session (`CLAUDE.md`, "Validation des plans par la session maître"), passes on to you what is yours to decide, and removes the merged worktrees.
+Then `/repo-master`. The master launches one session per ready ticket, that is an open issue without a label that holds it back ([New ticket](#new-ticket)), with the single instruction "Traite le ticket issue-135.". It validates the plan of each session ([Validation des plans par la session maître](agents/plan-review.md), in French), passes on to you what is yours to decide, and removes the merged worktrees.
 
 ## A ticket without a master
 
@@ -24,7 +24,7 @@ The session offers its plan and waits for your agreement. For it to go on withou
 
 Locally, a session runs targeted checks: lint and format of the changed files, the typecheck of the changed package, `vitest related --run`, the touched Playwright spec alone on Chromium with one worker through `heavy.sh`, and a build only when the change can break it. The full suites run in the CI. The sessions share one server of 4 threads, and the CI runs every check again on each push; `heavy.sh` (`~/.claude/skills/verify-and-merge/scripts/heavy.sh`) lets only two heavy commands run at once on that server. Outside the CI, Vitest takes 2 workers at most and Playwright 1.
 
-`CLAUDE.md` (step 4 of « Façon de travailler ») lists the commands to run before a push, and what only the CI runs: the full unit tests, the integration tests on Postgres, the Playwright journeys and the build. A session starts Postgres in Docker only to run a touched spec alone or to reproduce a failure of the CI, and waits for the CI in the background, never in a polling loop in the foreground.
+[The course of a ticket](agents/ticket-workflow.md) (step 4 of « Façon de travailler ») lists the commands to run before a push, and what only the CI runs: the full unit tests, the integration tests on Postgres, the Playwright journeys and the build. A session starts Postgres in Docker only to run a touched spec alone or to reproduce a failure of the CI, and waits for the CI in the foreground, as the `verify-and-merge` skill says, never in a background task.
 
 ## New ticket
 

@@ -12,7 +12,7 @@
 
 - Code, comments, commits, pull requests and the docs, the architecture and its ADRs included, are in English.
 - The interface is in French, copied word for word from the designer's mockups, which are kept outside the repository, with no emoji. A doc that quotes an interface text keeps it in French: "Essayer la démo".
-- Only the design material stays in French: the [design system](design-system/README.md) and the deviations, the GitHub issues labelled `deviation` and their [guide](deviations/README.md). So do the tickets and `CLAUDE.md`, the instructions of the coding agent.
+- Only the design material stays in French: the [design system](design-system/README.md) and the deviations, the GitHub issues labelled `deviation` and their [guide](deviations/README.md). So do the tickets and the instructions of the coding agent: `AGENTS.md`, which `CLAUDE.md` imports, and `docs/agents/`.
 
 ## Code quality
 
