@@ -51,6 +51,7 @@ fanal/
 │           ├── stories/     backdrops and frame heights shared by the stories, such as the dark sidebar
 │           ├── styles/      reset, global styles, border widths, font weights, hidden text
 │           └── utils/       helpers shared by several components
+├── AGENTS.md                instructions of the coding agents, imported by CLAUDE.md; the rest is in docs/agents/
 ├── docs/                    documentation, design system, designer's guide to the deviations, ADRs, screenshots of the README
 ├── infra/                   Deployment scripts: Google Cloud setup, API, Pages, Scheduler, Cloud Tasks, domain, Neon branches
 ├── scripts/
